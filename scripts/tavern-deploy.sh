@@ -99,13 +99,22 @@ apply_layout() {
     mapfile -t folders < <(folders_for "$role")
     "${GIT[@]}" -C "$dir" sparse-checkout set --cone "${folders[@]}"
 
-    # Hinweis, falls im ausgeblendeten App-Ordner noch nicht versionierte Dateien liegen (z. B. node_modules)
-    local other
+    # Ausgeblendeter App-Ordner der anderen Rolle: Git entfernt nur versionierte Dateien.
+    # Reste (node_modules, Build-Ausgaben) räumen wir weg – außer es liegen .env-Dateien darin
+    # (dann ist vermutlich die Rolle in der Konfiguration vertauscht → nichts löschen).
+    local other envs
     for other in "dnd-app-backend" "dnd-app-frontend"; do
-        if [[ -d "$dir/$other" ]] && ! printf '%s\n' "${folders[@]}" | grep -qx "$other"; then
-            echo "  Hinweis: '$other' gehört nicht zur Rolle $role, enthält aber noch nicht versionierte Dateien"
-            echo "           (z. B. node_modules/.env). Bei Bedarf manuell löschen: rm -rf \"$dir/$other\""
+        [[ -d "$dir/$other" ]] || continue
+        printf '%s\n' "${folders[@]}" | grep -qx "$other" && continue
+        envs="$(find "$dir/$other" -maxdepth 1 -name '.env*' -print 2>/dev/null)"
+        if [[ -n "$envs" ]]; then
+            echo "  ACHTUNG: '$other' gehört nicht zur Rolle $role, enthält aber Umgebungsdateien:" >&2
+            sed 's/^/           /' <<<"$envs" >&2
+            echo "           Ist die Rolle in der Konfiguration richtig? Nicht gelöscht. Prüfen und ggf. manuell: rm -rf \"$dir/$other\"" >&2
+            continue
         fi
+        rm -rf "$dir/$other"
+        echo "  Entfernt: $other (gehört nicht zur Rolle $role; nur nicht versionierte Reste wie node_modules)"
     done
 
     migrate_legacy_folders "$dir" "$role"
@@ -156,6 +165,8 @@ ensure_public_dir() {
     if [[ ! -d "$dir/$app/dnd-public" ]]; then
         mkdir -p "$dir/$app/dnd-public"
         echo "  Angelegt: $app/dnd-public (Document Root für Plesk, bleibt leer)"
+    else
+        echo "  Vorhanden: $app/dnd-public (Document Root für Plesk)"
     fi
     if [[ -n "$(ls -A "$dir/$app/dnd-public" 2>/dev/null)" ]]; then
         echo "  WARNUNG: $app/dnd-public ist nicht leer – alles darin ist öffentlich abrufbar!" >&2
