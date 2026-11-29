@@ -3,7 +3,7 @@
   "version": "1.3.0",
   "private": true,
   "scripts": {
-    "shared:build": "npm --prefix \"../DnD App Shared\" run build",
+    "shared:build": "npm --prefix \"../dnd-app-shared\" run build",
     "predev": "npm run shared:build",
     "dev": "next dev -p 9002",
     "prebuild": "npm run shared:build",
@@ -38,7 +38,7 @@
     "@radix-ui/react-toast": "^1.3.1",
     "@radix-ui/react-tooltip": "^1.4.1",
     "@tanstack/react-query": "~5.105.0",
-    "@tavern/shared": "file:../DnD App Shared",
+    "@tavern/shared": "file:../dnd-app-shared",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

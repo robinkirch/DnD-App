@@ -1,7 +1,7 @@
 import path from 'path';
 import type { NextConfig } from 'next';
 
-// Das Shared-Package liegt außerhalb dieses Projekts (../DnD App Shared).
+// Das Shared-Package liegt außerhalb dieses Projekts (../dnd-app-shared).
 // Turbopack und das File-Tracing müssen deshalb den übergeordneten Ordner kennen.
 const workspaceRoot = path.join(__dirname, '..');
 

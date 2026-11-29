@@ -1,4 +1,4 @@
-# DnD App Backend
+# dnd-app-backend
 
 REST-API (Node.js, Express 5, TypeScript, mysql2) für die Pen-&-Paper-Kampagnen-App.
 
@@ -6,13 +6,13 @@ REST-API (Node.js, Express 5, TypeScript, mysql2) für die Pen-&-Paper-Kampagnen
 
 - Node.js ≥ 22
 - MariaDB ≥ 10.6 (Main-DB) und je Grimoire eine eigene DB (Zugang per Connection-String in der Tabelle `Grimoires`)
-- Ordner `../DnD App Shared` (gemeinsame Typen und zod-Schemas)
+- Ordner `../dnd-app-shared` (gemeinsame Typen und zod-Schemas)
 
 ## Einrichtung
 
 ```bash
-cd "../DnD App Shared" && npm install
-cd "../DnD App Backend" && npm install
+cd "../dnd-app-shared" && npm install
+cd "../dnd-app-backend" && npm install
 cp .env.example .env    # Werte eintragen, v. a. JWT_SECRET und DB_*
 ```
 

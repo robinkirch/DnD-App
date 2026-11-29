@@ -1,7 +1,7 @@
 // Leert die Test-Datenbanken (Main + Grimoire) vor einem E2E-Lauf: alle Tabellen werden gelöscht.
 // Die Schemas legen danach die Backend-Migrationen neu an (Main beim Start, Grimoire beim Anlegen).
 //
-// Zugangsdaten kommen ausschließlich aus `../DnD App Backend/.env.test` und werden nie ausgegeben.
+// Zugangsdaten kommen ausschließlich aus `../dnd-app-backend/.env.test` und werden nie ausgegeben.
 // Schutz: läuft nur mit dem Argument --confirm (setzt `npm run test:e2e`).
 
 import { createRequire } from 'node:module';
@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const backendDir = path.resolve(here, '../../../DnD App Backend');
+const backendDir = path.resolve(here, '../../../dnd-app-backend');
 
 if (!process.argv.includes('--confirm')) {
     console.error('[reset-db] Abgebrochen: nur mit --confirm (npm run test:e2e).');

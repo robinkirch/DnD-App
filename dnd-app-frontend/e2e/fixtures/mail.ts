@@ -4,7 +4,7 @@ import { BACKEND_DIR } from '../env';
 
 /**
  * Postausgang des Test-Backends (MAIL_TRANSPORT=outbox, siehe playwright.config.ts):
- * jede Mail liegt als JSON-Datei in `../DnD App Backend/mail-outbox-test/`.
+ * jede Mail liegt als JSON-Datei in `../dnd-app-backend/mail-outbox-test/`.
  */
 export const OUTBOX_DIR = path.join(BACKEND_DIR, 'mail-outbox-test');
 

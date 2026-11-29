@@ -9,7 +9,7 @@ import { ApiError } from './api-error';
 import { STORAGE_KEYS } from './config';
 
 /**
- * Alle API-Aufrufe (API 2.0). Vertrag: `../DnD App Backend/docs/openapi.json` bzw. Swagger UI unter /api/docs.
+ * Alle API-Aufrufe (API 2.0). Vertrag: `../dnd-app-backend/docs/openapi.json` bzw. Swagger UI unter /api/docs.
  * Fehler kommen als `ApiError` (siehe lib/api.ts) – hier ist kein try/catch nötig.
  *
  * Kampagneninhalte laufen über `/campaigns/:campaignId/…` (keine grimoireId nötig),

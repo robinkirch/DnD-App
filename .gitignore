@@ -47,7 +47,7 @@ service-account*.json
 .netrc
 
 # --- Datenbank-Dumps / Backups (enthalten Nutzerdaten) ---
-# Migrationen (DnD App Backend/migrations/**/*.sql) bleiben versioniert.
+# Migrationen (dnd-app-backend/migrations/**/*.sql) bleiben versioniert.
 *_bak.sql
 *.bak.sql
 *.sql.gz
@@ -56,7 +56,7 @@ service-account*.json
 *.bak
 *.backup
 /*.sql
-/DnD App Backend/*.sql
+/dnd-app-backend/*.sql
 *.sqlite
 *.sqlite3
 *.db
@@ -79,6 +79,10 @@ node_modules/
 .npm/
 
 # --- Build-Ausgaben ---
+# Passenger-Neustart-Marker (Plesk: tmp/restart.txt)
+tmp/
+# Document Root für Plesk (bleibt leer, vom Deploy-Skript angelegt)
+dnd-public/
 dist/
 build/
 out/
@@ -91,11 +95,11 @@ next-env.d.ts
 # --- Tests ---
 coverage/
 .nyc_output/
-/DnD App Frontend/e2e/.auth/
-/DnD App Frontend/e2e/.state/
-/DnD App Frontend/e2e/test-results/
-/DnD App Frontend/e2e/report/
-/DnD App Frontend/e2e/logs/
+/dnd-app-frontend/e2e/.auth/
+/dnd-app-frontend/e2e/.state/
+/dnd-app-frontend/e2e/test-results/
+/dnd-app-frontend/e2e/report/
+/dnd-app-frontend/e2e/logs/
 playwright-report/
 test-results/
 blob-report/

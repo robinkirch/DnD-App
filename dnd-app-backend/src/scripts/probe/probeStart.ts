@@ -10,7 +10,7 @@ import { assertGrimoiresPointToTestDb } from './probeGuard';
 import path from 'path';
 import { spawn, type ChildProcess } from 'child_process';
 
-const FRONTEND_DIR = path.resolve(BACKEND_DIR, '../DnD App Frontend');
+const FRONTEND_DIR = path.resolve(BACKEND_DIR, '../dnd-app-frontend');
 
 function run(label: string, command: string, cwd: string, env: NodeJS.ProcessEnv): ChildProcess {
     const child = spawn(command, { cwd, env, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });

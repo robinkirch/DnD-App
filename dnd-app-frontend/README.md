@@ -1,18 +1,18 @@
-# DnD App Frontend
+# dnd-app-frontend
 
 Web-Oberfläche (Next.js 16, React 19, Tailwind 3, shadcn/ui) für die Pen-&-Paper-Kampagnen-App.
 
 ## Voraussetzungen
 
 - Node.js ≥ 22
-- Laufendes Backend (`../DnD App Backend`)
-- Ordner `../DnD App Shared` (gemeinsame Typen)
+- Laufendes Backend (`../dnd-app-backend`)
+- Ordner `../dnd-app-shared` (gemeinsame Typen)
 
 ## Einrichtung
 
 ```bash
-cd "../DnD App Shared" && npm install
-cd "../DnD App Frontend" && npm install
+cd "../dnd-app-shared" && npm install
+cd "../dnd-app-frontend" && npm install
 cp .env.example .env
 ```
 
@@ -51,5 +51,5 @@ npm run test:e2e -- chromium      # nur ein Browser
 npm run test:e2e:report           # HTML-Bericht (Chromium)
 ```
 
-Benötigt `../DnD App Backend/.env.test` mit einer **eigenen Test-Datenbank** (wird bei jedem Lauf geleert). Ports: Backend 5101, Frontend 9102. Log-Auswertung: `e2e/logs/log-summary-<browser>.md`, Berichte: `e2e/report/<browser>`.
+Benötigt `../dnd-app-backend/.env.test` mit einer **eigenen Test-Datenbank** (wird bei jedem Lauf geleert). Ports: Backend 5101, Frontend 9102. Log-Auswertung: `e2e/logs/log-summary-<browser>.md`, Berichte: `e2e/report/<browser>`.
 

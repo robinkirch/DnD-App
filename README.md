@@ -23,12 +23,12 @@ A companion web app for pen & paper campaigns. A game master (DM) creates campai
 ### Repository layout
 
 ```
-DnD App Frontend/   Web UI (Next.js)
-DnD App Backend/    REST API (Express)
-DnD App Shared/     @tavern/shared – shared types, constants and zod schemas
+dnd-app-frontend/   Web UI (Next.js)
+dnd-app-backend/    REST API (Express)
+dnd-app-shared/     @tavern/shared – shared types, constants and zod schemas
 ```
 
-Frontend and backend are built and deployed separately (two hosts). Both reference the shared package via `file:../DnD App Shared`, so **the three folders must stay side by side**, locally and on the server.
+Frontend and backend are built and deployed separately (two hosts). Both reference the shared package via `file:../dnd-app-shared`, so **the three folders must stay side by side**, locally and on the server.
 
 ### Versions
 
@@ -40,23 +40,23 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
-Each package is versioned independently (semantic versioning). User-facing changes are listed in `DnD App Frontend/public/changelog/`, API changes relevant for the frontend in `DnD App Backend/CHANGELOG.md`.
+Each package is versioned independently (semantic versioning). User-facing changes are listed in `dnd-app-frontend/public/changelog/`, API changes relevant for the frontend in `dnd-app-backend/CHANGELOG.md`.
 
 ### Getting started
 
 #### 1. Install
 
 ```bash
-cd "DnD App Shared"   && npm install   # builds dist/ automatically
-cd "../DnD App Backend"  && npm install
-cd "../DnD App Frontend" && npm install
+cd "dnd-app-shared"   && npm install   # builds dist/ automatically
+cd "../dnd-app-backend"  && npm install
+cd "../dnd-app-frontend" && npm install
 ```
 
 #### 2. Configure
 
 Environment files are **not** part of the repository. Create a `.env` in each project.
 
-**Backend** (`DnD App Backend/.env`) – required:
+**Backend** (`dnd-app-backend/.env`) – required:
 
 | Variable | Purpose |
 |---|---|
@@ -68,7 +68,7 @@ Optional (with defaults): `APP_NAME`, `PORT` (5001), `NODE_ENV`, `JWT_EXPIRES_IN
 
 Without `JWT_SECRET` and the `DB_*` values the backend refuses to start.
 
-**Frontend** (`DnD App Frontend/.env`):
+**Frontend** (`dnd-app-frontend/.env`):
 
 | Variable | Purpose |
 |---|---|
@@ -82,12 +82,12 @@ Without `JWT_SECRET` and the `DB_*` values the backend refuses to start.
 
 ```bash
 # Terminal 1
-cd "DnD App Backend"  && npm run dev   # http://localhost:5001/api
+cd "dnd-app-backend"  && npm run dev   # http://localhost:5001/api
 # Terminal 2
-cd "DnD App Frontend" && npm run dev   # http://localhost:9002
+cd "dnd-app-frontend" && npm run dev   # http://localhost:9002
 ```
 
-Database migrations for the main database run on backend start (`DB_MIGRATE_ON_START`), grimoire databases are migrated on first access. API documentation (Swagger UI) is available at `/api/docs` when `API_DOCS=true`; the OpenAPI file is `DnD App Backend/docs/openapi.json`.
+Database migrations for the main database run on backend start (`DB_MIGRATE_ON_START`), grimoire databases are migrated on first access. API documentation (Swagger UI) is available at `/api/docs` when `API_DOCS=true`; the OpenAPI file is `dnd-app-backend/docs/openapi.json`.
 
 ### Scripts
 
@@ -107,10 +107,10 @@ Database migrations for the main database run on backend start (`DB_MIGRATE_ON_S
 
 #### End-to-end tests
 
-The E2E tests start their own backend (port 5101) and frontend (port 9102) against a **dedicated test database**, configured in `DnD App Backend/.env.test`. That database is wiped on every run, so never point it at real data.
+The E2E tests start their own backend (port 5101) and frontend (port 9102) against a **dedicated test database**, configured in `dnd-app-backend/.env.test`. That database is wiped on every run, so never point it at real data.
 
 ```bash
-cd "DnD App Frontend"
+cd "dnd-app-frontend"
 npx playwright install chromium firefox webkit   # once
 npm run test:e2e                                 # all browsers
 npm run test:e2e -- chromium                     # a single browser
@@ -119,7 +119,7 @@ npm run test:e2e -- chromium                     # a single browser
 ### Deployment
 
 - Build the backend (`npm run build`) and start `dist/index.js` (e.g. as a Node.js app); build the frontend (`npm run build`) and start `server.js`.
-- Keep the three folders side by side on the server. `scripts/tavern-deploy.sh` clones or fast-forwards the repository on the server (Git only; install, build and restart stay manual), see `docs/DEPLOYMENT.md`.
+- Keep the three folders side by side on the server. `scripts/tavern-deploy.sh` clones or fast-forwards the repository on the server (Git only), `scripts/tavern-build.sh backend|frontend` installs and builds (no restart), see `docs/DEPLOYMENT.md`.
 - Set production values in the backend `.env` (`NODE_ENV=production`, `CORS_ORIGINS`, `FRONTEND_URL`, `PUBLIC_URL`, mail settings) and in the frontend `.env.production` (`NEXT_PUBLIC_API_URL` with `https://`).
 - Store `UPLOAD_DIR` outside the deploy folder and include it in backups.
 - Behind a reverse proxy the backend must see the real client IP (rate limits).
@@ -151,12 +151,12 @@ Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kam
 ### Aufbau des Repositorys
 
 ```
-DnD App Frontend/   Web-Oberfläche (Next.js)
-DnD App Backend/    REST-API (Express)
-DnD App Shared/     @tavern/shared – gemeinsame Typen, Konstanten und zod-Schemas
+dnd-app-frontend/   Web-Oberfläche (Next.js)
+dnd-app-backend/    REST-API (Express)
+dnd-app-shared/     @tavern/shared – gemeinsame Typen, Konstanten und zod-Schemas
 ```
 
-Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide binden das Shared-Package über `file:../DnD App Shared` ein. **Die drei Ordner müssen deshalb nebeneinander liegen**, lokal wie auf dem Server.
+Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide binden das Shared-Package über `file:../dnd-app-shared` ein. **Die drei Ordner müssen deshalb nebeneinander liegen**, lokal wie auf dem Server.
 
 ### Versionen
 
@@ -168,23 +168,23 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 
-Jedes Paket hat eine eigene Versionsnummer (Semantic Versioning). Änderungen für Nutzer stehen in `DnD App Frontend/public/changelog/`, API-Änderungen für das Frontend in `DnD App Backend/CHANGELOG.md`.
+Jedes Paket hat eine eigene Versionsnummer (Semantic Versioning). Änderungen für Nutzer stehen in `dnd-app-frontend/public/changelog/`, API-Änderungen für das Frontend in `dnd-app-backend/CHANGELOG.md`.
 
 ### Einrichtung
 
 #### 1. Installieren
 
 ```bash
-cd "DnD App Shared"   && npm install   # baut dist/ automatisch
-cd "../DnD App Backend"  && npm install
-cd "../DnD App Frontend" && npm install
+cd "dnd-app-shared"   && npm install   # baut dist/ automatisch
+cd "../dnd-app-backend"  && npm install
+cd "../dnd-app-frontend" && npm install
 ```
 
 #### 2. Konfigurieren
 
 Umgebungsdateien sind **nicht** im Repository. Lege in jedem Projekt eine `.env` an.
 
-**Backend** (`DnD App Backend/.env`) – Pflicht:
+**Backend** (`dnd-app-backend/.env`) – Pflicht:
 
 | Variable | Zweck |
 |---|---|
@@ -196,7 +196,7 @@ Optional (mit Standardwerten): `APP_NAME`, `PORT` (5001), `NODE_ENV`, `JWT_EXPIR
 
 Ohne `JWT_SECRET` und die `DB_*`-Werte startet das Backend nicht.
 
-**Frontend** (`DnD App Frontend/.env`):
+**Frontend** (`dnd-app-frontend/.env`):
 
 | Variable | Zweck |
 |---|---|
@@ -210,12 +210,12 @@ Ohne `JWT_SECRET` und die `DB_*`-Werte startet das Backend nicht.
 
 ```bash
 # Terminal 1
-cd "DnD App Backend"  && npm run dev   # http://localhost:5001/api
+cd "dnd-app-backend"  && npm run dev   # http://localhost:5001/api
 # Terminal 2
-cd "DnD App Frontend" && npm run dev   # http://localhost:9002
+cd "dnd-app-frontend" && npm run dev   # http://localhost:9002
 ```
 
-Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_START`), Grimoire-Datenbanken werden beim ersten Zugriff migriert. Die API-Doku (Swagger UI) liegt unter `/api/docs`, wenn `API_DOCS=true` gesetzt ist; die OpenAPI-Datei ist `DnD App Backend/docs/openapi.json`.
+Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_START`), Grimoire-Datenbanken werden beim ersten Zugriff migriert. Die API-Doku (Swagger UI) liegt unter `/api/docs`, wenn `API_DOCS=true` gesetzt ist; die OpenAPI-Datei ist `dnd-app-backend/docs/openapi.json`.
 
 ### Skripte
 
@@ -235,10 +235,10 @@ Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_S
 
 #### End-to-End-Tests
 
-Die E2E-Tests starten ein eigenes Backend (Port 5101) und Frontend (Port 9102) gegen eine **eigene Test-Datenbank**, eingetragen in `DnD App Backend/.env.test`. Diese Datenbank wird bei jedem Lauf geleert, also nie auf echte Daten zeigen lassen.
+Die E2E-Tests starten ein eigenes Backend (Port 5101) und Frontend (Port 9102) gegen eine **eigene Test-Datenbank**, eingetragen in `dnd-app-backend/.env.test`. Diese Datenbank wird bei jedem Lauf geleert, also nie auf echte Daten zeigen lassen.
 
 ```bash
-cd "DnD App Frontend"
+cd "dnd-app-frontend"
 npx playwright install chromium firefox webkit   # einmalig
 npm run test:e2e                                 # alle Browser
 npm run test:e2e -- chromium                     # nur ein Browser
@@ -247,7 +247,7 @@ npm run test:e2e -- chromium                     # nur ein Browser
 ### Deployment
 
 - Backend bauen (`npm run build`) und `dist/index.js` starten (z. B. als Node.js-App); Frontend bauen (`npm run build`) und `server.js` starten.
-- Die drei Ordner auf dem Server nebeneinander ablegen. `scripts/tavern-deploy.sh` klont bzw. aktualisiert das Repository auf dem Server (nur Git; Installation, Build und Neustart bleiben manuell), siehe `docs/DEPLOYMENT.md`.
+- Die drei Ordner auf dem Server nebeneinander ablegen. `scripts/tavern-deploy.sh` klont bzw. aktualisiert das Repository auf dem Server (nur Git), `scripts/tavern-build.sh backend|frontend` installiert und baut (ohne Neustart), siehe `docs/DEPLOYMENT.md`.
 - Produktionswerte in der Backend-`.env` setzen (`NODE_ENV=production`, `CORS_ORIGINS`, `FRONTEND_URL`, `PUBLIC_URL`, Mail-Einstellungen) und in der Frontend-`.env.production` (`NEXT_PUBLIC_API_URL` mit `https://`).
 - `UPLOAD_DIR` außerhalb des Deploy-Ordners ablegen und mitsichern.
 - Hinter einem Reverse-Proxy muss das Backend die echte Client-IP sehen (Rate-Limits).

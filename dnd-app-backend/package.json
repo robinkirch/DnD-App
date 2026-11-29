@@ -5,7 +5,7 @@
   "description": "REST-API für die Pen-&-Paper-Kampagnen-App",
   "main": "dist/index.js",
   "scripts": {
-    "shared:build": "npm --prefix \"../DnD App Shared\" run build",
+    "shared:build": "npm --prefix \"../dnd-app-shared\" run build",
     "predev": "npm run shared:build",
     "dev": "tsx watch src/index.ts",
     "prebuild": "npm run shared:build",
@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.4",
-    "@tavern/shared": "file:../DnD App Shared",
+    "@tavern/shared": "file:../dnd-app-shared",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "express": "^5.3.0",

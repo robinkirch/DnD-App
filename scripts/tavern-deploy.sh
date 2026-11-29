@@ -6,15 +6,24 @@
 # origin/<branch> bringen (nur Fast-Forward). Kein npm install, kein Build,
 # kein Neustart. Am Ende steht, was sich geändert hat und was zu tun ist.
 #
+# Jedes Ziel hat eine Rolle. Per Git-Sparse-Checkout enthält der Klon nur,
+# was die Rolle braucht (der Klon bleibt sauber und aktualisierbar):
+#   backend=<pfad>   → dnd-app-backend + dnd-app-shared + scripts
+#   frontend=<pfad>  → dnd-app-frontend + dnd-app-shared + scripts
+# Zusätzlich wird im App-Ordner ein leerer Ordner "dnd-public" angelegt
+# (Document Root für Plesk). Beim Übergang von den alten Ordnernamen
+# ("DnD App …") werden .env-Dateien und Logs in die neuen Ordner übernommen.
+#   full=<pfad>      → alles (ebenso ein Pfad ohne Rolle)
+#
 # Aufruf:
 #   bash tavern-deploy.sh                    # Ziele aus ~/.tavern-deploy.conf
-#   bash tavern-deploy.sh <ziel> [<ziel> …]  # Ziele direkt angeben
+#   bash tavern-deploy.sh <rolle>=<pfad> …   # Ziele direkt angeben
 #   bash tavern-deploy.sh --check            # nur anzeigen, nichts ändern
 #
 # Konfiguration (~/.tavern-deploy.conf, liegt nur auf dem Server):
 #   TAVERN_REMOTE="github-tavern:robinkirch/DnD-App.git"
 #   TAVERN_BRANCH="main"
-#   TAVERN_TARGETS=("/pfad/zur/ersten/subdomain/tavern" "/pfad/zur/zweiten/subdomain/tavern")
+#   TAVERN_TARGETS=("backend=/pfad/zur/api-subdomain/tavern" "frontend=/pfad/zur/app-subdomain/tavern")
 #
 # Lokale Änderungen an versionierten Dateien im Ziel führen zum Abbruch.
 # Nicht versionierte Dateien (.env, node_modules, dist, .next …) bleiben unberührt.
@@ -42,7 +51,7 @@ ARGS=()
 for arg in "$@"; do
     case "$arg" in
         --check) CHECK_ONLY=1 ;;
-        -h|--help) sed -n '2,24p' "$TAVERN_DEPLOY_COPY" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,30p' "$TAVERN_DEPLOY_COPY" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) ARGS+=("$arg") ;;
     esac
 done
@@ -58,51 +67,165 @@ command -v git >/dev/null || { echo "git ist nicht installiert bzw. nicht im PAT
 # Pfade mit Leerzeichen und Umlauten unverändert ausgeben
 GIT=(git -c core.quotepath=false)
 
+# Ordner je Rolle (Wurzel-Dateien wie README/LICENSE sind im Cone-Modus immer dabei)
+folders_for() {
+    case "$1" in
+        backend)  printf '%s\n' "dnd-app-backend" "dnd-app-shared" "scripts" ;;
+        frontend) printf '%s\n' "dnd-app-frontend" "dnd-app-shared" "scripts" ;;
+        full)     ;;
+    esac
+}
+
+# Rollenbezogene Projektordner (für die Zusammenfassung)
+projects_for() {
+    case "$1" in
+        backend)  printf '%s\n' "dnd-app-shared" "dnd-app-backend" ;;
+        frontend) printf '%s\n' "dnd-app-shared" "dnd-app-frontend" ;;
+        *)        printf '%s\n' "dnd-app-shared" "dnd-app-backend" "dnd-app-frontend" ;;
+    esac
+}
+
+# Sparse Checkout passend zur Rolle setzen (idempotent)
+apply_layout() {
+    local dir="$1" role="$2"
+    if [[ "$role" == "full" ]]; then
+        if [[ "$("${GIT[@]}" -C "$dir" config --bool core.sparseCheckout || true)" == "true" ]]; then
+            "${GIT[@]}" -C "$dir" sparse-checkout disable
+            echo "  Sparse Checkout aufgehoben (Rolle full)."
+        fi
+        return 0
+    fi
+    local folders=()
+    mapfile -t folders < <(folders_for "$role")
+    "${GIT[@]}" -C "$dir" sparse-checkout set --cone "${folders[@]}"
+
+    # Hinweis, falls im ausgeblendeten App-Ordner noch nicht versionierte Dateien liegen (z. B. node_modules)
+    local other
+    for other in "dnd-app-backend" "dnd-app-frontend"; do
+        if [[ -d "$dir/$other" ]] && ! printf '%s\n' "${folders[@]}" | grep -qx "$other"; then
+            echo "  Hinweis: '$other' gehört nicht zur Rolle $role, enthält aber noch nicht versionierte Dateien"
+            echo "           (z. B. node_modules/.env). Bei Bedarf manuell löschen: rm -rf \"$dir/$other\""
+        fi
+    done
+
+    migrate_legacy_folders "$dir" "$role"
+    ensure_public_dir "$dir" "$role"
+}
+
+# App-Ordner je Rolle
+app_folder_for() {
+    case "$1" in
+        backend)  echo "dnd-app-backend" ;;
+        frontend) echo "dnd-app-frontend" ;;
+    esac
+}
+
+# Übergang von den alten Ordnernamen ("DnD App Backend" usw., bis 2026-11-29):
+# .env-Dateien und Logs aus dem alten Ordner in den neuen übernehmen, nichts löschen.
+migrate_legacy_folders() {
+    local dir="$1" role="$2" legacy app item moved=0
+    app="$(app_folder_for "$role")"
+    case "$role" in
+        backend)  legacy="DnD App Backend" ;;
+        frontend) legacy="DnD App Frontend" ;;
+        *) return 0 ;;
+    esac
+    [[ -d "$dir/$legacy" && -d "$dir/$app" ]] || return 0
+
+    for item in .env .env.production .env.local logs; do
+        if [[ -e "$dir/$legacy/$item" && ! -e "$dir/$app/$item" ]]; then
+            mv "$dir/$legacy/$item" "$dir/$app/$item"
+            echo "  Übernommen aus altem Ordner: $item → $app/"
+            moved=1
+        fi
+    done
+    echo "  Hinweis: Alter Ordner '$legacy' existiert noch (node_modules, Build-Ausgaben)."
+    (( moved )) || echo "           Nichts mehr darin, was übernommen werden muss."
+    echo "           Nach erfolgreichem Build im neuen Ordner löschen: rm -rf \"$dir/$legacy\""
+    local legacy_shared="$dir/DnD App Shared"
+    [[ -d "$legacy_shared" ]] && echo "           Ebenso: rm -rf \"$legacy_shared\""
+    return 0
+}
+
+# Leerer Ordner als Document Root für Plesk (innerhalb des App-Ordners, ohne Leerzeichen).
+# Der Webserver liefert nur Dateien innerhalb dieses Ordners aus – er bleibt absichtlich leer.
+ensure_public_dir() {
+    local dir="$1" role="$2" app
+    app="$(app_folder_for "$role")"
+    [[ -n "$app" && -d "$dir/$app" ]] || return 0
+    if [[ ! -d "$dir/$app/dnd-public" ]]; then
+        mkdir -p "$dir/$app/dnd-public"
+        echo "  Angelegt: $app/dnd-public (Document Root für Plesk, bleibt leer)"
+    fi
+    if [[ -n "$(ls -A "$dir/$app/dnd-public" 2>/dev/null)" ]]; then
+        echo "  WARNUNG: $app/dnd-public ist nicht leer – alles darin ist öffentlich abrufbar!" >&2
+    fi
+}
+
 summary() {
-    # $1 = Zielordner, $2 = alter Commit, $3 = neuer Commit
-    local dir="$1" old="$2" new="$3"
+    # $1 = Zielordner, $2 = Rolle, $3 = alter Commit, $4 = neuer Commit
+    local dir="$1" role="$2" old="$3" new="$4"
     local changed
     changed="$("${GIT[@]}" -C "$dir" diff --name-only "$old" "$new")"
 
     echo "  Commits:"
     "${GIT[@]}" -C "$dir" log --oneline --no-decorate "$old..$new" | sed 's/^/    /'
 
-    local project
-    for project in "DnD App Shared" "DnD App Backend" "DnD App Frontend"; do
+    local project version any=0
+    while IFS= read -r project; do
         if grep -q "^$project/" <<<"$changed"; then
-            local version
+            any=1
             version="$(grep -o '"version": *"[^"]*"' "$dir/$project/package.json" | head -1 | sed 's/.*"\([^"]*\)"$/\1/')"
             echo "  Geändert: $project (jetzt $version)"
         fi
-    done
+    done < <(projects_for "$role")
+    (( any )) || echo "  Keine Änderungen an den Projekten dieser Rolle."
 
-    local migrations
-    migrations="$(grep '^DnD App Backend/migrations/.*\.sql$' <<<"$changed" || true)"
-    if [[ -n "$migrations" ]]; then
-        echo "  !!! NEUE/GEÄNDERTE MIGRATIONEN – vor dem Neustart des Backends die Datenbanken sichern:"
-        sed 's/^/      /' <<<"$migrations"
+    if [[ "$role" != "frontend" ]]; then
+        local migrations
+        migrations="$(grep '^dnd-app-backend/migrations/.*\.sql$' <<<"$changed" || true)"
+        if [[ -n "$migrations" ]]; then
+            echo "  !!! NEUE/GEÄNDERTE MIGRATIONEN – vor dem Neustart des Backends die Datenbanken sichern:"
+            sed 's/^/      /' <<<"$migrations"
+        fi
     fi
 
-    local locks
-    locks="$(grep 'package-lock\.json$' <<<"$changed" || true)"
+    local locks="" lock
+    while IFS= read -r project; do
+        lock="$(grep -x "$project/package-lock.json" <<<"$changed" || true)"
+        [[ -n "$lock" ]] && locks+="$lock"$'\n'
+    done < <(projects_for "$role")
     if [[ -n "$locks" ]]; then
         echo "  Abhängigkeiten geändert (npm ci nötig):"
-        sed 's/^/      /' <<<"$locks"
+        sed '/^$/d; s/^/      /' <<<"$locks"
     fi
 }
 
 deploy_target() {
-    local dir="$1"
+    local spec="$1" role dir
+    if [[ "$spec" == *=* ]]; then
+        role="${spec%%=*}"
+        dir="${spec#*=}"
+    else
+        role="full"
+        dir="$spec"
+    fi
+    case "$role" in
+        backend|frontend|full) ;;
+        *) echo "  ABBRUCH: Unbekannte Rolle '$role' (erlaubt: backend, frontend, full)." >&2; return 1 ;;
+    esac
+
     echo
-    echo "=== $dir"
+    echo "=== $dir  [$role]"
 
     if [[ ! -e "$dir" ]]; then
         if (( CHECK_ONLY )); then
-            echo "  Ordner fehlt – würde $TAVERN_REMOTE ($TAVERN_BRANCH) klonen."
+            echo "  Ordner fehlt – würde $TAVERN_REMOTE ($TAVERN_BRANCH) klonen (Rolle $role)."
             return 0
         fi
         mkdir -p "$(dirname "$dir")"
-        "${GIT[@]}" clone --branch "$TAVERN_BRANCH" "$TAVERN_REMOTE" "$dir"
+        "${GIT[@]}" clone --quiet --branch "$TAVERN_BRANCH" "$TAVERN_REMOTE" "$dir"
+        apply_layout "$dir" "$role"
         echo "  Geklont: $("${GIT[@]}" -C "$dir" log -1 --format='%h %s')"
         echo "  Nächste Schritte: .env anlegen, npm ci --include=dev und npm run build (Shared + App), App starten."
         return 0
@@ -138,7 +261,20 @@ deploy_target() {
     old="$("${GIT[@]}" -C "$dir" rev-parse HEAD)"
     new="$("${GIT[@]}" -C "$dir" rev-parse "origin/$TAVERN_BRANCH")"
 
+    if (( CHECK_ONLY )); then
+        if [[ "$old" == "$new" ]]; then
+            echo "  Bereits aktuell: $("${GIT[@]}" -C "$dir" log -1 --format='%h %s')"
+        elif "${GIT[@]}" -C "$dir" merge-base --is-ancestor "$old" "$new"; then
+            echo "  Update verfügbar: ${old:0:7} → ${new:0:7}"
+            summary "$dir" "$role" "$old" "$new"
+        else
+            echo "  Kein Fast-Forward möglich (Historie auf GitHub umgeschrieben?)."
+        fi
+        return 0
+    fi
+
     if [[ "$old" == "$new" ]]; then
+        apply_layout "$dir" "$role"
         echo "  Bereits aktuell: $("${GIT[@]}" -C "$dir" log -1 --format='%h %s')"
         return 0
     fi
@@ -148,15 +284,10 @@ deploy_target() {
         return 1
     fi
 
-    if (( CHECK_ONLY )); then
-        echo "  Update verfügbar: ${old:0:7} → ${new:0:7}"
-        summary "$dir" "$old" "$new"
-        return 0
-    fi
-
     "${GIT[@]}" -C "$dir" merge --ff-only --quiet "origin/$TAVERN_BRANCH"
+    apply_layout "$dir" "$role"
     echo "  Aktualisiert: ${old:0:7} → ${new:0:7}"
-    summary "$dir" "$old" "$new"
+    summary "$dir" "$role" "$old" "$new"
     echo "  Nächste Schritte: bei geänderten Abhängigkeiten npm ci --include=dev, dann npm run build, dann App neu starten."
 }
 

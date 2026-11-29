@@ -6,7 +6,7 @@ import path from 'node:path';
  *
  * Start: `npm run test:e2e` → e2e/scripts/run-all.mjs: je Browser (chromium, firefox, webkit) nacheinander
  * Test-DBs leeren, Seed, Tests. Einzeln: `npm run test:e2e -- chromium`.
- * - Backend: `../DnD App Backend` mit `.env.test` auf Port 5101, Logs in `logs-test/`.
+ * - Backend: `../dnd-app-backend` mit `.env.test` auf Port 5101, Logs in `logs-test/`.
  * - Frontend: `next dev` auf Port 9102 gegen dieses Backend.
  * - Projekt „setup“ befüllt die DB über die API (e2e/seed.setup.ts), danach laufen die Tests seriell.
  * - Nach dem Lauf wertet e2e/global-teardown.ts die Backend-Logs aus.
