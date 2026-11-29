@@ -5,6 +5,7 @@ import type { Connection, Pool } from 'mysql2/promise';
 import { campaignDmUsername, isCampaignDm, normalizeRole, type PlayerPermissions } from '@tavern/shared';
 import { createCampaignSchema, trackingSchema, updateCampaignSchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
+import { releaseAmmoOverflow, sanitizeInventorySettings } from '../services/inventory';
 import { generateId, getUserByName, parseJson } from '../util';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import { withTransaction, placeholders } from '../db';
@@ -271,9 +272,10 @@ r.put('/:campaignId', {
 
     const pool = await getGrimoirePoolUnchecked(grimoireId);
     await addUsersToGrimoire(pool, campaignId, players, username);
+    const inventorySettings = sanitizeInventorySettings(input.inventorySettings);
     const settings = [
         input.name, input.description ?? '',
-        JSON.stringify(input.inventorySettings ?? {}),
+        JSON.stringify(inventorySettings),
         JSON.stringify(input.calendarSettings ?? {}),
         JSON.stringify(input.weatherSettings ?? {}),
         JSON.stringify(input.tracking ?? {}),
@@ -283,6 +285,8 @@ r.put('/:campaignId', {
             calendarSettings = ?, weatherSettings = ?, tracking = ? WHERE id = ?`,
         [...settings, campaignId],
     );
+    // Munition auf weggefallenen Plätzen zurück ins Inventar
+    await releaseAmmoOverflow(pool, campaignId, inventorySettings);
     // Rechte stehen in eigenen Tabellen (Migration 008); fehlt das Feld, bleiben sie unverändert.
     if (input.userPermissions) await saveCampaignPermissions(pool, campaignId, input.userPermissions);
     await cleanupReplacedImage(campaign.imageKey, image);

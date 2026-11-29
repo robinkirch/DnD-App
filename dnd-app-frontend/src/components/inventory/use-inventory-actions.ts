@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import type { InventoryItem } from '@/lib/types';
 import {
-    addItemToInventory, addItemToInventoryToPlayer, changeAmountInventoryItem, craftItem, deleteInventoryItem, moveItem,
+    addItemToInventory, addItemToInventoryToPlayer, changeAmountInventoryItem, craftItem, deleteInventoryItem, moveItem, moveItemToAmmo,
     splitInventoryItem, updateBackPack, updateItemInInventory, type InventoryTarget,
 } from '@/lib/data-service';
 import { queryKeys, useInvalidate } from '@/lib/queries';
@@ -63,6 +63,11 @@ export function useInventoryActions({ campaignId, username, otherInventories }: 
             if (item.slotNumber == newSlot) return false;
             return run(() => moveItem(campaignId, item.id, targetFor(inventoryName), newSlot), { title: t('Item moved') }, t('Error while moving'));
         },
+
+        /** Auf einen Munitionsplatz von `owner` (Standard: eigener) legen; ohne `slot` sucht das Backend den Platz. */
+        moveToAmmo: (item: InventoryItem, areaName: string, slot?: number, owner?: string) =>
+            run(() => moveItemToAmmo(campaignId, item.id, { slot, username: owner && owner !== username ? owner : undefined }),
+                { title: t('{{item}} sent to {{target}}', { item: item.name, target: areaName }) }, t('Error while moving')),
 
         sendToPlayer: (item: InventoryItem, targetPlayer: string) =>
             run(() => moveItem(campaignId, item.id, { kind: 'player', username: targetPlayer }),

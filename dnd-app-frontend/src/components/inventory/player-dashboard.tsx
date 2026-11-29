@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Backpack, Hammer, KeySquare, Package, UserIcon, UtensilsCrossed } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { campaignDmUsername, isCampaignDm } from '@tavern/shared';
+import { campaignDmUsername, isAmmoRecipe, isCampaignDm } from '@tavern/shared';
 import type { Campaign, Grimoire, InventoryItem, User } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -11,7 +11,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 import { Button } from '../ui/button';
-import { InventoryGrid } from '../InventoryGrid';
+import { InventoryGrid, type GridAmmo } from '../InventoryGrid';
 import { AddAdminInventoryItemDialog, AddInventoryItemDialog } from '../dialogs/add-inventory-item-dialog';
 import { SplitItemDialog } from '../dialogs/split-item-dialog';
 import { ChangeAmountItemDialog } from '../dialogs/change-amount-dialog';
@@ -21,7 +21,7 @@ import { useInventoryActions } from './use-inventory-actions';
 import { InventoryStatusBar } from './inventory-status-bar';
 import { CraftingPanel } from './crafting-panel';
 import { EquipmentPanel } from './equipment-panel';
-import { FREE_ITEM_SPACES, KEYRING_ITEM_ID } from './inventory-utils';
+import { FREE_ITEM_SPACES, KEYRING_ITEM_ID, type AmmoSlots } from './inventory-utils';
 import { SPECIAL_ITEM_IDS } from '@tavern/shared';
 import { thumbnailUrl } from '@/lib/image-url';
 import { useTourPage } from '../tour/tour-provider';
@@ -73,6 +73,15 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
     const otherPlayers = campaign.invitedUsernames.filter(u => u.username !== campaignDmUsername(campaign) && u.username !== username);
     const groupInventories = data.otherInventories.filter(inv => inv.type === 'group');
     const addTarget = dialog?.kind === 'add' ? dialog : null;
+
+    /** Munitionsplätze für ein Raster: eigene (`owner` fehlt) oder die eines Spielers (DM-Ansicht). */
+    const ammoFor = (slots: AmmoSlots | undefined, owner?: string): GridAmmo | undefined => slots && slots.slots > 0 ? {
+        name: data.ammoName,
+        slots: slots.slots,
+        items: slots.items,
+        accepts: item => isAmmoRecipe(grimoire?.recipes.find(r => r.id === item.recipeId), campaign.inventorySettings?.ammo),
+        onPlace: (item, slot) => { actions.moveToAmmo(item, data.ammoName, slot, owner); },
+    } : undefined;
 
     const handleDeleteItem = (item: InventoryItem) => {
         showConfirm(
@@ -239,6 +248,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                     campaignPlayers={otherPlayers}
                                     inventoryType="normal"
                                     hasDraggableItems
+                                    ammo={ammoFor(data.ammo)}
                                 />
                             </div>
 
@@ -262,6 +272,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                 campaignPlayers={[...(isDm ? [] : [user!]), ...otherPlayers]}
                                 currentInventory={inv.name}
                                 hasDraggableItems
+                                ammo={inv.type === 'player' ? ammoFor(inv.ammo, inv.name) : undefined}
                             />
                         </TabsContent>
                     ))}

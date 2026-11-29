@@ -1,4 +1,14 @@
-import { useDroppable, useDraggable, DndContext, DragOverlay, DragStartEvent, DragEndEvent, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { useDroppable, useDraggable, DndContext, DragOverlay, DragStartEvent, DragEndEvent, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, pointerWithin, rectIntersection, type CollisionDetection } from '@dnd-kit/core';
+
+/**
+ * Ziel = Feld unter dem Zeiger (Maus/Finger). Der Standard (Überschneidung der Drag-Vorschau) traf je nach
+ * Fenster- und Feldgröße das Feld oben links, weil die Vorschau fest 64 px groß ist und an der Ecke hängt.
+ * Ohne Zeiger (Tastatur) wie bisher über die Überschneidung.
+ */
+const pointerFirst: CollisionDetection = args => {
+  const hits = pointerWithin(args);
+  return hits.length > 0 ? hits : rectIntersection(args);
+};
 import { handleImageError } from '@/lib/image-expiry';
 import { CSS } from '@dnd-kit/utilities';
 import { 
@@ -12,7 +22,8 @@ import {
   ContextMenuSubTrigger
 } from "./ui/context-menu";
 import { InventoryItem, Recipe, Grimoire, User, Rarity } from '@/lib/types';
-import { Archive, CircleHelp, Plus, Tag, User as UserIcon } from 'lucide-react';
+import { Archive, BowArrow, CircleHelp, Plus, Tag, User as UserIcon } from 'lucide-react';
+import { ammoSlotIndex } from '@tavern/shared';
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { CardSelection } from './recipe-card';
 import { 
@@ -122,11 +133,26 @@ interface InventoryGridProps {
   currentInventory?: string;
   inventoryType?: 'normal' | 'food' | 'currentEquipment' | 'key'
   hasDraggableItems: boolean
+  /** Munitionsplätze („Köcher“) unter dem Raster – im selben Drag-&-Drop-Bereich. Nur Spieler-Hauptinventare. */
+  ammo?: GridAmmo;
+}
+
+export interface GridAmmo {
+  /** Name des Bereichs (Kampagnen-Einstellung, z. B. „Köcher“). */
+  name: string;
+  /** Anzahl Plätze (0 = ausgeblendet). */
+  slots: number;
+  /** Items auf den Plätzen (Slot -100, -101, …). */
+  items: InventoryItem[];
+  /** Darf das Item hinein (Munitions-Kategorie)? */
+  accepts: (item: InventoryItem) => boolean;
+  /** Item auf Platz `slot` legen; ohne `slot` wählt das Backend (gleiche Munition, sonst erster freier). */
+  onPlace: (item: InventoryItem, slot?: number) => void;
 }
 
 
 // --- Grid Komponente ---
-export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitClick, onMoveItem, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, otherInventories, campaignPlayers, grimoire, hasDraggableItems, currentInventory = "default", inventoryType = "normal"}: InventoryGridProps) {
+export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitClick, onMoveItem, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, otherInventories, campaignPlayers, grimoire, hasDraggableItems, currentInventory = "default", inventoryType = "normal", ammo}: InventoryGridProps) {
   const { t } = useI18n();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(null);
   const [activeDetailItem, setActiveDetailItem] = useState<InventoryItem | null>(null);
@@ -155,6 +181,13 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
     return Math.min(Math.max(15, filledSlotsCount + 1, highestSlot + 2), capacity);
   }, [filledSlotsCount, highestSlot, capacity]);
 
+  /** Erster freier Slot im Raster (für „Zurück ins Inventar“ aus dem Köcher). */
+  const firstFreeSlot = () => {
+    const used = new Set(placedItems.map(it => Number(it.slotNumber)));
+    for (let slot = 0; slot < capacity; slot++) if (!used.has(slot)) return slot;
+    return undefined;
+  };
+
   // Maus: Drag erst ab 5 px Bewegung (Klick/Kontextmenü bleiben nutzbar).
   // Touch: Drag erst nach 250 ms Halten, vorher scrollt die Seite normal (wichtig für Android).
   const sensors = useSensors(
@@ -175,6 +208,12 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
 
     const item = active.data.current as InventoryItem;
     const overId = over.id.toString();
+
+    if (overId.startsWith('ammo-')) {
+      const index = parseInt(overId.replace('ammo-', ''), 10);
+      if (ammo && !isNaN(index) && ammoSlotIndex(item.slotNumber) !== index) ammo.onPlace(item, index);
+      return;
+    }
 
     if (overId.startsWith('target-player-')) {
       onSendToPlayer(item, overId.replace('target-player-', ''));
@@ -220,7 +259,7 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
         </DialogContent>
       </Dialog>
     
-      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={pointerFirst} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="space-y-4">
           
           {/* Drop-Zonen: Nur sichtbar wenn activeItem existiert */}
@@ -270,6 +309,7 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
                 }
                 rarities={grimoire.rarities}
                 showFoodInfo={inventoryType == 'food'}
+                ammo={ammo}
                 hasDraggableItems={hasDraggableItems}  />
             ))}
              {(inventoryType == 'food' || inventoryType == 'key') &&
@@ -314,11 +354,25 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
                 recipe={grimoire.recipes.find((g: Recipe) => g.id === item.recipeId)}
                 rarities={grimoire.rarities}
                 isTemporary={true}
+                ammo={ammo}
                 hasDraggableItems={hasDraggableItems} />
             ))
           }
           </div>
         </div>
+
+        {ammo && ammo.slots > 0 && (
+          <AmmoBar
+            ammo={ammo}
+            grimoire={grimoire}
+            hasDraggableItems={hasDraggableItems}
+            onDetail={item => { setActiveDetailItem(item); setIsItemModalOpen(true); }}
+            onChangeAmount={onChangeAmount}
+            onDeleteItem={onDeleteItem}
+            freeSlot={firstFreeSlot}
+            onBackToInventory={(item, slot) => onMoveItem(item, slot, currentInventory)}
+          />
+        )}
 
         <DragOverlay>
           {activeItem ? (
@@ -355,9 +409,10 @@ interface InventoryGridCellProps {
   isTemporary?: boolean;
   showFoodInfo?: boolean;
   hasDraggableItems: boolean;
+  ammo?: GridAmmo;
 }
 
-function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSendToInventory, onDeleteItem, onEditItem, campaignPlayers, otherInventories, onModalOpen, onDetailItem, onChangeAmount, currentInventory, recipe, rarities, hasDraggableItems, isTemporary = false, showFoodInfo=  false }: InventoryGridCellProps) {
+function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSendToInventory, onDeleteItem, onEditItem, campaignPlayers, otherInventories, onModalOpen, onDetailItem, onChangeAmount, currentInventory, recipe, rarities, hasDraggableItems, isTemporary = false, showFoodInfo=  false, ammo }: InventoryGridCellProps) {
   const { t } = useI18n();
   const { setNodeRef, isOver } = useDroppable({ 
     id: index.toString(),
@@ -427,6 +482,15 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
               </div>
             </ContextMenuItem>
 
+            {ammo && ammo.slots > 0 && ammo.accepts(item) && (
+              <ContextMenuItem className="focus:bg-slate-800 focus:text-amber-400" data-testid="menu-to-ammo" onClick={() => ammo.onPlace(item)}>
+                <div className="flex items-center justify-between w-full">
+                  {t('Put in {{name}}', { name: ammo.name })}
+                  <BowArrow size={14} className="opacity-60" />
+                </div>
+              </ContextMenuItem>
+            )}
+
             <ContextMenuSub>
               <ContextMenuSubTrigger className="focus:bg-slate-800">{t('Send to Player')}</ContextMenuSubTrigger>
               <ContextMenuSubContent className="bg-slate-900 border-slate-700">
@@ -451,5 +515,80 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
         )}
       </ContextMenu>
     </>
+  );
+}
+
+// --- Munitionsplätze („Köcher“) ---
+
+interface AmmoBarProps {
+  ammo: GridAmmo;
+  grimoire: Grimoire;
+  hasDraggableItems: boolean;
+  onDetail: (item: InventoryItem) => void;
+  onChangeAmount: (item: InventoryItem) => void;
+  onDeleteItem: (item: InventoryItem) => void;
+  freeSlot: () => number | undefined;
+  onBackToInventory: (item: InventoryItem, slot: number) => void;
+}
+
+/** Leiste mit den Munitionsplätzen eines Spielers. Ablegen per Drag & Drop oder Kontextmenü („In … legen“). */
+function AmmoBar({ ammo, grimoire, hasDraggableItems, ...handlers }: AmmoBarProps) {
+  return (
+    <div className="mt-6 rounded-xl border p-4" data-testid="ammo-bar">
+      <h4 className="text-xs font-bold uppercase mb-3 flex items-center gap-2">
+        <BowArrow size={14} /> {ammo.name}
+      </h4>
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: ammo.slots }).map((_, index) => {
+          const item = ammo.items.find(it => ammoSlotIndex(it.slotNumber) === index) ?? null;
+          return (
+            <AmmoSlot key={index} index={index} item={item} hasDraggableItems={hasDraggableItems}
+              recipe={item ? grimoire.recipes.find(r => r.id === item.recipeId) : undefined} rarities={grimoire.rarities} {...handlers} />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AmmoSlot({ index, item, recipe, rarities, hasDraggableItems, onDetail, onChangeAmount, onDeleteItem, freeSlot, onBackToInventory }: {
+  index: number;
+  item: InventoryItem | null;
+  recipe: Recipe | undefined;
+  rarities: Rarity[];
+} & Omit<AmmoBarProps, 'ammo' | 'grimoire'>) {
+  const { t } = useI18n();
+  const { setNodeRef, isOver } = useDroppable({ id: `ammo-${index}` });
+  const free = freeSlot();
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger disabled={!item}>
+        <div ref={setNodeRef} data-testid={`ammo-slot-${index}`} onContextMenu={!item ? e => e.preventDefault() : undefined}
+          className={`w-16 h-16 sm:w-20 sm:h-20 rounded-md flex items-center justify-center border-2 transition-all relative overflow-hidden
+            ${item ? 'border-amber-900/40 bg-amber-900/5' : 'border-gray-500 border-dashed'}
+            ${isOver ? 'bg-amber-500/20 border-amber-500' : ''}`}>
+          {item
+            ? <div className="relative z-0 w-full h-full">
+                {hasDraggableItems
+                  ? <DraggableItem item={item} recipe={recipe} rarities={rarities} showFoodInfo={false} />
+                  : <NonDraggableItem item={item} recipe={recipe} rarities={rarities} showFoodInfo={false} />}
+              </div>
+            : <BowArrow size={16} className="text-gray-500/60" />}
+        </div>
+      </ContextMenuTrigger>
+      {item && (
+        <ContextMenuContent className="w-56 bg-slate-900 text-slate-100 border-slate-700">
+          <ContextMenuItem className="focus:bg-slate-800 focus:text-amber-400" onClick={() => onDetail(item)}>{t('View Details')}</ContextMenuItem>
+          <ContextMenuItem className="focus:bg-slate-800 focus:text-amber-400" onClick={() => onChangeAmount(item)}>{t('Change Amount')}</ContextMenuItem>
+          <ContextMenuItem className="focus:bg-slate-800 focus:text-amber-400" disabled={free === undefined} data-testid="menu-from-ammo"
+            onClick={() => free !== undefined && onBackToInventory(item, free)}>
+            {t('Back to inventory')}
+          </ContextMenuItem>
+          <ContextMenuSeparator className="bg-slate-700" />
+          <ContextMenuItem className="text-red-400 focus:bg-red-950" onClick={() => onDeleteItem(item)}>{t('Delete')}</ContextMenuItem>
+        </ContextMenuContent>
+      )}
+    </ContextMenu>
   );
 }

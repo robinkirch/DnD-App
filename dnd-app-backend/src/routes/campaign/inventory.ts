@@ -1,8 +1,8 @@
 import type { Request } from 'express';
 import type { PoolConnection } from 'mysql2/promise';
-import { isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
+import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
 import {
-    backpackSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
+    ammoMoveSchema, backpackSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
     splitItemSchema, updateInventoryItemSchema, type InventoryTarget, type z,
 } from '@tavern/shared/schemas';
 import { getUserByName } from '../../util';
@@ -13,7 +13,7 @@ import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAcc
 import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { loadPlayerPermissions } from '../../services/permissions';
 import {
-    assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackSlots, containerWhere, findSlot, firstFreeSlot,
+    ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackSlots, containerWhere, findSlot, firstFreeSlot,
     bagItems, bagKindOf, countUsedSlots, formatMoney, getCapacity, getOccupiedSlots, INVENTORY_SELECT, normalizeBags, isFreeInventory, loadInventorySettings, loadItem,
     normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings,
 } from '../../services/inventory';
@@ -460,9 +460,76 @@ r.post('/inventory/items/:itemId/move', {
             }
         }
         if (item.isTemporary) throw new HttpError(403, 'Temporary items cannot swap.');
+        // Tausch mit einem Munitionsplatz: das andere Item landet im Köcher – nur Munition erlaubt
+        if (ammoSlotIndex(item.slotNumber) !== null) {
+            if (targetRows.length !== 1) throw badRequest('Only ammunition fits here.');
+            await assertAmmoItem(connection, targetRows[0], settings);
+        }
         await setSlot(targetRows.map((row: InventoryItemRow) => row.id), item.slotNumber);
         await setSlot(movingIds, slot);
         return { result: 'swapped' as const, slot };
+    });
+    res.json(result);
+});
+
+r.post('/inventory/items/:itemId/ammo', {
+    summary: 'Item auf einen Munitionsplatz legen',
+    description: [
+        'Nur Grimoire-Items aus den Munitions-Kategorien (`inventorySettings.ammo.categoryIds`).',
+        '`username`: wessen Plätze (Standard: der Aufrufer, fremde nur als DM). `slot` fehlt: Platz mit derselben Munition, sonst der erste freie (403, wenn alle belegt).',
+        'Belegter Platz: gleiche Munition = stapeln; sonst tauschen, wenn das Item aus dem Hauptinventar desselben Spielers kommt (409 bei anderen Quellen).',
+        'Zurück ins Inventar: normales `POST …/move` mit Ziel-Slot.',
+    ].join(' '),
+    body: ammoMoveSchema,
+    response: { schema: schemas.MoveResult },
+    errors: [403, 409],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    const input = req.body as z.output<typeof ammoMoveSchema>;
+    const username = input.username ?? ctx.username;
+    assertSelfOrDm(ctx, username);
+
+    const result = await withTransaction(ctx.pool, async connection => {
+        const item = await loadItem(connection, ctx.campaignId, itemId, true);
+        assertCanModifyItem(ctx, item);
+        if (item.isCurrentBackpack) throw badRequest('Unequip the backpack before moving it.');
+        const settings = await loadInventorySettings(connection, ctx.campaignId);
+        await assertAmmoItem(connection, item, settings);
+        const count = ammoSlotsFor(ammoOf(settings), username);
+        if (count < 1) throw new HttpError(403, 'This player has no ammunition slots.');
+        if (input.slot != null && input.slot >= count) throw badRequest(`Slot must be below ${count}.`);
+
+        const owner = await userOf(connection, ctx, username);
+        const placed = (await ammoItems(connection, ctx.campaignId, owner.id, true)).filter(row => row.index < count);
+        const index = input.slot
+            ?? placed.find(row => row.id !== item.id && !!item.recipeId && row.recipeId === item.recipeId)?.index
+            ?? [...Array(count).keys()].find(i => !placed.some(row => row.index === i));
+        if (index === undefined) throw new HttpError(403, 'All ammunition slots are full.');
+
+        const target = placed.find(row => row.index === index);
+        const label = `${userRef(owner.id)}'s ${String(ammoOf(settings)?.name || 'ammunition')}`;
+        const log = () => customLogger({ level: 'info', message: `Item ${itemRef(item)} (${item.quantity}) moved by ${userRef(ctx.user.id)} to ${label}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        const slotNumber = ammoSlotNumber(index);
+
+        if (target?.id === item.id) return { result: 'unchanged' as const };
+        if (!target) {
+            await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = NULL, slotNumber = ?, isTemporary = 0 WHERE id = ?', [owner.id, slotNumber, item.id]);
+            await log();
+            return { result: 'moved' as const, slot: slotNumber };
+        }
+        if (item.recipeId && target.recipeId === item.recipeId) {
+            await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);
+            await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [item.quantity, target.id]);
+            await log();
+            return { result: 'merged' as const };
+        }
+        // Tauschen nur innerhalb des Hauptinventars desselben Spielers (das verdrängte Item bekommt den alten Platz)
+        if (item.inventoryName !== null || item.userId !== owner.id || item.isTemporary) throw new HttpError(409, 'This ammunition slot is occupied.');
+        await connection.execute('UPDATE InventoryItems SET slotNumber = ? WHERE id = ?', [item.slotNumber, target.id]);
+        await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slotNumber, item.id]);
+        await log();
+        return { result: 'swapped' as const, slot: slotNumber };
     });
     res.json(result);
 });

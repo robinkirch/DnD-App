@@ -775,5 +775,14 @@
     "Search by name...": "Search by name...",
     "No matches.": "No matches.",
     "Showing {{count}} of {{total}} – refine your search.": "Showing {{count}} of {{total}} – refine your search.",
-    "Preview": "Preview"
+    "Preview": "Preview",
+    "Ammunition": "Ammunition",
+    "Items of the selected categories can be placed on separate slots below the inventory (e.g. arrows in a quiver). They do not count towards the inventory size.": "Items of the selected categories can be placed on separate slots below the inventory (e.g. arrows in a quiver). They do not count towards the inventory size.",
+    "Name of the area": "Name of the area",
+    "Allowed categories": "Allowed categories",
+    "Link a grimoire to choose categories.": "Link a grimoire to choose categories.",
+    "Slots per player (0 = hidden)": "Slots per player (0 = hidden)",
+    "No players invited yet.": "No players invited yet.",
+    "Put in {{name}}": "Put in {{name}}",
+    "Back to inventory": "Back to inventory"
 }

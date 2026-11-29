@@ -4,6 +4,24 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.9.2 – 2026-11-29
+
+### Behoben
+- **Inventargröße pro Spieler** (Kampagnen-Einstellungen → Grimoire & Spieler → Spieler aufklappen, nur bei begrenztem Inventar) wird jetzt gespeichert und gilt. Leer = Standardgröße der Kampagne.
+
+## 1.9.1 – 2026-11-29
+
+### Behoben
+- **Drag & Drop im Inventar:** Ein Item landet jetzt auf dem Feld unter dem Mauszeiger bzw. Finger. Vorher musste man je nach Fenstergröße leicht schräg oberhalb zielen.
+
+## 1.9.0 – 2026-11-29
+
+### Neu
+- **Köcher (Munition):** Pfeile und andere Munition haben eigene Plätze unter dem Inventar und zählen nicht mehr zur Inventargröße. Ein Item pro Platz, beliebig viele Stück.
+- Einsortieren per **Drag & Drop** oder über das Kontextmenü (**„In Köcher legen“**); zurück genauso oder mit **„Zurück ins Inventar“**.
+- Der DM legt in den Kampagnen-Einstellungen (Inventar) fest, wie der Bereich heißt, welche Kategorien hinein dürfen und wie viele Plätze jeder Spieler hat. Bei 0 ist der Bereich ausgeblendet.
+- Die Ausrüstungsplätze sind noch in Arbeit („Coming soon“).
+
 ## 1.8.1 – 2026-11-29
 
 ### Behoben

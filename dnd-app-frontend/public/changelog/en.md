@@ -4,6 +4,24 @@
   Keep the same versions as de.md.
 -->
 
+## 1.9.2 – 2026-11-29
+
+### Fixed
+- **Inventory size per player** (campaign settings → Grimoire & Players → expand a player, only with limited inventory) is now saved and applied. Empty = the campaign's default size.
+
+## 1.9.1 – 2026-11-29
+
+### Fixed
+- **Inventory drag & drop:** an item now lands on the slot under the mouse pointer or finger. Before, depending on the window size, you had to aim slightly above and to the left.
+
+## 1.9.0 – 2026-11-29
+
+### New
+- **Quiver (ammunition):** arrows and other ammunition get their own slots below the inventory and no longer count towards the inventory size. One item per slot, any amount.
+- Put them in by **drag & drop** or via the context menu (**“Put in Quiver”**); take them out the same way or with **“Back to inventory”**.
+- In the campaign settings (inventory) the DM chooses the name of the area, which categories fit and how many slots each player has. With 0 the area is hidden.
+- Equipment slots are still in progress (“Coming soon”).
+
 ## 1.8.1 – 2026-11-29
 
 ### Fixed

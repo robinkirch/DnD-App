@@ -268,6 +268,11 @@ export async function moveItem(campaignId: string, itemId: string, target: Inven
     return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/move`), { target, slot: slot ?? null })).data;
 }
 
+/** Item auf einen Munitionsplatz legen (`slot` fehlt: gleiche Munition, sonst erster freier Platz). `username` nur für den DM. */
+export async function moveItemToAmmo(campaignId: string, itemId: string, options: { slot?: number | null; username?: string } = {}): Promise<MoveResult> {
+    return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/ammo`), { slot: options.slot ?? null, username: options.username })).data;
+}
+
 /** Rucksack anlegen/wechseln (`itemId`) oder ablegen (`null`, "0" oder die Sonder-ID „Kein Rucksack“). */
 export async function updateBackPack(campaignId: string, itemId: string | null, username: string): Promise<void> {
     const remove = itemId === null || itemId === '0' || itemId === SPECIAL_ITEM_IDS.StandardBag;

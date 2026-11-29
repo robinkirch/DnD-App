@@ -3,13 +3,14 @@ import type { Queryable, SqlParam } from '../db';
 import { badRequest, forbidden, notFound } from '../httpError';
 import { generateId, parseJson } from '../util';
 import type { CampaignContext } from '../campaignAccess';
+import { AMMO_SLOT_BASE, MAX_AMMO_SLOTS, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, ammoSlotsFor, isAmmoRecipe, playerBaseSize, type AmmoSettings } from '@tavern/shared';
 
 /**
  * Inventar-Logik (Kapazität, Slots, Container, Rechte).
  * Einzige Stelle für die Kapazitätsberechnung – früher dreifach in den Routen.
  *
  * Container:
- * - Spieler-Hauptinventar: `userId = <Spieler>` und `inventoryName IS NULL`
+ * - Spieler-Hauptinventar: `userId = <Spieler>` und `inventoryName IS NULL` (Munitionsplätze: Slots -100 … -119, siehe unten)
  * - Gruppeninventar: `inventoryName = <Name>` (gemeinsam für alle Mitglieder, userId egal)
  */
 
@@ -81,12 +82,21 @@ export async function backpackSlots(db: Queryable, campaignId: string, userId: s
     return Number(parseJson<any>(rows[0].metadata, {})?.slots) || 0;
 }
 
-/** Kapazität eines Containers (Infinity im Modus "free" für Spielerinventare). */
+/**
+ * Kapazität eines Containers (Infinity im Modus "free" für Spielerinventare).
+ * Spieler: eigene Größe (`inventorySettings.playerSizes`, Key = Username) oder Standardgröße, plus Rucksack.
+ */
 export async function getCapacity(db: Queryable, campaignId: string, container: Container, settings?: InventorySettings): Promise<number> {
     const s = settings ?? await loadInventorySettings(db, campaignId);
     if (container.kind === 'player') {
         if (isFreeInventory(s)) return Number.POSITIVE_INFINITY;
-        return (Number(s.defaultSize) || 0) + await backpackSlots(db, campaignId, container.userId);
+        const sizes = s.playerSizes as Record<string, number> | undefined;
+        let username: string | null = null;
+        if (sizes && Object.keys(sizes).length > 0) {
+            const [rows]: any = await db.execute('SELECT username FROM Users WHERE id = ?', [container.userId]);
+            username = rows[0]?.username ?? null;
+        }
+        return playerBaseSize(s as any, username) + await backpackSlots(db, campaignId, container.userId);
     }
     const group = s.additionalInventories?.find(inv => inv.name === container.name);
     return Number(group?.size ?? s.defaultSize) || 0;
@@ -367,3 +377,99 @@ export const INVENTORY_SELECT = `
            r.isFood AS recipeIsFood, r.isBackpack AS recipeIsBackpack, r.metadata AS recipeMetadata
     FROM InventoryItems i
     LEFT JOIN Recipes r ON i.recipeId = r.id`;
+
+// ============================================================================= Munition („Köcher“)
+
+/**
+ * Munitionsplätze: Items im Hauptinventar eines Spielers auf den Slots `ammoSlotNumber(0…n-1)` (-100, -101, …).
+ * Konfiguration in `inventorySettings.ammo` (Name, erlaubte Grimoire-Kategorien, Plätze je Username).
+ * Negative Slots zählen nicht zur Kapazität (`getOccupiedSlots` filtert sie) und nie zu Beuteln.
+ */
+export const ammoOf = (settings: InventorySettings): Partial<AmmoSettings> | undefined =>
+    (settings?.ammo && typeof settings.ammo === 'object') ? settings.ammo as Partial<AmmoSettings> : undefined;
+
+/** Item muss ein Grimoire-Item aus einer Munitions-Kategorie sein, sonst 400. */
+export async function assertAmmoItem(db: Queryable, item: Pick<InventoryItemRow, 'recipeId'>, settings: InventorySettings): Promise<void> {
+    const ammo = ammoOf(settings);
+    if (!ammo?.categoryIds?.length) throw badRequest('No ammunition is configured for this campaign.');
+    if (!item.recipeId) throw badRequest('Only ammunition fits here.');
+    const [rows]: any = await db.execute('SELECT categoryId FROM RecipeCategories WHERE recipeId = ?', [item.recipeId]);
+    if (!isAmmoRecipe({ categoryIds: rows.map((row: any) => row.categoryId) }, ammo)) throw badRequest('Only ammunition fits here.');
+}
+
+/** Items auf Munitionsplätzen eines Spielers (Slot-Index → Item). */
+export async function ammoItems(db: Queryable, campaignId: string, userId: string, forUpdate = false): Promise<{ id: string; recipeId: string | null; slotNumber: number; quantity: number; index: number }[]> {
+    const [rows]: any = await db.execute(
+        `SELECT id, recipeId, slotNumber, quantity FROM InventoryItems
+         WHERE campaignId = ? AND userId = ? AND inventoryName IS NULL AND slotNumber <= ? AND slotNumber > ? ${forUpdate ? 'FOR UPDATE' : ''}`,
+        [campaignId, userId, AMMO_SLOT_BASE, AMMO_SLOT_BASE - MAX_AMMO_SLOTS],
+    );
+    return rows.map((row: any) => ({ ...row, slotNumber: Number(row.slotNumber), quantity: Number(row.quantity), index: ammoSlotIndex(row.slotNumber)! }));
+}
+
+/**
+ * Nach dem Speichern der Einstellungen: Munition auf Plätzen, die es nicht mehr gibt (weniger Plätze oder
+ * Bereich entfernt), zurück ins Hauptinventar (nächster freier Slot, sonst temporär). Gibt die Anzahl zurück.
+ */
+export async function releaseAmmoOverflow(db: Queryable, campaignId: string, settings: InventorySettings): Promise<number> {
+    const [rows]: any = await db.execute(
+        `SELECT i.id, i.userId, i.slotNumber, u.username FROM InventoryItems i JOIN Users u ON u.id = i.userId AND u.campaignId = i.campaignId
+         WHERE i.campaignId = ? AND i.inventoryName IS NULL AND i.slotNumber <= ? AND i.slotNumber > ?`,
+        [campaignId, AMMO_SLOT_BASE, AMMO_SLOT_BASE - MAX_AMMO_SLOTS],
+    );
+    let moved = 0;
+    for (const row of rows as any[]) {
+        if ((ammoSlotIndex(row.slotNumber) ?? 0) < ammoSlotsFor(ammoOf(settings), row.username)) continue;
+        const slot = await findSlot(db, campaignId, playerContainer(row.userId), settings);
+        await db.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = ? WHERE id = ?', [slot.slot, slot.isTemporary ? 1 : 0, row.id]);
+        moved++;
+    }
+    return moved;
+}
+
+/** Schlüssel `oldKey` in einem Objekt umbenennen (null, wenn nicht vorhanden). */
+function renameKey<T>(map: Record<string, T> | undefined, oldKey: string, newKey: string): Record<string, T> | null {
+    if (!map || typeof map !== 'object' || !(oldKey in map)) return null;
+    const { [oldKey]: value, ...rest } = map;
+    return { ...rest, [newKey]: value };
+}
+
+/** Username-Änderung: Munitionsplätze (`ammo.slots`) und Inventargröße (`playerSizes`) hängen am Username. */
+export async function renamePlayerInventoryKeys(db: Queryable, campaignId: string, oldUsername: string, newUsername: string): Promise<void> {
+    const settings = await loadInventorySettings(db, campaignId);
+    const ammo = ammoOf(settings);
+    const slots = renameKey(ammo?.slots, oldUsername, newUsername);
+    const sizes = renameKey(settings.playerSizes as Record<string, number> | undefined, oldUsername, newUsername);
+    if (!slots && !sizes) return;
+    const updated: InventorySettings = { ...settings };
+    if (slots) updated.ammo = { ...ammo, slots };
+    if (sizes) updated.playerSizes = sizes;
+    await db.execute('UPDATE Campaigns SET inventorySettings = ? WHERE id = ?', [JSON.stringify(updated), campaignId]);
+}
+
+/**
+ * Vor dem Speichern bereinigen: `playerSizes` (nur ganze Zahlen 1 … MAX, leer entfällt) und
+ * `ammo` (Name, Kategorie-IDs, Plätze 0 … MAX; ohne Kategorie entfällt der Bereich).
+ */
+export function sanitizeInventorySettings(settings: unknown): InventorySettings {
+    const s = (settings && typeof settings === 'object' ? { ...(settings as InventorySettings) } : {}) as InventorySettings;
+    if ('playerSizes' in s) {
+        const sizes: Record<string, number> = {};
+        for (const [username, value] of Object.entries(s.playerSizes && typeof s.playerSizes === 'object' ? s.playerSizes as Record<string, unknown> : {})) {
+            const n = Math.floor(Number(value));
+            if (Number.isInteger(n) && n > 0) sizes[username] = Math.min(n, MAX_PLAYER_INVENTORY_SIZE);
+        }
+        if (Object.keys(sizes).length > 0) s.playerSizes = sizes; else delete s.playerSizes;
+    }
+    const ammo = ammoOf(s);
+    if (!ammo) return s;
+    const categoryIds = [...new Set((Array.isArray(ammo.categoryIds) ? ammo.categoryIds : []).filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 255))];
+    if (categoryIds.length === 0) { delete s.ammo; return s; }
+    const slots: Record<string, number> = {};
+    for (const [username, value] of Object.entries(ammo.slots && typeof ammo.slots === 'object' ? ammo.slots : {})) {
+        const n = Math.max(0, Math.min(MAX_AMMO_SLOTS, Math.floor(Number(value) || 0)));
+        if (n > 0) slots[username] = n;
+    }
+    const name = typeof ammo.name === 'string' && ammo.name.trim() ? ammo.name.trim().slice(0, 50) : 'Quiver';
+    return { ...s, ammo: { name, categoryIds, slots } };
+}

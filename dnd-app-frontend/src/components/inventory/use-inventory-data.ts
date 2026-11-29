@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { SPECIAL_ITEM_IDS } from '@tavern/shared';
+import { SPECIAL_ITEM_IDS, ammoSlotsFor, playerBaseSize } from '@tavern/shared';
 import type { Campaign, InventoryItem, User } from '@/lib/types';
 import { useGroupInventories, useMoney, useOwnInventory, usePlayerCapacity, usePlayerInventories } from '@/lib/queries';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/context/i18n-context';
 import foodImage from '@/images/food.jpg';
 import {
-    FREE_ITEM_SPACES, KEYRING_ITEM_ID, backpackSlots, categorize, countUsedSlots, parseCoins, spreadDuplicateSlots, totalFood,
-    type OtherInventory,
+    FREE_ITEM_SPACES, KEYRING_ITEM_ID, backpackSlots, categorize, countUsedSlots, isOnAmmoSlot, parseCoins, spreadDuplicateSlots, totalFood,
+    type AmmoSlots, type OtherInventory,
 } from './inventory-utils';
 
 interface Options {
@@ -90,6 +90,11 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         return [...normal, ...foodEntry, ...keyEntry];
     }, [categorized, foodLevel, t]);
 
+    /** Eigene Munitionsplätze (0 = ausgeblendet). */
+    const ammo = useMemo<AmmoSlots>(
+        () => ({ slots: ammoSlotsFor(settings?.ammo, username), items: ownItems.filter(isOnAmmoSlot) }),
+        [settings?.ammo, username, ownItems],
+    );
     const backpacks = useMemo(() => {
         const owned = ownItems.filter(i => i.isBackpack);
         return [...owned, noBackpackItem(!ownItems.some(i => i.isCurrentBackpack))];
@@ -100,8 +105,8 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
     const capacity = useMemo(() => {
         if (ownCapacity.data) return ownCapacity.data.capacity ?? FREE_ITEM_SPACES;
         if (settings?.type === 'free') return FREE_ITEM_SPACES;
-        return (settings?.type === 'limited' ? settings.defaultSize || 0 : 0) + backpackSlots(currentBackpack);
-    }, [ownCapacity.data, settings, currentBackpack]);
+        return (settings?.type === 'limited' ? playerBaseSize(settings, username) : 0) + backpackSlots(currentBackpack);
+    }, [ownCapacity.data, settings, currentBackpack, username]);
 
     const otherInventories = useMemo<OtherInventory[]>(() => {
         const groupInventories = groupDefs.map((def, index) => ({
@@ -112,15 +117,16 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         }));
         const playerInventories = players.flatMap(query => {
             if (!query.data) return [];
-            const items = spreadDuplicateSlots(query.data.items);
+            const items = spreadDuplicateSlots(query.data.items.filter(i => !isOnAmmoSlot(i)));
+            const ammo = { slots: ammoSlotsFor(settings?.ammo, query.data.username), items: query.data.items.filter(isOnAmmoSlot) };
             const maxSlot = items.reduce((max, i) => Math.max(max, Number(i.slotNumber)), 0);
             const limit = query.data.capacity?.capacity;
             // Begrenzt: echte Kapazität (temporäre Items dahinter bleiben sichtbar); "free": belegte Slots plus etwas Platz.
             const size = limit != null ? Math.max(limit, maxSlot + 1) : maxSlot + 3;
-            return [{ name: query.data.username, size, items, type: 'player' as const }];
+            return [{ name: query.data.username, size, items, type: 'player' as const, ammo }];
         });
         return [...groupInventories, ...playerInventories];
-    }, [groupDefs, groups, players]);
+    }, [groupDefs, groups, players, settings?.ammo]);
 
     return {
         playerInventory,
@@ -131,6 +137,8 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         backpacks,
         currentBackpack,
         capacity,
+        ammo,
+        ammoName: settings?.ammo?.name || t('Quiver'),
         otherInventories,
         coins: money.data ? parseCoins(money.data.value) : null,
     };

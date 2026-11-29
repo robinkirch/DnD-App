@@ -9,6 +9,27 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.19.1 – 2026-11-29 (Shared 0.17.1, Frontend 1.9.2)
+
+### 🟡 Inventargröße pro Spieler wirkt
+- Neu in `inventorySettings.playerSizes = { <username>: n }` (über `PUT /campaigns/:id/settings`): überschreibt im Modus `limited` die Standardgröße (`getCapacity`, damit auch `…/capacity`, Slot-Suche und Verschieben). Bereinigt beim Speichern (ganze Zahlen 1–1000, leer entfällt). Regel in `@tavern/shared` → `playerBaseSize`.
+- Das alte Feld `userInventories` im Update-Payload wurde nie gespeichert; das Frontend schickt es nicht mehr.
+- Username-Änderung nimmt Inventargröße und Munitionsplätze mit (`renamePlayerInventoryKeys`).
+
+---
+
+## 2.19.0 – 2026-11-29 (Shared 0.17.0, Frontend 1.9.0)
+
+### 🟢 Munitionsplätze („Köcher“)
+- **Konfiguration** in `inventorySettings.ammo = { name, categoryIds, slots: { <username>: n } }` (über `PUT /campaigns/:id/settings`). Das Backend bereinigt beim Speichern (Plätze 0–20, ohne Kategorie entfällt der Bereich) und legt Munition auf weggefallenen Plätzen zurück ins Inventar.
+- **Speicherung ohne Migration:** Items im Hauptinventar des Spielers auf `slotNumber` −100, −101, … (`ammoSlotNumber`/`ammoSlotIndex` in `@tavern/shared`). Zählen nicht zur Kapazität. Die Inventarlisten liefern sie mit; das Frontend filtert sie aus dem Raster.
+- **Neu:** `POST /campaigns/:id/inventory/items/:itemId/ammo` `{ slot?, username? }`. Nur Grimoire-Items aus den Munitions-Kategorien (sonst 400), `slot` fehlt: gleiche Munition, sonst erster freier Platz (403, wenn voll). Belegter Platz: gleiche Munition stapeln, sonst tauschen (nur aus dem eigenen Hauptinventar, sonst 409). Fremde Plätze nur als DM.
+- `POST …/move` aus dem Köcher zurück auf einen Rasterplatz wie bisher (`target` = eigenes Hauptinventar + `slot`). Tausch mit einem Nicht-Munitions-Item → 400.
+- Username-Änderung nimmt die Platzzahl mit.
+- **Gefunden, unverändert:** `userInventories.<name>.maxSize` (Inventargröße pro Spieler im Einstellungsdialog) wird vom Backend nie gespeichert oder ausgewertet.
+
+---
+
 ## 2.18.0 – 2026-11-29 (Shared 0.16.0, Frontend 1.8.0)
 
 ### 🟢 Verweise in Kampagnenprotokoll und Session-Notizen

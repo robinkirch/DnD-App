@@ -77,3 +77,59 @@ export function campaignDmUsername(campaign: { creatorUsername: string; dmUserna
 export function isCampaignDm(campaign: { creatorUsername: string; dmUsername?: string | null } | null | undefined, username: string | null | undefined): boolean {
     return !!campaign && !!username && campaignDmUsername(campaign) === username;
 }
+
+// ============================================================================= Munition („Köcher“)
+
+/**
+ * Munitionsplätze eines Spielers: Items in seinem Hauptinventar (`inventoryName IS NULL`) auf den Slots
+ * -100, -101, … (Platz 0 = -100). Negative Slots zählen nicht zur Kapazität und nicht zum Raster.
+ * Geld (-9998), aktiver Rucksack (-1) und „Kein Rucksack“ (-10000) liegen außerhalb dieses Bereichs.
+ */
+export const AMMO_SLOT_BASE = -100;
+/** Höchstzahl Munitionsplätze pro Spieler. */
+export const MAX_AMMO_SLOTS = 20;
+
+/** Slot-Nummer des Munitionsplatzes `index` (0-basiert). */
+export const ammoSlotNumber = (index: number) => AMMO_SLOT_BASE - index;
+
+/** Munitionsplatz (0-basiert) einer Slot-Nummer, sonst null. */
+export function ammoSlotIndex(slotNumber: unknown): number | null {
+    const n = Number(slotNumber);
+    return Number.isInteger(n) && n <= AMMO_SLOT_BASE && n > AMMO_SLOT_BASE - MAX_AMMO_SLOTS ? AMMO_SLOT_BASE - n : null;
+}
+
+/**
+ * Munition einer Kampagne (`inventorySettings.ammo`): Name des Bereichs (z. B. „Köcher“), Grimoire-Kategorien,
+ * deren Items hinein dürfen, und die Anzahl Plätze pro Spieler (Key = Username, fehlt = 0 → ausgeblendet).
+ */
+export interface AmmoSettings {
+    name: string;
+    categoryIds: string[];
+    slots: Record<string, number>;
+}
+
+/** Anzahl Munitionsplätze eines Spielers (0 … MAX_AMMO_SLOTS). */
+export function ammoSlotsFor(ammo: Partial<AmmoSettings> | null | undefined, username: string): number {
+    if (!ammo?.categoryIds?.length) return 0;
+    const n = Math.floor(Number(ammo.slots?.[username]) || 0);
+    return Math.max(0, Math.min(MAX_AMMO_SLOTS, n));
+}
+
+/** Höchste Inventargröße pro Spieler (Überschreibung der Standardgröße). */
+export const MAX_PLAYER_INVENTORY_SIZE = 1000;
+
+/**
+ * Inventargröße eines Spielers im Modus "limited": eigene Größe aus `inventorySettings.playerSizes`
+ * (Key = Username), sonst die Standardgröße der Kampagne. Ohne aktiven Rucksack.
+ */
+export function playerBaseSize(settings: { defaultSize?: number | null; playerSizes?: Record<string, number> | null } | null | undefined, username: string | null | undefined): number {
+    const own = username ? Math.floor(Number(settings?.playerSizes?.[username])) : NaN;
+    if (Number.isInteger(own) && own > 0) return Math.min(own, MAX_PLAYER_INVENTORY_SIZE);
+    return Number(settings?.defaultSize) || 0;
+}
+
+/** Darf das Rezept auf einen Munitionsplatz (liegt in einer der Munitions-Kategorien)? */
+export function isAmmoRecipe(recipe: { categoryIds?: readonly string[] | null } | null | undefined, ammo: Partial<AmmoSettings> | null | undefined): boolean {
+    const allowed = ammo?.categoryIds ?? [];
+    return allowed.length > 0 && (recipe?.categoryIds ?? []).some(id => allowed.includes(id));
+}

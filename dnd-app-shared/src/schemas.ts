@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAIL_LANGUAGES, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
+import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
 import { REF_TYPES } from './refs';
 
 /**
@@ -317,6 +317,14 @@ export const moveItemSchema = z.object({
     target: inventoryTargetSchema,
     /** Nur beim Verschieben im selben Container: Ziel-Slot (stapeln/tauschen). Sonst nächster freier Slot. */
     slot: z.coerce.number().int().min(0).nullish(),
+});
+
+/** POST /inventory/items/:itemId/ammo – Item auf einen Munitionsplatz legen. */
+export const ammoMoveSchema = z.object({
+    /** Spieler, dessen Munitionsplätze gemeint sind (Standard: der Aufrufer; andere nur als DM). */
+    username: requiredText().optional(),
+    /** Platz (0-basiert). Fehlt: Platz mit derselben Munition, sonst der erste freie. */
+    slot: z.coerce.number<string | number>().int().min(0).max(MAX_AMMO_SLOTS - 1).nullish(),
 });
 
 export const splitItemSchema = z.object({

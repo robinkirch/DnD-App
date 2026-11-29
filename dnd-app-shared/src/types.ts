@@ -1,5 +1,5 @@
 import type { LogPart, ResolvedRef } from './refs';
-import type { DbLogLevel, RecoveryMethod, UserRole } from './constants';
+import type { AmmoSettings, DbLogLevel, RecoveryMethod, UserRole } from './constants';
 
 export interface User {
   username: string;
@@ -146,7 +146,7 @@ export interface Campaign {
   sessionNotesDate?: string | null;
   bestiary: Monster[];
   notes: Note[];
-  /** Spielerspezifische Inventar-Einstellungen (Key = Username). */
+  /** @deprecated Wurde nie gespeichert – Inventargröße pro Spieler steht in `inventorySettings.playerSizes`. */
   userInventories?: Record<string, { maxSize?: number | null }>;
   
   // New properties for advanced settings
@@ -159,6 +159,10 @@ export interface Campaign {
       items?: InventoryItem[];
       type?: "player" | "group";
     }[];
+    /** Munitionsbereich (z. B. „Köcher“), siehe `AmmoSettings`. */
+    ammo?: AmmoSettings;
+    /** Inventargröße pro Spieler (Key = Username), überschreibt `defaultSize` im Modus "limited". */
+    playerSizes?: Record<string, number>;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;
@@ -209,6 +213,8 @@ export interface CreateCampaign {
   inventorySettings: {
     type: 'free' | 'limited';
     defaultSize?: number;
+    ammo?: AmmoSettings;
+    playerSizes?: Record<string, number>;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;
@@ -355,7 +361,8 @@ export interface CampaignUpdateData {
     image: string | null;
     inventorySettings: Campaign['inventorySettings'];
     userPermissions: { [username: string]: PlayerPermissions };
-    userInventories: Record<string, { maxSize?: number | null }>;
+    /** @deprecated Wird vom Backend ignoriert – Inventargröße pro Spieler: `inventorySettings.playerSizes`. */
+    userInventories?: Record<string, { maxSize?: number | null }>;
     calendarSettings: Campaign['calendarSettings'];
     weatherSettings: Campaign['weatherSettings'];
     tracking: Campaign['tracking'];

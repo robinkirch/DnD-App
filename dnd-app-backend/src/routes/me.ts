@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { moneyItemId, normalizeRole } from '@tavern/shared';
 import { changePasswordSchema, resendVerificationSchema, updateOnboardingSchema, updateProfileSchema, updateRecoverySchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
+import { renamePlayerInventoryKeys } from '../services/inventory';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import { withTransaction } from '../db';
 import { badRequest, forbidden, HttpError, notFound, unauthorized } from '../httpError';
@@ -95,6 +96,8 @@ r.patch('/', {
                 await pool.execute('UPDATE InventoryItems SET id = ? WHERE id = ? AND campaignId = ?',
                     [moneyItemId(newUsername, campaign.id), moneyItemId(oldUsername, campaign.id), campaign.id]);
                 await pool.execute('UPDATE Users SET username = ? WHERE username = ? AND campaignId = ?', [newUsername, oldUsername, campaign.id]);
+                // Munitionsplätze und Inventargröße je Spieler hängen am Username
+                await renamePlayerInventoryKeys(pool, campaign.id, oldUsername, newUsername);
             }
             const characterName = input.characterNames?.[campaign.id];
             if (typeof characterName === 'string') {

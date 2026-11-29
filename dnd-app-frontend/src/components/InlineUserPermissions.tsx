@@ -87,7 +87,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
                         <FormField
                             control={control}
                             name={`userInventories.${username}.maxSize`}
-                            defaultValue={campaign.userInventories?.[username]?.maxSize}
+                            defaultValue={campaign.inventorySettings?.playerSizes?.[username] ?? null}
                             render={({ field: sizeField }) => (
                                 <FormItem>
                                     <FormLabel className="sr-only">{t('Inventory Slot Limit')}</FormLabel>

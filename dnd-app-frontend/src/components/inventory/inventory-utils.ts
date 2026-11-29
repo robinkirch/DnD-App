@@ -1,4 +1,5 @@
 import type { InventoryItem, Recipe, RecipeComponent } from '@/lib/types';
+import { ammoSlotIndex } from '@tavern/shared';
 
 /** Ein weiteres Inventar neben dem eigenen: Gruppeninventar oder (DM-Ansicht) Hauptinventar eines Spielers. */
 export interface OtherInventory {
@@ -6,7 +7,18 @@ export interface OtherInventory {
     size: number;
     items: InventoryItem[];
     type: 'group' | 'player';
+    /** Nur Spielerinventare (DM-Ansicht): Munitionsplätze des Spielers. */
+    ammo?: AmmoSlots;
 }
+
+/** Munitionsplätze eines Spielers („Köcher“): Anzahl und die Items darauf (Slot -100, -101, …). */
+export interface AmmoSlots {
+    slots: number;
+    items: InventoryItem[];
+}
+
+/** Item liegt auf einem Munitionsplatz (nicht im Raster). */
+export const isOnAmmoSlot = (item: InventoryItem) => ammoSlotIndex(item.slotNumber) !== null;
 
 export interface Coins {
     gold: number;
@@ -63,7 +75,7 @@ export function categorize(items: InventoryItem[]) {
     const keys: InventoryItem[] = [];
     const normal: InventoryItem[] = [];
     for (const item of items) {
-        if (!isInMainInventory(item) || item.isCurrentBackpack) continue;
+        if (!isInMainInventory(item) || item.isCurrentBackpack || isOnAmmoSlot(item)) continue;
         if (isFoodItem(item)) food.push(item);
         else if (isKeyItem(item)) keys.push(item);
         else normal.push(item);

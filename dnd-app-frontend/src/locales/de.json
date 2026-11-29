@@ -775,5 +775,14 @@
     "Search by name...": "Nach Name suchen …",
     "No matches.": "Keine Treffer.",
     "Showing {{count}} of {{total}} – refine your search.": "{{count}} von {{total}} angezeigt – Suche eingrenzen.",
-    "Preview": "Vorschau"
+    "Preview": "Vorschau",
+    "Ammunition": "Munition",
+    "Items of the selected categories can be placed on separate slots below the inventory (e.g. arrows in a quiver). They do not count towards the inventory size.": "Items der gewählten Kategorien können auf eigene Plätze unter dem Inventar gelegt werden (z. B. Pfeile in einen Köcher). Sie zählen nicht zur Inventargröße.",
+    "Name of the area": "Name des Bereichs",
+    "Allowed categories": "Erlaubte Kategorien",
+    "Link a grimoire to choose categories.": "Verknüpfe ein Grimoire, um Kategorien auszuwählen.",
+    "Slots per player (0 = hidden)": "Plätze pro Spieler (0 = ausgeblendet)",
+    "No players invited yet.": "Noch keine Spieler eingeladen.",
+    "Put in {{name}}": "In {{name}} legen",
+    "Back to inventory": "Zurück ins Inventar"
 }

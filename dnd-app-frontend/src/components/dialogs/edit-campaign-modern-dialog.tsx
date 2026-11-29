@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlayerPasswordReset } from "@/components/account/player-password-reset";
 import { cn } from "@/lib/utils";
 import { Campaign, Grimoire, PredefinedWeatherCondition, TimeOfDay, User, UserCampaignInventory, PlayerPermissions as PlayerPermissionsData } from '@/lib/types';
-import { campaignDmUsername, emptyPlayerPermissions } from '@tavern/shared';
+import { campaignDmUsername, emptyPlayerPermissions, MAX_AMMO_SLOTS, MAX_PLAYER_INVENTORY_SIZE } from '@tavern/shared';
+import { Checkbox } from '../ui/checkbox';
 import { useI18n } from '@/context/i18n-context';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,8 +50,9 @@ const playerPermissionsSchema = z.object({
     canEditBestiary: z.boolean().default(false),
 });
 
+/** Inventargröße pro Spieler: leer = Standardgröße der Kampagne (wird als `inventorySettings.playerSizes` gespeichert). */
 const UserInventoryDetailsSchema = z.object({
-    maxSize: z.coerce.number().int().min(0).optional().nullable(),
+    maxSize: z.preprocess(v => (v === '' || v === undefined ? null : v), z.coerce.number().int().min(1).max(MAX_PLAYER_INVENTORY_SIZE).nullable()).optional(),
 }).optional();
 
 const additionalInventorySchema = z.object({
@@ -72,6 +74,11 @@ const formSchema = z.object({
     inventoryType: z.enum(['free', 'limited']),
     defaultInventorySize: z.coerce.number().min(0).optional(),
     additionalInventories: z.array(additionalInventorySchema).default([]),
+    // Munition („Köcher“): Name, erlaubte Grimoire-Kategorien, Plätze je Spieler (0 = ausgeblendet)
+    ammoName: z.string().max(50).default(''),
+    ammoCategoryIds: z.array(z.string()).default([]),
+    // Unberührte Spieler haben noch keinen Wert → 0
+    ammoSlots: z.record(z.string(), z.preprocess(v => (v === undefined || v === null || v === '' ? 0 : v), z.coerce.number().int().min(0).max(MAX_AMMO_SLOTS))).default({}),
     // Kalender-Einstellungen
     daysPerMonth: z.coerce.number().min(1),
     monthsPerYear: z.coerce.number().min(1),
@@ -137,10 +144,13 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             grimoireId: c.grimoireId || "null",
             image: c.image || null,
             userPermissions: c.userPermissions || {},
-            userInventories: c.userInventories || {},
+            userInventories: Object.fromEntries(Object.entries(c.inventorySettings?.playerSizes ?? {}).map(([name, size]) => [name, { maxSize: size }])),
             inventoryType: c.inventorySettings?.type || 'free',
             defaultInventorySize: c.inventorySettings?.defaultSize || 0,
             additionalInventories: c.inventorySettings?.additionalInventories || [],
+            ammoName: c.inventorySettings?.ammo?.name ?? t('Quiver'),
+            ammoCategoryIds: c.inventorySettings?.ammo?.categoryIds ?? [],
+            ammoSlots: c.inventorySettings?.ammo?.slots ?? {},
             daysPerMonth: c.calendarSettings?.daysPerMonth || 30,
             monthsPerYear: c.calendarSettings?.monthsPerYear || 12,
             yearName: c.calendarSettings?.yearName || '',
@@ -201,10 +211,12 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             updatedPermissions[username] = { ...emptyPlayerPermissions(), ...formPermissions[username] };
         }
 
-        const updatedInventories = Object.keys(formInventories).reduce((acc, username) => {
-            if (allCurrentUsers.has(username)) acc[username] = formInventories[username];
-            return acc;
-        }, {} as any);
+        // Inventargröße pro Spieler (nur aktuelle Spieler, leer = Standard)
+        const playerSizes: Record<string, number> = {};
+        for (const [name, details] of Object.entries(formInventories)) {
+            const size = Number(details?.maxSize);
+            if (allCurrentUsers.has(name) && name !== dm && Number.isInteger(size) && size > 0) playerSizes[name] = size;
+        }
 
         const updateData: CampaignUpdateData = {
             name: values.name,
@@ -213,11 +225,17 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             grimoireId: values.grimoireId === "null" ? null : values.grimoireId,
             image: values.image,
             userPermissions: updatedPermissions,
-            userInventories: updatedInventories,
             inventorySettings: {
                 type: values.inventoryType,
                 defaultSize: values.inventoryType === 'limited' ? values.defaultInventorySize : undefined,
                 additionalInventories: values.additionalInventories,
+                playerSizes: values.inventoryType === 'limited' && Object.keys(playerSizes).length > 0 ? playerSizes : undefined,
+                // Ohne Kategorie kein Munitionsbereich; Plätze nur für aktuelle Spieler
+                ammo: values.ammoCategoryIds.length > 0 ? {
+                    name: values.ammoName.trim() || t('Quiver'),
+                    categoryIds: values.ammoCategoryIds,
+                    slots: Object.fromEntries(Object.entries(values.ammoSlots).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && n > 0)),
+                } : undefined,
             },
             calendarSettings: {
                 daysPerMonth: values.daysPerMonth,
@@ -280,7 +298,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   value="inventory" 
                   icon={<Box className="h-4 w-4" />} 
                   label={t("Inventory Settings")} 
-                  status={getTabStatus(['inventoryType', 'defaultInventorySize'])} 
+                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoName', 'ammoCategoryIds', 'ammoSlots'])} 
                 />
                 <NavTrigger 
                   value="calendar" 
@@ -310,7 +328,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   <PlayerPermissions form={form} campaign={campaign} currentGrimoire={currentGrimoire}/>
                 </TabsContent>
                 <TabsContent value="inventory" className="m-0 mt-0">
-                  <InventorySettings control={control} watch={watch} />
+                  <InventorySettings control={control} watch={watch} grimoire={currentGrimoire} dmUsername={campaign ? campaignDmUsername(campaign) : ''} />
                 </TabsContent>
                 <TabsContent value="calendar" className="m-0 mt-0">
                   <CalendarSettings control={control} />
@@ -482,9 +500,11 @@ export function PlayerPermissions({ form, campaign, currentGrimoire }: { form: a
     );
 }
 
-export function InventorySettings({ control, watch }: { control: any, watch: any }) {
+export function InventorySettings({ control, watch, grimoire, dmUsername }: { control: any, watch: any, grimoire: Grimoire | null, dmUsername: string }) {
   const { t } = useI18n();
   const inventoryType = watch("inventoryType");
+  const ammoCategoryIds: string[] = watch('ammoCategoryIds') ?? [];
+  const players = String(watch('invitedUsernames') ?? '').split(',').map(u => u.trim()).filter(u => u && u !== dmUsername);
 
     const { fields: additionalInvFields, append: appendAdditionalInv, remove: removeAdditionalInv } = useFieldArray({ 
         control, 
@@ -579,6 +599,58 @@ export function InventorySettings({ control, watch }: { control: any, watch: any
             </p>
         )}
     </div>
+
+      {/* Munition („Köcher“) */}
+      <div className="space-y-4 rounded-lg border p-4" data-testid="ammo-settings">
+        <div>
+          <Label className="text-base">{t('Ammunition')}</Label>
+          <p className="text-xs text-muted-foreground">{t('Items of the selected categories can be placed on separate slots below the inventory (e.g. arrows in a quiver). They do not count towards the inventory size.')}</p>
+        </div>
+        <FormField control={control} name="ammoName" render={({ field }) => (
+          <FormItem>
+            <FormLabel className="text-xs">{t('Name of the area')}</FormLabel>
+            <FormControl><Input placeholder={t('Quiver')} maxLength={50} {...field} data-testid="ammo-name" /></FormControl>
+          </FormItem>
+        )} />
+        <FormField control={control} name="ammoCategoryIds" render={({ field }) => (
+          <FormItem>
+            <FormLabel className="text-xs">{t('Allowed categories')}</FormLabel>
+            {grimoire ? (
+              <div className="flex flex-wrap gap-2">
+                {grimoire.categories.map(category => {
+                  const checked = (field.value ?? []).includes(category.id);
+                  return (
+                    <label key={category.id} className={`flex items-center gap-2 rounded-md border px-2 py-1 text-sm cursor-pointer ${checked ? 'border-primary bg-primary/10' : ''}`}>
+                      <Checkbox checked={checked} data-testid={`ammo-category-${category.id}`}
+                        onCheckedChange={value => field.onChange(value === true ? [...(field.value ?? []), category.id] : (field.value ?? []).filter((id: string) => id !== category.id))} />
+                      {category.name}
+                    </label>
+                  );
+                })}
+              </div>
+            ) : <p className="text-sm text-muted-foreground italic">{t('Link a grimoire to choose categories.')}</p>}
+          </FormItem>
+        )} />
+        {ammoCategoryIds.length > 0 && (
+          <div className="space-y-2">
+            <Label className="text-xs">{t('Slots per player (0 = hidden)')}</Label>
+            {players.length === 0 && <p className="text-sm text-muted-foreground italic">{t('No players invited yet.')}</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {players.map(player => (
+                <FormField key={player} control={control} name={`ammoSlots.${player}`} render={({ field }) => (
+                  <FormItem className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 space-y-0">
+                    <FormLabel className="text-sm font-normal truncate">{player}</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={0} max={MAX_AMMO_SLOTS} className="w-20" data-testid={`ammo-slots-${player}`}
+                        {...field} value={field.value ?? 0} onChange={e => field.onChange(Math.max(0, Math.min(MAX_AMMO_SLOTS, parseInt(e.target.value, 10) || 0)))} />
+                    </FormControl>
+                  </FormItem>
+                )} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
