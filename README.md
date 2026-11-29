@@ -1,0 +1,255 @@
+# Tavern Keeper
+
+[English](#english) · [Deutsch](#deutsch)
+
+## English
+
+A companion web app for pen & paper campaigns. A game master (DM) creates campaigns, links them to a *grimoire* (a recipe and item book stored in its own database) and invites players by username. Players see what the DM allows them to see and manage their inventories, quests and notes together.
+
+> The app name is configurable via environment variables (`APP_NAME` / `NEXT_PUBLIC_APP_NAME`); the default is "Tavern Keeper".
+
+### Features
+
+- **Campaigns** – one DM (the creator) and any number of players, copy and delete, per-player permissions
+- **Grimoires** – reusable recipe books in a separate database each; categories, rarities, ingredient trees, secret DM descriptions; per-category and per-recipe access levels (full / partial / none), filtered on the server
+- **Inventory** – slots (free or limited), backpacks, shared group inventories, stacking / splitting / moving via drag & drop (touch supported), money, food and keys, items for sale, quest items
+- **Workbench** – crafting from recipe ingredients
+- **Quest board** – one tab per city, quests with type, reward, status and assignee
+- **Bestiary**, **notes and books**, **campaign log** with sessions, automatic action log and session notes (Markdown)
+- **Campaign tracker** – in-game calendar, time of day, weather by region
+- **Accounts** – avatar, character name and picture per campaign, password recovery via the DM (one-time password) or by e-mail
+- **Onboarding tours** and a "What's new?" changelog, **German and English** UI
+
+### Repository layout
+
+```
+DnD App Frontend/   Web UI (Next.js)
+DnD App Backend/    REST API (Express)
+DnD App Shared/     @tavern/shared – shared types, constants and zod schemas
+```
+
+Frontend and backend are built and deployed separately (two hosts). Both reference the shared package via `file:../DnD App Shared`, so **the three folders must stay side by side**, locally and on the server.
+
+### Versions
+
+| Package | Version | Main technologies |
+|---|---|---|
+| Frontend (`tavern-frontend`) | 1.3.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
+| Backend (`tavern-backend`) | 2.11.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.12.0 | TypeScript 6.0, zod 3.25 |
+
+Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
+
+Each package is versioned independently (semantic versioning). User-facing changes are listed in `DnD App Frontend/public/changelog/`, API changes relevant for the frontend in `DnD App Backend/CHANGELOG.md`.
+
+### Getting started
+
+#### 1. Install
+
+```bash
+cd "DnD App Shared"   && npm install   # builds dist/ automatically
+cd "../DnD App Backend"  && npm install
+cd "../DnD App Frontend" && npm install
+```
+
+#### 2. Configure
+
+Environment files are **not** part of the repository. Create a `.env` in each project.
+
+**Backend** (`DnD App Backend/.env`) – required:
+
+| Variable | Purpose |
+|---|---|
+| `JWT_SECRET` | long random string for signing tokens |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | main database (MariaDB) |
+| `CORS_ORIGINS` | allowed frontend origins, comma-separated |
+
+Optional (with defaults): `APP_NAME`, `PORT` (5001), `NODE_ENV`, `JWT_EXPIRES_IN`, `PUBLIC_URL`, `FRONTEND_URL`, `UPLOAD_DIR` (keep outside the deploy folder in production and back it up), `LOG_LEVEL`, `LOG_DIR`, `BODY_LIMIT`, `BODY_LIMIT_DEFAULT`, `DB_POOL_SIZE`, `GRIMOIRE_POOL_SIZE`, `GRIMOIRE_DB_HOSTS`, `DB_MIGRATE_ON_START`, `API_DOCS`, rate limits (`AUTH_RATE_*`, `LOGIN_RATE_*`, `RECOVERY_RATE_LIMIT_PER_HOUR`), recovery (`RESET_TOKEN_MINUTES`, `VERIFY_TOKEN_HOURS`, `TEMP_PASSWORD_HOURS`) and mail (`MAIL_TRANSPORT`, `MAIL_FROM`, `MAIL_FROM_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_OUTBOX_DIR`).
+
+Without `JWT_SECRET` and the `DB_*` values the backend refuses to start.
+
+**Frontend** (`DnD App Frontend/.env`):
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | backend base URL including `/api` (use `https://` in production) |
+| `NEXT_PUBLIC_APP_NAME` | displayed app name |
+| `NEXT_PUBLIC_LOG_LEVEL` | browser console logging: `debug`, `info`, `warn`, `error`, `silent` |
+
+`NEXT_PUBLIC_*` values are embedded at build time; rebuild after changing them.
+
+#### 3. Run
+
+```bash
+# Terminal 1
+cd "DnD App Backend"  && npm run dev   # http://localhost:5001/api
+# Terminal 2
+cd "DnD App Frontend" && npm run dev   # http://localhost:9002
+```
+
+Database migrations for the main database run on backend start (`DB_MIGRATE_ON_START`), grimoire databases are migrated on first access. API documentation (Swagger UI) is available at `/api/docs` when `API_DOCS=true`; the OpenAPI file is `DnD App Backend/docs/openapi.json`.
+
+### Scripts
+
+| Project | Script | Purpose |
+|---|---|---|
+| Backend | `npm run dev` / `build` / `start` | development (tsx watch) / compile to `dist/` / production |
+| Backend | `npm test` | unit and API tests (Vitest, no database needed) |
+| Backend | `npm run typecheck` | TypeScript check |
+| Backend | `npm run docs:export` | regenerate `docs/openapi.json` |
+| Frontend | `npm run dev` / `build` / `start` | development (port 9002) / production build / production server (`server.js`) |
+| Frontend | `npm run typecheck` | TypeScript check |
+| Frontend | `npm run test:e2e` | end-to-end tests (Playwright: Chromium, Firefox, WebKit) |
+| Shared | `npm run build` / `watch` | build `dist/` |
+
+`dev`, `build` and `typecheck` in frontend and backend rebuild the shared package automatically.
+
+#### End-to-end tests
+
+The E2E tests start their own backend (port 5101) and frontend (port 9102) against a **dedicated test database**, configured in `DnD App Backend/.env.test`. That database is wiped on every run, so never point it at real data.
+
+```bash
+cd "DnD App Frontend"
+npx playwright install chromium firefox webkit   # once
+npm run test:e2e                                 # all browsers
+npm run test:e2e -- chromium                     # a single browser
+```
+
+### Deployment
+
+- Build the backend (`npm run build`) and start `dist/index.js` (e.g. as a Node.js app); build the frontend (`npm run build`) and start `server.js`.
+- Keep the three folders side by side on the server.
+- Set production values in the backend `.env` (`NODE_ENV=production`, `CORS_ORIGINS`, `FRONTEND_URL`, `PUBLIC_URL`, mail settings) and in the frontend `.env.production` (`NEXT_PUBLIC_API_URL` with `https://`).
+- Store `UPLOAD_DIR` outside the deploy folder and include it in backups.
+- Behind a reverse proxy the backend must see the real client IP (rate limits).
+
+### License
+
+GNU General Public License v3.0 – see [LICENSE](LICENSE).
+
+---
+
+## Deutsch
+
+Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kampagnen an, verknüpft sie mit einem *Grimoire* (einem Rezept- und Gegenstandsbuch in einer eigenen Datenbank) und lädt Spieler per Benutzername ein. Spieler sehen, was die Spielleitung freigibt, und verwalten gemeinsam Inventare, Quests und Notizen.
+
+> Der Name der App ist über Umgebungsvariablen einstellbar (`APP_NAME` / `NEXT_PUBLIC_APP_NAME`), Standard ist „Tavern Keeper“.
+
+### Funktionen
+
+- **Kampagnen** – eine Spielleitung (der Ersteller) und beliebig viele Spieler, Kopieren und Löschen, Rechte je Spieler
+- **Grimoires** – wiederverwendbare Rezeptbücher, jedes in einer eigenen Datenbank; Kategorien, Seltenheiten, Zutatenbäume, geheime Beschreibungen für die Spielleitung; Zugriffsstufen je Kategorie und Rezept (voll / teilweise / keine), serverseitig gefiltert
+- **Inventar** – Slots (frei oder begrenzt), Rucksäcke, gemeinsame Gruppeninventare, Stapeln / Teilen / Verschieben per Drag & Drop (auch per Touch), Geld, Nahrung und Schlüssel, Waren zum Verkauf, Quest-Gegenstände
+- **Werkbank** – Herstellen aus Rezeptzutaten
+- **Questbrett** – ein Reiter je Stadt, Quests mit Typ, Belohnung, Status und Annehmer
+- **Bestiarium**, **Notizen und Bücher**, **Kampagnenprotokoll** mit Sessions, automatischem Aktionsprotokoll und Session-Notizen (Markdown)
+- **Kampagnen-Tracker** – Ingame-Kalender, Tageszeit, Wetter je Region
+- **Konten** – Avatar, Charaktername und -bild je Kampagne, Passwort-Wiederherstellung über die Spielleitung (Einmal-Passwort) oder per E-Mail
+- **Einführungs-Touren** und „Was ist neu?“, Oberfläche auf **Deutsch und Englisch**
+
+### Aufbau des Repositorys
+
+```
+DnD App Frontend/   Web-Oberfläche (Next.js)
+DnD App Backend/    REST-API (Express)
+DnD App Shared/     @tavern/shared – gemeinsame Typen, Konstanten und zod-Schemas
+```
+
+Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide binden das Shared-Package über `file:../DnD App Shared` ein. **Die drei Ordner müssen deshalb nebeneinander liegen**, lokal wie auf dem Server.
+
+### Versionen
+
+| Paket | Version | Wichtigste Technologien |
+|---|---|---|
+| Frontend (`tavern-frontend`) | 1.3.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
+| Backend (`tavern-backend`) | 2.11.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.12.0 | TypeScript 6.0, zod 3.25 |
+
+Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
+
+Jedes Paket hat eine eigene Versionsnummer (Semantic Versioning). Änderungen für Nutzer stehen in `DnD App Frontend/public/changelog/`, API-Änderungen für das Frontend in `DnD App Backend/CHANGELOG.md`.
+
+### Einrichtung
+
+#### 1. Installieren
+
+```bash
+cd "DnD App Shared"   && npm install   # baut dist/ automatisch
+cd "../DnD App Backend"  && npm install
+cd "../DnD App Frontend" && npm install
+```
+
+#### 2. Konfigurieren
+
+Umgebungsdateien sind **nicht** im Repository. Lege in jedem Projekt eine `.env` an.
+
+**Backend** (`DnD App Backend/.env`) – Pflicht:
+
+| Variable | Zweck |
+|---|---|
+| `JWT_SECRET` | langer Zufallswert zum Signieren der Tokens |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | Haupt-Datenbank (MariaDB) |
+| `CORS_ORIGINS` | erlaubte Frontend-Adressen, kommagetrennt |
+
+Optional (mit Standardwerten): `APP_NAME`, `PORT` (5001), `NODE_ENV`, `JWT_EXPIRES_IN`, `PUBLIC_URL`, `FRONTEND_URL`, `UPLOAD_DIR` (in Produktion außerhalb des Deploy-Ordners ablegen und sichern), `LOG_LEVEL`, `LOG_DIR`, `BODY_LIMIT`, `BODY_LIMIT_DEFAULT`, `DB_POOL_SIZE`, `GRIMOIRE_POOL_SIZE`, `GRIMOIRE_DB_HOSTS`, `DB_MIGRATE_ON_START`, `API_DOCS`, Rate-Limits (`AUTH_RATE_*`, `LOGIN_RATE_*`, `RECOVERY_RATE_LIMIT_PER_HOUR`), Wiederherstellung (`RESET_TOKEN_MINUTES`, `VERIFY_TOKEN_HOURS`, `TEMP_PASSWORD_HOURS`) und Mail (`MAIL_TRANSPORT`, `MAIL_FROM`, `MAIL_FROM_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_OUTBOX_DIR`).
+
+Ohne `JWT_SECRET` und die `DB_*`-Werte startet das Backend nicht.
+
+**Frontend** (`DnD App Frontend/.env`):
+
+| Variable | Zweck |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Basis-URL des Backends inkl. `/api` (in Produktion `https://`) |
+| `NEXT_PUBLIC_APP_NAME` | angezeigter Name der App |
+| `NEXT_PUBLIC_LOG_LEVEL` | Logging in der Browser-Konsole: `debug`, `info`, `warn`, `error`, `silent` |
+
+`NEXT_PUBLIC_*`-Werte werden beim Build eingebaut; nach einer Änderung neu bauen.
+
+#### 3. Starten
+
+```bash
+# Terminal 1
+cd "DnD App Backend"  && npm run dev   # http://localhost:5001/api
+# Terminal 2
+cd "DnD App Frontend" && npm run dev   # http://localhost:9002
+```
+
+Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_START`), Grimoire-Datenbanken werden beim ersten Zugriff migriert. Die API-Doku (Swagger UI) liegt unter `/api/docs`, wenn `API_DOCS=true` gesetzt ist; die OpenAPI-Datei ist `DnD App Backend/docs/openapi.json`.
+
+### Skripte
+
+| Projekt | Skript | Zweck |
+|---|---|---|
+| Backend | `npm run dev` / `build` / `start` | Entwicklung (tsx watch) / Build nach `dist/` / Produktion |
+| Backend | `npm test` | Unit- und API-Tests (Vitest, ohne Datenbank) |
+| Backend | `npm run typecheck` | TypeScript-Prüfung |
+| Backend | `npm run docs:export` | `docs/openapi.json` neu erzeugen |
+| Frontend | `npm run dev` / `build` / `start` | Entwicklung (Port 9002) / Produktions-Build / Produktionsserver (`server.js`) |
+| Frontend | `npm run typecheck` | TypeScript-Prüfung |
+| Frontend | `npm run test:e2e` | End-to-End-Tests (Playwright: Chromium, Firefox, WebKit) |
+| Shared | `npm run build` / `watch` | `dist/` bauen |
+
+`dev`, `build` und `typecheck` in Frontend und Backend bauen das Shared-Package automatisch neu.
+
+#### End-to-End-Tests
+
+Die E2E-Tests starten ein eigenes Backend (Port 5101) und Frontend (Port 9102) gegen eine **eigene Test-Datenbank**, eingetragen in `DnD App Backend/.env.test`. Diese Datenbank wird bei jedem Lauf geleert, also nie auf echte Daten zeigen lassen.
+
+```bash
+cd "DnD App Frontend"
+npx playwright install chromium firefox webkit   # einmalig
+npm run test:e2e                                 # alle Browser
+npm run test:e2e -- chromium                     # nur ein Browser
+```
+
+### Deployment
+
+- Backend bauen (`npm run build`) und `dist/index.js` starten (z. B. als Node.js-App); Frontend bauen (`npm run build`) und `server.js` starten.
+- Die drei Ordner auf dem Server nebeneinander ablegen.
+- Produktionswerte in der Backend-`.env` setzen (`NODE_ENV=production`, `CORS_ORIGINS`, `FRONTEND_URL`, `PUBLIC_URL`, Mail-Einstellungen) und in der Frontend-`.env.production` (`NEXT_PUBLIC_API_URL` mit `https://`).
+- `UPLOAD_DIR` außerhalb des Deploy-Ordners ablegen und mitsichern.
+- Hinter einem Reverse-Proxy muss das Backend die echte Client-IP sehen (Rate-Limits).
+
+### Lizenz
+
+GNU General Public License v3.0 – siehe [LICENSE](LICENSE).
