@@ -9,6 +9,22 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.13.0 – 2026-11-29
+
+### 🟢 Bild-Umzug: abgeschnittene Kampagnenbilder (keine Auswirkung aufs Frontend)
+- Das alte Backend hat große Kampagnenbilder in `Campaigns.image` der Grimoire-DB geschrieben (TEXT, max. 65.535 Zeichen) – größere Bilder sind dort abgeschnitten. Der Umzug nimmt dann die vollständige kleinere Version aus der Main-DB.
+- Gefunden im Probelauf mit den Live-Daten: 3 Kampagnen betroffen.
+
+---
+
+## 2.12.0 – 2026-11-29
+
+### 🟢 Werkzeug: Probelauf für das Deployment (keine Auswirkung aufs Frontend)
+- Neue Skripte `probe:import`, `probe:migrate`, `probe:login`, `probe:start`: Dumps der Produktion in die Test-DBs einspielen, Migrationen und Daten-Umzüge darauf ausführen, Bericht ausgeben, Backend und Frontend gegen die Kopie starten.
+- Keine Änderungen an Endpunkten, Rechten oder Antwortformaten.
+
+---
+
 ## 2.11.0 – 2026-11-17 (Shared 0.12.0)
 
 ### 🟢 Passwort-Wiederherstellung

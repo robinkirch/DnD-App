@@ -55,6 +55,7 @@ service-account*.json
 *.dump
 *.bak
 *.backup
+/*.sql
 /DnD App Backend/*.sql
 *.sqlite
 *.sqlite3

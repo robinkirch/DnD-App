@@ -84,4 +84,32 @@ describe('Migration der Base64-Bilder', () => {
         expect(updates[0][1]).toBe('r1');
         expect(await storage.read(String(updates[0][0]), 'thumb')).not.toBeNull();
     });
+
+    it('Kampagnenbild: abgeschnittenes Grimoire-Bild (alte TEXT-Spalte) → vollständige Main-Version', async () => {
+        // Das alte Backend hat große Bilder in eine TEXT-Spalte geschrieben → bei 65.535 Zeichen abgeschnitten
+        const truncated = dataUri.slice(0, Math.floor(dataUri.length / 2));
+        const updates: unknown[][] = [];
+        const grimoire = fakeDb([[/SELECT image FROM Campaigns WHERE id = \?/, [{ image: truncated }]]]);
+        const main = fakeDb([
+            [/SELECT id FROM Campaigns WHERE grimoireId = \?/, [{ id: 'c1' }]],
+            [/SELECT image FROM Campaigns WHERE id = \?/, [{ image: dataUri }]],
+            [/UPDATE Campaigns SET imageKey = \?/, (params: unknown[]) => { updates.push(params); return { affectedRows: 1 }; }],
+        ]);
+        await migrateGrimoireImages(grimoire as any, 'g1', main as any);
+        expect(updates).toHaveLength(1);
+        expect(String(updates[0][0])).toMatch(/^campaigns\/c1\/cover-[0-9a-f]{16}$/);
+        expect(updates[0][1]).toBe('c1');
+    });
+
+    it('Kampagnenbild: intaktes Grimoire-Bild hat Vorrang vor der Main-Version', async () => {
+        const updates: unknown[][] = [];
+        const grimoire = fakeDb([[/SELECT image FROM Campaigns WHERE id = \?/, [{ image: dataUri }]]]);
+        const main = fakeDb([
+            [/SELECT id FROM Campaigns WHERE grimoireId = \?/, [{ id: 'c1' }]],
+            [/UPDATE Campaigns SET imageKey = \?/, (params: unknown[]) => { updates.push(params); return { affectedRows: 1 }; }],
+        ]);
+        await migrateGrimoireImages(grimoire as any, 'g1', main as any);
+        expect(updates).toHaveLength(1);
+        expect(main.callsMatching(/SELECT image FROM Campaigns WHERE id = \?/)).toHaveLength(0);
+    });
 });

@@ -35,7 +35,7 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 | Package | Version | Main technologies |
 |---|---|---|
 | Frontend (`tavern-frontend`) | 1.3.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
-| Backend (`tavern-backend`) | 2.11.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
+| Backend (`tavern-backend`) | 2.13.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
 | Shared (`@tavern/shared`) | 0.12.0 | TypeScript 6.0, zod 3.25 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
@@ -97,6 +97,7 @@ Database migrations for the main database run on backend start (`DB_MIGRATE_ON_S
 | Backend | `npm test` | unit and API tests (Vitest, no database needed) |
 | Backend | `npm run typecheck` | TypeScript check |
 | Backend | `npm run docs:export` | regenerate `docs/openapi.json` |
+| Backend | `npm run probe:import` / `probe:migrate` / `probe:login` / `probe:start` | dry run of a deployment: import production dumps into the test databases, run all migrations, start the app against the copy (see `docs/DEPLOYMENT.md`) |
 | Frontend | `npm run dev` / `build` / `start` | development (port 9002) / production build / production server (`server.js`) |
 | Frontend | `npm run typecheck` | TypeScript check |
 | Frontend | `npm run test:e2e` | end-to-end tests (Playwright: Chromium, Firefox, WebKit) |
@@ -118,7 +119,7 @@ npm run test:e2e -- chromium                     # a single browser
 ### Deployment
 
 - Build the backend (`npm run build`) and start `dist/index.js` (e.g. as a Node.js app); build the frontend (`npm run build`) and start `server.js`.
-- Keep the three folders side by side on the server.
+- Keep the three folders side by side on the server. `scripts/tavern-deploy.sh` clones or fast-forwards the repository on the server (Git only; install, build and restart stay manual), see `docs/DEPLOYMENT.md`.
 - Set production values in the backend `.env` (`NODE_ENV=production`, `CORS_ORIGINS`, `FRONTEND_URL`, `PUBLIC_URL`, mail settings) and in the frontend `.env.production` (`NEXT_PUBLIC_API_URL` with `https://`).
 - Store `UPLOAD_DIR` outside the deploy folder and include it in backups.
 - Behind a reverse proxy the backend must see the real client IP (rate limits).
@@ -162,7 +163,7 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
 | Frontend (`tavern-frontend`) | 1.3.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
-| Backend (`tavern-backend`) | 2.11.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
+| Backend (`tavern-backend`) | 2.13.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
 | Shared (`@tavern/shared`) | 0.12.0 | TypeScript 6.0, zod 3.25 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
@@ -224,6 +225,7 @@ Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_S
 | Backend | `npm test` | Unit- und API-Tests (Vitest, ohne Datenbank) |
 | Backend | `npm run typecheck` | TypeScript-Prüfung |
 | Backend | `npm run docs:export` | `docs/openapi.json` neu erzeugen |
+| Backend | `npm run probe:import` / `probe:migrate` / `probe:login` / `probe:start` | Probelauf fürs Deployment: Produktions-Dumps in die Test-DBs einspielen, alle Migrationen ausführen, App gegen die Kopie starten (siehe `docs/DEPLOYMENT.md`) |
 | Frontend | `npm run dev` / `build` / `start` | Entwicklung (Port 9002) / Produktions-Build / Produktionsserver (`server.js`) |
 | Frontend | `npm run typecheck` | TypeScript-Prüfung |
 | Frontend | `npm run test:e2e` | End-to-End-Tests (Playwright: Chromium, Firefox, WebKit) |
@@ -245,7 +247,7 @@ npm run test:e2e -- chromium                     # nur ein Browser
 ### Deployment
 
 - Backend bauen (`npm run build`) und `dist/index.js` starten (z. B. als Node.js-App); Frontend bauen (`npm run build`) und `server.js` starten.
-- Die drei Ordner auf dem Server nebeneinander ablegen.
+- Die drei Ordner auf dem Server nebeneinander ablegen. `scripts/tavern-deploy.sh` klont bzw. aktualisiert das Repository auf dem Server (nur Git; Installation, Build und Neustart bleiben manuell), siehe `docs/DEPLOYMENT.md`.
 - Produktionswerte in der Backend-`.env` setzen (`NODE_ENV=production`, `CORS_ORIGINS`, `FRONTEND_URL`, `PUBLIC_URL`, Mail-Einstellungen) und in der Frontend-`.env.production` (`NEXT_PUBLIC_API_URL` mit `https://`).
 - `UPLOAD_DIR` außerhalb des Deploy-Ordners ablegen und mitsichern.
 - Hinter einem Reverse-Proxy muss das Backend die echte Client-IP sehen (Rate-Limits).

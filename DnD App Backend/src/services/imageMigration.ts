@@ -107,18 +107,31 @@ export async function migrateGrimoireImages(pool: Db, grimoireId: string, mainDb
         const [campaigns]: any = await mainDb.execute(
             'SELECT id FROM Campaigns WHERE grimoireId = ? AND imageKey IS NULL', [grimoireId]);
         for (const { id } of campaigns) {
-            try {
-                const [[large]]: any = await pool.execute('SELECT image FROM Campaigns WHERE id = ?', [id]);
-                let source = isDataUri(large?.image) ? large.image : null;
-                if (!source) {
-                    const [[small]]: any = await mainDb.execute('SELECT image FROM Campaigns WHERE id = ?', [id]);
-                    source = isDataUri(small?.image) ? small.image : null;
+            // Reihenfolge: großes Bild aus der Grimoire-Kopie, sonst das kleine aus der Main-DB.
+            // Das alte Backend hat das große Bild in eine TEXT-Spalte (max. 65.535 Zeichen) geschrieben –
+            // größere Bilder sind dort abgeschnitten und nicht lesbar. Dann greift die vollständige Main-Version.
+            const candidates: { label: string; read: () => Promise<unknown> }[] = [
+                { label: 'grimoire', read: async () => ((await pool.execute('SELECT image FROM Campaigns WHERE id = ?', [id])) as any)[0][0]?.image },
+                { label: 'main', read: async () => ((await mainDb.execute('SELECT image FROM Campaigns WHERE id = ?', [id])) as any)[0][0]?.image },
+            ];
+            const failures: { source: string; error: unknown }[] = [];
+            for (const candidate of candidates) {
+                try {
+                    const image = await candidate.read();
+                    if (!isDataUri(image)) continue;
+                    const key = await storeDataUri(image, imageKeyPrefix.campaign(id), 'campaign');
+                    await mainDb.execute('UPDATE Campaigns SET imageKey = ? WHERE id = ? AND imageKey IS NULL', [key, id]);
+                    if (failures.length > 0) {
+                        logger.info('Campaign image migrated from fallback source', { campaignId: id, source: candidate.label });
+                    }
+                    failures.length = 0;
+                    break;
+                } catch (error) {
+                    failures.push({ source: candidate.label, error });
                 }
-                if (!source) continue;
-                const key = await storeDataUri(source, imageKeyPrefix.campaign(id), 'campaign');
-                await mainDb.execute('UPDATE Campaigns SET imageKey = ? WHERE id = ? AND imageKey IS NULL', [key, id]);
-            } catch (error) {
-                logger.warn('Campaign image migration failed', { campaignId: id, error });
+            }
+            if (failures.length > 0) {
+                logger.warn('Campaign image migration failed', { campaignId: id, failures });
             }
         }
     } catch (error) {

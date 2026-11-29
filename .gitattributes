@@ -1,0 +1,2 @@
+# Shell-Skripte laufen auf Linux-Servern: immer mit LF-Zeilenenden auschecken
+*.sh text eol=lf
