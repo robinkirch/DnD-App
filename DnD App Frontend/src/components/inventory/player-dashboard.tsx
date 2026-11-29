@@ -1,0 +1,280 @@
+'use client';
+
+import { useState } from 'react';
+import { Backpack, Hammer, KeySquare, Package, UserIcon, UtensilsCrossed } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { campaignDmUsername, isCampaignDm } from '@tavern/shared';
+import type { Campaign, Grimoire, InventoryItem, User } from '@/lib/types';
+import { useAuth } from '@/context/auth-context';
+import { useI18n } from '@/context/i18n-context';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Button } from '../ui/button';
+import { InventoryGrid } from '../InventoryGrid';
+import { AddAdminInventoryItemDialog, AddInventoryItemDialog } from '../dialogs/add-inventory-item-dialog';
+import { SplitItemDialog } from '../dialogs/split-item-dialog';
+import { ChangeAmountItemDialog } from '../dialogs/change-amount-dialog';
+import { EditItemDialog } from '../dialogs/edit-item-dialog';
+import { useInventoryData } from './use-inventory-data';
+import { useInventoryActions } from './use-inventory-actions';
+import { InventoryStatusBar } from './inventory-status-bar';
+import { CraftingPanel } from './crafting-panel';
+import { EquipmentPanel } from './equipment-panel';
+import { FREE_ITEM_SPACES, KEYRING_ITEM_ID } from './inventory-utils';
+import { SPECIAL_ITEM_IDS } from '@tavern/shared';
+import { thumbnailUrl } from '@/lib/image-url';
+import { useTourPage } from '../tour/tour-provider';
+
+interface PlayerDashboardProps {
+    grimoire: Grimoire;
+    campaign: Campaign;
+    /** Eigenes Hauptinventar anzeigen (Spieler). Der DM hat keins. */
+    hasOwnInventory?: boolean;
+    /** DM-Ansicht: Spieler, deren Hauptinventar angezeigt wird. */
+    playerInventoryAccess?: User[] | null;
+}
+
+type Preset = 'food' | 'key' | 'normal';
+/** Offener Dialog samt Item bzw. Ziel-Slot. */
+type DialogState =
+    /** `owner`: DM-Ansicht, Hauptinventar dieses Spielers (statt Gruppeninventar `inventoryName`). */
+    | { kind: 'add'; inventoryName: string | null; owner?: string; slotNumber: number; preset: Preset }
+    | { kind: 'adminAdd' }
+    | { kind: 'split'; item: InventoryItem }
+    | { kind: 'amount'; item: InventoryItem }
+    | { kind: 'edit'; item: InventoryItem }
+    | null;
+
+/**
+ * Inventar-Tab: eigenes Inventar (Spieler), Gruppeninventare, Spielerinventare (DM) und Crafting.
+ * Daten: `useInventoryData` (TanStack Query), Aktionen: `useInventoryActions`.
+ */
+export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, playerInventoryAccess = null }: PlayerDashboardProps) {
+    const { user } = useAuth();
+    const username = user!.username;
+    const { t } = useI18n();
+    const { showConfirm, confirmDialog } = useConfirmDialog();
+    const isDm = isCampaignDm(campaign, username);
+
+    const data = useInventoryData({ campaign, username, hasOwnInventory, playerInventoryAccess });
+    const actions = useInventoryActions({ campaignId: campaign.id, username, otherInventories: data.otherInventories });
+    useTourPage('inventory', { isDm });
+
+    const [dialog, setDialog] = useState<DialogState>(null);
+    const closeDialog = (open: boolean) => { if (!open) setDialog(null); };
+    // Item des zuletzt geöffneten Dialogs, damit es beim Schließen nicht verschwindet
+    const [lastItem, setLastItem] = useState<InventoryItem | null>(null);
+    const open = (next: Exclude<DialogState, null>) => {
+        if ('item' in next) setLastItem(next.item);
+        setDialog(next);
+    };
+
+    const otherPlayers = campaign.invitedUsernames.filter(u => u.username !== campaignDmUsername(campaign) && u.username !== username);
+    const groupInventories = data.otherInventories.filter(inv => inv.type === 'group');
+    const addTarget = dialog?.kind === 'add' ? dialog : null;
+
+    const handleDeleteItem = (item: InventoryItem) => {
+        showConfirm(
+            t('Delete Item'),
+            t('Are you sure you want to throw this item away?'),
+            t('Item deleted'),
+            () => actions.deleteItem(item),
+            null,
+            t('Item {{0}} was removed', { 0: item.name }),
+            actions.refresh,
+        );
+    };
+
+    /** Sammel-Blöcke (Nahrung/Schlüsselbund) sind virtuell: verschoben wird über ein echtes Item, das Backend zieht den Beutel mit. */
+    const moveItem = (item: InventoryItem, newSlot: number, inventoryName: string) => {
+        const member = item.id === SPECIAL_ITEM_IDS.Food ? data.categorized.food[0]
+            : item.id === KEYRING_ITEM_ID ? data.categorized.keys[0]
+            : item;
+        return member ? actions.moveItem({ ...member, slotNumber: item.slotNumber }, newSlot, inventoryName) : Promise.resolve(false);
+    };
+
+    /** Gemeinsame Props aller Inventar-Grids. */
+    const gridProps = {
+        onChangeAmount: (item: InventoryItem) => open({ kind: 'amount', item }),
+        onEditItem: (item: InventoryItem) => open({ kind: 'edit', item }),
+        onSplitClick: (item: InventoryItem) => open({ kind: 'split', item }),
+        onMoveItem: moveItem,
+        onDeleteItem: handleDeleteItem,
+        onSendToPlayer: actions.sendToPlayer,
+        onSendToInventory: actions.sendToInventory,
+        otherInventories: groupInventories,
+        grimoire,
+    };
+
+    const bag = (key: 'food' | 'key', items: InventoryItem[], icon: React.ReactNode, label: string) => items.length > 0 && (
+        <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value={`${key}-bag`} className="border-b">
+                <AccordionTrigger className="hover:no-underline py-5">
+                    <div className="flex items-center gap-2">
+                        {icon}
+                        <h4 className="text-xs font-bold uppercase tracking-wider">{label} {t('Bag')} ({items.length})</h4>
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                    <div className="text-sm">
+                        <InventoryGrid
+                            {...gridProps}
+                            capacity={FREE_ITEM_SPACES}
+                            items={items}
+                            onAddClick={(slot: number) => open({ kind: 'add', inventoryName: null, slotNumber: slot, preset: key })}
+                            campaignPlayers={otherPlayers}
+                            inventoryType={key}
+                            hasDraggableItems={false}
+                        />
+                    </div>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+    );
+
+    const firstTab = hasOwnInventory ? 'main' : data.otherInventories[0]?.name ?? '';
+
+    return (
+        <>
+            {confirmDialog}
+
+            <AddInventoryItemDialog
+                isOpen={dialog?.kind === 'add'}
+                onOpenChange={closeDialog}
+                onSave={async (item) => {
+                    const slotNumber = addTarget?.slotNumber ?? null;
+                    const ok = addTarget?.owner
+                        // DM fügt direkt in das Hauptinventar eines Spielers ein
+                        ? await actions.addItemForPlayer({ ...item, inventoryName: null, slotNumber }, addTarget.owner)
+                        : await actions.addItem({ ...item, inventoryName: addTarget?.inventoryName ?? null, slotNumber });
+                    if (ok) setDialog(null);
+                }}
+                grimoire={grimoire}
+                preset={addTarget?.preset}
+            />
+
+            {isDm && (
+                <AddAdminInventoryItemDialog
+                    isOpen={dialog?.kind === 'adminAdd'}
+                    onOpenChange={closeDialog}
+                    onSave={async (item, targetPlayer) => {
+                        // Ohne Wunsch-Slot: das Backend nimmt den nächsten freien
+                        if (await actions.addItemForPlayer({ ...item, inventoryName: null, slotNumber: null }, targetPlayer)) setDialog(null);
+                    }}
+                    grimoire={grimoire}
+                    users={playerInventoryAccess ?? []}
+                />
+            )}
+
+            <SplitItemDialog
+                isOpen={dialog?.kind === 'split'}
+                onOpenChange={closeDialog}
+                item={lastItem}
+                onConfirm={async (amount: number) => { if (lastItem) await actions.splitItem(lastItem, amount); }}
+            />
+
+            <ChangeAmountItemDialog
+                isOpen={dialog?.kind === 'amount'}
+                onOpenChange={closeDialog}
+                item={lastItem}
+                onConfirm={async (amount: number) => { if (lastItem) await actions.changeAmount(lastItem, amount); }}
+            />
+
+            <EditItemDialog
+                isOpen={dialog?.kind === 'edit'}
+                onOpenChange={closeDialog}
+                item={lastItem}
+                onSave={async (item: InventoryItem) => { if (await actions.editItem(item)) setDialog(null); }}
+            />
+
+            <div className="w-full mx-auto p-4">
+                {isDm && (
+                    <div className="flex justify-end">
+                        <Button className="m-2.5 h-10 px-4 py-2 bg-amber-700 hover:bg-amber-600 text-amber-50 gap-2" onClick={() => open({ kind: 'adminAdd' })}>
+                            {t('Add Item')}
+                        </Button>
+                    </div>
+                )}
+
+                <Tabs defaultValue={firstTab} className="w-full">
+                    <TabsList data-tour="inventory-tabs" className="grid w-full mb-6" style={{ gridTemplateColumns: `repeat(${data.otherInventories.length + 2}, minmax(0, 1fr))` }}>
+                        {hasOwnInventory && <TabsTrigger value="main"><Backpack className="w-4 h-4 mr-2" /> {t('Inventory')}</TabsTrigger>}
+                        {data.otherInventories.map(inv => {
+                            // Spielerinventar (DM-Ansicht): Charakterbild und -name dieser Kampagne
+                            const player = inv.type === 'player' ? campaign.invitedUsernames.find(p => p.username === inv.name) : undefined;
+                            return (
+                                <TabsTrigger key={inv.name} value={inv.name} title={player?.characterName ? `${player.characterName} (${inv.name})` : inv.name}>
+                                    {player ? (
+                                        <Avatar className="w-5 h-5 mr-2">
+                                            <AvatarImage src={thumbnailUrl(player.characterImage || player.avatar) || undefined} alt={player.characterName || inv.name} />
+                                            <AvatarFallback><UserIcon className="w-3 h-3" /></AvatarFallback>
+                                        </Avatar>
+                                    ) : <Package className="w-4 h-4 mr-2" />}
+                                    {player?.characterName || inv.name}
+                                </TabsTrigger>
+                            );
+                        })}
+                        {hasOwnInventory && <TabsTrigger value="crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" /> {t('Crafting')}</TabsTrigger>}
+                    </TabsList>
+
+                    {hasOwnInventory && (
+                        <TabsContent value="main" className="space-y-6">
+                            <InventoryStatusBar
+                                campaignId={campaign.id}
+                                backpacks={data.backpacks}
+                                currentBackpack={data.currentBackpack}
+                                onSelectBackpack={actions.selectBackpack}
+                                usedSlots={data.usedSlots}
+                                capacity={data.capacity}
+                                coins={data.coins}
+                                foodLevel={data.foodLevel}
+                            />
+                            <div data-tour="inventory-grid">
+                                <InventoryGrid
+                                    {...gridProps}
+                                    capacity={data.capacity}
+                                    items={data.gridItems}
+                                    onAddClick={(slot: number) => open({ kind: 'add', inventoryName: null, slotNumber: slot, preset: 'normal' })}
+                                    campaignPlayers={otherPlayers}
+                                    inventoryType="normal"
+                                    hasDraggableItems
+                                />
+                            </div>
+
+                            <hr className="my-8" />
+                            {data.categorized.foodBagged && bag('food', data.categorized.food, <UtensilsCrossed size={14} />, t('Food'))}
+                            {data.categorized.keysBagged && bag('key', data.categorized.keys, <KeySquare size={14} />, t('Key'))}
+                            <EquipmentPanel />
+                        </TabsContent>
+                    )}
+
+                    {data.otherInventories.map(inv => (
+                        <TabsContent key={inv.name} value={inv.name} data-tour="inventory-grid">
+                            <InventoryGrid
+                                {...gridProps}
+                                capacity={inv.size}
+                                items={inv.items}
+                                onAddClick={(slot: number) => open(inv.type === 'player'
+                                    // Spielerinventar (DM-Ansicht): Hauptinventar des Spielers, kein Gruppeninventar
+                                    ? { kind: 'add', inventoryName: null, owner: inv.name, slotNumber: slot, preset: 'normal' }
+                                    : { kind: 'add', inventoryName: inv.name, slotNumber: slot, preset: 'normal' })}
+                                campaignPlayers={[...(isDm ? [] : [user!]), ...otherPlayers]}
+                                currentInventory={inv.name}
+                                hasDraggableItems
+                            />
+                        </TabsContent>
+                    ))}
+
+                    {hasOwnInventory && (
+                        <TabsContent value="crafting">
+                            <CraftingPanel grimoire={grimoire} inventory={data.playerInventory} onCraft={actions.craft} />
+                        </TabsContent>
+                    )}
+                </Tabs>
+            </div>
+        </>
+    );
+}
+
+export default PlayerDashboard;

@@ -1,0 +1,113 @@
+/*
+ * Questbrett: Holzbrett (Planken + Maserung), Pergament-Zettel mit gerissener Kante, Wachssiegel, Stempel.
+ * Texturen sind SVG-Rauschen als Data-URI (kein Bild-Download). Klassen mit Präfix qb-.
+ */
+.qb-root, .qb-scroll {
+  --qb-tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E %3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0028 0.13' numOctaves='4' seed='3'/%3E %3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.065 0 0 0 0 0.025 0 0 0 1.7 -0.62'/%3E%3C/filter%3E %3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.35' numOctaves='2' seed='11'/%3E %3CfeColorMatrix values='0 0 0 0 0.86 0 0 0 0 0.62 0 0 0 0 0.38 0 0 0 1.4 -0.78'/%3E%3C/filter%3E %3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='0.55'/%3E%3C/svg%3E");
+  --qb-tex-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E %3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='5'/%3E %3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 1 -0.36'/%3E%3C/filter%3E %3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  --qb-tex-stain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E %3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='4' seed='19'/%3E %3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.3 0 0 0 0 0.12 0 0 0 2.0 -1.12'/%3E%3C/filter%3E %3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  --qb-paper-base: linear-gradient(165deg, hsl(43 62% 87%), hsl(39 52% 77%) 60%, hsl(35 48% 71%));
+  --qb-paper-edge: radial-gradient(ellipse at 50% 45%, transparent 52%, hsl(30 60% 30% / .38) 88%, hsl(25 65% 20% / .6) 100%);
+  --qb-ink: hsl(25 40% 16%);
+  --qb-ink-soft: hsl(25 25% 32%);
+  --qb-seal-guild: hsl(214 60% 42%);
+  --qb-seal-main: hsl(43 85% 48%);
+  --qb-seal-personal: hsl(140 45% 34%);
+  --qb-seal-other: hsl(28 10% 45%);
+  --qb-stamp-red: hsl(355 70% 40%);
+  --qb-stamp-green: hsl(150 55% 28%);
+}
+
+/* ---------- Brett ---------- */
+.qb-board {
+  position: relative; border-radius: 6px;
+  padding: clamp(30px, 4vw, 44px) clamp(14px, 3vw, 30px) 38px;
+  background-color: hsl(24 42% 24%);
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 94px, hsl(20 45% 7% / .9) 94px 96px, hsl(35 70% 75% / .10) 96px 97px),
+    repeating-linear-gradient(180deg, hsl(32 55% 62% / .07) 0 97px, hsl(18 40% 8% / .16) 97px 194px, hsl(28 45% 45% / .04) 194px 291px),
+    var(--qb-tex-wood),
+    radial-gradient(ellipse at 50% 35%, hsl(27 46% 33%), hsl(22 46% 18%));
+  background-size: auto, auto, 900px 420px, cover;
+  border: 16px solid hsl(21 42% 12%);
+  border-image: linear-gradient(135deg, hsl(22 40% 18%), hsl(20 42% 10%) 40%, hsl(24 40% 16%) 70%, hsl(19 45% 9%)) 1;
+  box-shadow: inset 0 0 0 1px hsl(30 50% 60% / .12), inset 0 0 50px hsl(0 0% 0% / .55), 0 18px 40px -14px #000;
+}
+.qb-board::after {
+  content: ""; position: absolute; inset: -11px; pointer-events: none;
+  background: radial-gradient(circle, hsl(40 30% 78%) 0 1.5px, hsl(35 20% 38%) 2.5px, hsl(30 20% 15%) 4px, transparent 4.5px) 0 0 / 10px 10px no-repeat, radial-gradient(circle, hsl(40 30% 78%) 0 1.5px, hsl(35 20% 38%) 2.5px, hsl(30 20% 15%) 4px, transparent 4.5px) 100% 0 / 10px 10px no-repeat,
+    radial-gradient(circle, hsl(40 30% 78%) 0 1.5px, hsl(35 20% 38%) 2.5px, hsl(30 20% 15%) 4px, transparent 4.5px) 0 100% / 10px 10px no-repeat, radial-gradient(circle, hsl(40 30% 78%) 0 1.5px, hsl(35 20% 38%) 2.5px, hsl(30 20% 15%) 4px, transparent 4.5px) 100% 100% / 10px 10px no-repeat;
+}
+.qb-plate {
+  position: absolute; top: -30px; left: 50%; transform: translateX(-50%); z-index: 1; max-width: calc(100% - 20px);
+  background: linear-gradient(180deg, hsl(44 62% 64%), hsl(40 55% 46%) 45%, hsl(36 55% 34%));
+  color: hsl(30 50% 14%); font-family: 'Playfair Display', Georgia, serif; font-weight: 900; padding: 6px 34px; border-radius: 3px;
+  box-shadow: inset 0 1px 0 hsl(48 80% 85% / .7), inset 0 -2px 0 hsl(30 50% 20% / .5), 0 5px 10px -3px #000;
+  text-shadow: 0 1px 0 hsl(48 80% 80% / .6); font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .05em;
+}
+.qb-plate::before, .qb-plate::after { content: ""; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, hsl(45 40% 85%), hsl(35 25% 35%)); box-shadow: inset 0 0 0 1px hsl(30 30% 20% / .6); }
+.qb-plate::before { left: 10px; } .qb-plate::after { right: 10px; }
+.qb-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 30px 22px; padding-top: 18px; }
+
+/* ---------- Zettel ---------- */
+.qb-note-wrap { position: relative; transform: rotate(var(--rot, 0deg)); transition: transform .2s; filter: drop-shadow(0 7px 6px hsl(0 0% 0% / .55)) drop-shadow(0 1px 1px hsl(0 0% 0% / .4)); }
+.qb-note-wrap:hover, .qb-note-wrap:focus-within { transform: rotate(0deg) translateY(-3px) scale(1.02); z-index: 2; }
+.qb-note-wrap[data-status="done"] .qb-note { filter: sepia(.45) brightness(.86) contrast(.95); }
+.qb-note-wrap[data-status="declined"] .qb-note { filter: grayscale(.9) brightness(.72); }
+.qb-pin { position: absolute; z-index: 3; top: 6px; left: 50%; width: 15px; height: 15px; border-radius: 50%; transform: translateX(-50%); background: radial-gradient(circle at 35% 30%, hsl(0 0% 96%), hsl(0 0% 62%) 45%, hsl(0 0% 30%)); box-shadow: 1px 3px 3px hsl(0 0% 0% / .55); pointer-events: none; }
+.qb-note-wrap[data-type="main"] .qb-pin { width: 18px; height: 18px; background: radial-gradient(circle at 35% 30%, hsl(50 100% 88%), hsl(43 90% 50%) 45%, hsl(36 80% 26%)); }
+.qb-paper {
+  color: var(--qb-ink);
+  background: var(--qb-paper-edge), var(--qb-tex-stain), var(--qb-tex-paper), var(--qb-paper-base);
+  background-size: cover, 520px 520px, 320px 320px, cover;
+}
+.qb-note {
+  position: relative; width: 100%; min-height: 236px; text-align: left; border: 0; cursor: pointer;
+  padding: 30px 16px 48px; display: flex; flex-direction: column; gap: 6px;
+  background-position: center, var(--stain-pos, 0 0), 0 0, center;
+  box-shadow: inset 0 0 22px hsl(28 60% 28% / .35);
+  clip-path: var(--clip);
+}
+.qb-note::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, hsl(45 80% 96% / .35), transparent 35%, transparent 70%, hsl(25 50% 25% / .12)); }
+.qb-note:focus-visible { outline: 3px solid hsl(38 92% 50%); outline-offset: -3px; }
+.qb-note h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; line-height: 1.2; font-weight: 700; color: var(--qb-ink); margin-right: 26px; text-wrap: balance; }
+.qb-note p { margin: 0; font-size: 13.5px; color: var(--qb-ink-soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.qb-kind { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--qb-ink-soft); }
+.qb-seal { position: absolute; top: 18px; right: 12px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: hsl(0 0% 100% / .88);
+  background: radial-gradient(circle at 38% 35%, hsl(0 0% 100% / .35), transparent 45%), var(--seal);
+  box-shadow: 0 2px 3px hsl(0 0% 0% / .45), inset 0 0 0 3px hsl(0 0% 0% / .15); }
+.qb-ribbon { position: absolute; left: 10px; right: 10px; bottom: 12px; background: linear-gradient(90deg, hsl(355 50% 30%), hsl(355 55% 38%), hsl(355 50% 30%)); color: hsl(40 70% 88%); font-size: 12.5px; font-weight: 700; text-align: center; padding: 4px 8px; border-radius: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qb-stamp { position: absolute; top: 64%; left: 50%; transform: translate(-50%, -50%) rotate(-14deg); font-family: 'Special Elite', 'Courier New', monospace; font-size: 17px; letter-spacing: .1em; padding: 2px 10px; border: 3px double currentColor; border-radius: 4px; opacity: .82; mix-blend-mode: multiply; white-space: nowrap; pointer-events: none; text-transform: uppercase; }
+.qb-stamp[data-status="accepted"] { color: var(--qb-stamp-red); }
+.qb-stamp[data-status="done"] { color: var(--qb-stamp-green); }
+.qb-stamp[data-status="declined"] { color: hsl(0 0% 25%); }
+.qb-taker { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; font-size: 12px; color: var(--qb-ink-soft); }
+.qb-av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; overflow: hidden; font-size: 11px; font-weight: 700; color: #fff; background: hsl(17 56% 47%); border: 2px solid hsl(43 62% 87%); flex: none; }
+.qb-av img { width: 100%; height: 100%; object-fit: cover; }
+.qb-add { border: 3px dashed hsl(38 50% 60% / .35); background: hsl(0 0% 0% / .12); color: hsl(38 50% 75% / .75); border-radius: 6px; min-height: 236px; display: grid; place-items: center; align-content: center; gap: 6px; font-family: 'Playfair Display', Georgia, serif; font-size: 17px; transition: color .15s, border-color .15s; }
+.qb-add:hover, .qb-add:focus-visible { color: hsl(38 92% 55%); border-color: hsl(38 92% 55%); }
+.qb-empty { grid-column: 1 / -1; text-align: center; color: hsl(38 40% 75% / .75); padding: 24px; font-style: italic; }
+
+/* ---------- Pergament-Dialog ---------- */
+.qb-scroll.qb-scroll {
+  background: var(--qb-paper-edge), var(--qb-tex-stain), var(--qb-tex-paper), var(--qb-paper-base);
+  background-size: cover, 520px 520px, 320px 320px, cover;
+  max-width: min(580px, calc(100vw - 32px)); max-height: 90vh; overflow-y: auto; border: 0; border-radius: 0;
+  padding: 40px clamp(20px, 4vw, 38px) 30px; color: var(--qb-ink);
+  box-shadow: 0 30px 60px -20px #000, inset 0 0 50px hsl(28 60% 28% / .4);
+  clip-path: polygon(0 1.2%, 6% 0, 14% .8%, 26% .2%, 38% 1%, 52% 0, 64% .9%, 77% .1%, 89% 1%, 100% .3%, 99.4% 18%, 100% 40%, 99.2% 63%, 100% 84%, 99.5% 100%, 86% 99.1%, 72% 100%, 58% 99.2%, 43% 100%, 29% 99.3%, 15% 100%, 3% 99.2%, 0 100%, .6% 78%, 0 55%, .7% 31%);
+}
+.qb-scroll > button[type="button"]:last-child { color: var(--qb-ink-soft); }
+.qb-scroll .qb-seal { width: 42px; height: 42px; top: 30px; right: 46px; }
+.qb-scroll h2 { color: var(--qb-ink); }
+.qb-field input, .qb-field textarea { color: var(--qb-ink); background: hsl(40 50% 92% / .7); border: 1px solid hsl(25 30% 40% / .45); }
+.qb-field input::placeholder, .qb-field textarea::placeholder { color: hsl(25 20% 40% / .7); }
+.qb-typepick button { border: 1px solid hsl(25 30% 40% / .45); background: hsl(40 50% 92% / .6); color: var(--qb-ink); }
+.qb-typepick button[aria-pressed="true"] { border-color: var(--qb-ink); box-shadow: inset 0 0 0 1px var(--qb-ink); }
+
+@media (max-width: 640px) {
+  .qb-notes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; }
+  .qb-note { min-height: 210px; padding-inline: 12px; }
+  .qb-plate { font-size: 15px; padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .qb-note-wrap { transition: none; } }

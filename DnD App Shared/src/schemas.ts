@@ -1,0 +1,608 @@
+import { z } from 'zod';
+import { MAIL_LANGUAGES, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
+
+/**
+ * API-Vertrag (zod): Request-Schemas (Validierung im Backend) und Antwort-Schemas (OpenAPI-Doku,
+ * Typen fürs Frontend). Import über `@tavern/shared/schemas` (eigener Einstiegspunkt, damit zod
+ * nur dort geladen wird).
+ *
+ * Grundsatz Requests: Pflichtfelder, Typen und DB-Grenzen (Längen, Enums) prüfen, unbekannte
+ * Felder durchlassen (`passthrough`).
+ */
+
+/** zod-Instanz dieses Pakets (das Backend erweitert sie für die OpenAPI-Erzeugung). */
+export { z };
+
+// =============================================================================
+// Bausteine
+// =============================================================================
+
+const MAX_ID = 255;
+
+/** Pflicht-Text (getrimmt, nicht leer). */
+export const requiredText = (max = 255) => z.string().trim().min(1).max(max);
+
+/** Optionale ID: fehlt, null oder leerer String sind erlaubt. */
+const optionalId = z.string().max(MAX_ID).nullish();
+
+/** Leere Strings → null, sonst Ganzzahl. Für Formularfelder wie "HP". */
+const optionalInt = z.preprocess(
+    v => (v === '' || v === undefined ? null : v),
+    z.coerce.number().int().nullable(),
+).optional();
+
+/** Positive Ganzzahl, auch als String ("3"). */
+export const positiveInt = z.coerce.number().int().positive();
+
+/** Text oder Zahl → Text (z. B. Wert/Belohnung). */
+const textOrNumber = (max = 255) => z.union([z.string().max(max), z.number()]).nullish()
+    .transform(v => (v === null || v === undefined ? v : String(v)));
+
+/** Bildfeld: Data-URI (neues Bild), Bild-URL (unverändert), null/"" (entfernen) oder fehlt (unverändert). */
+const imageField = z.string().nullish().describe('Data-URI = neues Bild · URL oder fehlt = unverändert · null/"" = entfernen');
+
+/** Leerer String → null (für optionale Enum-Felder aus Formularen). */
+const emptyToNull = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(v => (v === '' ? null : v), schema);
+
+/** Liste von Usernames; akzeptiert auch Objekte `{ username }` (Antwortformat). */
+const usernameList = z
+    .array(z.union([z.string(), z.object({ username: z.string() }).passthrough()]))
+    .optional()
+    .transform(list => (list ?? []).map(u => (typeof u === 'string' ? u : u.username).trim()).filter(Boolean));
+
+export const permissionLevelSchema = z.enum(PERMISSION_LEVELS);
+
+/** Rechte eines Spielers (siehe `PlayerPermissions`). Fehlende Felder = keine Einschränkung/kein Zusatzrecht. */
+export const playerPermissionsSchema = z.object({
+    categories: z.record(z.string(), permissionLevelSchema).default({}),
+    recipes: z.record(z.string(), permissionLevelSchema).default({}),
+    canEditTracking: z.boolean().default(false),
+    canEditBestiary: z.boolean().default(false),
+});
+export const MONSTER_BEHAVIORS = ['aggressive', 'neutral', 'friendly'] as const;
+export const QUEST_TYPES = ['guild', 'personal', 'main', 'other'] as const;
+export const QUEST_STATUSES = ['accepted', 'done', 'declined', 'none'] as const;
+
+// =============================================================================
+// Requests: Auth / eigener Account
+// =============================================================================
+
+export const loginSchema = z.object({
+    username: requiredText(),
+    password: z.string().min(1),
+});
+
+/** Neues Passwort (Registrierung, Reset, Änderung). */
+export const newPasswordField = z.string().min(PASSWORD_MIN_LENGTH).max(200);
+/** E-Mail-Adresse (getrimmt, klein geschrieben). */
+export const emailField = z.string().trim().toLowerCase().email().max(255);
+export const recoveryMethodSchema = z.enum(RECOVERY_METHODS);
+/** Sprache der E-Mails (Standard: Deutsch). */
+const mailLanguage = z.enum(MAIL_LANGUAGES).optional();
+
+export const registerSchema = z.object({
+    username: requiredText(),
+    password: newPasswordField,
+    /** 'dm' | 'player' (Groß-/Kleinschreibung egal). Rolle "dm" verlangt `recoveryMethod: 'email'`. */
+    role: z.string().min(1),
+    avatar: imageField,
+    /** Passwort-Wiederherstellung: 'dm' (Standard) oder 'email' (dann ist `email` Pflicht). */
+    recoveryMethod: recoveryMethodSchema.default('dm'),
+    email: emailField.nullish(),
+    language: mailLanguage,
+}).passthrough().superRefine((value, ctx) => {
+    if (value.recoveryMethod === 'email' && !value.email) {
+        ctx.addIssue({ code: 'custom', path: ['email'], message: 'Email is required for the email recovery method.' });
+    }
+});
+
+/** POST /auth/forgot-password – Username oder E-Mail-Adresse. */
+export const forgotPasswordSchema = z.object({
+    identifier: requiredText(),
+    language: mailLanguage,
+});
+
+/** POST /auth/reset-password – Token aus dem Link + neues Passwort. */
+export const resetPasswordSchema = z.object({
+    token: z.string().trim().min(20).max(200),
+    password: newPasswordField,
+});
+
+/** POST /auth/verify-email – Token aus dem Bestätigungslink. */
+export const verifyEmailSchema = z.object({
+    token: z.string().trim().min(20).max(200),
+});
+
+/** PATCH /me/recovery – Methode wechseln oder E-Mail ändern. */
+export const updateRecoverySchema = z.object({
+    currentPassword: z.string().min(1),
+    method: recoveryMethodSchema,
+    /** Pflicht bei 'email', wenn noch keine Adresse hinterlegt ist oder sie sich ändern soll. */
+    email: emailField.nullish(),
+    language: mailLanguage,
+});
+
+/** POST /me/recovery/resend – Bestätigungsmail erneut senden. */
+export const resendVerificationSchema = z.object({ language: mailLanguage });
+
+/** POST /me/password – neues Passwort nach Anmeldung mit Einmal-Passwort (ohne altes Passwort). */
+export const changePasswordSchema = z.object({ newPassword: newPasswordField });
+
+export const usernameQuerySchema = z.object({ username: requiredText() });
+
+/** PATCH /me – Profil ändern. `currentPassword` ist immer nötig. */
+export const updateProfileSchema = z.object({
+    currentPassword: z.string().min(1),
+    username: z.string().trim().max(255).nullish().describe('Neuer Username (optional)'),
+    /** Neues Passwort (leer/fehlt = unverändert). Meldet alle anderen Sitzungen ab. */
+    newPassword: z.union([z.literal(""), newPasswordField]).nullish(),
+    avatar: imageField,
+    /** campaignId → Charaktername */
+    characterNames: z.record(z.string(), z.string().max(255)).nullish(),
+    /** campaignId → Charakterbild: Data-URI = neu, null/"" = entfernen, URL = unverändert */
+    characterImages: z.record(z.string(), z.string().nullable()).nullish(),
+}).passthrough();
+
+// =============================================================================
+// Requests: Kampagnen
+// =============================================================================
+
+export const createCampaignSchema = z.object({
+    name: requiredText(),
+    description: requiredText(10_000),
+    grimoireId: requiredText(),
+    invitedUsernames: usernameList,
+    image: imageField,
+}).passthrough();
+
+/** PUT /campaigns/:id – alle Einstellungen (Allgemein, Spieler, Rechte, Inventar, Kalender, Wetter, Tracking). */
+export const updateCampaignSchema = z.object({
+    name: requiredText(),
+    description: z.string().max(10_000).nullish(),
+    grimoireId: optionalId,
+    image: imageField,
+    invitedUsernames: usernameList,
+    inventorySettings: z.record(z.string(), z.unknown()).nullish(),
+    /** username → Rechte. Fehlt das Feld, bleiben die Rechte unverändert; Spieler ohne Eintrag ebenso. */
+    userPermissions: z.record(z.string(), playerPermissionsSchema).nullish(),
+    calendarSettings: z.record(z.string(), z.unknown()).nullish(),
+    weatherSettings: z.record(z.string(), z.unknown()).nullish(),
+    tracking: z.record(z.string(), z.unknown()).nullish(),
+}).passthrough();
+
+export const trackingSchema = z.object({
+    tracking: z.record(z.string(), z.unknown()),
+});
+
+// =============================================================================
+// Requests: Grimoires / Rezepte
+// =============================================================================
+
+export const createGrimoireSchema = z.object({
+    name: requiredText(),
+    description: z.string().max(10_000).nullish(),
+    /** `Server=…;Port=…;User Id=…;Password=…;Database=…` */
+    connectionString: z.string().min(1).max(2000),
+}).passthrough();
+
+export const updateGrimoireSchema = z.object({
+    name: requiredText(),
+    description: z.string().max(10_000).nullish(),
+    connectionString: z.string().max(2000).nullish().describe('Leer/fehlt = unverändert'),
+}).passthrough();
+
+export const recipeSchema = z.object({
+    id: optionalId.describe('Nur bei POST: optionale Wunsch-ID'),
+    name: requiredText(),
+    description: z.string().max(50_000).nullish(),
+    secretDescription: z.string().max(50_000).nullish(),
+    rarityId: optionalId,
+    image: imageField,
+    value: textOrNumber(),
+    aliases: z.string().max(255).nullish(),
+    isFood: z.boolean().nullish(),
+    isBackpack: z.boolean().nullish(),
+    metadata: z.unknown().optional(),
+    categoryIds: z.array(z.string().max(MAX_ID)).nullish(),
+    components: z.array(z.object({
+        recipeId: z.string().min(1).max(MAX_ID),
+        quantity: z.coerce.number().positive(),
+    }).passthrough()).nullish(),
+}).passthrough();
+
+export const categorySchema = z.object({
+    id: optionalId,
+    name: requiredText(),
+    order: z.coerce.number().int().optional(),
+}).passthrough();
+
+export const raritySchema = z.object({
+    id: optionalId,
+    name: requiredText(),
+    color: z.string().max(255).nullish(),
+}).passthrough();
+
+// =============================================================================
+// Requests: Kampagnen-Inhalte
+// =============================================================================
+
+export const monsterSchema = z.object({
+    id: optionalId,
+    name: requiredText(),
+    image: imageField,
+    behavior: emptyToNull(z.enum(MONSTER_BEHAVIORS).nullish()),
+    hitPoints: optionalInt,
+    description: z.string().max(60_000).nullish(),
+    resistances: z.array(z.unknown()).nullish(),
+    immunities: z.array(z.unknown()).nullish(),
+    vulnerabilities: z.array(z.unknown()).nullish(),
+    location: z.string().max(255).nullish(),
+    isNPC: z.boolean().nullish(),
+}).passthrough();
+
+export const noteSchema = z.object({
+    id: optionalId,
+    title: requiredText(),
+    content: z.string().max(60_000).nullish(),
+    image: imageField,
+    location: z.string().max(255).nullish(),
+    tags: z.array(z.string()).nullish(),
+}).passthrough();
+
+export const questBoardSchema = z.object({
+    id: optionalId,
+    cityName: requiredText(),
+}).passthrough();
+
+export const questSchema = z.object({
+    id: optionalId,
+    name: requiredText(),
+    description: z.string().max(60_000).nullish(),
+    type: emptyToNull(z.enum(QUEST_TYPES).nullish()),
+    reward: textOrNumber(150),
+    status: emptyToNull(z.enum(QUEST_STATUSES).nullish()),
+}).passthrough();
+
+export const sessionSchema = z.object({
+    id: optionalId,
+    name: requiredText(50),
+    /** YYYY-MM-DD (oder ISO-Datum) */
+    date: z.union([z.string().min(1), z.date()]),
+    number: optionalInt,
+}).passthrough();
+
+export const sessionNoteSchema = z.object({
+    note: z.string().max(16_000_000).nullish(),
+}).passthrough();
+
+// =============================================================================
+// Requests: Inventar
+// =============================================================================
+
+/** Ziel-Container: Hauptinventar eines Spielers (auch des eigenen) oder ein Gruppeninventar. */
+export const inventoryTargetSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('player'), username: requiredText() }),
+    z.object({ kind: z.literal('group'), name: requiredText() }),
+]);
+
+const inventoryItemFields = {
+    name: requiredText(),
+    recipeId: optionalId,
+    description: z.string().max(60_000).nullish(),
+    quantity: z.preprocess(v => (v === '' ? undefined : v), positiveInt.optional()),
+    value: textOrNumber(),
+    /** Gruppeninventar; leer/null = Hauptinventar */
+    inventoryName: z.string().max(255).nullish(),
+    slotNumber: z.preprocess(v => (v === '' ? null : v), z.coerce.number().int().nullable()).optional(),
+    isLocked: z.boolean().nullish(),
+    metadata: z.unknown().optional(),
+};
+
+export const createInventoryItemSchema = z.object({
+    ...inventoryItemFields,
+    /** Nur DM: Username des Spielers, der das Item bekommt (dessen Hauptinventar). */
+    owner: z.string().trim().max(255).nullish(),
+}).passthrough();
+
+export const updateInventoryItemSchema = z.object({
+    ...inventoryItemFields,
+    isTemporary: z.boolean().nullish(),
+    isCurrentBackpack: z.boolean().nullish(),
+}).passthrough();
+
+export const setQuantitySchema = z.object({ quantity: positiveInt });
+
+export const moveItemSchema = z.object({
+    target: inventoryTargetSchema,
+    /** Nur beim Verschieben im selben Container: Ziel-Slot (stapeln/tauschen). Sonst nächster freier Slot. */
+    slot: z.coerce.number().int().min(0).nullish(),
+});
+
+export const splitItemSchema = z.object({
+    amount: positiveInt,
+    /** Fehlt = derselbe Container wie das Quell-Item. */
+    target: inventoryTargetSchema.optional(),
+});
+
+export const backpackSchema = z.object({
+    /** Item-ID des Rucksacks oder null = Rucksack ablegen. */
+    itemId: z.string().max(MAX_ID).nullable(),
+});
+
+export const moneySchema = z.object({
+    value: z.string().regex(/^\s*\d*\s*,\s*\d*\s*,\s*\d*\s*$/, 'Expected "gold,silver,copper"'),
+}).passthrough();
+
+export const craftingSchema = z.object({
+    recipeId: requiredText(),
+    /** Wie oft herstellen (Standard 1). */
+    quantity: z.coerce.number().int().min(1).max(99).default(1),
+});
+
+// =============================================================================
+// Antworten (Vertrag für Doku und Frontend)
+// =============================================================================
+
+export const apiErrorSchema = z.object({
+    error: z.string(),
+    requestId: z.string().optional(),
+});
+
+/** Passwort-Wiederherstellung eines Accounts (nur für den Account selbst). */
+export const recoverySchema = z.object({
+    method: recoveryMethodSchema,
+    /** Bestätigte Adresse (nur sie wird für den Reset benutzt). */
+    email: z.string().nullable(),
+    /** Eingetragen, aber noch nicht bestätigt. */
+    pendingEmail: z.string().nullable(),
+});
+
+export const userProfileSchema = z.object({
+    username: z.string(),
+    role: z.enum(USER_ROLES),
+    avatar: z.string().nullable().optional(),
+    recovery: recoverySchema.optional(),
+});
+
+export const loginResponseSchema = userProfileSchema.extend({
+    token: z.string(),
+    /** Angemeldet mit Einmal-Passwort: bis `POST /me/password` sind nur `GET /me` und diese Route erlaubt. */
+    mustChangePassword: z.boolean().optional(),
+});
+
+/** Antwort von POST /me/password. */
+export const changePasswordResponseSchema = z.object({ user: userProfileSchema, token: z.string() });
+
+/** Einmal-Passwort, das der DM einem Spieler gibt (wird nur einmal angezeigt). */
+export const temporaryPasswordResponseSchema = z.object({
+    password: z.string(),
+    /** Ablauf in ms seit 1970. */
+    expiresAt: z.number(),
+});
+
+/** GET /campaigns/:id/account-recovery – Spieler der Kampagne und ob der DM ihr Passwort zurücksetzen kann. */
+export const campaignRecoveryListSchema = z.array(z.object({
+    username: z.string(),
+    characterName: z.string().nullable(),
+    method: recoveryMethodSchema,
+    /** false bei E-Mail-Methode oder Accounts mit Rolle "dm". */
+    canReset: z.boolean(),
+    /** Aktives Einmal-Passwort bis (ms seit 1970), sonst null. */
+    temporaryPasswordExpiresAt: z.number().nullable(),
+}));
+
+/** Einführung: gesehene Touren und zuletzt gelesene Changelog-Version (je Account, alle Geräte). */
+export const onboardingSchema = z.object({
+    completedTours: z.array(z.string()),
+    /** Version des zuletzt gelesenen Changelog-Eintrags (z. B. "1.1.0"), null = noch nie geöffnet. */
+    lastSeenChangelog: z.string().nullable(),
+});
+
+/** PATCH /me/onboarding – `completedTours` werden hinzugefügt (nicht ersetzt), `resetTours` leert die Liste. */
+export const updateOnboardingSchema = z.object({
+    completedTours: z.array(z.string().min(1).max(64)).max(50).optional(),
+    lastSeenChangelog: z.string().min(1).max(32).optional(),
+    resetTours: z.boolean().optional(),
+});
+
+export const updateProfileResponseSchema = z.object({
+    user: userProfileSchema,
+    /** Neues Token (der Username steckt im Token). */
+    token: z.string(),
+    /** Grimoire-DBs, die nicht aktualisiert werden konnten (leer = alles ok). */
+    failedGrimoires: z.array(z.string()),
+});
+
+export const characterDataSchema = z.record(z.string(), z.object({
+    campaignName: z.string(),
+    characterName: z.string(),
+    characterImage: z.string().nullable().describe('Signierte Bild-URL oder null (dann Benutzerbild verwenden)'),
+}));
+
+export const campaignPlayerSchema = z.object({
+    username: z.string(),
+    role: z.string().optional(),
+    avatar: z.string().nullable().optional(),
+    characterName: z.string().nullable().optional().describe('Charaktername in dieser Kampagne'),
+    characterImage: z.string().nullable().optional().describe('Signierte Bild-URL des Charakterbilds dieser Kampagne'),
+});
+
+export const campaignSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string().nullable(),
+    creatorUsername: z.string(),
+    /** DM der Kampagne (aktuell = creatorUsername). Für DM-Prüfungen `isCampaignDm()` nutzen. */
+    dmUsername: z.string(),
+    image: z.string().nullable(),
+    grimoireId: z.string().nullable(),
+    invitedUsernames: z.array(campaignPlayerSchema),
+    inventorySettings: z.record(z.string(), z.unknown()).optional(),
+    userPermissions: z.record(z.string(), playerPermissionsSchema).optional(),
+    calendarSettings: z.record(z.string(), z.unknown()).nullable().optional(),
+    weatherSettings: z.record(z.string(), z.unknown()).optional(),
+    tracking: z.record(z.string(), z.unknown()).nullable().optional(),
+}).passthrough();
+
+export const categoryResponseSchema = z.object({ id: z.string(), name: z.string(), order: z.number() });
+export const rarityResponseSchema = z.object({ id: z.string(), name: z.string(), color: z.string().nullable(), order: z.number() });
+
+export const recipeResponseSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    secretDescription: z.string().nullable().describe('Nur für Grimoire-Ersteller/DM, sonst null'),
+    rarityId: z.string().nullable(),
+    image: z.string().nullable().describe('Signierte Bild-URL oder null'),
+    value: z.string().nullable(),
+    aliases: z.string().nullable(),
+    isFood: z.union([z.boolean(), z.number()]),
+    isBackpack: z.union([z.boolean(), z.number()]),
+    metadata: z.unknown(),
+    categoryIds: z.array(z.string()),
+    components: z.array(z.object({ recipeId: z.string(), quantity: z.union([z.string(), z.number()]) })),
+    permissionLevel: permissionLevelSchema,
+}).passthrough();
+
+export const grimoireSummarySchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string().nullable(),
+    creatorUsername: z.string(),
+});
+
+export const grimoireSchema = grimoireSummarySchema.extend({
+    /** Nur für den Ersteller. */
+    connectionString: z.string().optional(),
+    categories: z.array(categoryResponseSchema),
+    rarities: z.array(rarityResponseSchema),
+    recipes: z.array(recipeResponseSchema),
+});
+
+export const damageTypeSchema = z.object({ id: z.number(), name: z.string(), category: z.string() });
+
+export const monsterResponseSchema = z.object({
+    id: z.string(),
+    campaignId: z.string(),
+    name: z.string(),
+    image: z.string().nullable(),
+    behavior: z.enum(MONSTER_BEHAVIORS).nullable(),
+    hitPoints: z.number().nullable(),
+    description: z.string().nullable(),
+    resistances: z.array(z.unknown()),
+    immunities: z.array(z.unknown()),
+    vulnerabilities: z.array(z.unknown()),
+    location: z.string().nullable(),
+    isNPC: z.boolean(),
+    creatorId: z.string(),
+    creatorUsername: z.string(),
+}).passthrough();
+
+export const noteResponseSchema = z.object({
+    id: z.string(),
+    campaignId: z.string(),
+    title: z.string(),
+    content: z.string().nullable(),
+    image: z.string().nullable(),
+    location: z.string().nullable(),
+    tags: z.array(z.string()),
+    creatorId: z.string(),
+    creatorUsername: z.string(),
+}).passthrough();
+
+export const questResponseSchema = z.object({
+    id: z.string(),
+    questBoardId: z.string(),
+    name: z.string(),
+    description: z.string().nullable(),
+    type: z.enum(QUEST_TYPES).nullable(),
+    reward: z.string().nullable(),
+    status: z.enum(QUEST_STATUSES).nullable(),
+    /** Wer die Quest angenommen hat (Charakter, sonst Username/Benutzerbild); null bei offen/abgelehnt. */
+    acceptedBy: z.object({ username: z.string(), name: z.string(), image: z.string().nullable() }).nullable().optional(),
+});
+
+export const questBoardResponseSchema = z.object({
+    id: z.string(),
+    campaignId: z.string(),
+    cityName: z.string(),
+    quests: z.array(questResponseSchema),
+});
+
+export const sessionLogSchema = z.object({
+    id: z.string(),
+    sessionId: z.string().nullable(),
+    campaignId: z.string(),
+    creatorId: z.string(),
+    time: z.string(),
+    logLevel: z.string(),
+    message: z.string().nullable(),
+    creator: z.object({ name: z.string(), image: z.string().nullable() }).nullable().optional()
+        .describe('Charaktername/-bild, sonst Username/Benutzerbild'),
+});
+
+export const sessionResponseSchema = z.object({
+    id: z.string(),
+    campaignId: z.string(),
+    name: z.string().nullable(),
+    date: z.string(),
+    number: z.number().nullable(),
+});
+
+export const sessionNoteResponseSchema = z.object({ id: z.string(), sessionId: z.string(), note: z.string().nullable() });
+
+export const sessionWithDetailsSchema = sessionResponseSchema.extend({
+    logs: z.array(sessionLogSchema),
+    note: sessionNoteResponseSchema,
+});
+
+export const inventoryItemResponseSchema = z.object({
+    id: z.string(),
+    campaignId: z.string(),
+    userId: z.string(),
+    recipeId: z.string().nullable().describe('Verknüpftes Grimoire-Rezept, null = freies Item'),
+    name: z.string(),
+    description: z.string().nullable(),
+    quantity: z.number(),
+    value: z.string().nullable(),
+    image: z.string().describe('Signierte Bild-URL des Rezepts oder ""'),
+    inventoryName: z.string().nullable(),
+    slotNumber: z.number(),
+    isCustom: z.boolean(),
+    isLocked: z.boolean(),
+    isTemporary: z.boolean(),
+    isCurrentBackpack: z.boolean(),
+    isFood: z.boolean(),
+    isBackpack: z.boolean(),
+    metadata: z.unknown(),
+    customMetadata: z.unknown(),
+}).passthrough();
+
+export const moneyResponseSchema = z.object({ id: z.string(), value: z.string().describe('"gold,silver,copper"') }).passthrough();
+
+export const capacityResponseSchema = z.object({
+    capacity: z.number().nullable().describe('null = unbegrenzt (Modus "free")'),
+    freeMode: z.boolean(),
+    usedSlots: z.number(),
+    backpackSlots: z.number(),
+});
+
+export const itemIdResponseSchema = z.object({ itemId: z.string() });
+export const moveResultSchema = z.object({
+    result: z.enum(['moved', 'merged', 'swapped', 'stacked', 'transferred', 'unchanged']),
+    slot: z.number().optional(),
+});
+export const splitResultSchema = z.object({ newItemId: z.string(), slot: z.number(), isTemporary: z.boolean() });
+
+export type RecipeInput = z.output<typeof recipeSchema>;
+export type InventoryTarget = z.output<typeof inventoryTargetSchema>;
+export type MoveResult = z.output<typeof moveResultSchema>;
+export type CapacityResponse = z.output<typeof capacityResponseSchema>;
+export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
+export type UpdateProfileResponse = z.output<typeof updateProfileResponseSchema>;
+export type Onboarding = z.output<typeof onboardingSchema>;
+export type Recovery = z.output<typeof recoverySchema>;
+export type LoginResponse = z.output<typeof loginResponseSchema>;
+export type ChangePasswordResponse = z.output<typeof changePasswordResponseSchema>;
+export type TemporaryPasswordResponse = z.output<typeof temporaryPasswordResponseSchema>;
+export type CampaignRecoveryEntry = z.output<typeof campaignRecoveryListSchema>[number];

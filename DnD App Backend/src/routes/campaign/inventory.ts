@@ -1,0 +1,552 @@
+import type { Request } from 'express';
+import type { PoolConnection } from 'mysql2/promise';
+import { isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
+import {
+    backpackSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
+    splitItemSchema, updateInventoryItemSchema, type InventoryTarget, type z,
+} from '@tavern/shared/schemas';
+import { getUserByName } from '../../util';
+import { withTransaction, type Queryable } from '../../db';
+import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
+import { customLogger, userRef } from '../../logService';
+import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
+import { baseUrlOf, imageUrlFactory } from '../../services/images';
+import { loadPlayerPermissions } from '../../services/permissions';
+import {
+    assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackSlots, containerWhere, findSlot, firstFreeSlot,
+    bagItems, bagKindOf, countUsedSlots, formatMoney, getCapacity, getOccupiedSlots, INVENTORY_SELECT, normalizeBags, isFreeInventory, loadInventorySettings, loadItem,
+    normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings,
+} from '../../services/inventory';
+import { documentedRouter } from '../../http/documentedRouter';
+import { schemas } from '../../docs/openapi';
+
+/**
+ * Inventar einer Kampagne.
+ *
+ * Container: Hauptinventar eines Spielers oder ein Gruppeninventar (`inventorySettings.additionalInventories`).
+ * Rechte: eigene Items und Gruppeninventare – alle Mitglieder; fremde Spielerinventare ansehen/ändern,
+ * Items an Spieler vergeben – nur der DM. Items an andere Spieler **verschieben** darf jeder Besitzer.
+ */
+const r = documentedRouter('/campaigns/:campaignId', { tags: ['Inventory'] });
+
+const recipeImageUrls = (req: Request, _ctx: CampaignContext) => imageUrlFactory(baseUrlOf(req));
+
+/** Items eines Containers inkl. Rezeptdaten (ohne Geld-Item). */
+async function listItems(req: Request, ctx: CampaignContext, container: Container) {
+    const where = containerWhere(container, 'i');
+    const [rows]: any = await ctx.pool.execute(`${INVENTORY_SELECT} WHERE i.campaignId = ? AND ${where.sql}`, [ctx.campaignId, ...where.params]);
+    const toUrl = recipeImageUrls(req, ctx);
+    return rows.filter((item: any) => !isMoneyItemId(item.id)).map((item: any) => transformItem(item, toUrl));
+}
+
+/** Grimoire-User zu einem Username dieser Kampagne (eigener User ohne Abfrage). */
+const userOf = (db: Queryable, ctx: CampaignContext, username: string) =>
+    username === ctx.username ? Promise.resolve(ctx.user) : getUserByName(db, username, ctx.campaignId);
+
+/** Ziel-Container aus `{ kind, username | name }`. Gruppeninventare müssen existieren. */
+async function resolveTarget(db: Queryable, ctx: CampaignContext, target: InventoryTarget, settings: InventorySettings, fallbackOwner: string) {
+    if (target.kind === 'group') {
+        assertGroupInventoryExists(settings, target.name);
+        return { container: { kind: 'group', name: target.name } as Container, ownerUserId: fallbackOwner, label: target.name };
+    }
+    const user = await userOf(db, ctx, target.username);
+    return { container: playerContainer(user.id), ownerUserId: user.id, label: `${userRef(user.id)}'s inventory` };
+}
+
+const containerOfItem = (item: Pick<InventoryItemRow, 'userId' | 'inventoryName'>): Container =>
+    item.inventoryName === null ? playerContainer(item.userId) : { kind: 'group', name: item.inventoryName };
+
+// ============================================================================= Lesen
+
+r.get('/inventory', {
+    summary: 'Eigenes Hauptinventar',
+    response: { schema: schemas.InventoryItem.array() },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    res.json(await listItems(req, ctx, playerContainer(ctx.user.id)));
+});
+
+r.get('/inventory/groups/:groupName', {
+    summary: 'Gruppeninventar',
+    description: 'Gemeinsames Inventar aller Mitglieder (Name aus `inventorySettings.additionalInventories`).',
+    response: { schema: schemas.InventoryItem.array() },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { groupName } = req.params as { groupName: string };
+    res.json(await listItems(req, ctx, { kind: 'group', name: groupName }));
+});
+
+r.get('/inventory/players/:username', {
+    summary: 'Hauptinventar eines Spielers',
+    description: 'Nur der Spieler selbst oder der DM.',
+    response: { schema: schemas.InventoryItem.array() },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { username } = req.params as { username: string };
+    assertSelfOrDm(ctx, username);
+    const user = await userOf(ctx.pool, ctx, username);
+    res.json(await listItems(req, ctx, playerContainer(user.id)));
+});
+
+r.get('/inventory/players/:username/capacity', {
+    summary: 'Kapazität des Hauptinventars eines Spielers',
+    description: 'Nur der Spieler selbst oder der DM. `capacity` null = unbegrenzt (Modus "free").',
+    response: { schema: schemas.Capacity },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { username } = req.params as { username: string };
+    assertSelfOrDm(ctx, username);
+
+    const user = await userOf(ctx.pool, ctx, username);
+    const container = playerContainer(user.id);
+    const settings = await loadInventorySettings(ctx.pool, ctx.campaignId);
+    const capacity = await getCapacity(ctx.pool, ctx.campaignId, container, settings);
+    res.json({
+        capacity: Number.isFinite(capacity) ? capacity : null,
+        freeMode: isFreeInventory(settings),
+        usedSlots: countUsedSlots(await getOccupiedSlots(ctx.pool, ctx.campaignId, container)),
+        backpackSlots: await backpackSlots(ctx.pool, ctx.campaignId, user.id),
+    });
+});
+
+// ============================================================================= Geld
+
+r.get('/inventory/money', {
+    summary: 'Eigenes Geld',
+    response: { schema: schemas.Money },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const id = moneyItemId(ctx.username, ctx.campaignId);
+    const [rows]: any = await ctx.pool.execute('SELECT value FROM InventoryItems WHERE campaignId = ? AND userId = ? AND id = ?', [ctx.campaignId, ctx.user.id, id]);
+    res.json({ id, value: rows[0]?.value ?? '0,0,0' });
+});
+
+r.put('/inventory/money', {
+    summary: 'Eigenes Geld setzen',
+    body: moneySchema,
+    response: { schema: schemas.Money },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const parts = (req.body as z.output<typeof moneySchema>).value.split(',').map(v => Number(v.trim() || 0));
+    if (parts.some(n => !Number.isInteger(n) || n < 0)) throw badRequest('Money values must be non-negative integers.');
+    const value = parts.join(',');
+    const id = moneyItemId(ctx.username, ctx.campaignId);
+
+    await withTransaction(ctx.pool, async connection => {
+        const [rows]: any = await connection.execute('SELECT value FROM InventoryItems WHERE id = ? AND campaignId = ? FOR UPDATE', [id, ctx.campaignId]);
+        if (rows[0]) {
+            await connection.execute('UPDATE InventoryItems SET value = ? WHERE id = ? AND campaignId = ?', [value, id, ctx.campaignId]);
+        } else {
+            await connection.execute(
+                `INSERT INTO InventoryItems (id, campaignId, userId, recipeId, name, description, quantity, value, isCustom,
+                    inventoryName, slotNumber, isLocked, isTemporary, isCurrentBackpack, customMetadata)
+                 VALUES (?, ?, ?, NULL, 'Money', '', 1, ?, 1, NULL, ?, 1, 0, 0, NULL)`,
+                [id, ctx.campaignId, ctx.user.id, value, Number(MONEY_ITEM_PREFIX)],
+            );
+        }
+        await customLogger({ level: 'info', message: `${userRef(ctx.user.id)}'s money: ${formatMoney(rows[0]?.value ?? '0,0,0')} -> ${formatMoney(value)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+    });
+    res.json({ id, value });
+});
+
+// ============================================================================= Crafting
+
+/** Spieler dürfen nur Rezepte herstellen, die sie vollständig kennen (Stufe `full`). Der DM immer. */
+async function assertCanCraft(db: Queryable, ctx: CampaignContext, recipeId: string): Promise<void> {
+    if (ctx.isDm) return;
+    const permissions = await loadPlayerPermissions(db, ctx.user.id);
+    const [categoryRows]: any = await db.execute('SELECT categoryId FROM RecipeCategories WHERE recipeId = ?', [recipeId]);
+    if (recipePermission({ id: recipeId, categoryIds: categoryRows.map((row: any) => row.categoryId) }, permissions) !== 'full') {
+        throw forbidden('You do not know this recipe well enough to craft it.');
+    }
+}
+
+r.post('/inventory/craft', {
+    summary: 'Rezept herstellen',
+    description: 'Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. Spieler brauchen die Stufe `full`.',
+    body: craftingSchema,
+    response: { status: 201, schema: schemas.ItemId },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { recipeId, quantity: times } = req.body as z.output<typeof craftingSchema>;
+
+    const itemId = await withTransaction(ctx.pool, async connection => {
+        const [recipeRows]: any = await connection.execute('SELECT id, name, value FROM Recipes WHERE id = ?', [recipeId]);
+        const recipe = recipeRows[0];
+        if (!recipe) throw notFound('Recipe not found');
+        await assertCanCraft(connection, ctx, recipeId);
+
+        const own = containerWhere(playerContainer(ctx.user.id));
+        const [components]: any = await connection.execute('SELECT componentRecipeId, quantity FROM RecipeComponents WHERE parentRecipeId = ?', [recipeId]);
+        for (const component of components) {
+            const [stacks]: any = await connection.execute(
+                `SELECT id, quantity FROM InventoryItems WHERE campaignId = ? AND ${own.sql} AND recipeId = ? AND isCurrentBackpack = 0
+                 ORDER BY quantity ASC FOR UPDATE`,
+                [ctx.campaignId, ...own.params, component.componentRecipeId],
+            );
+            const needed = Number(component.quantity) * times;
+            if (stacks.reduce((sum: number, s: any) => sum + Number(s.quantity), 0) < needed) {
+                throw badRequest(`Insufficient components: ${component.componentRecipeId}`);
+            }
+            let remaining = needed;
+            for (const stack of stacks) {
+                if (remaining <= 0) break;
+                const take = Math.min(remaining, Number(stack.quantity));
+                remaining -= take;
+                if (take >= stack.quantity) await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [stack.id]);
+                else await connection.execute('UPDATE InventoryItems SET quantity = quantity - ? WHERE id = ?', [take, stack.id]);
+            }
+        }
+
+        const [existing]: any = await connection.execute(
+            `SELECT id FROM InventoryItems WHERE campaignId = ? AND ${own.sql} AND recipeId = ? AND isCurrentBackpack = 0 LIMIT 1`,
+            [ctx.campaignId, ...own.params, recipeId],
+        );
+        let id: string;
+        if (existing[0]) {
+            await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [times, existing[0].id]);
+            id = existing[0].id;
+        } else {
+            id = await saveItem(connection, ctx.campaignId, ctx.user.id, { recipeId, name: recipe.name, quantity: times, value: recipe.value || '', inventoryName: null });
+        }
+        await customLogger({ level: 'info', message: `${userRef(ctx.user.id)} crafted ${times > 1 ? `${times}× ` : ''}item ${recipe.name}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        return id;
+    });
+    res.status(201).json({ itemId });
+});
+
+// ============================================================================= Items
+
+r.post('/inventory/items', {
+    summary: 'Item anlegen',
+    description: 'Im eigenen Hauptinventar oder in einem Gruppeninventar (`inventoryName`). Mit `owner` (nur DM) ins Hauptinventar eines Spielers. Ohne `slotNumber` nächster freier Slot.',
+    body: createInventoryItemSchema,
+    response: { status: 201, schema: schemas.ItemId },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const input = req.body as z.output<typeof createInventoryItemSchema>;
+
+    const itemId = await withTransaction(ctx.pool, async connection => {
+        const settings = await loadInventorySettings(connection, ctx.campaignId);
+        let ownerId = ctx.user.id;
+        let data: Record<string, unknown> = input;
+        let location: string;
+
+        if (input.owner && input.owner !== ctx.username) {
+            assertCampaignDm(ctx, 'Only the DM can give items to other players.');
+            const owner = await getUserByName(connection, input.owner, ctx.campaignId);
+            ownerId = owner.id;
+            // Hauptinventar des Spielers; ein Wunsch-Slot wird übernommen, wenn er frei ist (saveItem prüft)
+            data = { ...input, inventoryName: null };
+            location = `${userRef(owner.id)}'s inventory`;
+        } else {
+            const group = normalizeInventoryName(input.inventoryName);
+            if (group !== null) assertGroupInventoryExists(settings, group);
+            location = group ?? `${userRef(ctx.user.id)}'s inventory`;
+        }
+
+        const id = await saveItem(connection, ctx.campaignId, ownerId, data, settings);
+        await customLogger({ level: 'info', message: `Item ${input.name} added by ${userRef(ctx.user.id)} in ${location}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        return id;
+    });
+    res.status(201).json({ itemId });
+});
+
+r.put('/inventory/items/:itemId', {
+    summary: 'Item ändern',
+    description: 'Besitzer, Gruppeninventar (alle Mitglieder) oder DM.',
+    body: updateInventoryItemSchema,
+    response: { schema: schemas.ItemId },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    const input = req.body as z.output<typeof updateInventoryItemSchema>;
+
+    await withTransaction(ctx.pool, async connection => {
+        const item = await loadItem(connection, ctx.campaignId, itemId, true);
+        assertCanModifyItem(ctx, item);
+        const inventoryName = normalizeInventoryName(input.inventoryName);
+        if (inventoryName !== null && inventoryName !== item.inventoryName) {
+            assertGroupInventoryExists(await loadInventorySettings(connection, ctx.campaignId), inventoryName);
+        }
+        const quantity = input.quantity ?? item.quantity;
+
+        await connection.execute(
+            `UPDATE InventoryItems SET name = ?, description = ?, quantity = ?, value = ?, isCustom = ?, inventoryName = ?,
+                slotNumber = ?, isLocked = ?, isTemporary = ?, isCurrentBackpack = ?, customMetadata = ? WHERE id = ? AND campaignId = ?`,
+            [
+                // Rezept-Verknüpfung, Temporär-Status, aktiver Rucksack und Wert bleiben erhalten, wenn sie nicht mitkommen
+                input.name, input.description || '', quantity, input.value === undefined ? (item.value ?? '') : (input.value ?? ''), item.recipeId ? 0 : 1, inventoryName,
+                input.slotNumber ?? item.slotNumber ?? 0, (input.isLocked ?? Boolean(item.isLocked)) ? 1 : 0,
+                (input.isTemporary ?? Boolean(item.isTemporary)) ? 1 : 0,
+                (input.isCurrentBackpack ?? Boolean(item.isCurrentBackpack)) ? 1 : 0,
+                input.metadata === undefined || input.metadata === null || input.metadata === ''
+                    ? null : (typeof input.metadata === 'string' ? input.metadata : JSON.stringify(input.metadata)),
+                item.id, ctx.campaignId,
+            ],
+        );
+        await customLogger({ level: 'info', message: `Item ${input.name} updated by ${userRef(ctx.user.id)}: ${item.quantity} -> ${quantity}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+    });
+    res.json({ itemId });
+});
+
+r.delete('/inventory/items/:itemId', {
+    summary: 'Item löschen',
+    description: 'Besitzer, Gruppeninventar (alle Mitglieder) oder DM.',
+    response: { status: 204 },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    await withTransaction(ctx.pool, async connection => {
+        const item = await loadItem(connection, ctx.campaignId, itemId, true);
+        assertCanModifyItem(ctx, item);
+        await connection.execute('DELETE FROM InventoryItems WHERE id = ? AND campaignId = ?', [item.id, ctx.campaignId]);
+        const location = item.inventoryName ?? `${userRef(item.userId)}'s inventory`;
+        await customLogger({ level: 'warn', message: `Item ${item.name} deleted by ${userRef(ctx.user.id)} in ${location}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+    });
+    res.status(204).end();
+});
+
+r.patch('/inventory/items/:itemId/quantity', {
+    summary: 'Menge eines Stapels setzen',
+    body: setQuantitySchema,
+    response: { schema: schemas.ItemId },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    const { quantity } = req.body as z.output<typeof setQuantitySchema>;
+    await withTransaction(ctx.pool, async connection => {
+        const item = await loadItem(connection, ctx.campaignId, itemId, true);
+        assertCanModifyItem(ctx, item);
+        await connection.execute('UPDATE InventoryItems SET quantity = ? WHERE id = ?', [quantity, item.id]);
+        await customLogger({ level: 'info', message: `Quantity of item ${item.name} changed from ${item.quantity} to ${quantity} by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+    });
+    res.json({ itemId });
+});
+
+/** Verschieben in einen anderen Container: stapeln oder nächster freier Slot. */
+async function transfer(connection: PoolConnection, ctx: CampaignContext, item: InventoryItemRow, container: Container, ownerUserId: string, label: string, settings: InventorySettings) {
+    if (item.isCurrentBackpack) throw badRequest('Unequip the backpack before moving it.');
+    const where = containerWhere(container);
+    const match = item.recipeId
+        ? { sql: 'recipeId = ?', params: [item.recipeId] }
+        : { sql: 'isCustom = 1 AND name = ? AND value = ?', params: [item.name, item.value] };
+    const [stackRows]: any = await connection.execute(
+        `SELECT id FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND ${match.sql} AND isCurrentBackpack = 0 AND slotNumber >= 0 LIMIT 1`,
+        [ctx.campaignId, ...where.params, ...match.params],
+    );
+    const from = `[${userRef(item.userId)}, ${item.inventoryName ?? 'default'}]`;
+    const log = () => customLogger({ level: 'info', message: `Item ${item.name} (${item.quantity}) moved by ${userRef(ctx.user.id)} from ${from} to ${label}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+
+    if (stackRows[0]) {
+        await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);
+        await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [item.quantity, stackRows[0].id]);
+        await log();
+        return { result: 'stacked' as const };
+    }
+
+    const capacity = await getCapacity(connection, ctx.campaignId, container, settings);
+    // Essen/Schlüssel in einen vorhandenen Beutel brauchen keinen freien Slot
+    const kind = container.kind === 'player' ? await bagKindOf(connection, item.id) : null;
+    const bag = kind && container.kind === 'player' ? await bagItems(connection, ctx.campaignId, container.userId, kind) : [];
+    const slot = bag.length > 0 ? bag[0].slotNumber : firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), capacity);
+    if (slot === undefined) throw new HttpError(403, 'Target inventory full.');
+    await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = ?, slotNumber = ?, isTemporary = 0 WHERE id = ?',
+        [ownerUserId, container.kind === 'group' ? container.name : null, slot, item.id]);
+    await log();
+    if (container.kind === 'player') await normalizeBags(connection, ctx.campaignId, ownerUserId);
+    return { result: 'transferred' as const, slot };
+}
+
+r.post('/inventory/items/:itemId/move', {
+    summary: 'Item verschieben',
+    description: [
+        '`target`: `{ kind: "player", username }` (Hauptinventar, auch das eigene) oder `{ kind: "group", name }`.',
+        'Gleicher Container: `slot` ist Pflicht – leerer Slot = verschieben, gleiches Item = stapeln, sonst tauschen.',
+        'Anderer Container: stapeln, sonst nächster freier Slot (403 wenn voll).',
+    ].join(' '),
+    body: moveItemSchema,
+    response: { schema: schemas.MoveResult },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    const { target, slot } = req.body as z.output<typeof moveItemSchema>;
+
+    const result = await withTransaction(ctx.pool, async connection => {
+        const item = await loadItem(connection, ctx.campaignId, itemId, true);
+        assertCanModifyItem(ctx, item);
+        const settings = await loadInventorySettings(connection, ctx.campaignId);
+        const resolved = await resolveTarget(connection, ctx, target, settings, item.userId);
+
+        if (!sameContainer(item, resolved.container)) {
+            return transfer(connection, ctx, item, resolved.container, resolved.ownerUserId, resolved.label, settings);
+        }
+
+        if (slot === null || slot === undefined) throw badRequest('slot is required when moving within the same inventory.');
+        const where = containerWhere(resolved.container);
+        // Alle Items auf dem Ziel-Slot (ein Beutel kann mehrere enthalten)
+        const [targetRows]: any = await connection.execute(
+            `SELECT * FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND slotNumber = ? AND isCurrentBackpack = 0`,
+            [ctx.campaignId, ...where.params, slot],
+        );
+        if (targetRows.some((row: InventoryItemRow) => row.id === item.id)) return { result: 'unchanged' as const };
+
+        // Essen/Schlüssel im Hauptinventar: der ganze Beutel wandert mit
+        const kind = resolved.container.kind === 'player' ? await bagKindOf(connection, item.id) : null;
+        const movingIds = kind && resolved.container.kind === 'player'
+            ? (await bagItems(connection, ctx.campaignId, resolved.container.userId, kind)).map(i => i.id)
+            : [item.id];
+        const setSlot = (ids: string[], value: number) => connection.execute(
+            `UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id IN (${ids.map(() => '?').join(',')})`, [value, ...ids]);
+
+        if (targetRows.length === 0) {
+            await setSlot(movingIds, slot);
+            return { result: 'moved' as const, slot };
+        }
+
+        const other = targetRows[0];
+        if (movingIds.length === 1 && targetRows.length === 1) {
+            const sameRecipe = !!item.recipeId && other.recipeId === item.recipeId;
+            const sameCustom = !!item.isCustom && !!other.isCustom && other.name === item.name && other.value === item.value;
+            if (sameRecipe || sameCustom) {
+                await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);
+                await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [item.quantity, other.id]);
+                return { result: 'merged' as const };
+            }
+        }
+        if (item.isTemporary) throw new HttpError(403, 'Temporary items cannot swap.');
+        await setSlot(targetRows.map((row: InventoryItemRow) => row.id), item.slotNumber);
+        await setSlot(movingIds, slot);
+        return { result: 'swapped' as const, slot };
+    });
+    res.json(result);
+});
+
+r.post('/inventory/items/:itemId/split', {
+    summary: 'Stapel teilen',
+    description: 'Neuer Stapel mit `amount` Stück im Ziel (`target`, Standard: derselbe Container).',
+    body: splitItemSchema,
+    response: { status: 201, schema: schemas.SplitResult },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    const { amount, target } = req.body as z.output<typeof splitItemSchema>;
+
+    const result = await withTransaction(ctx.pool, async connection => {
+        const source = await loadItem(connection, ctx.campaignId, itemId, true);
+        assertCanModifyItem(ctx, source);
+        if (source.quantity <= amount) throw badRequest('Invalid split amount.');
+
+        const settings = await loadInventorySettings(connection, ctx.campaignId);
+        const resolved = target
+            ? await resolveTarget(connection, ctx, target, settings, source.userId)
+            : { container: containerOfItem(source), ownerUserId: source.userId };
+
+        const slot = await findSlot(connection, ctx.campaignId, resolved.container, settings);
+        const newItemId = await saveItem(connection, ctx.campaignId, resolved.ownerUserId, {
+            recipeId: source.recipeId,
+            name: source.name,
+            description: source.description,
+            quantity: amount,
+            value: source.value,
+            inventoryName: resolved.container.kind === 'group' ? resolved.container.name : null,
+            slotNumber: slot.slot,
+            isTemporary: slot.isTemporary,
+            isLocked: Boolean(source.isLocked),
+            metadata: source.customMetadata,
+        });
+        await connection.execute('UPDATE InventoryItems SET quantity = quantity - ? WHERE id = ?', [amount, source.id]);
+        // Im Hauptinventar kann der neue Stapel in den Beutel-Slot gewandert sein (saveItem → normalizeBags)
+        const [createdRows]: any = await connection.execute('SELECT slotNumber, isTemporary FROM InventoryItems WHERE id = ?', [newItemId]);
+        const created = createdRows[0];
+        return { newItemId, slot: Number(created?.slotNumber ?? slot.slot), isTemporary: Boolean(created?.isTemporary ?? slot.isTemporary) };
+    });
+    res.status(201).json(result);
+});
+
+// ============================================================================= Rucksack
+
+r.put('/inventory/players/:username/backpack', {
+    summary: 'Rucksack anlegen, wechseln oder ablegen',
+    description: 'Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Danach werden die Slots neu verteilt (Überhang wird temporär).',
+    body: backpackSchema,
+    response: { status: 204 },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { username } = req.params as { username: string };
+    assertSelfOrDm(ctx, username);
+    const { itemId } = req.body as z.output<typeof backpackSchema>;
+
+    await withTransaction(ctx.pool, async connection => {
+        const owner = await userOf(connection, ctx, username);
+        const container = playerContainer(owner.id);
+        const where = containerWhere(container);
+
+        const [currentRows]: any = await connection.execute(
+            'SELECT id FROM InventoryItems WHERE isCurrentBackpack = 1 AND campaignId = ? AND userId = ? LIMIT 1 FOR UPDATE', [ctx.campaignId, owner.id]);
+        const current = currentRows[0];
+        let droppedId: string | null = null;
+
+        if (itemId === null) {
+            if (!current) throw badRequest('No backpack active');
+            await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 0 WHERE id = ?', [current.id]);
+            droppedId = current.id;
+        } else {
+            const [rows]: any = await connection.execute('SELECT slotNumber FROM InventoryItems WHERE id = ? AND campaignId = ? AND userId = ?', [itemId, ctx.campaignId, owner.id]);
+            if (!rows[0]) throw notFound('Item not found');
+            if (current) await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 0, slotNumber = ? WHERE id = ?', [rows[0].slotNumber, current.id]);
+            await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 1, slotNumber = -1, isTemporary = 0 WHERE id = ?', [itemId]);
+        }
+
+        const settings = await loadInventorySettings(connection, ctx.campaignId);
+        if (isFreeInventory(settings)) {
+            if (droppedId) {
+                const slot = firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), Number.POSITIVE_INFINITY) ?? 0;
+                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
+            }
+            await connection.execute(`UPDATE InventoryItems SET isTemporary = 0 WHERE campaignId = ? AND ${where.sql}`, [ctx.campaignId, ...where.params]);
+            return;
+        }
+
+        const capacity = await getCapacity(connection, ctx.campaignId, container, settings);
+        const occupied = await getOccupiedSlots(connection, ctx.campaignId, container, { excludeTemporary: true });
+        const used = new Set(occupied);
+        const freeSlots = Array.from({ length: capacity }, (_, i) => i).filter(s => !used.has(s));
+
+        if (droppedId) {
+            const slot = freeSlots.shift();
+            if (slot !== undefined) {
+                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
+            } else {
+                const highest = occupied.length > 0 ? Math.max(...occupied) : capacity - 1;
+                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 1 WHERE id = ?', [highest + 1, droppedId]);
+            }
+        }
+        if (freeSlots.length > 0) {
+            const [tempRows]: any = await connection.execute(
+                `SELECT id FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND isCurrentBackpack = 0 AND isTemporary = 1 ${droppedId ? 'AND id <> ?' : ''} ORDER BY slotNumber ASC`,
+                droppedId ? [ctx.campaignId, ...where.params, droppedId] : [ctx.campaignId, ...where.params],
+            );
+            for (let i = 0; i < Math.min(freeSlots.length, tempRows.length); i++) {
+                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [freeSlots[i], tempRows[i].id]);
+            }
+        }
+        await connection.execute(
+            `UPDATE InventoryItems SET isTemporary = 1 WHERE campaignId = ? AND ${where.sql} AND isCurrentBackpack = 0 AND isTemporary = 0 AND slotNumber >= ?`,
+            [ctx.campaignId, ...where.params, capacity],
+        );
+    });
+    res.status(204).end();
+});
+
+export default r.router;

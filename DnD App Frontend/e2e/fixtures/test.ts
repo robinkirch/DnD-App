@@ -1,0 +1,80 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { readSeed, STATE_DIR, storageStateFor, type SeedState } from './api';
+import type { UserKey } from './seed-data';
+
+/** Mitschnitt je Browser (run-all.mjs setzt E2E_BROWSER). */
+export const CONSOLE_LOG = path.join(STATE_DIR, `browser-console-${process.env.E2E_BROWSER ?? 'chromium'}.jsonl`);
+
+/** Erwartete Konsolenmeldungen, die keinen Fehler darstellen. */
+const IGNORED_CONSOLE = [
+    /Download the React DevTools/i,
+    /\[HMR\]/,
+    /\[Fast Refresh\]/,
+    // Erwartete 4xx (stehen mit requestId im Backend-Log); 5xx bleiben sichtbar
+    /Failed to load resource: the server responded with a status of 4\d\d/,
+];
+
+/** React-/Next-Warnungen, die auf echte Fehler hindeuten → Test schlägt fehl. */
+const REACT_ERRORS = [
+    /Each child in a list should have a unique "key"/,
+    /change in the order of Hooks/,
+    /Rules of Hooks/,
+    /Internal React error/,
+    /An empty string \(""\) was passed to the %s attribute/,
+    /Cannot update a component .* while rendering a different component/,
+];
+
+type Fixtures = {
+    seed: SeedState;
+    /** Browser-Meldungen (warn/error) und unbehandelte Fehler dieses Tests. */
+    browserIssues: { type: string; text: string }[];
+};
+
+/**
+ * Test mit Seed-IDs und Mitschnitt der Browser-Konsole.
+ * Unbehandelte Fehler im Browser (pageerror) und React-Fehler (fehlende Keys, Hook-Reihenfolge …)
+ * lassen den Test fehlschlagen.
+ */
+export const test = base.extend<Fixtures>({
+    seed: async ({}, use) => { await use(readSeed()); },
+
+    browserIssues: [async ({ page }, use, testInfo) => {
+        const issues: { type: string; text: string }[] = [];
+        page.on('console', msg => {
+            if (msg.type() !== 'error' && msg.type() !== 'warning') return;
+            const text = msg.text();
+            if (IGNORED_CONSOLE.some(re => re.test(text))) return;
+            issues.push({ type: `console.${msg.type()}`, text });
+        });
+        page.on('pageerror', error => {
+            // Dev-Overlay von Next.js (lädt Stackframes nach); kein App-Fehler
+            if (/__nextjs_original-stack-frames/.test(error.message)) return;
+            issues.push({ type: 'pageerror', text: `${error.name}: ${error.message}` });
+        });
+
+        await use(issues);
+
+        if (issues.length > 0) {
+            fs.mkdirSync(STATE_DIR, { recursive: true });
+            fs.appendFileSync(CONSOLE_LOG, issues.map(i => JSON.stringify({ test: testInfo.titlePath.slice(1).join(' › '), ...i })).join('\n') + '\n');
+            await testInfo.attach('browser-console', { body: issues.map(i => `[${i.type}] ${i.text}`).join('\n'), contentType: 'text/plain' });
+        }
+        const pageErrors = issues.filter(i => i.type === 'pageerror');
+        expect(pageErrors, 'Unbehandelte Fehler im Browser').toEqual([]);
+        const reactErrors = issues.filter(i => i.type === 'console.error' && REACT_ERRORS.some(re => re.test(i.text)));
+        expect(reactErrors.map(i => i.text.split('\n')[0]), 'React-Fehler in der Browser-Konsole').toEqual([]);
+    }, { auto: true }],
+});
+
+/** Test-Gruppe als bestimmter User (gespeicherter Login aus dem Seed). */
+export const asUser = (user: UserKey) => test.use({ storageState: storageStateFor(user) });
+
+/** Kampagnenseite öffnen und warten, bis sie geladen ist. */
+export async function openCampaign(page: Page, campaignId: string) {
+    await page.goto(`/campaigns/${campaignId}`);
+    await expect(page.getByRole('tablist').first()).toBeVisible({ timeout: 30_000 });
+}
+
+export { expect };

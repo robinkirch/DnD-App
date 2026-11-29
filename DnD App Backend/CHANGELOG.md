@@ -1,0 +1,426 @@
+# Backend-Changelog (für das Frontend)
+
+Dieses Changelog beschreibt Änderungen am Backend, die das **Frontend** betreffen: Endpunkte, Rechte,
+Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie sichtbare Folgen haben.
+
+- Neueste Version oben. Versionsnummer = `version` aus `package.json` des Backends.
+- Pro Eintrag: **Was** hat sich geändert, **Auswirkung aufs Frontend**, ggf. **Aktion nötig**.
+- Kennzeichnung: 🔴 Breaking (Frontend muss angepasst werden) · 🟡 Verhalten geändert · 🟢 neu/abwärtskompatibel
+
+---
+
+## 2.11.0 – 2026-11-17 (Shared 0.12.0)
+
+### 🟢 Passwort-Wiederherstellung
+- Main-Migration `004_account_recovery.sql`: `Users.recoveryMethod` (`'dm'` Standard – gilt automatisch für alle
+  bestehenden Konten – oder `'email'`), `email` (bestätigt), `pendingEmail`, `passwordChangedAt`, Einmal-Passwort-Spalten;
+  Tabelle `AccountTokens` (nur SHA-256-Hash der Link-Tokens).
+- `POST /auth/register`: neue Felder `recoveryMethod`, `email`, `language` (`de`/`en`, Sprache der Mails). Bei `email`
+  geht eine Bestätigungsmail raus. **Rolle `dm` verlangt `recoveryMethod: 'email'` (sonst 400).** Passwort mind. 8 Zeichen.
+- `POST /auth/forgot-password` (`identifier` = Username oder E-Mail): antwortet **immer** 202; Mail nur an bestätigte Adressen.
+- `POST /auth/reset-password` (`token`, `password`) und `POST /auth/verify-email` (`token`): 400 bei ungültigem/abgelaufenem Link.
+- `GET /me`, `POST /auth/login`, `POST /auth/register`: neues Feld `recovery: { method, email, pendingEmail }`.
+- `PATCH /me/recovery` (`currentPassword`, `method`, `email?`), `POST /me/recovery/resend`.
+- **Einmal-Passwort vom DM:** `GET /campaigns/:id/account-recovery` (Spieler mit `method`, `canReset`) und
+  `POST /campaigns/:id/players/:username/temporary-password` → `{ password, expiresAt }` (nur DM der Kampagne, nur Spieler
+  mit Methode `dm`, nicht für Accounts mit Rolle `dm`; 409 sonst). Gilt 24 h und einmal, das alte Passwort bleibt gültig;
+  Eintrag im Kampagnenprotokoll.
+- Login mit Einmal-Passwort → `mustChangePassword: true`; das Token erlaubt nur `GET /me` und `POST /me/password`
+  (`newPassword`, liefert `{ user, token }`), alle anderen Routen → 403 mit `code: 'password_change_required'`.
+
+### 🟡 Sitzungen und Rate-Limits
+- **Token, die vor der letzten Passwortänderung ausgestellt wurden, sind ungültig (401)**, ebenso Token gelöschter oder
+  umbenannter Accounts (Prüfung bei jedem Request gegen `Users.passwordChangedAt`). `PATCH /me` mit neuem Passwort,
+  Reset-Link und `POST /me/password` melden damit alle anderen Sitzungen ab. `PATCH /me` liefert wie bisher ein neues Token.
+- `PATCH /me`: `newPassword` braucht mind. 8 Zeichen (leer = unverändert).
+- Login-Rate-Limit: nur **Fehlversuche** zählen – 5 je IP + Username und 20 je IP in 15 Minuten (`.env`:
+  `LOGIN_RATE_LIMIT_PER_ACCOUNT`, `LOGIN_RATE_LIMIT_PER_IP`, `LOGIN_RATE_WINDOW_MINUTES`); IPv6 je /64.
+  „Passwort vergessen“ 5 je IP/Stunde, Link einlösen 20 je IP/15 min, Bestätigungsmail 3 je Account/Stunde.
+
+### Konfiguration
+- Neu in der `.env` (siehe `.env.example`): `FRONTEND_URL` (Links in Mails), `MAIL_TRANSPORT` (`smtp`/`outbox`/`none`),
+  `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_OUTBOX_DIR`, Gültigkeiten.
+  Ohne SMTP: Entwicklung schreibt Mails nach `mail-outbox/`, Produktion verschickt nichts (Warnung im Log).
+- Test der Mail-Einrichtung: `npm run mail:test -- empfaenger@example.org`.
+- `MAIL_FROM` = nur die Adresse (die `.env`-Auswertung schneidet `"Name" <adresse>` ab), Anzeigename über `MAIL_FROM_NAME`
+  (Standard `APP_NAME`). Ohne gültige Adresse wird `SMTP_USER` genommen; der Envelope-Absender wird immer gesetzt.
+
+- **Frontend (1.3.0):** Registrierung mit Methode, Seiten `/forgot-password`, `/reset-password`, `/verify-email`,
+  Pflicht-Passwortwechsel nach Einmal-Passwort, Pflicht-E-Mail für DMs, Abschnitt im Profil, DM-Bereich in den Einstellungen.
+
+---
+
+## 2.10.0 – 2026-11-15 (Shared 0.11.0)
+
+### 🟢 Quests: wer hat angenommen?
+- Neue Spalte `Quests.acceptedBy` (Grimoire-Migration `009_quest_accepted_by.sql`, FK auf `Users.id`, `ON DELETE SET NULL`).
+- Wird beim Anlegen/Ändern vom Backend gesetzt: **angenommen/erledigt** → bisheriger Annehmer, sonst der aufrufende User;
+  **offen/abgelehnt** → null. Der Client schickt das Feld nicht.
+- Antworten (`GET …/questboards`, `POST`/`PUT …/quests`): `acceptedBy: { username, name, image } | null`
+  (Charaktername/-bild der Kampagne, sonst Username/Benutzerbild).
+
+### 🟢 Crafting mit Menge
+- `POST …/inventory/craft` nimmt `quantity` (1–99, Standard 1): Zutaten × Menge werden abgezogen, das Ergebnis × Menge
+  abgelegt. Reichen die Zutaten nicht für die Menge → 400.
+
+- **Frontend (1.2.0):** neue Werkbank (Crafting) und neues Questbrett.
+
+---
+
+## 2.9.0 – 2026-11-15 (Shared 0.10.0)
+
+### 🟢 Einführung: gesehene Touren und gelesener Changelog je Account
+- Neue Spalte `Users.onboarding` (Main-DB, JSON, Migration `main/003_user_onboarding.sql`).
+- `GET /me/onboarding` → `{ completedTours: string[], lastSeenChangelog: string | null }`.
+- `PATCH /me/onboarding` mit `{ completedTours?: string[], lastSeenChangelog?: string, resetTours?: boolean }`:
+  `completedTours` werden **hinzugefügt** (nicht ersetzt), `resetTours` leert die Liste vorher, `lastSeenChangelog` ersetzt den Wert.
+- Shared: `TOUR_IDS` (`dashboard`, `campaign`, `inventory`), `onboardingSchema`, `updateOnboardingSchema`, Typ `Onboarding`.
+- **Frontend (1.1.0):** Einführungs-Touren (driver.js) mit „?“-Knopf und „Was ist neu?“ in der Kopfzeile.
+
+---
+
+## 2.8.0 – 2026-11-15 (Shared 0.8.0)
+
+### 🔴 Spieler-Rechte: neues Format, eigene Tabellen, Ausnahmen je Rezept
+- **Format** von `userPermissions` (in `GET /campaigns/:id` und `PUT /campaigns/:id`), weiterhin je Username:
+  ```json
+  { "anna": { "categories": { "<categoryId>": "none" }, "recipes": { "<recipeId>": "partial" },
+              "canEditTracking": false, "canEditBestiary": false } }
+  ```
+  Vorher: flache Liste `{ <categoryId>: Stufe }` (die Häkchen führten zu 400). Schema: `playerPermissionsSchema` in
+  `@tavern/shared/schemas`, Typ `PlayerPermissions` (ersetzt `UserPermissions`).
+- **Ausnahmen je Rezept** (`recipes`): haben Vorrang vor der Kategorie, in beide Richtungen (Kategorie gesperrt, ein Rezept
+  teilweise sichtbar – oder umgekehrt). Gilt für die Rezeptliste und fürs Crafting. `recipePermission(recipe, perms)` in
+  `@tavern/shared` nimmt jetzt das Rezept (`id`, `categoryIds`) statt nur der Kategorie-IDs.
+- **`canEditTracking`** wirkt: `PATCH /campaigns/:id/tracking` erlaubt DM **oder** Spieler mit dem Recht (sonst 403);
+  die Sichtbarkeit (`visibility`) bleibt dabei unverändert (nur der DM).
+- **`canEditBestiary`** wirkt: Spieler mit dem Recht dürfen auch **fremde** Monster/NPCs ändern und löschen.
+- **Speicherung** in der Grimoire-DB (Migration `008_player_permissions.sql`): `PlayerPermissions`,
+  `PlayerCategoryPermissions`, `PlayerRecipePermissions`, Schlüssel `Users.id` (je Spieler und Kampagne). Gelöschte
+  Kategorien/Rezepte nehmen ihre Rechte per Kaskade mit, Username-Änderungen betreffen die Rechte nicht mehr.
+- `PUT /campaigns/:id`: fehlt `userPermissions`, bleiben die Rechte unverändert; Spieler ohne Eintrag ebenso. Der DM wird
+  übersprungen (hat immer alle Rechte), unbekannte Kategorien/Rezepte werden ignoriert. `GET` liefert den DM nicht mehr in
+  `userPermissions`.
+- **Umzug automatisch:** Die alten JSON-Rechte (`Campaigns.userPermissions`) werden beim ersten Zugriff auf die Grimoire-DB
+  einmalig übernommen (Marker `data:008_player_permissions` in `_migrations`). Die Spalte bleibt vorerst erhalten.
+- **Frontend (0.23.0):** Rechte-Reiter ohne DM, Häkchen speicherbar, neuer Abschnitt „Ausnahmen für einzelne Rezepte“;
+  Tracker-Steuerung und Bestiarium-Buttons richten sich nach den Rechten.
+
+---
+
+## 2.7.0 – 2026-11-15
+
+### 🟡 Bilder als Dateien statt in der Datenbank
+- Alle Bilder (Rezepte, Monster, Notizen, Charakterbilder, Kampagnenbilder, Benutzerbilder) liegen als **WebP-Dateien**
+  unter `UPLOAD_DIR` (neu in `.env`, Standard `uploads`). Die DB speichert nur den Schlüssel (`imageKey`,
+  `characterImageKey`, `avatarKey`; Migrationen `main/002`, `grimoire/007`).
+- Je Bild **zwei Varianten**: groß (Rezept/Monster 1024 px, Notiz/Kampagne 1600 px, Avatar/Charakter 512 px) und
+  Vorschau (128–480 px). Vorschau per `&size=thumb` an der URL (gleiche Signatur).
+- Neue Bild-URLs: `GET /api/images/f/<key>.webp?exp=&sig=[&size=thumb]` – liest die Datei direkt, **keine DB-Abfrage**
+  mehr pro Bild; `Cache-Control: immutable` (Hash im Dateinamen). Der alte Pfad `/api/images/:kind/:grimoireId/:id` entfällt.
+- **Benutzerbilder und Kampagnenbilder** kommen jetzt ebenfalls als signierte URL (vorher Data-URI in jeder Liste).
+- Speichern unverändert: Data-URI = neu, URL/fehlt = unverändert, null = entfernen. Ersetzte/gelöschte Bilder werden
+  als Dateien entfernt; kopierte Kampagnen bekommen eine eigene Kopie des Bildes.
+- **Umzug der vorhandenen Bilder automatisch:** Benutzerbilder und Kampagnen ohne Grimoire beim Start, Grimoire-Inhalte
+  und Kampagnenbilder beim ersten Zugriff auf die Grimoire-DB (idempotent). Die alten Base64-Spalten bleiben vorerst als
+  Rückfallebene erhalten (neue Speichervorgänge leeren sie) und werden in einer späteren Version entfernt.
+- **Deployment:** `UPLOAD_DIR` außerhalb des Deploy-Ordners anlegen (z. B. `/var/www/vhosts/<domain>/tavern-uploads`)
+  und in die Backups aufnehmen.
+- **Frontend (0.22.0):** nutzt die Vorschau (`thumbnailUrl()`) für Inventar, Crafting, Avatare und Kampagnenkarten;
+  lädt beim Start `/me` neu (Benutzerbild-URL läuft ab).
+
+---
+
+## 2.6.0 – 2026-11-15 (Shared 0.7.0)
+
+### 🟢 Charakterbild pro Kampagne
+- Neue Spalte `Users.characterImage` (Grimoire-DB, Migration `006_character_image.sql`) – analog zu `characterName`.
+- `PATCH /me`: neues Feld `characterImages: { [campaignId]: Data-URI | null | URL }` (Data-URI = neu, wird auf 256 px WebP
+  verkleinert · null/"" = entfernen · URL/fehlt = unverändert).
+- `GET /me/characters`: zusätzlich `characterImage` (signierte URL oder null).
+- Spielerlisten (`invitedUsernames` in `GET /campaigns` und `GET /campaigns/:id`): zusätzlich `characterName` und
+  `characterImage` dieser Kampagne.
+- Logs (`GET …/sessions`, `…/sessions/:id/logs`, `…/logs/unassigned`): neues Feld `creator: { name, image }` –
+  Charaktername/-bild, sonst Username/Benutzerbild.
+- Bild-Endpunkt: neue Art `character` (`/api/images/character/:grimoireId/:userId`).
+- **Frontend (0.21.0):** Bild je Kampagne im Profil-Dialog; Anzeige auf Kampagnenkarten, im Header der Kampagne,
+  in den Inventar-Reitern des DM und im Kampagnenprotokoll (Fallback: Benutzerbild).
+
+---
+
+## 2.5.0 – 2026-11-15 (Shared 0.6.0)
+
+### 🔴 Inventar-Items: `recipeIds` und `originalRecipeId` entfallen
+- `recipeIds` hieß irreführend so, enthielt aber die **Eltern-Rezepte** (wo das Item Zutat ist) und wurde nirgends
+  sinnvoll genutzt. Entfernt samt der Unterabfrage pro Item (`GROUP_CONCAT … RecipeComponents`) → Inventarlisten laden schneller.
+- `originalRecipeId` war eine Kopie von `recipeId`. Entfernt; **`recipeId`** ist das einzige Feld (null = freies Item).
+- **Frontend (0.20.0) ist angepasst.** Andere API-Nutzer: `originalRecipeId` → `recipeId`, `recipeIds` nicht mehr verfügbar.
+
+### 🟡 `PUT …/inventory/items/:itemId` erhält Felder
+- Rezept-Verknüpfung (`isCustom` folgt dem gespeicherten `recipeId`), `isTemporary`, `isCurrentBackpack`, `isLocked` und `value`
+  bleiben erhalten, wenn sie im Body fehlen. Vorher wurde jedes bearbeitete Grimoire-Item zum freien Item
+  (zählte dann z. B. nicht mehr fürs Crafting).
+
+---
+
+## 2.4.0 – 2026-11-15
+
+### 🟡 Aktions-Logs zeigen Charakternamen
+- Neue Log-Einträge (Inventar, Notizen, Questboards) speichern statt des Usernames einen Platzhalter `{{user:<id>}}`.
+  `GET …/sessions`, `GET …/sessions/:id/logs` und `GET …/logs/unassigned` ersetzen ihn beim Abruf durch den
+  **Charakternamen in dieser Kampagne**, ohne Charakternamen durch den Username. Spätere Namensänderungen gelten
+  damit auch für ältere Einträge (ab 2.4.0). Einträge von vorher bleiben unverändert (Username als fester Text).
+- Beim Löschen von Notizen bzw. Quests steht der Titel bzw. Name im Log statt der ID.
+- **Frontend: keine Aktion nötig** – `message` kommt bereits aufgelöst an.
+
+### 🟢 Logging
+- Schwärzung sensibler Felder per Teilwort (`currentPassword`, `confirmPassword`, `refreshToken` … werden erfasst).
+- Kaputtes JSON im Request: Log-Eintrag „Invalid JSON body“ ohne Ausschnitt des Bodies (die Node-Meldung kann Teile davon enthalten).
+- Tests: Rechte für Monster/Notizen (`assertCanEditEntry`), Namensauflösung, Schwärzung.
+
+---
+
+## 2.3.0 – 2026-11-14
+
+- 🟡 **Kein Item mehr auf einem belegten Slot:** `POST …/inventory/items` (und intern Teilen/Crafting) übernimmt eine
+  `slotNumber` nur, wenn der Slot frei und innerhalb der Kapazität ist; sonst nächster freier Slot (ggf. temporär).
+  Behebt überlagerte, unsichtbare Items im Gruppeninventar.
+- 🟡 Mit `owner` (DM vergibt ins Hauptinventar eines Spielers) wird eine freie `slotNumber` jetzt übernommen
+  (vorher immer verworfen).
+- **Frontend (0.18.0):** In der DM-Ansicht legt „+“ in einem Spielerinventar das Item per `owner` an
+  (vorher wurde der Spielername als Gruppeninventar geschickt → 400 „Unknown inventory“).
+
+---
+
+## 2.2.0 – 2026-11-14
+
+### 🟡 Essen und Schlüssel teilen sich je einen Slot
+- Im **Hauptinventar eines Spielers** liegen alle Essens-Items auf **einem gemeinsamen Slot**, ebenso alle Schlüssel
+  (Erkennung: Rezept-Flag `isFood` bzw. `isFood`/`isKey` in Rezept- oder Item-Metadaten; Essen hat Vorrang).
+  Gruppeninventare sind nicht betroffen.
+- Ein einzelnes Essen/ein einzelner Schlüssel ist damit ein normaler Slot; bei mehreren zählt der gemeinsame Slot **einmal**.
+- `GET …/inventory/players/:username/capacity` → `usedSlots` zählt eindeutige Slots.
+- Neues Item, Crafting, Teilen und Übertragen ins Hauptinventar: Essen/Schlüssel landen im vorhandenen Beutel-Slot
+  (auch wenn das Inventar sonst voll ist). `split` liefert den tatsächlichen Slot zurück.
+- `move` im selben Hauptinventar: Wird ein Essens-Item/Schlüssel verschoben, wandert der **ganze Beutel**. Beim Tauschen
+  wechselt die komplette Gruppe auf dem Ziel-Slot.
+- Migration `grimoire/005_shared_food_and_key_slots.sql` führt bestehende Daten zusammen (kleinster Slot je Art und Spieler).
+- **Frontend (0.15.0) ist angepasst:** einzelnes Item im Grid, mehrere → Sammel-Block „Nahrung“/„Schlüsselbund“ + Beutel.
+
+---
+
+## 2.1.0 – 2026-11-14
+
+- 🟢 Keine API-Änderung. Test-Setup: `logs-test/` ist gitignored; das Frontend startet das Backend für E2E-Tests mit `.env.test` (Port 5101). Siehe `CLAUDE.md` → „Test-Datenbank / E2E“.
+- Durch die E2E-Tests gefundene, noch offene Backend-Punkte (keine Änderung in dieser Version):
+  - Rezept-Zutaten mit Bruch-Mengen (`"1/2"`) → 400 (`components.0.quantity: Expected number, received nan`).
+  - `PUT /campaigns/:id` durch Nicht-DM → 404 statt 403.
+  - ~~Belegte Slots: Backend zählt Essen und Schlüssel als eigene Slots, das Frontend nicht.~~ (2.2.0 behoben)
+
+---
+
+## 2.0.0 – 2026-11-14 🔴 Breaking: neue API-Struktur
+
+Die API wurde vereinheitlicht. **Alle alten Pfade sind entfallen** (kein Übergang). Frontend 0.10.0 ist umgestellt.
+Verbindlicher Vertrag: **`docs/openapi.json`** (bzw. Swagger UI unter `/api/docs`). Typen/Schemas: `@tavern/shared/schemas`.
+
+### Grundregeln
+- Kampagneninhalte: `/campaigns/:campaignId/…`. **Keine `grimoireId` mehr in der URL**, sie ergibt sich aus der Kampagne.
+- Grimoire-Verwaltung: `/grimoires/:grimoireId/…` (Rezepte, Kategorien, Seltenheiten).
+- Eigener Account: `/me` (kein Username mehr in der URL).
+- `POST` = anlegen (201, optional mit Wunsch-`id`, 409 wenn vergeben) · `PUT /…/:id` = anlegen oder vollständig ersetzen · `PATCH` = Teiländerung · `DELETE` = 204.
+- Antworten von `POST`/`PUT` enthalten das gespeicherte Objekt (statt `{ message }`).
+- Kampagnen haben das Feld **`dmUsername`** (aktuell = `creatorUsername`); `isCampaignDm()` berücksichtigt es.
+
+### Zuordnung alt → neu
+
+| Alt (1.x) | Neu (2.0) |
+|---|---|
+| `GET /auth/check-username?username=` | `GET /auth/username-exists?username=` |
+| `PUT /users/:username` (oldUsername, oldPassword, newUsername, characterData) | `PATCH /me` (`currentPassword`, `username?`, `newPassword?`, `avatar?`, `characterNames: { [campaignId]: name }`) → `{ user, token, failedGrimoires }` – **neues Token übernehmen** |
+| `GET /users/character/:username` | `GET /me/characters` |
+| – | `GET /me` |
+| `GET /campaigns/users/:username` | `GET /campaigns` |
+| `PUT /campaigns/:id` und `PUT /campaigns/:id/settings` | `PUT /campaigns/:campaignId` (alle Einstellungen, Body wie bisher `settings`) |
+| `POST /campaigns/copy/:id` | `POST /campaigns/:campaignId/copy` |
+| `GET /grimoires/single/:id/:dm`, `GET /grimoires/:campaignId` | `GET /campaigns/:campaignId/grimoire` (Rezepte gefiltert) |
+| `GET /grimoires/:id/all/damagetypes` | `GET /campaigns/:campaignId/damage-types` |
+| `GET /grimoires/user/all` | `GET /grimoires` |
+| `GET /grimoires/single/:id` | `GET /grimoires/:grimoireId` (`connectionString` nur für den Ersteller) |
+| `POST /grimoires` `{ id: <connection string>, name }` | `POST /grimoires` `{ name, connectionString, description? }` |
+| `PUT /grimoires/:id` `{ connection_string }` | `PUT /grimoires/:grimoireId` `{ name, description?, connectionString? }` |
+| `GET /recipes/:grimoireId` | entfallen → `GET /grimoires/:grimoireId` bzw. `GET /campaigns/:campaignId/grimoire` |
+| `POST /recipes/:grimoireId` (Upsert) | `POST /grimoires/:grimoireId/recipes` · `PUT /grimoires/:grimoireId/recipes/:recipeId` |
+| `DELETE /recipes/:g/:recipeId` | `DELETE /grimoires/:grimoireId/recipes/:recipeId` |
+| `POST /categories/:g` · `DELETE /categories/:g/:id` · `DELETE /categories/:g/clear` | `POST /grimoires/:g/categories` · `PUT …/categories/:id` · `DELETE …/categories/:id` · `DELETE /grimoires/:g/categories` |
+| Seltenheiten analog (`/rarities/...`) | `/grimoires/:g/rarities[/:id]` |
+| `GET/POST /monsters/:g/:c`, `DELETE /monsters/:g/:monsterId` | `GET/POST /campaigns/:c/monsters`, `PUT/DELETE /campaigns/:c/monsters/:monsterId` |
+| `GET/POST /notes/:g/:c`, `DELETE /notes/:g/:noteId/:c` | `GET/POST /campaigns/:c/notes`, `PUT/DELETE /campaigns/:c/notes/:noteId` |
+| `GET/POST /quests/:g/:c`, `DELETE /quests/:g/:c/:boardId` | `GET/POST /campaigns/:c/questboards`, `DELETE /campaigns/:c/questboards/:boardId` |
+| `POST/PUT /quests/quest/:g/:boardId`, `DELETE …/:questId` | `POST /campaigns/:c/questboards/:boardId/quests`, `PUT/DELETE …/quests/:questId` |
+| `GET /sessions/all-with-details/:c/:g` | `GET /campaigns/:c/sessions` |
+| `POST /sessions/:c/:g` · `PUT/DELETE /sessions/:sessionId/:g` | `POST /campaigns/:c/sessions` · `PUT/DELETE /campaigns/:c/sessions/:sessionId` |
+| `PUT /sessions/note/:sessionId/:g` `{ id?, note }` | `PUT /campaigns/:c/sessions/:sessionId/note` `{ note }` |
+| `GET /sessions/:sessionId/:g` | `GET /campaigns/:c/sessions/:sessionId/logs` |
+| `GET /sessions/logs/:g/:c` | `GET /campaigns/:c/logs/unassigned` |
+| `GET /inventories/:g/:c/default` | `GET /campaigns/:c/inventory` |
+| `GET /inventories/:g/:c/:inventoryName` | `GET /campaigns/:c/inventory/groups/:groupName` |
+| `GET /inventories/:g/:c/playerInventory/:player` | `GET /campaigns/:c/inventory/players/:username` |
+| `GET /inventories/:g/:c/capacity/:player` | `GET /campaigns/:c/inventory/players/:username/capacity` |
+| `GET/PUT /inventories/money/:g/:c` (Array bzw. Item-Objekt) | `GET/PUT /campaigns/:c/inventory/money` → `{ id, value }`, Body `{ value: "G,S,C" }` |
+| `PUT /inventories/crafting/:g/:c` `{ recipeid }` | `POST /campaigns/:c/inventory/craft` `{ recipeId }` |
+| `POST /inventories/:g/:c` | `POST /campaigns/:c/inventory/items` |
+| `POST /inventories/:g/:c/:targetPlayer` | `POST /campaigns/:c/inventory/items` mit `owner: <username>` (nur DM) |
+| `PUT /inventories/:g/:c/update` (Upsert) | `PUT /campaigns/:c/inventory/items/:itemId` (404, wenn es das Item nicht gibt) |
+| `DELETE /inventories/:g/:c/:itemId` | `DELETE /campaigns/:c/inventory/items/:itemId` |
+| `PUT …/:player/changeToItem` `{ itemId, newAmount }` | `PATCH /campaigns/:c/inventory/items/:itemId/quantity` `{ quantity }` |
+| `PUT …/:inventoryName/:playerName/move` `[itemId, slot]` | `POST /campaigns/:c/inventory/items/:itemId/move` `{ target, slot? }` |
+| `PUT …/:inventoryName/:playerName/split` `{ itemId, splitAmount }` | `POST /campaigns/:c/inventory/items/:itemId/split` `{ amount, target? }` |
+| `PUT …/:player/backpack` `[itemId]` / `[0]` | `PUT /campaigns/:c/inventory/players/:username/backpack` `{ itemId \| null }` |
+
+### Inventar: Ziel statt „inventoryName/playerName“-Magie
+- `target` = `{ "kind": "player", "username": "…" }` (Hauptinventar, auch das eigene) oder `{ "kind": "group", "name": "…" }`.
+  Die Sonderwerte `"none"`, `"default"` und `"nobody"` entfallen.
+- `move` im selben Container braucht `slot` (verschieben/stapeln/tauschen). In einen anderen Container: stapeln oder nächster freier Slot.
+  Antwort `{ result: moved | merged | swapped | stacked | transferred | unchanged, slot? }`.
+- `split` ohne `target` legt den neuen Stapel im selben Container an.
+
+### Weitere Änderungen
+- 🟡 Validierung an die DB-Grenzen angepasst: Quest-`type` ∈ guild/personal/main/other, `status` ∈ accepted/done/declined/none, `reward` ≤ 150 Zeichen, Session-`name` ≤ 50, Rezept-`aliases` ≤ 255.
+- 🟡 Sessions: `date` als `YYYY-MM-DD` senden (wird ohne Zeitzonenumrechnung gespeichert).
+- 🟡 Token enthält keine `id` mehr (die Main-DB hat keine User-ID). Login-Antwort ohne `id`.
+- 🟢 Swagger UI: `/api/docs`, OpenAPI-JSON: `/api/docs/openapi.json` (abschaltbar mit `API_DOCS=false`).
+
+### Datenbank-Migrationen (neu)
+- Migrationen für **Main-DB** (`migrations/main`, automatisch beim Start) und **Grimoire-DBs** (`migrations/grimoire`, beim ersten Zugriff).
+- `000_baseline.sql` je DB = Live-Schema (No-Op auf bestehenden DBs). Neue Grimoires werden nur noch über Migrationen angelegt (kein doppelt gepflegtes Schema im Code mehr).
+- **main/001:** Fremdschlüssel auf `Users.username` mit `ON UPDATE CASCADE`. **Behebt: Username-Änderung scheiterte** für jeden User mit Kampagnen/Grimoires.
+- **Behebt:** Kampagne anlegen/kopieren schrieb die Spalten `sessionNotes`/`sessionNotesDate`, die es in der Live-Grimoire-DB nicht gibt → Fehler.
+- Neue `.env`-Werte: `DB_MIGRATE_ON_START` (true), `API_DOCS` (true).
+
+---
+
+## 1.5.0 – 2026-11-14
+
+### Rezept-Rechte serverseitig (P0 6)
+- 🟡 Spieler bekommen Rezepte **gefiltert** nach den Rechten ihrer Kampagne (`Campaigns.userPermissions[username][categoryId]`):
+  - `none` → Rezept fehlt in der Antwort
+  - `partial` → `description: ''`, `components: []`
+  - `secretDescription` ist für Spieler immer `null`
+  - Regel wie bisher im Frontend: strengste Kategorie gewinnt, ohne Eintrag `full` (`recipePermission()` in `@tavern/shared`).
+- 🟢 Jedes Rezept hat das neue Feld **`permissionLevel`** (`full` | `partial`). Editoren (Grimoire-Ersteller, DM einer Kampagne des Grimoires) bekommen alles mit `full`.
+- 🟢 `GET /grimoires/single/:id/:dm?campaignId=…`, `GET /recipes/:grimoireId?campaignId=…`: Mit `campaignId` gelten die Rechte dieser Kampagne.
+  Ohne `campaignId` gilt die großzügigste Stufe über alle Kampagnen des Spielers mit diesem Grimoire.
+  **Aktion (im Frontend 0.9.0 erledigt):** Spieler-Aufruf mit `campaignId`.
+- 🟡 Crafting verlangt für Spieler die Stufe `full` für das Rezept → sonst **403** `You do not know this recipe well enough to craft it.`
+
+### Bilder als signierte URLs (Bild-Endpunkt)
+- 🟡 In Listen enthält `image` **keine Base64-Daten mehr**, sondern eine signierte URL (oder `null`/`''`):
+  Rezepte (alle Grimoire-/Rezept-Endpunkte), Inventar-Items (Rezeptbild), Monster, Notizen.
+  Format: `<PUBLIC_URL>/api/images/<recipe|monster|note>/<grimoireId>/<id>?v=<hash>&exp=<unix>&sig=<…>`.
+  Die URL funktioniert **ohne Bearer-Token** (direkt in `<img src>`), gilt 24–48 Stunden und bleibt innerhalb eines UTC-Tages gleich (Browser-Cache).
+  Nach Ablauf liefert der Endpunkt **403**. Die Daten neu laden, dann gibt es neue URLs.
+- 🟢 Neu: `GET /api/images/:kind/:grimoireId/:id` liefert das Bild binär (`Content-Type` image/webp|png|jpeg|gif|avif, kein SVG).
+- 🟡 Speichern (`POST /recipes`, `/monsters`, `/notes`): `image` als **Data-URI** = neues Bild, **`null`/`""`** = entfernen,
+  **URL oder Feld fehlt** = unverändert. Die Bild-URL kann also einfach mit zurückgeschickt werden.
+  Gleiches gilt jetzt für `PUT /campaigns/:id` (vorher wurde dort eine URL als Bild gespeichert).
+- 🟡 Monster- und Notizbilder werden beim Speichern verkleinert (max. 800 bzw. 1000 px, WebP) wie schon bei den Rezepten.
+- 🟢 Antworten von `POST /recipes|monsters|notes` enthalten die Bild-URL statt der Base64-Daten.
+- Kampagnenbilder und Avatare bleiben vorerst Data-URIs (klein, wenige Einträge).
+
+### Eingabe-Validierung (zod)
+- 🟡 Alle schreibenden Endpunkte prüfen den Body mit Schemas aus **`@tavern/shared/schemas`** (auch im Frontend nutzbar).
+  Fehler → **400** `{ error: "Invalid request: <feld>: <meldung>; …", requestId }`.
+  Pflichtfelder wie bisher (z. B. `name`, `title`, `cityName`, Session `name` + `date`); Zahlen dürfen als String kommen (`"3"`).
+  Unbekannte Zusatzfelder werden durchgelassen.
+- 🟡 `invitedUsernames` (Kampagne anlegen/Settings) akzeptiert Strings **oder** `{ username }`-Objekte.
+- 🟡 `userPermissions` in den Settings muss die Form `{ [username]: { [categoryId]: 'full'|'partial'|'none' } }` haben.
+
+### Inventar
+- 🟢 Neu: `GET /inventories/:grimoireId/:campaignId/capacity/:playerName` → `{ capacity: number | null, freeMode, usedSlots, backpackSlots }`
+  (DM oder der Spieler selbst; `capacity` null = Modus „free“). Für die Größe fremder Inventare in der DM-Ansicht (P1 29).
+
+### Body-Limits
+- 🟡 Das große Limit (`BODY_LIMIT`, 20 MB) gilt nur noch für Routen mit Bild-Upload (`/campaigns`, `/recipes`, `/notes`, `/monsters`, `/users`, `/auth/register`).
+  Alle anderen: `BODY_LIMIT_DEFAULT` (1 MB) → darüber **413**. Session-Notizen enthalten keine Bilder.
+
+### Konfiguration (`.env`)
+- 🟢 `BODY_LIMIT_DEFAULT` (1mb), `PUBLIC_URL` (öffentliche Backend-URL für Bild-URLs; leer = aus dem Host-Header).
+
+### Intern
+- Tests: `npm test` (Vitest + Supertest, ohne echte DB; Pool-Manager gemockt). 44 Tests: Rechte, Inventar-Logik, API, Bilder, Body-Limits.
+- `src/app.ts` (Express-App) getrennt von `src/index.ts` (Serverstart).
+
+---
+
+## 1.4.0 – 2026-11-13
+
+### Rechte: DM der Kampagne statt globaler Rolle
+Der **DM einer Kampagne ist ihr Ersteller** (`creatorUsername`). Die Regel steht an einer Stelle:
+`isCampaignDm(campaign, username)` bzw. `campaignDmUsername(campaign)` in `@tavern/shared`.
+Die DM-Rolle soll später übertragbar werden. Dann ändert sich nur diese Funktion bzw. das Feld dahinter.
+**Frontend: DM-Prüfungen immer über `isCampaignDm()`, nie über `user.role === 'dm'`.**
+Die globale Rolle `dm` entscheidet nur noch, wer **Kampagnen und Grimoires anlegen** darf.
+
+| Bereich | Lesen | Anlegen | Ändern / Löschen |
+|---|---|---|---|
+| Rezepte, Kategorien, Seltenheiten | Mitglieder einer Kampagne des Grimoires | Grimoire-Ersteller oder DM einer Kampagne mit diesem Grimoire | wie Anlegen |
+| Monster/NPCs | Mitglieder | alle Mitglieder | Ersteller des Eintrags oder DM |
+| Notizen | Mitglieder | alle Mitglieder | Ersteller der Notiz oder DM (vorher: nur Ersteller) |
+| Questboards / Quests | Mitglieder | alle Mitglieder | alle Mitglieder (unverändert offen, P1 31) |
+| Sessions, Session-Notizen | Mitglieder | **nur DM** | **nur DM** |
+| Inventar: eigene Items, Gruppeninventare | Mitglieder | Mitglieder | Besitzer bzw. bei Gruppeninventaren alle Mitglieder; DM alles |
+| Inventar: fremdes Spielerinventar ansehen (`playerInventory`) | **Spieler selbst oder DM** | – | – |
+| Inventar: Item an Spieler vergeben (`POST /inventories/:g/:c/:targetPlayer`) | – | **nur DM** | – |
+| Rucksack wechseln (`.../:playerName/backpack`) | – | – | Spieler selbst oder DM |
+| Kampagne bearbeiten/löschen/kopieren, Settings, Tracking | – | – | DM der Kampagne (globale Rolle nicht mehr nötig) |
+| Grimoire anlegen (`POST /grimoires`) | – | **nur Accounts mit Rolle `dm`** (vorher: jeder) | – |
+
+- 🟡 Alle kampagnenbezogenen Routen prüfen jetzt, ob die `campaignId` zur `grimoireId` in der URL passt
+  (sonst **403**) und ob der User Mitglied ist (sonst **404** `Campaign not found or access denied.`).
+- 🟡 Routen ohne `campaignId` in der URL (`/sessions/:sessionId/:grimoireId`, `/quests/quest/:grimoireId/:boardId`,
+  `DELETE /monsters/:grimoireId/:monsterId`) ermitteln die Kampagne über den Datensatz. Fremde Kampagnen sind gesperrt.
+- 🟡 Upserts von Notizen und Monstern mit fremder `id` (andere Kampagne oder anderer Ersteller) → **403**.
+
+### Inventar
+- 🟡 **Eine Kapazitätsberechnung für alle Routen.** Spielerinventar: Modus `free` = unbegrenzt, sonst `defaultSize` + Rucksack-Slots.
+  Gruppeninventar: `additionalInventories[].size`. Der aktive Rucksack (Slot -1) und das Geld-Item zählen nicht als belegter Slot.
+  Behebt: Verschieben nach `"default"` meldete im Modus `free` „Target inventory full“, und belegte Sonder-Slots verkleinerten die Kapazität um 1–2.
+- 🟡 **Gruppeninventare sind gemeinsam**: freie Slots und Stapel werden über alle Items des Gruppeninventars berechnet,
+  unabhängig vom `userId` des Items. Vorher konnten zwei Spieler denselben Slot belegen.
+- 🟡 Schreibende Zugriffe auf ein **Gruppeninventar müssen einen Namen aus `inventorySettings.additionalInventories` nutzen**,
+  sonst **400** `Unknown inventory "<name>"`.
+  **Aktion (im Frontend 0.8.0 erledigt):** In der DM-Ansicht sind Spielerinventare *keine* Gruppeninventare.
+  Verschieben/Teilen dort mit `inventoryName = "none"` und `playerName = <Spieler>` aufrufen.
+- 🟡 `move` ins eigene Hauptinventar: `inventoryName = "default"` (nicht leer). Ein leerer Name erzeugt `//` in der URL → 404.
+- 🟡 `move` des **aktiven Rucksacks** in einen anderen Container → **400** (erst ablegen).
+- 🟡 Crafting zählt Zutaten über **alle Stapel** im Hauptinventar (vorher nur der erste Stapel).
+- 🟡 Validierung: `quantity`, `newAmount`, `splitAmount` müssen positive Ganzzahlen sein, `newSlot` beim Verschieben im selben Container eine Ganzzahl ≥ 0,
+  Geld `value` muss `"G,S,C"` mit Ganzzahlen ≥ 0 sein → sonst **400**.
+- 🟡 `changeToItem`, `DELETE` und `PUT .../update` prüfen den **Besitzer des Items** (Besitzer, Gruppeninventar oder DM).
+  Der DM kann damit Items in Spielerinventaren ändern. `playerName` in `changeToItem` wird nur noch aus Kompatibilität mitgeschickt.
+
+### Sessions
+- 🟢 `GET /sessions/all-with-details/:campaignId/:grimoireId` braucht 3 Abfragen statt 2 pro Session (Antwortformat unverändert).
+- 🟡 `POST` und `PUT` brauchen `name` und `date` → sonst **400**.
+
+### Fehlerformat
+- 🟡 Alle Fehler haben jetzt das Format `{ error, requestId }` (`ApiErrorBody` in `@tavern/shared`), auch die bisherigen
+  Sonderfälle in Inventar/Crafting (`{ message }`) und `res.send('…')`-Texte.
+  Frontend: `ApiError` aus `lib/api-error.ts` (`err.message`, `err.status`, `err.requestId`).
+- 🟢 Neuer Status **429** bei zu vielen Login-/Registrierungsversuchen (Standard: 30 pro 15 Min. und IP).
+
+### Konfiguration (`.env`)
+- 🟢 `DB_POOL_SIZE` (10), `GRIMOIRE_POOL_SIZE` (5), `GRIMOIRE_DB_HOSTS` (optionale Host-Allowlist für Grimoire-DBs),
+  `AUTH_RATE_LIMIT` (30), `AUTH_RATE_WINDOW_MINUTES` (15).
+
+### Intern (ohne API-Änderung)
+- `withTransaction()` (`src/db.ts`) ersetzt die kopierten begin/commit/rollback-Blöcke.
+- `campaignContext()` / `requireCampaignDm` / `requireGrimoireEditor` (`src/campaignAccess.ts`) als Middleware.
+- Inventar-Logik in `src/services/inventory.ts`.
+- Grimoire-Pools laufen ohne `multipleStatements`, nur die Migrationen nutzen eine eigene Verbindung damit.
+
+---
+
+## 1.3.0 – 2026-11-12
+Ausgangsstand der neuen Projektstruktur (siehe `../CLAUDE.md`, Abschnitt 0). Ab hier werden Änderungen protokolliert.

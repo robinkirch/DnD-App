@@ -1,0 +1,393 @@
+import type {
+    Campaign, CampaignUpdateData, Category, CreateCampaign, DamageType, Grimoire, InventoryItem, Monster, Note, Quest,
+    Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
+} from './types';
+import type { CampaignRecoveryEntry, CapacityResponse, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
+import { SPECIAL_ITEM_IDS } from '@tavern/shared';
+import api from './api';
+import { ApiError } from './api-error';
+import { STORAGE_KEYS } from './config';
+
+/**
+ * Alle API-Aufrufe (API 2.0). Vertrag: `../DnD App Backend/docs/openapi.json` bzw. Swagger UI unter /api/docs.
+ * Fehler kommen als `ApiError` (siehe lib/api.ts) – hier ist kein try/catch nötig.
+ *
+ * Kampagneninhalte laufen über `/campaigns/:campaignId/…` (keine grimoireId nötig),
+ * die Grimoire-Verwaltung über `/grimoires/:grimoireId/…`.
+ */
+
+export type { InventoryTarget, MoveResult } from '@tavern/shared/schemas';
+
+const enc = encodeURIComponent;
+const campaignPath = (campaignId: string, path = '') => `/campaigns/${enc(campaignId)}${path}`;
+const grimoirePath = (grimoireId: string, path = '') => `/grimoires/${enc(grimoireId)}${path}`;
+
+/** Datum als lokales YYYY-MM-DD (DB-Spalte DATE, ohne Zeitzonenverschiebung). */
+const toLocalDate = (value: Date | string) => {
+    if (typeof value === 'string') return value.slice(0, 10);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+};
+
+// ============================================================================= Kampagnen
+
+/** Alle Kampagnen des angemeldeten Users. */
+export async function getCampaignsForUser(): Promise<Campaign[]> {
+    return (await api.get('/campaigns')).data;
+}
+
+/** Kampagne mit allen Einstellungen; null, wenn sie nicht existiert oder kein Zugriff besteht. */
+export async function getCampaignById(id: string): Promise<Campaign | null> {
+    try {
+        return (await api.get(campaignPath(id))).data;
+    } catch (error) {
+        if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null;
+        throw error;
+    }
+}
+
+/** Felder zum Anlegen einer Kampagne (Ersteller = angemeldeter User). */
+export type NewCampaignData = Pick<CreateCampaign, 'name' | 'description' | 'grimoireId' | 'invitedUsernames' | 'image'>;
+
+export async function createCampaign(campaignData: NewCampaignData): Promise<Campaign> {
+    return (await api.post('/campaigns', campaignData)).data;
+}
+
+/** Alle Einstellungen der Kampagne speichern (nur DM). */
+export async function updateCampaignSettings(campaignId: string, data: CampaignUpdateData): Promise<Campaign> {
+    return (await api.put(campaignPath(campaignId), data)).data;
+}
+
+export async function copyCampaign(campaignId: string): Promise<Campaign> {
+    return (await api.post(campaignPath(campaignId, '/copy'))).data;
+}
+
+export async function deleteCampaign(id: string): Promise<void> {
+    await api.delete(campaignPath(id));
+}
+
+export async function updateCampaignTracking(campaignId: string, tracking: Campaign['tracking']): Promise<Campaign['tracking']> {
+    return (await api.patch(campaignPath(campaignId, '/tracking'), { tracking })).data.tracking;
+}
+
+/** Grimoire aus Sicht einer Kampagne (Rezepte nach den Rechten des Users gefiltert). */
+export async function getCampaignGrimoire(campaignId: string): Promise<Grimoire> {
+    return (await api.get(campaignPath(campaignId, '/grimoire'))).data;
+}
+
+export async function fetchDamageTypes(campaignId: string): Promise<DamageType[]> {
+    return (await api.get(campaignPath(campaignId, '/damage-types'))).data;
+}
+
+// ============================================================================= Grimoire-Verwaltung
+
+export async function getGrimoiresByUsername(): Promise<Grimoire[]> {
+    return (await api.get('/grimoires')).data;
+}
+
+/** Vollständiges Grimoire (Ersteller oder DM einer Kampagne mit diesem Grimoire). */
+export async function getGrimoireById(id: string): Promise<Grimoire> {
+    return (await api.get(grimoirePath(id))).data;
+}
+
+export async function createGrimoire(connectionString: string, name: string): Promise<Grimoire> {
+    const created = (await api.post('/grimoires', { connectionString, name })).data;
+    return { ...created, categories: [], rarities: [], recipes: [] };
+}
+
+export async function deleteGrimoire(id: string): Promise<void> {
+    await api.delete(grimoirePath(id));
+}
+
+export async function updateGrimoire(grimoire: Pick<Grimoire, 'id' | 'name' | 'description' | 'connectionString'>): Promise<Grimoire> {
+    return (await api.put(grimoirePath(grimoire.id), {
+        name: grimoire.name,
+        description: grimoire.description,
+        connectionString: grimoire.connectionString || undefined,
+    })).data;
+}
+
+/** Rezept speichern: mit ID = anlegen oder ersetzen (PUT), ohne ID = neu (POST). */
+export async function saveRecipe(grimoireId: string, recipe: Recipe): Promise<Recipe> {
+    return recipe.id
+        ? (await api.put(grimoirePath(grimoireId, `/recipes/${enc(recipe.id)}`), recipe)).data
+        : (await api.post(grimoirePath(grimoireId, '/recipes'), recipe)).data;
+}
+
+export async function deleteRecipe(grimoireId: string, recipeId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}`));
+}
+
+export async function saveCategory(grimoireId: string, category: Category): Promise<Category> {
+    return category.id
+        ? (await api.put(grimoirePath(grimoireId, `/categories/${enc(category.id)}`), category)).data
+        : (await api.post(grimoirePath(grimoireId, '/categories'), category)).data;
+}
+
+export async function deleteCategory(grimoireId: string, categoryId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, `/categories/${enc(categoryId)}`));
+}
+
+export async function clearCategories(grimoireId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, '/categories'));
+}
+
+export async function saveRarity(grimoireId: string, rarity: Rarity): Promise<Rarity> {
+    return rarity.id
+        ? (await api.put(grimoirePath(grimoireId, `/rarities/${enc(rarity.id)}`), rarity)).data
+        : (await api.post(grimoirePath(grimoireId, '/rarities'), rarity)).data;
+}
+
+export async function deleteRarity(grimoireId: string, rarityId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, `/rarities/${enc(rarityId)}`));
+}
+
+export async function clearRarities(grimoireId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, '/rarities'));
+}
+
+// ============================================================================= Bestiarium & Notizen
+
+export async function getMonsters(campaignId: string): Promise<Monster[]> {
+    return (await api.get(campaignPath(campaignId, '/monsters'))).data;
+}
+
+export async function saveMonster(campaignId: string, monster: Monster): Promise<Monster> {
+    return monster.id
+        ? (await api.put(campaignPath(campaignId, `/monsters/${enc(monster.id)}`), monster)).data
+        : (await api.post(campaignPath(campaignId, '/monsters'), monster)).data;
+}
+
+export async function deleteMonster(campaignId: string, monsterId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/monsters/${enc(monsterId)}`));
+}
+
+export async function getNotes(campaignId: string): Promise<Note[]> {
+    return (await api.get(campaignPath(campaignId, '/notes'))).data;
+}
+
+export async function saveNote(campaignId: string, note: Note): Promise<Note> {
+    return note.id
+        ? (await api.put(campaignPath(campaignId, `/notes/${enc(note.id)}`), note)).data
+        : (await api.post(campaignPath(campaignId, '/notes'), note)).data;
+}
+
+export async function deleteNote(campaignId: string, noteId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/notes/${enc(noteId)}`));
+}
+
+// ============================================================================= Questboards
+
+export async function getAllQuestBoards(campaignId: string): Promise<Questboard[]> {
+    return (await api.get(campaignPath(campaignId, '/questboards'))).data;
+}
+
+export async function addQuestBoard(campaignId: string, board: Pick<Questboard, 'cityName'> & { id?: string }): Promise<Questboard> {
+    return (await api.post(campaignPath(campaignId, '/questboards'), board)).data;
+}
+
+export async function deleteQuestboard(campaignId: string, boardId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/questboards/${enc(boardId)}`));
+}
+
+export async function addQuest(campaignId: string, boardId: string, quest: Quest): Promise<Quest> {
+    return (await api.post(campaignPath(campaignId, `/questboards/${enc(boardId)}/quests`), quest)).data;
+}
+
+export async function updateQuest(campaignId: string, boardId: string, quest: Quest): Promise<Quest> {
+    return (await api.put(campaignPath(campaignId, `/questboards/${enc(boardId)}/quests/${enc(quest.id)}`), quest)).data;
+}
+
+export async function deleteQuest(campaignId: string, boardId: string, questId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/questboards/${enc(boardId)}/quests/${enc(questId)}`));
+}
+
+// ============================================================================= Inventar
+
+/** Metadaten des Rezepts und des Items zusammenführen (Client-Felder isFood, foodValue, isQuestItem, isForSale). */
+function mapInventoryData(data: any[]): InventoryItem[] {
+    const safeParse = (val: unknown) => {
+        if (!val) return {};
+        if (typeof val === 'object') return val as Record<string, any>;
+        try { return JSON.parse(String(val)); } catch { return {}; }
+    };
+    return data.map(item => {
+        const meta = { ...safeParse(item.metadata), ...safeParse(item.customMetadata) };
+        return {
+            ...item,
+            metadata: meta,
+            isFood: Boolean(meta.isFood || item.isFood),
+            foodValue: meta.food || meta.foodValue || null,
+            isQuestItem: Boolean(meta.isQuestItem),
+            isForSale: Boolean(meta.isForSale),
+        };
+    });
+}
+
+/** Item-Felder für Anlegen/Ändern (ohne Client-Felder wie `image`). */
+const itemPayload = (item: InventoryItem) => {
+    const { image: _image, foodValue: _food, isQuestItem: _quest, isForSale: _sale, ...rest } = item as any;
+    return rest;
+};
+
+/** Eigenes Hauptinventar ("default") oder ein Gruppeninventar. */
+export async function getInventory(campaignId: string, inventoryName: string = 'default'): Promise<InventoryItem[]> {
+    const path = !inventoryName || inventoryName === 'default' ? '/inventory' : `/inventory/groups/${enc(inventoryName)}`;
+    return mapInventoryData((await api.get(campaignPath(campaignId, path))).data);
+}
+
+/** Hauptinventar eines Spielers (selbst oder als DM). */
+export async function getPlayerInventory(campaignId: string, username: string): Promise<InventoryItem[]> {
+    return mapInventoryData((await api.get(campaignPath(campaignId, `/inventory/players/${enc(username)}`))).data);
+}
+
+/** Kapazität des Hauptinventars eines Spielers. `capacity` null = unbegrenzt (Modus "free"). */
+export async function getPlayerInventoryCapacity(campaignId: string, username: string): Promise<CapacityResponse> {
+    return (await api.get(campaignPath(campaignId, `/inventory/players/${enc(username)}/capacity`))).data;
+}
+
+/** Neues Item im eigenen Inventar bzw. im Gruppeninventar `item.inventoryName`. */
+export async function addItemToInventory(campaignId: string, item: InventoryItem): Promise<{ itemId: string }> {
+    return (await api.post(campaignPath(campaignId, '/inventory/items'), itemPayload(item))).data;
+}
+
+/** DM: neues Item ins Hauptinventar eines Spielers. */
+export async function addItemToInventoryToPlayer(campaignId: string, item: InventoryItem, targetPlayer: string): Promise<{ itemId: string }> {
+    return (await api.post(campaignPath(campaignId, '/inventory/items'), { ...itemPayload(item), owner: targetPlayer })).data;
+}
+
+export async function updateItemInInventory(campaignId: string, item: InventoryItem): Promise<{ itemId: string }> {
+    return (await api.put(campaignPath(campaignId, `/inventory/items/${enc(item.id)}`), itemPayload(item))).data;
+}
+
+/**
+ * Item verschieben. Ziel: Hauptinventar eines Spielers (`{ kind: 'player', username }`, auch das eigene)
+ * oder Gruppeninventar (`{ kind: 'group', name }`). `slot` nur innerhalb desselben Containers.
+ */
+export async function moveItem(campaignId: string, itemId: string, target: InventoryTarget, slot?: number | null): Promise<MoveResult> {
+    return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/move`), { target, slot: slot ?? null })).data;
+}
+
+/** Rucksack anlegen/wechseln (`itemId`) oder ablegen (`null`, "0" oder die Sonder-ID „Kein Rucksack“). */
+export async function updateBackPack(campaignId: string, itemId: string | null, username: string): Promise<void> {
+    const remove = itemId === null || itemId === '0' || itemId === SPECIAL_ITEM_IDS.StandardBag;
+    await api.put(campaignPath(campaignId, `/inventory/players/${enc(username)}/backpack`), { itemId: remove ? null : itemId });
+}
+
+/** Stapel teilen; ohne `target` bleibt der neue Stapel im selben Container. */
+export async function splitInventoryItem(campaignId: string, itemId: string, amount: number, target?: InventoryTarget): Promise<{ newItemId: string; slot: number; isTemporary: boolean }> {
+    return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/split`), { amount, target })).data;
+}
+
+export async function changeAmountInventoryItem(campaignId: string, itemId: string, quantity: number): Promise<void> {
+    await api.patch(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/quantity`), { quantity });
+}
+
+export async function deleteInventoryItem(campaignId: string, itemId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/inventory/items/${enc(itemId)}`));
+}
+
+/** Eigenes Geld als `{ id, value: "gold,silver,copper" }`. */
+export async function getPlayerMoney(campaignId: string): Promise<{ id: string; value: string }> {
+    return (await api.get(campaignPath(campaignId, '/inventory/money'))).data;
+}
+
+export async function updatePlayerMoney(campaignId: string, value: string): Promise<void> {
+    await api.put(campaignPath(campaignId, '/inventory/money'), { value });
+}
+
+export async function craftItem(campaignId: string, recipeId: string, quantity = 1): Promise<{ itemId: string }> {
+    return (await api.post(campaignPath(campaignId, '/inventory/craft'), { recipeId, quantity })).data;
+}
+
+// ============================================================================= Account
+
+/**
+ * Profil ändern (PATCH /me). Die Antwort enthält das neue Token (der Username steckt im Token);
+ * übernehmen mit `updateSession()` aus dem Auth-Context. Teilfehler in Grimoire-DBs stehen in `failedGrimoires`.
+ */
+export async function updateUser(userData: UserDTO): Promise<UpdateProfileResponse> {
+    const characterNames = Object.fromEntries(
+        Object.entries(userData.characterData ?? {}).map(([campaignId, data]) => [campaignId, data.characterName ?? '']),
+    );
+    // Charakterbild je Kampagne: URL = unverändert, Data-URI = neu, null = entfernen; fehlt = nicht anfassen
+    const characterImages = Object.fromEntries(
+        Object.entries(userData.characterData ?? {})
+            .filter(([, data]) => data.characterImage !== undefined)
+            .map(([campaignId, data]) => [campaignId, data.characterImage ?? null]),
+    );
+    return (await api.patch('/me', {
+        currentPassword: userData.oldPassword,
+        username: userData.newUsername !== userData.oldUsername ? userData.newUsername : undefined,
+        newPassword: userData.newPassword || undefined,
+        avatar: userData.avatar,
+        characterNames,
+        characterImages,
+    })).data;
+}
+
+/** Eigenes Profil (Benutzerbild als frische signierte URL). */
+export async function getMe(): Promise<{ username: string; role: User['role']; avatar: string | null; recovery?: Recovery }> {
+    return (await api.get('/me')).data;
+}
+
+/** DM: Spieler der Kampagne und ob ihr Passwort per Einmal-Passwort zurückgesetzt werden kann. */
+export async function getAccountRecovery(campaignId: string): Promise<CampaignRecoveryEntry[]> {
+    return (await api.get(campaignPath(campaignId, '/account-recovery'))).data;
+}
+
+/** DM: Einmal-Passwort für einen Spieler erzeugen (wird nur einmal angezeigt). */
+export async function createTemporaryPassword(campaignId: string, username: string): Promise<TemporaryPasswordResponse> {
+    return (await api.post(campaignPath(campaignId, `/players/${enc(username)}/temporary-password`))).data;
+}
+
+/** Einführung: gesehene Touren und zuletzt gelesene Changelog-Version (am Account gespeichert). */
+export async function getOnboarding(): Promise<Onboarding> {
+    return (await api.get('/me/onboarding')).data;
+}
+
+/** `completedTours` werden ergänzt, `resetTours` leert die Liste vorher. */
+export async function updateOnboarding(patch: { completedTours?: string[]; lastSeenChangelog?: string; resetTours?: boolean }): Promise<Onboarding> {
+    return (await api.patch('/me/onboarding', patch)).data;
+}
+
+/** Charakternamen des angemeldeten Users je Kampagne. */
+export async function getCharacterData(): Promise<Record<string, { campaignName: string; characterName: string; characterImage: string | null }>> {
+    return (await api.get('/me/characters')).data;
+}
+
+// ============================================================================= Sessions
+
+const toLog = (log: any): SessionLog => ({ ...log, time: new Date(log.time) });
+const toSession = (session: any): Session => ({ ...session, date: new Date(session.date) });
+
+export async function getFullSessions(campaignId: string): Promise<SessionWithLogs[]> {
+    const data = (await api.get(campaignPath(campaignId, '/sessions'))).data;
+    return data.map((s: any) => ({ ...s, date: new Date(s.date), logs: s.logs.map(toLog), note: s.note }));
+}
+
+export async function getSessionLogs(campaignId: string, sessionId: string): Promise<SessionLog[]> {
+    return (await api.get(campaignPath(campaignId, `/sessions/${enc(sessionId)}/logs`))).data.map(toLog);
+}
+
+/** Logs, die noch keiner Session zugeordnet sind. */
+export async function getOtherLogs(campaignId: string): Promise<SessionLog[]> {
+    return (await api.get(campaignPath(campaignId, '/logs/unassigned'))).data.map(toLog);
+}
+
+export async function saveSession(campaignId: string, session: Pick<Session, 'name' | 'date' | 'number'> & { id?: string | null }): Promise<Session> {
+    const { id, ...rest } = session;
+    return toSession((await api.post(campaignPath(campaignId, '/sessions'), { ...rest, ...(id ? { id } : {}), date: toLocalDate(session.date) })).data);
+}
+
+export async function updateSession(campaignId: string, sessionId: string, session: Pick<Session, 'name' | 'date' | 'number'>): Promise<Session> {
+    return toSession((await api.put(campaignPath(campaignId, `/sessions/${enc(sessionId)}`), { ...session, date: toLocalDate(session.date) })).data);
+}
+
+export async function deleteSession(campaignId: string, sessionId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/sessions/${enc(sessionId)}`));
+}
+
+export async function updateSessionNote(campaignId: string, sessionId: string, note: string): Promise<{ id: string; sessionId: string; note: string | null }> {
+    return (await api.put(campaignPath(campaignId, `/sessions/${enc(sessionId)}/note`), { note })).data;
+}

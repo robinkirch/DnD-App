@@ -1,0 +1,117 @@
+# =====================================================================
+# Tavern Keeper – Monorepo (Frontend, Backend, Shared)
+# Grundsatz: Keine Zugangsdaten, keine Nutzerdaten, keine KI-Anweisungen,
+# nichts Generiertes. Im Zweifel ignorieren.
+# Die .gitignore-Dateien in den Unterprojekten gelten zusätzlich.
+# =====================================================================
+
+# --- Code-Graph (graphify, generiert) ---
+graphify-out/
+
+# --- Umgebungsvariablen (alle, auch Vorlagen) ---
+.env
+.env.*
+*.env
+.envrc
+
+# --- KI-/Assistenz-Dateien ---
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+AGENTS.md
+**/AGENTS.md
+.claude/
+.cursor/
+.cursorrules
+.windsurfrules
+.github/copilot-instructions.md
+.aider*
+GEMINI.md
+
+# --- Schlüssel, Zertifikate, Zugangsdaten ---
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*.kdbx
+credentials*.json
+secrets*.json
+service-account*.json
+.npmrc
+.netrc
+
+# --- Datenbank-Dumps / Backups (enthalten Nutzerdaten) ---
+# Migrationen (DnD App Backend/migrations/**/*.sql) bleiben versioniert.
+*_bak.sql
+*.bak.sql
+*.sql.gz
+*.sql.zip
+*.dump
+*.bak
+*.backup
+/DnD App Backend/*.sql
+*.sqlite
+*.sqlite3
+*.db
+
+# --- Nutzerdaten zur Laufzeit ---
+logs/
+logs-*/
+*.log
+uploads/
+uploads-*/
+mail-outbox/
+mail-outbox-*/
+plesk_crash_debug.txt
+
+# --- Abhängigkeiten ---
+node_modules/
+.pnp
+.pnp.*
+.yarn/
+.npm/
+
+# --- Build-Ausgaben ---
+dist/
+build/
+out/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.turbo/
+.vercel/
+
+# --- Tests ---
+coverage/
+.nyc_output/
+/DnD App Frontend/e2e/.auth/
+/DnD App Frontend/e2e/.state/
+/DnD App Frontend/e2e/test-results/
+/DnD App Frontend/e2e/report/
+/DnD App Frontend/e2e/logs/
+playwright-report/
+test-results/
+blob-report/
+
+# --- Editor / Betriebssystem ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# --- Debug ---
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

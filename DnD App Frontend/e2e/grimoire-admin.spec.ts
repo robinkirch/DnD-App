@@ -1,0 +1,134 @@
+import type { Page } from '@playwright/test';
+import { test, expect, asUser } from './fixtures/test';
+import { T } from './fixtures/i18n';
+import { Api } from './fixtures/api';
+import { RECIPES } from './fixtures/seed-data';
+
+/**
+ * Grimoire-Verwaltung im Dashboard (DM): Grimoire anlegen, umbenennen, Kategorien, Seltenheiten,
+ * Rezepte bearbeiten/löschen. Keine Traces/Screenshots: der Verwaltungsdialog zeigt den Connection-String.
+ */
+test.use({ trace: 'off', screenshot: 'off' });
+
+const GRIMOIRE = 'E2E Alchemiebuch';
+
+async function openGrimoireTab(page: Page) {
+    await page.goto('/');
+    await page.getByRole('tab', { name: T('Grimoires') }).click();
+    await expect(page.getByText(GRIMOIRE).first()).toBeVisible({ timeout: 20_000 });
+}
+
+const grimoireCard = (page: Page) =>
+    page.locator('div.rounded-lg').filter({ has: page.getByText(GRIMOIRE, { exact: true }) }).filter({ has: page.getByRole('button', { name: T('Create New Recipe') }) }).first();
+
+async function openManage(page: Page) {
+    await openGrimoireTab(page);
+    await grimoireCard(page).locator('button:has(svg[class*="settings"])').first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(T('Categories'), { exact: true })).toBeVisible({ timeout: 20_000 });
+    return dialog;
+}
+
+test.describe('Grimoire-Verwaltung', () => {
+    asUser('dm');
+
+    test('Kategorie anlegen und löschen', async ({ page, seed }) => {
+        const dialog = await openManage(page);
+        await dialog.locator('#new-category').fill('E2E Kräuter');
+        await dialog.getByRole('button', { name: T('Add'), exact: true }).first().click();
+        const row = dialog.getByRole('row').filter({ hasText: 'E2E Kräuter' });
+        await expect(row).toBeVisible();
+
+        await row.getByRole('button').click();
+        await page.getByRole('button', { name: T('Confirm') }).click();
+        await expect(dialog.getByRole('row').filter({ hasText: 'E2E Kräuter' })).toHaveCount(0);
+
+        const dm = await Api.as('dm');
+        const grimoire = await dm.get(`grimoires/${seed.grimoireId}`);
+        expect(grimoire.categories.some((c: any) => c.name === 'E2E Kräuter')).toBe(false);
+        await dm.dispose();
+    });
+
+    test('Seltenheit anlegen und löschen', async ({ page }) => {
+        const dialog = await openManage(page);
+        await dialog.locator('#new-rarity-name').fill('E2E Uralt');
+        await dialog.getByRole('button', { name: T('Add'), exact: true }).last().click();
+        const row = dialog.getByRole('row').filter({ hasText: 'E2E Uralt' });
+        await expect(row).toBeVisible();
+
+        await row.getByRole('button').click();
+        await page.getByRole('button', { name: T('Confirm') }).click();
+        await expect(dialog.getByRole('row').filter({ hasText: 'E2E Uralt' })).toHaveCount(0);
+    });
+
+    test('„Alle löschen“ fragt nach und lässt sich abbrechen', async ({ page, seed }) => {
+        const dialog = await openManage(page);
+        await dialog.getByRole('button', { name: T('Delete All') }).first().click();
+        await expect(page.getByText(T('Are you sure you want to delete all categories?'))).toBeVisible();
+        await page.getByRole('button', { name: T('Cancel') }).click();
+
+        const dm = await Api.as('dm');
+        expect((await dm.get(`grimoires/${seed.grimoireId}`)).categories.length).toBeGreaterThan(5);
+        await dm.dispose();
+    });
+
+    test('Grimoire umbenennen und zurück', async ({ page, seed }) => {
+        const dialog = await openManage(page);
+        await dialog.locator('#grimoire-name').fill('E2E Alchemiebuch (neu)');
+        await dialog.getByRole('button', { name: T('Save Changes') }).click();
+        await expect(page.getByText(T('Grimoire Updated')).first()).toBeVisible();
+
+        const dm = await Api.as('dm');
+        expect((await dm.get(`grimoires/${seed.grimoireId}`)).name).toBe('E2E Alchemiebuch (neu)');
+        await dm.put(`grimoires/${seed.grimoireId}`, { name: GRIMOIRE });
+        await dm.dispose();
+    });
+
+    test('Rezept bearbeiten', async ({ page, seed }) => {
+        await openGrimoireTab(page);
+        const card = grimoireCard(page).locator(`[id="${RECIPES.pfeil.id}"]`);
+        await card.locator('button:has(svg[class*="pencil"])').click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel(T('Description (Player-facing)')).fill('Ein Pfeil, im E2E-Test gesegnet.');
+        await dialog.getByRole('button', { name: T('Save Recipe') }).click();
+        await expect(grimoireCard(page).getByText('Ein Pfeil, im E2E-Test gesegnet.')).toBeVisible();
+
+        const dm = await Api.as('dm');
+        const recipe = (await dm.get(`grimoires/${seed.grimoireId}`)).recipes.find((r: any) => r.id === RECIPES.pfeil.id);
+        expect(recipe.description).toBe('Ein Pfeil, im E2E-Test gesegnet.');
+        await dm.dispose();
+    });
+
+    test('Rezept löschen', async ({ page, seed }) => {
+        await openGrimoireTab(page);
+        const card = grimoireCard(page).locator(`[id="${RECIPES.pfeil.id}"]`);
+        await card.locator('button:has(svg[class*="trash"])').click();
+        await page.getByRole('button', { name: T('Confirm') }).click();
+        // Solange der Bestätigungsdialog offen ist, ist der Seiteninhalt aria-hidden → erst das Schließen abwarten
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(grimoireCard(page).locator(`[id="${RECIPES.pfeil.id}"]`)).toHaveCount(0);
+
+        const dm = await Api.as('dm');
+        expect((await dm.get(`grimoires/${seed.grimoireId}`)).recipes.some((r: any) => r.id === RECIPES.pfeil.id)).toBe(false);
+        await dm.dispose();
+    });
+
+    test('Grimoire mit nicht erlaubtem Host: Fehlermeldung statt Absturz', async ({ page }) => {
+        await openGrimoireTab(page);
+        await page.getByRole('button', { name: T('Add Grimoire') }).first().click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel(T('Grimoire Name')).fill('E2E Falscher Host');
+        await dialog.getByLabel(T('Data Source ID')).fill('Server=evil.example.com;Port=3306;User Id=x;Password=x;Database=x');
+        await dialog.getByRole('button', { name: T('Add Grimoire') }).click();
+
+        await expect(page.getByText(T('Error')).first()).toBeVisible();
+        await expect(page.getByText('E2E Falscher Host', { exact: true })).toHaveCount(0);
+    });
+
+    test('Spieler sehen keine Grimoire-Verwaltung und dürfen keine Grimoires anlegen', async () => {
+        const anna = await Api.as('anna');
+        const res = await anna.raw('post', 'grimoires', { name: 'Verboten', connectionString: 'Server=x;Database=y' });
+        expect(res.status()).toBe(403);
+        await anna.dispose();
+    });
+});
