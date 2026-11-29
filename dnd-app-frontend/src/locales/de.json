@@ -763,5 +763,17 @@
     "Your own inventory is used first. Choose where the missing rest should come from.": "Dein eigenes Inventar wird zuerst genutzt. Wähle, woher der fehlende Rest kommen soll.",
     "{{count}} from a group inventory": "{{count}} aus einem Gruppeninventar",
     "{{count}} from your inventory": "{{count}} aus deinem Inventar",
-    "{{count}} available": "{{count}} vorhanden"
+    "{{count}} available": "{{count}} vorhanden",
+    "This entry no longer exists.": "Dieser Eintrag existiert nicht mehr.",
+    "You do not have access to this entry.": "Du hast keinen Zugriff auf diesen Eintrag.",
+    "Items": "Items",
+    "Creatures & NPCs": "Kreaturen & NPCs",
+    "Documents": "Dokumente",
+    "Quests": "Quests",
+    "Insert reference": "Verweis einfügen",
+    "Link an item, creature, document, quest or player.": "Verweise auf ein Item, eine Kreatur, ein Dokument, eine Quest oder einen Spieler.",
+    "Search by name...": "Nach Name suchen …",
+    "No matches.": "Keine Treffer.",
+    "Showing {{count}} of {{total}} – refine your search.": "{{count}} von {{total}} angezeigt – Suche eingrenzen.",
+    "Preview": "Vorschau"
 }

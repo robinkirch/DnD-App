@@ -5,6 +5,8 @@ import { generateId, type User } from './util';
 import type { Queryable } from './db';
 import { imageUrlFactory } from './services/images';
 import { loadAvatars } from './services/characters';
+import { logRef, refKey, splitLogMessage, type LogPart, type RefTarget, type RefType } from '@tavern/shared';
+import { resolveRefs, type RefViewer } from './services/refs';
 
 type Level = 'info' | 'warn' | 'error' | 'crit' | 'debug';
 
@@ -58,6 +60,16 @@ export const customLogger = async (options: LogOptions): Promise<void> => {
  */
 export const userRef = (userId: string) => `{{user:${userId}}}`;
 
+/**
+ * Verweis im Protokoll (Rezept, Monster, Notiz, Quest) – im Frontend ein Link, für Betrachter ohne Recht roter Text.
+ * Der Name wird mitgespeichert, damit gelöschte Einträge lesbar bleiben.
+ */
+export const entityRef = (type: Exclude<RefType, 'user'>, id: string, name: string) => logRef(type, id, name);
+
+/** Item im Protokoll: Grimoire-Item als Verweis aufs Rezept, freies Item (ohne `recipeId`) nur als Text. */
+export const itemRef = (item: { name: string; recipeId?: string | null }) =>
+    item.recipeId ? logRef('recipe', item.recipeId, item.name) : item.name;
+
 const USER_REF = /\{\{user:([^}]+)\}\}/g;
 
 /** Platzhalter im Text ersetzen (unbekannte Spieler → "Unknown"). */
@@ -108,20 +120,29 @@ export async function loadPeople(db: Queryable, ids: string[], baseUrl: string):
 }
 
 export async function withCreators<T extends { message?: string | null; creatorId?: string | null }>(
-    db: Queryable, logs: T[], options: { baseUrl: string; grimoireId: string },
-): Promise<(T & { creator: { name: string; image: string | null } | null })[]> {
-    const ids = [...new Set(logs.flatMap(log => [
-        ...(log.creatorId ? [log.creatorId] : []),
-        ...[...(log.message ?? '').matchAll(USER_REF)].map(match => match[1]),
-    ]))];
-    if (ids.length === 0) return logs.map(log => ({ ...log, creator: null }));
+    db: Queryable, logs: T[], viewer: Omit<RefViewer, 'pool'>,
+): Promise<(T & { creator: { name: string; image: string | null } | null; parts: LogPart[] })[]> {
+    const split = logs.map(log => splitLogMessage(log.message));
+    const targets: RefTarget[] = [
+        ...logs.flatMap(log => (log.creatorId ? [{ type: 'user' as const, id: log.creatorId }] : [])),
+        ...split.flatMap(parts => parts.flatMap(part => (part.kind === 'ref' ? [{ type: part.type, id: part.id }] : []))),
+    ];
+    const resolved = await resolveRefs({ ...viewer, pool: db }, targets, 'id');
 
-    const people = await loadPeople(db, ids, options.baseUrl);
-    const names = new Map([...people].map(([id, person]) => [id, person.name]));
-
-    return logs.map(log => ({
-        ...log,
-        message: log.message ? resolveUserRefs(log.message, names) : log.message,
-        creator: (() => { const p = log.creatorId ? people.get(log.creatorId) : undefined; return p ? { name: p.name, image: p.image } : null; })(),
-    }));
+    return logs.map((log, index) => {
+        const parts: LogPart[] = split[index].map(part => {
+            if (part.kind === 'text') return part;
+            const ref = resolved.get(refKey(part)) ?? { type: part.type, id: part.id, name: '', exists: false, access: false };
+            // Gelöscht/unbekannt: gespeicherter Name, Spieler ohne Namen → "Unknown"
+            const name = ref.exists ? ref.name : (part.name ?? (part.type === 'user' ? 'Unknown' : part.id));
+            return { kind: 'ref', ref: { ...ref, name } };
+        });
+        const creator = log.creatorId ? resolved.get(refKey({ type: 'user', id: log.creatorId })) : undefined;
+        return {
+            ...log,
+            message: log.message ? parts.map(part => (part.kind === 'text' ? part.text : part.ref.name)).join('') : log.message,
+            creator: creator?.exists ? { name: creator.name, image: creator.image ?? null } : null,
+            parts,
+        };
+    });
 }

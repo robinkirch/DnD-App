@@ -2,6 +2,7 @@ import type { Request } from 'express';
 import { monsterSchema, type z } from '@tavern/shared/schemas';
 import { generateId, getUsersByIds, parseJson } from '../../util';
 import logger from '../../logger';
+import { customLogger, entityRef, userRef } from '../../logService';
 import { HttpError, notFound } from '../../httpError';
 import { assertCanEditEntry, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { loadPlayerPermissions } from '../../services/permissions';
@@ -73,6 +74,8 @@ async function saveMonster(ctx: CampaignContext, id: string, input: MonsterInput
         );
     }
     await cleanupReplacedImage(oldKey, image);
+    const kind = input.isNPC ? 'NPC' : 'Creature';
+    await customLogger({ level: 'info', message: `${kind} ${entityRef('monster', id, input.name)} ${exists ? 'updated' : 'added'} by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
 }
 
 async function findMonster(ctx: CampaignContext, id: string): Promise<{ campaignId: string; creatorId: string } | undefined> {
@@ -134,9 +137,11 @@ r.delete('/monsters/:monsterId', {
     assertCanEditEntry(ctx, existing, await canEditAllMonsters(ctx));
 
     const imageKey = await imageKeyOf(ctx.pool, 'Monsters', monsterId);
+    const [nameRows]: any = await ctx.pool.execute('SELECT name, isNPC FROM Monsters WHERE id = ?', [monsterId]);
     await ctx.pool.execute('DELETE FROM Monsters WHERE id = ? AND campaignId = ?', [monsterId, ctx.campaignId]);
     await removeImage(imageKey);
     logger.info('Monster deleted', { campaignId: ctx.campaignId, monsterId, username: ctx.username });
+    await customLogger({ level: 'warn', message: `${nameRows[0]?.isNPC ? 'NPC' : 'Creature'} ${entityRef('monster', monsterId, nameRows[0]?.name ?? monsterId)} deleted by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
     res.status(204).end();
 });
 

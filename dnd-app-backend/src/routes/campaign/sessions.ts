@@ -1,4 +1,6 @@
 import { withCreators } from '../../logService';
+import { findMarkdownRefs, refKey, type ResolvedRef } from '@tavern/shared';
+import { resolveRefs } from '../../services/refs';
 import { baseUrlOf } from '../../services/images';
 import { sessionNoteSchema, sessionSchema, type z } from '@tavern/shared/schemas';
 import { generateId } from '../../util';
@@ -42,6 +44,20 @@ async function combineSessionAndLogs(db: Queryable, campaignId: string): Promise
     }
 }
 
+/** Betrachter für die Auflösung von Verweisen. */
+const viewerOf = (ctx: CampaignContext, req: Parameters<typeof baseUrlOf>[0]) =>
+    ({ baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username });
+
+/** Verweise in Session-Notizen (Markdown) für den Betrachter auflösen; Schlüssel `<typ>:<id>`. */
+async function withNoteRefs<T extends { note?: string | null }>(ctx: CampaignContext, req: Parameters<typeof baseUrlOf>[0], notes: T[]) {
+    const targets = notes.flatMap(note => findMarkdownRefs(note.note));
+    const resolved = await resolveRefs({ ...viewerOf(ctx, req), pool: ctx.pool }, targets, 'username');
+    return notes.map(note => ({
+        ...note,
+        refs: Object.fromEntries(findMarkdownRefs(note.note).map(t => [refKey(t), resolved.get(refKey(t))!]).filter(([, r]) => r)) as Record<string, ResolvedRef>,
+    }));
+}
+
 async function assertSession(ctx: CampaignContext, sessionId: string) {
     const [rows]: any = await ctx.pool.execute('SELECT * FROM Sessions WHERE id = ? AND campaignId = ?', [sessionId, ctx.campaignId]);
     if (!rows[0]) throw notFound('Session not found.');
@@ -58,8 +74,9 @@ r.get('/sessions', {
 
     const ids = sessions.map((s: any) => s.id);
     const [rawLogs]: any = await ctx.pool.execute(`SELECT * FROM Logs WHERE sessionId IN (${placeholders(ids)}) ORDER BY time ASC`, ids);
-    const logs = await withCreators(ctx.pool, rawLogs as any[], { baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId });
-    const [notes]: any = await ctx.pool.execute(`SELECT * FROM SessionNotes WHERE sessionId IN (${placeholders(ids)})`, ids);
+    const logs = await withCreators(ctx.pool, rawLogs as any[], viewerOf(ctx, req));
+    const [rawNotes]: any = await ctx.pool.execute(`SELECT * FROM SessionNotes WHERE sessionId IN (${placeholders(ids)})`, ids);
+    const notes = await withNoteRefs(ctx, req, rawNotes as any[]);
 
     const logsBySession = new Map<string, any[]>();
     for (const log of logs) logsBySession.set(log.sessionId, [...(logsBySession.get(log.sessionId) ?? []), log]);
@@ -69,7 +86,7 @@ r.get('/sessions', {
     res.json(sessions.map((session: any) => ({
         ...session,
         logs: logsBySession.get(session.id) ?? [],
-        note: noteBySession.get(session.id) ?? { id: '', sessionId: session.id, note: '' },
+        note: noteBySession.get(session.id) ?? { id: '', sessionId: session.id, note: '', refs: {} },
     })));
 });
 
@@ -152,7 +169,8 @@ r.put('/sessions/:sessionId/note', {
         else await connection.execute('INSERT INTO SessionNotes (id, sessionId, note) VALUES (?, ?, ?)', [id, sessionId, note]);
         return { id, sessionId, note };
     });
-    res.json(saved);
+    const [withRefs] = await withNoteRefs(ctx, req, [saved]);
+    res.json(withRefs);
 });
 
 r.get('/sessions/:sessionId/logs', {
@@ -162,7 +180,7 @@ r.get('/sessions/:sessionId/logs', {
     const ctx = ctxOf(req);
     const { sessionId } = req.params as { sessionId: string };
     const [rows]: any = await ctx.pool.execute('SELECT * FROM Logs WHERE sessionId = ? AND campaignId = ? ORDER BY time ASC', [sessionId, ctx.campaignId]);
-    res.json(await withCreators(ctx.pool, rows, { baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId }));
+    res.json(await withCreators(ctx.pool, rows, viewerOf(ctx, req)));
 });
 
 r.get('/logs/unassigned', {
@@ -175,7 +193,7 @@ r.get('/logs/unassigned', {
          WHERE l.sessionId IS NULL AND l.campaignId = ? ORDER BY l.time ASC`,
         [ctx.campaignId],
     );
-    res.json(await withCreators(ctx.pool, rows, { baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId }));
+    res.json(await withCreators(ctx.pool, rows, viewerOf(ctx, req)));
 });
 
 export default r.router;

@@ -1433,6 +1433,90 @@
                     "image"
                   ],
                   "description": "Charaktername/-bild, sonst Username/Benutzerbild"
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "text"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "text"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "ref"
+                            ]
+                          },
+                          "ref": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "recipe",
+                                  "monster",
+                                  "note",
+                                  "quest"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "exists": {
+                                "type": "boolean",
+                                "description": "Eintrag existiert noch"
+                              },
+                              "access": {
+                                "type": "boolean",
+                                "description": "Betrachter darf den Eintrag sehen (sonst nur Text)"
+                              },
+                              "image": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Nur Spieler: Charakter- bzw. Benutzerbild"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "id",
+                              "name",
+                              "exists",
+                              "access"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ref"
+                        ]
+                      }
+                    ]
+                  },
+                  "description": "`message` in Teilen: Text und Verweise (Spieler, Rezepte, Monster, Notizen, Quests), für den Betrachter aufgelöst"
                 }
               },
               "required": [
@@ -1460,6 +1544,53 @@
                   "string",
                   "null"
                 ]
+              },
+              "refs": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "user",
+                        "recipe",
+                        "monster",
+                        "note",
+                        "quest"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "exists": {
+                      "type": "boolean",
+                      "description": "Eintrag existiert noch"
+                    },
+                    "access": {
+                      "type": "boolean",
+                      "description": "Betrachter darf den Eintrag sehen (sonst nur Text)"
+                    },
+                    "image": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Nur Spieler: Charakter- bzw. Benutzerbild"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "name",
+                    "exists",
+                    "access"
+                  ]
+                },
+                "description": "Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst"
               }
             },
             "required": [
@@ -1493,6 +1624,53 @@
               "string",
               "null"
             ]
+          },
+          "refs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "recipe",
+                    "monster",
+                    "note",
+                    "quest"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "exists": {
+                  "type": "boolean",
+                  "description": "Eintrag existiert noch"
+                },
+                "access": {
+                  "type": "boolean",
+                  "description": "Betrachter darf den Eintrag sehen (sonst nur Text)"
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Nur Spieler: Charakter- bzw. Benutzerbild"
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "name",
+                "exists",
+                "access"
+              ]
+            },
+            "description": "Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst"
           }
         },
         "required": [
@@ -1552,6 +1730,90 @@
               "image"
             ],
             "description": "Charaktername/-bild, sonst Username/Benutzerbild"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "text"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "ref"
+                      ]
+                    },
+                    "ref": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "user",
+                            "recipe",
+                            "monster",
+                            "note",
+                            "quest"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "exists": {
+                          "type": "boolean",
+                          "description": "Eintrag existiert noch"
+                        },
+                        "access": {
+                          "type": "boolean",
+                          "description": "Betrachter darf den Eintrag sehen (sonst nur Text)"
+                        },
+                        "image": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Nur Spieler: Charakter- bzw. Benutzerbild"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id",
+                        "name",
+                        "exists",
+                        "access"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "ref"
+                  ]
+                }
+              ]
+            },
+            "description": "`message` in Teilen: Text und Verweise (Spieler, Rezepte, Monster, Notizen, Quests), für den Betrachter aufgelöst"
           }
         },
         "required": [

@@ -8,7 +8,7 @@ import {
 import { getUserByName } from '../../util';
 import { withTransaction, type Queryable } from '../../db';
 import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
-import { customLogger, userRef } from '../../logService';
+import { customLogger, itemRef, userRef } from '../../logService';
 import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { loadPlayerPermissions } from '../../services/permissions';
@@ -249,7 +249,7 @@ r.post('/inventory/craft', {
             id = await saveItem(connection, ctx.campaignId, ctx.user.id, { recipeId, name: recipe.name, quantity: times, value: recipe.value || '', inventoryName: null });
         }
         const groupNote = fromGroups.length > 0 ? ` (ingredients: ${fromGroups.join(', ')})` : '';
-        await customLogger({ level: 'info', message: `${userRef(ctx.user.id)} crafted ${times > 1 ? `${times}× ` : ''}item ${recipe.name}${groupNote}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'info', message: `${userRef(ctx.user.id)} crafted ${times > 1 ? `${times}× ` : ''}item ${itemRef({ name: recipe.name, recipeId })}${groupNote}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
         return id;
     });
     res.status(201).json({ itemId });
@@ -287,7 +287,7 @@ r.post('/inventory/items', {
         }
 
         const id = await saveItem(connection, ctx.campaignId, ownerId, data, settings);
-        await customLogger({ level: 'info', message: `Item ${input.name} added by ${userRef(ctx.user.id)} in ${location}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'info', message: `Item ${itemRef({ name: input.name, recipeId: input.recipeId })} added by ${userRef(ctx.user.id)} in ${location}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
         return id;
     });
     res.status(201).json({ itemId });
@@ -327,7 +327,7 @@ r.put('/inventory/items/:itemId', {
                 item.id, ctx.campaignId,
             ],
         );
-        await customLogger({ level: 'info', message: `Item ${input.name} updated by ${userRef(ctx.user.id)}: ${item.quantity} -> ${quantity}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'info', message: `Item ${itemRef({ name: input.name, recipeId: item.recipeId })} updated by ${userRef(ctx.user.id)}: ${item.quantity} -> ${quantity}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
     });
     res.json({ itemId });
 });
@@ -345,7 +345,7 @@ r.delete('/inventory/items/:itemId', {
         assertCanModifyItem(ctx, item);
         await connection.execute('DELETE FROM InventoryItems WHERE id = ? AND campaignId = ?', [item.id, ctx.campaignId]);
         const location = item.inventoryName ?? `${userRef(item.userId)}'s inventory`;
-        await customLogger({ level: 'warn', message: `Item ${item.name} deleted by ${userRef(ctx.user.id)} in ${location}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'warn', message: `Item ${itemRef(item)} deleted by ${userRef(ctx.user.id)} in ${location}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
     });
     res.status(204).end();
 });
@@ -363,7 +363,7 @@ r.patch('/inventory/items/:itemId/quantity', {
         const item = await loadItem(connection, ctx.campaignId, itemId, true);
         assertCanModifyItem(ctx, item);
         await connection.execute('UPDATE InventoryItems SET quantity = ? WHERE id = ?', [quantity, item.id]);
-        await customLogger({ level: 'info', message: `Quantity of item ${item.name} changed from ${item.quantity} to ${quantity} by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'info', message: `Quantity of item ${itemRef(item)} changed from ${item.quantity} to ${quantity} by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
     });
     res.json({ itemId });
 });
@@ -380,7 +380,7 @@ async function transfer(connection: PoolConnection, ctx: CampaignContext, item: 
         [ctx.campaignId, ...where.params, ...match.params],
     );
     const from = `[${userRef(item.userId)}, ${item.inventoryName ?? 'default'}]`;
-    const log = () => customLogger({ level: 'info', message: `Item ${item.name} (${item.quantity}) moved by ${userRef(ctx.user.id)} from ${from} to ${label}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+    const log = () => customLogger({ level: 'info', message: `Item ${itemRef(item)} (${item.quantity}) moved by ${userRef(ctx.user.id)} from ${from} to ${label}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
 
     if (stackRows[0]) {
         await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);

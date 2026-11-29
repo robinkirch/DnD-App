@@ -1,3 +1,4 @@
+import type { LogPart, ResolvedRef } from './refs';
 import type { DbLogLevel, RecoveryMethod, UserRole } from './constants';
 
 export interface User {
@@ -329,12 +330,16 @@ export interface SessionLog {
     message: string;
     /** Charaktername/-bild des Erstellers, sonst Username/Benutzerbild. */
     creator?: { name: string; image: string | null } | null;
+    /** `message` in Teilen mit aufgelösten Verweisen (Backend ≥ 2.18). */
+    parts?: LogPart[];
 }
 
 export interface SessionNote {
     id: string;
     sessionId: string;
     note: string;
+    /** Aufgelöste Verweise im Markdown, Schlüssel `<typ>:<id>` (Backend ≥ 2.18). */
+    refs?: Record<string, ResolvedRef>;
 }
 
 export interface SessionWithLogs extends Session {

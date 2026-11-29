@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import { noteSchema, type z } from '@tavern/shared/schemas';
 import { generateId, getUsersByIds, parseJson } from '../../util';
-import { customLogger, userRef } from '../../logService';
+import { customLogger, entityRef, userRef } from '../../logService';
 import { HttpError, notFound } from '../../httpError';
 import { assertCanEditEntry, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFactory, processImageField, removeImage } from '../../services/images';
@@ -53,7 +53,7 @@ async function saveNote(ctx: CampaignContext, id: string, input: NoteInput, exis
         );
     }
     await cleanupReplacedImage(oldKey, image);
-    await customLogger({ level: 'info', message: `Note ${input.title} ${exists ? 'updated' : 'added'} by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
+    await customLogger({ level: 'info', message: `Note ${entityRef('note', id, input.title)} ${exists ? 'updated' : 'added'} by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
 }
 
 r.get('/notes', {
@@ -109,7 +109,7 @@ r.delete('/notes/:noteId', {
     const imageKey = await imageKeyOf(ctx.pool, 'Notes', noteId);
     await ctx.pool.execute('DELETE FROM Notes WHERE id = ? AND campaignId = ?', [noteId, ctx.campaignId]);
     await removeImage(imageKey);
-    await customLogger({ level: 'warn', message: `Note ${titleRows[0]?.title ?? noteId} deleted by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
+    await customLogger({ level: 'warn', message: `Note ${entityRef('note', noteId, titleRows[0]?.title ?? noteId)} deleted by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
     res.status(204).end();
 });
 

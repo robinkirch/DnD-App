@@ -763,5 +763,17 @@
     "Your own inventory is used first. Choose where the missing rest should come from.": "Your own inventory is used first. Choose where the missing rest should come from.",
     "{{count}} from a group inventory": "{{count}} from a group inventory",
     "{{count}} from your inventory": "{{count}} from your inventory",
-    "{{count}} available": "{{count}} available"
+    "{{count}} available": "{{count}} available",
+    "This entry no longer exists.": "This entry no longer exists.",
+    "You do not have access to this entry.": "You do not have access to this entry.",
+    "Items": "Items",
+    "Creatures & NPCs": "Creatures & NPCs",
+    "Documents": "Documents",
+    "Quests": "Quests",
+    "Insert reference": "Insert reference",
+    "Link an item, creature, document, quest or player.": "Link an item, creature, document, quest or player.",
+    "Search by name...": "Search by name...",
+    "No matches.": "No matches.",
+    "Showing {{count}} of {{total}} – refine your search.": "Showing {{count}} of {{total}} – refine your search.",
+    "Preview": "Preview"
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAIL_LANGUAGES, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
+import { REF_TYPES } from './refs';
 
 /**
  * API-Vertrag (zod): Request-Schemas (Validierung im Backend) und Antwort-Schemas (OpenAPI-Doku,
@@ -534,6 +535,21 @@ export const questBoardResponseSchema = z.object({
     quests: z.array(questResponseSchema),
 });
 
+/** Aufgelöster Verweis (siehe `refs.ts`). */
+export const resolvedRefSchema = z.object({
+    type: z.enum(REF_TYPES),
+    id: z.string(),
+    name: z.string(),
+    exists: z.boolean().describe('Eintrag existiert noch'),
+    access: z.boolean().describe('Betrachter darf den Eintrag sehen (sonst nur Text)'),
+    image: z.string().nullable().optional().describe('Nur Spieler: Charakter- bzw. Benutzerbild'),
+});
+
+export const logPartSchema = z.union([
+    z.object({ kind: z.literal('text'), text: z.string() }),
+    z.object({ kind: z.literal('ref'), ref: resolvedRefSchema }),
+]);
+
 export const sessionLogSchema = z.object({
     id: z.string(),
     sessionId: z.string().nullable(),
@@ -544,6 +560,8 @@ export const sessionLogSchema = z.object({
     message: z.string().nullable(),
     creator: z.object({ name: z.string(), image: z.string().nullable() }).nullable().optional()
         .describe('Charaktername/-bild, sonst Username/Benutzerbild'),
+    parts: z.array(logPartSchema).optional()
+        .describe('`message` in Teilen: Text und Verweise (Spieler, Rezepte, Monster, Notizen, Quests), für den Betrachter aufgelöst'),
 });
 
 export const sessionResponseSchema = z.object({
@@ -554,7 +572,13 @@ export const sessionResponseSchema = z.object({
     number: z.number().nullable(),
 });
 
-export const sessionNoteResponseSchema = z.object({ id: z.string(), sessionId: z.string(), note: z.string().nullable() });
+export const sessionNoteResponseSchema = z.object({
+    id: z.string(),
+    sessionId: z.string(),
+    note: z.string().nullable(),
+    refs: z.record(z.string(), resolvedRefSchema).optional()
+        .describe('Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst'),
+});
 
 export const sessionWithDetailsSchema = sessionResponseSchema.extend({
     logs: z.array(sessionLogSchema),

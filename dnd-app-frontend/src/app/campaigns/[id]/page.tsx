@@ -25,6 +25,7 @@ import { useTourPage } from '@/components/tour/tour-provider';
 import QuestBoard from '@/components/questboard';
 import SessionNoteBoard from '@/components/SessionNoteBoard';
 import { EditCampaignModernDialog } from '@/components/dialogs/edit-campaign-modern-dialog';
+import { RefProvider } from '@/components/refs/ref-context';
 
 export default function CampaignPage() {
 	const params = useParams();
@@ -150,6 +151,7 @@ export default function CampaignPage() {
 							<CampaignTracker campaign={campaign} setCampaign={updated => queryClient.setQueryData(queryKeys.campaign(campaign.id), updated)} />
 						</div>
 
+						<RefProvider campaign={campaign} grimoire={grimoire}>
 						<Tabs defaultValue="recipes" className="w-full mt-8">
 							<TabsList className='w-full'>
 								<TabsTrigger value="recipes" className="flex-1" data-tour="tab-recipes">
@@ -249,6 +251,7 @@ export default function CampaignPage() {
 								</TabsContent>
 							)}
 						</Tabs>
+						</RefProvider>
 					</div>
 				</main>
 			</div>

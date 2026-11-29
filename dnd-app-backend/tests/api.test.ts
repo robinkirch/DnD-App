@@ -151,6 +151,25 @@ describe('Rechte', () => {
         expect(asDm.body).toMatchObject({ campaignId: 'c1', name: 'Session 1' });
     });
 
+    it('Sessions: Verweise in Notiz und Protokoll werden für den Spieler aufgelöst', async () => {
+        grimoire = fakeDb([
+            [/SELECT \* FROM Sessions WHERE campaignId = \?/, [{ id: 's1', campaignId: 'c1', name: 'Session 1', date: '2026-11-14', number: 1 }]],
+            [/SELECT \* FROM Logs WHERE sessionId IN/, [{ id: 'l1', sessionId: 's1', campaignId: 'c1', creatorId: 'u-dm', time: '2026-11-14T20:00:00Z', logLevel: 'Information', message: 'Creature {{monster:m1|Troll}} added by {{user:u-dm}}' }]],
+            [/SELECT \* FROM SessionNotes WHERE sessionId IN/, [{ id: 'sn1', sessionId: 's1', note: 'Wir trafen [Troll](#ref/monster/m1) und [Weg](#ref/note/n9).' }]],
+            [/FROM Monsters WHERE campaignId = \? AND id IN/, [{ id: 'm1', name: 'Höhlentroll' }]],
+            [/SELECT id, username, characterName, characterImageKey FROM Users/, [{ id: 'u-dm', username: 'dm', characterName: 'Meister', characterImageKey: null }]],
+            userRule,
+        ]);
+        state.grimoire = grimoire;
+        const res = await request(app).get('/api/campaigns/c1/sessions').set('Authorization', tokenFor('player'));
+        expect(res.status).toBe(200);
+        const [session] = res.body;
+        expect(session.logs[0].message).toBe('Creature Höhlentroll added by Meister');
+        expect(session.logs[0].parts[1]).toEqual({ kind: 'ref', ref: { type: 'monster', id: 'm1', name: 'Höhlentroll', exists: true, access: true } });
+        expect(session.note.refs['monster:m1']).toMatchObject({ name: 'Höhlentroll', access: true });
+        expect(session.note.refs['note:n9']).toMatchObject({ exists: false, access: false });
+    });
+
     it('fremdes Spielerinventar ansehen: Spieler 403, DM erlaubt', async () => {
         const asPlayer = await request(app).get('/api/campaigns/c1/inventory/players/other').set('Authorization', tokenFor('player'));
         expect(asPlayer.status).toBe(403);

@@ -9,10 +9,12 @@ import { Session, SessionLog, SessionNote, SessionWithLogs } from '@/lib/types';
 import { deleteSession, saveSession, updateSessionNote } from '@/lib/data-service';
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, XCircle } from 'lucide-react';
+import { AtSign, Eye, PlusCircle, SquarePen, XCircle } from 'lucide-react';
 import { SessionFormDialog } from './dialogs/session-form-dialog';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import type { MDXEditorMethods } from '@mdxeditor/editor';
+import { refMarkdown } from '@tavern/shared';
+import { LogMessage, RefMarkdown } from './refs/ref-text';
+import { RefPickerDialog } from './refs/ref-picker-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { thumbnailUrl } from '@/lib/image-url';
 
@@ -185,9 +187,7 @@ return (
                   ) : (
                     <div className="prose prose-invert max-w-none p-6 bg-white/5 rounded-xl border border-white/5 shadow-inner">
                       {session.note.note ? (
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {session.note.note}
-                        </ReactMarkdown>
+                        <RefMarkdown markdown={session.note.note} refs={session.note.refs} />
                       ) : (
                         <p className="text-white/20 italic">
                           {t("Currently there are no session notes")}
@@ -250,7 +250,11 @@ interface SessionEditorBlockProps {
 }
 
 function SessionEditorBlock({initialNote, onSave }: SessionEditorBlockProps) {
+  const { t } = useI18n();
   const [localMarkdown, setLocalMarkdown] = useState(initialNote.note);
+  const [mode, setMode] = useState<'edit' | 'preview'>('edit');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const editorRef = useRef<MDXEditorMethods>(null);
   const isFirstRender = useRef(true);
 
   useEffect(() => {
@@ -270,9 +274,36 @@ function SessionEditorBlock({initialNote, onSave }: SessionEditorBlockProps) {
 
   return (
     <div className="glass-container rounded-xl overflow-hidden border border-white/10">
-      <ForwardRefEditor
-        markdown={localMarkdown}
-        onChange={setLocalMarkdown}
+      <div className="flex flex-wrap items-center gap-1 p-1 border-b border-white/10">
+        <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)} disabled={mode !== 'edit'}
+          title={t('Insert reference')} data-testid="insert-ref">
+          <AtSign className="mr-1 h-3.5 w-3.5" />{t('Insert reference')}
+        </Button>
+        <div className="flex-1" />
+        <Button size="sm" variant={mode === 'edit' ? 'secondary' : 'ghost'} onClick={() => setMode('edit')} data-testid="note-mode-edit">
+          <SquarePen className="mr-1 h-3.5 w-3.5" />{t('Edit')}
+        </Button>
+        <Button size="sm" variant={mode === 'preview' ? 'secondary' : 'ghost'} onClick={() => setMode('preview')} data-testid="note-mode-preview">
+          <Eye className="mr-1 h-3.5 w-3.5" />{t('Preview')}
+        </Button>
+      </div>
+      {mode === 'edit' ? (
+        <ForwardRefEditor
+          ref={editorRef}
+          markdown={localMarkdown}
+          onChange={setLocalMarkdown}
+        />
+      ) : (
+        <div className="prose prose-invert max-w-none p-6" data-testid="note-preview">
+          {localMarkdown.trim()
+            ? <RefMarkdown markdown={localMarkdown} refs={initialNote.refs} assumeAccess />
+            : <p className="text-white/20 italic">{t('Currently there are no session notes')}</p>}
+        </div>
+      )}
+      <RefPickerDialog
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onPick={entry => editorRef.current?.insertMarkdown(refMarkdown(entry.type, entry.id, entry.name))}
       />
     </div>
   );
@@ -307,7 +338,7 @@ function SessionLogDisplay({ log }: { log: SessionLog }) {
             <AvatarFallback className="text-[10px]">{log.creator.name.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
         )}
-        <p className="text-white/80 leading-relaxed">{log.message}</p>
+        <p className="text-white/80 leading-relaxed" data-testid="log-message"><LogMessage log={log} /></p>
       </div>
       {log.creator && <span className="text-[10px] text-white/30 mt-1 self-end" data-testid="log-creator">— {log.creator.name}</span>}
     </div>

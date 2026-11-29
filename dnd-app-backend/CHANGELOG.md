@@ -9,6 +9,17 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.18.0 – 2026-11-29 (Shared 0.16.0, Frontend 1.8.0)
+
+### 🟢 Verweise in Kampagnenprotokoll und Session-Notizen
+- **Protokoll** (`GET /campaigns/:id/sessions`, `/sessions/:sessionId/logs`, `/logs/unassigned`): jeder Eintrag hat zusätzlich `parts` – Text und Verweise (`{ kind: "ref", ref: { type, id, name, exists, access, image? } }`, Typen `user`, `recipe`, `monster`, `note`, `quest`). `message` bleibt wie bisher (Namen eingesetzt).
+- Neue Einträge speichern Verweise statt fester Namen (`{{recipe:<id>|<Name>}}`, Format in `@tavern/shared` → `refs.ts`): Items aus dem Grimoire (freie Items nur als Text), Notizen, Quests und **neu** Monster/NPCs (anlegen, ändern, löschen werden jetzt protokolliert).
+- **Session-Notizen:** Markdown-Links `[Name](#ref/<typ>/<id>)` (Spieler per Username). `note.refs` (Schlüssel `<typ>:<id>`) liefert die aufgelösten Verweise, in `GET /sessions` und in der Antwort von `PUT /sessions/:sessionId/note`.
+- **Rechte pro Betrachter:** `access` = darf sehen. Rezepte nach den Kampagnen-Rechten (`none` → `access: false`, der Name wird trotzdem geliefert), Monster/Notizen/Quests für alle Mitglieder. Gelöscht → `exists: false`, Name aus dem gespeicherten Text bzw. Linktext.
+- Abwärtskompatibel: alte Einträge haben nur Textteile.
+
+---
+
 ## 2.17.0 – 2026-11-29 (Shared 0.15.0, Frontend 1.7.0)
 
 ### 🟡 zod 4 (Sicherheitsupdate GHSA-mrhx-c7xc-m3w5)

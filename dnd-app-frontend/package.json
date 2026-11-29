@@ -1,6 +1,6 @@
 {
   "name": "tavern-frontend",
-  "version": "1.7.0",
+  "version": "1.8.1",
   "private": true,
   "scripts": {
     "shared:build": "npm --prefix \"../dnd-app-shared\" run build",
@@ -49,6 +49,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
     "react-markdown": "^10.1.0",
+    "remark-directive": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.0",
     "tailwindcss-animate": "^1.0.7",

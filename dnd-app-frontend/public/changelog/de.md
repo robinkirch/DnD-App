@@ -4,6 +4,21 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.8.1 – 2026-11-29
+
+### Behoben
+- Session-Notizen: Der Knopf **„Verweis einfügen“** sitzt jetzt gut sichtbar über dem Editor (war am Rand abgeschnitten).
+- Hinweistexte und Menüs der Werkzeugleiste werden nicht mehr verdeckt.
+- **Hinweisboxen** (Info, Tipp, Warnung …), **Bilder** und **Tabellen** im Editor funktionieren wieder; Hinweisboxen sehen die Spieler als farbige Kästen.
+
+## 1.8.0 – 2026-11-29
+
+### Neu
+- **Verweise im Kampagnenprotokoll:** Items, Kreaturen/NPCs, Dokumente und Quests erscheinen als farbige Markierung. Ein Klick öffnet die Details, egal in welchem Reiter du gerade bist. Spielernamen sind hervorgehoben.
+- **Verweise in Session-Notizen:** Der DM fügt über den Knopf **„Verweis“** in der Werkzeugleiste einen Eintrag ein (Auswahl nach Art, Suche nach Name). Mit **„Vorschau“** sieht er die Notiz so, wie die Spieler sie sehen.
+- Kennst du einen Eintrag nicht (fehlende Rechte), siehst du nur den Namen, **rot hinterlegt**. Gelöschte Einträge erscheinen als normaler Text.
+- Gilt für neue Einträge; ältere Protokolle und Notizen bleiben unverändert.
+
 ## 1.5.0 – 2026-11-29
 
 ### Neu

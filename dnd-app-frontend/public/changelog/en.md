@@ -4,6 +4,21 @@
   Keep the same versions as de.md.
 -->
 
+## 1.8.1 – 2026-11-29
+
+### Fixed
+- Session notes: the **“Insert reference”** button now sits clearly above the editor (it was cut off at the edge).
+- Toolbar tooltips and menus are no longer hidden.
+- **Admonitions** (info, tip, warning …), **images** and **tables** in the editor work again; players see admonitions as coloured boxes.
+
+## 1.8.0 – 2026-11-29
+
+### New
+- **References in the campaign log:** items, creatures/NPCs, documents and quests are highlighted. Click one to open its details, no matter which tab you are on. Player names are highlighted.
+- **References in session notes:** the DM inserts an entry with the **“Reference”** button in the toolbar (filter by kind, search by name). **“Preview”** shows the note the way players see it.
+- If you do not know an entry (missing permission), you only see its name, **highlighted in red**. Deleted entries appear as plain text.
+- Applies to new entries; older logs and notes stay as they are.
+
 ## 1.5.0 – 2026-11-29
 
 ### New

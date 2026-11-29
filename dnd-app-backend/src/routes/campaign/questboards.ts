@@ -2,7 +2,7 @@ import { questBoardSchema, questSchema, type z } from '@tavern/shared/schemas';
 import { generateId } from '../../util';
 import { withTransaction } from '../../db';
 import { HttpError, notFound } from '../../httpError';
-import { customLogger, loadPeople, userRef } from '../../logService';
+import { customLogger, entityRef, loadPeople, userRef } from '../../logService';
 import { baseUrlOf } from '../../services/images';
 import type { Request } from 'express';
 import { ctxOf, type CampaignContext } from '../../campaignAccess';
@@ -111,7 +111,7 @@ r.post('/questboards/:boardId/quests', {
             'INSERT INTO Quests (name, description, type, reward, status, acceptedBy, id, questBoardId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [...questValues(quest), acceptedByFor(quest.status || 'none', null, ctx.user.id), id, boardId],
         );
-        await customLogger({ level: 'info', message: `Quest ${quest.name} added by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'info', message: `Quest ${entityRef('quest', id, quest.name)} added by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
     });
     res.status(201).json((await withAcceptedBy(req, ctx, [await loadQuest(ctx, id)]))[0]);
 });
@@ -134,7 +134,7 @@ r.put('/questboards/:boardId/quests/:questId', {
             'UPDATE Quests SET name = ?, description = ?, type = ?, reward = ?, status = ?, acceptedBy = ? WHERE id = ? AND questBoardId = ?',
             [...questValues(quest), acceptedByFor(quest.status || 'none', existing.status === 'none' || existing.status === 'declined' ? null : existing.acceptedBy, ctx.user.id), questId, boardId],
         );
-        await customLogger({ level: 'info', message: `Quest ${quest.name} updated by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'info', message: `Quest ${entityRef('quest', questId, quest.name)} updated by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
     });
     res.json((await withAcceptedBy(req, ctx, [await loadQuest(ctx, questId)]))[0]);
 });
@@ -149,7 +149,7 @@ r.delete('/questboards/:boardId/quests/:questId', {
     await withTransaction(ctx.pool, async connection => {
         const [nameRows]: any = await connection.execute('SELECT name FROM Quests WHERE id = ? AND questBoardId = ?', [questId, boardId]);
         await connection.execute('DELETE FROM Quests WHERE id = ? AND questBoardId = ?', [questId, boardId]);
-        await customLogger({ level: 'warn', message: `Quest ${nameRows[0]?.name ?? questId} removed by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        await customLogger({ level: 'warn', message: `Quest ${entityRef('quest', questId, nameRows[0]?.name ?? questId)} removed by ${userRef(ctx.user.id)}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
     });
     res.status(204).end();
 });
