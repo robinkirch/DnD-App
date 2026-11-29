@@ -31,6 +31,8 @@ function limiter(name: string, options: Partial<Options> & { windowMs: number; l
         standardHeaders: 'draft-7',
         legacyHeaders: false,
         keyGenerator: req => ipKey(req.ip),
+        // ipKey() kürzt IPv6 selbst auf /64 (getestet) – die Prüfung auf `ipKeyGenerator` (express-rate-limit 8) erkennt das nicht.
+        validate: { keyGeneratorIpFallback: false },
         handler: (req: Request, res: Response) => {
             logger.warn('Rate limit reached', { limiter: name, requestId: req.requestId, ip: req.ip, path: req.originalUrl.split('?')[0] });
             const body: ApiErrorBody = { error: 'Too many attempts. Please try again later.', requestId: req.requestId };

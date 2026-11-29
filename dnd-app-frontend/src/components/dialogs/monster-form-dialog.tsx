@@ -47,7 +47,7 @@ const formSchema = z.object({
   name: z.string().min(1, 'Creature name is required.'),
   description: z.string().min(1, 'Description is required.'),
   behavior: z.enum(['aggressive', 'neutral', 'friendly']),
-  hitPoints: z.coerce.number().positive().nullable(),
+  hitPoints: z.coerce.number<string | number>().positive().nullable(),
   image: z.string().nullable(),
   location: z.string().default(''),
   isNPC: z.boolean().default(false),

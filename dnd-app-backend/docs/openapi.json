@@ -561,7 +561,8 @@
           "image",
           "grimoireId",
           "invitedUsernames"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "Grimoire": {
         "type": "object",
@@ -756,7 +757,8 @@
                 "categoryIds",
                 "components",
                 "permissionLevel"
-              ]
+              ],
+              "additionalProperties": {}
             }
           }
         },
@@ -915,7 +917,8 @@
           "categoryIds",
           "components",
           "permissionLevel"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "Category": {
         "type": "object",
@@ -1007,7 +1010,8 @@
             "enum": [
               "aggressive",
               "neutral",
-              "friendly"
+              "friendly",
+              null
             ]
           },
           "hitPoints": {
@@ -1065,7 +1069,8 @@
           "isNPC",
           "creatorId",
           "creatorUsername"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "Note": {
         "type": "object",
@@ -1120,7 +1125,8 @@
           "tags",
           "creatorId",
           "creatorUsername"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "QuestBoard": {
         "type": "object",
@@ -1163,7 +1169,8 @@
                     "guild",
                     "personal",
                     "main",
-                    "other"
+                    "other",
+                    null
                   ]
                 },
                 "reward": {
@@ -1181,7 +1188,8 @@
                     "accepted",
                     "done",
                     "declined",
-                    "none"
+                    "none",
+                    null
                   ]
                 },
                 "acceptedBy": {
@@ -1256,7 +1264,8 @@
               "guild",
               "personal",
               "main",
-              "other"
+              "other",
+              null
             ]
           },
           "reward": {
@@ -1274,7 +1283,8 @@
               "accepted",
               "done",
               "declined",
-              "none"
+              "none",
+              null
             ]
           },
           "acceptedBy": {
@@ -1643,7 +1653,8 @@
           "isCurrentBackpack",
           "isFood",
           "isBackpack"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "Money": {
         "type": "object",
@@ -1659,7 +1670,8 @@
         "required": [
           "id",
           "value"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "Capacity": {
         "type": "object",
@@ -1937,7 +1949,8 @@
                   "username",
                   "password",
                   "role"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -2434,7 +2447,8 @@
                 },
                 "required": [
                   "currentPassword"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -3155,7 +3169,8 @@
                     "enum": [
                       "aggressive",
                       "neutral",
-                      "friendly"
+                      "friendly",
+                      null
                     ]
                   },
                   "hitPoints": {
@@ -3208,7 +3223,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -3330,7 +3346,8 @@
                     "enum": [
                       "aggressive",
                       "neutral",
-                      "friendly"
+                      "friendly",
+                      null
                     ]
                   },
                   "hitPoints": {
@@ -3383,7 +3400,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -3636,7 +3654,8 @@
                 },
                 "required": [
                   "title"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -3776,7 +3795,8 @@
                 },
                 "required": [
                   "title"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -3998,7 +4018,8 @@
                 },
                 "required": [
                   "cityName"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -4176,7 +4197,8 @@
                       "guild",
                       "personal",
                       "main",
-                      "other"
+                      "other",
+                      null
                     ]
                   },
                   "reward": {
@@ -4202,13 +4224,15 @@
                       "accepted",
                       "done",
                       "declined",
-                      "none"
+                      "none",
+                      null
                     ]
                   }
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -4329,7 +4353,8 @@
                       "guild",
                       "personal",
                       "main",
-                      "other"
+                      "other",
+                      null
                     ]
                   },
                   "reward": {
@@ -4355,13 +4380,15 @@
                       "accepted",
                       "done",
                       "declined",
-                      "none"
+                      "none",
+                      null
                     ]
                   }
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -4575,7 +4602,8 @@
                         "minLength": 1
                       },
                       {
-                        "type": "string"
+                        "type": "string",
+                        "format": "date-time"
                       }
                     ]
                   },
@@ -4589,7 +4617,8 @@
                 "required": [
                   "name",
                   "date"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -4713,7 +4742,8 @@
                         "minLength": 1
                       },
                       {
-                        "type": "string"
+                        "type": "string",
+                        "format": "date-time"
                       }
                     ]
                   },
@@ -4727,7 +4757,8 @@
                 "required": [
                   "name",
                   "date"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -4894,7 +4925,8 @@
                     ],
                     "maxLength": 16000000
                   }
-                }
+                },
+                "additionalProperties": {}
               }
             }
           }
@@ -5440,7 +5472,8 @@
                 },
                 "required": [
                   "value"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -5693,7 +5726,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -5860,7 +5894,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -6574,7 +6609,8 @@
                           },
                           "required": [
                             "username"
-                          ]
+                          ],
+                          "additionalProperties": {}
                         }
                       ]
                     }
@@ -6591,7 +6627,8 @@
                   "name",
                   "description",
                   "grimoireId"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -6773,7 +6810,8 @@
                           },
                           "required": [
                             "username"
-                          ]
+                          ],
+                          "additionalProperties": {}
                         }
                       ]
                     }
@@ -6852,7 +6890,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -7411,13 +7450,15 @@
                       "required": [
                         "recipeId",
                         "quantity"
-                      ]
+                      ],
+                      "additionalProperties": {}
                     }
                   }
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -7628,13 +7669,15 @@
                       "required": [
                         "recipeId",
                         "quantity"
-                      ]
+                      ],
+                      "additionalProperties": {}
                     }
                   }
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -7807,7 +7850,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -7988,7 +8032,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -8162,7 +8207,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -8344,7 +8390,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -8553,7 +8600,8 @@
                 "required": [
                   "name",
                   "connectionString"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }
@@ -8727,7 +8775,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": {}
               }
             }
           }

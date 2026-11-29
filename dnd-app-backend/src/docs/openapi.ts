@@ -22,8 +22,15 @@ registry.registerComponent('securitySchemes', 'bearerAuth', {
     description: 'Token aus POST /auth/login bzw. PATCH /me',
 });
 
+/**
+ * Schema neu aus seiner Definition bauen. zod 4 kopiert Methoden beim Erzeugen auf jede Instanz –
+ * die Shared-Schemas entstehen beim Import, also vor `extendZodWithOpenApi`, und hätten sonst kein `.openapi()`.
+ * (zod-to-openapi macht intern dasselbe: `new this.constructor(this._def)`.)
+ */
+const withOpenApi = <T extends z.ZodTypeAny>(schema: T): T => new (schema as any).constructor((schema as any)._def);
+
 /** Benannte Komponenten (erscheinen unter "Schemas" in Swagger UI). */
-const named = <T extends z.ZodTypeAny>(name: string, schema: T): T => registry.register(name, schema as any) as unknown as T;
+const named = <T extends z.ZodTypeAny>(name: string, schema: T): T => registry.register(name, withOpenApi(schema) as any) as unknown as T;
 
 export const schemas = {
     ApiError: named('ApiError', shared.apiErrorSchema),

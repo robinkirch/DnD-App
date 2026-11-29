@@ -30,7 +30,7 @@ const formSchema = z.object({
   date: z.preprocess((arg) => {
     if (typeof arg == "string" || arg instanceof Date) return new Date(arg);
   }, z.date()),
-  number: z.coerce.number().default(1),
+  number: z.coerce.number<string | number>().default(1),
 });
 
 type FormInput = z.input<typeof formSchema>;

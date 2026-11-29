@@ -7,7 +7,7 @@ import { MAIL_LANGUAGES, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHOD
  * nur dort geladen wird).
  *
  * Grundsatz Requests: Pflichtfelder, Typen und DB-Grenzen (Längen, Enums) prüfen, unbekannte
- * Felder durchlassen (`passthrough`).
+ * Felder durchlassen (`loose`).
  */
 
 /** zod-Instanz dieses Pakets (das Backend erweitert sie für die OpenAPI-Erzeugung). */
@@ -46,7 +46,7 @@ const emptyToNull = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(v => (v 
 
 /** Liste von Usernames; akzeptiert auch Objekte `{ username }` (Antwortformat). */
 const usernameList = z
-    .array(z.union([z.string(), z.object({ username: z.string() }).passthrough()]))
+    .array(z.union([z.string(), z.object({ username: z.string() }).loose()]))
     .optional()
     .transform(list => (list ?? []).map(u => (typeof u === 'string' ? u : u.username).trim()).filter(Boolean));
 
@@ -90,7 +90,7 @@ export const registerSchema = z.object({
     recoveryMethod: recoveryMethodSchema.default('dm'),
     email: emailField.nullish(),
     language: mailLanguage,
-}).passthrough().superRefine((value, ctx) => {
+}).loose().superRefine((value, ctx) => {
     if (value.recoveryMethod === 'email' && !value.email) {
         ctx.addIssue({ code: 'custom', path: ['email'], message: 'Email is required for the email recovery method.' });
     }
@@ -141,7 +141,7 @@ export const updateProfileSchema = z.object({
     characterNames: z.record(z.string(), z.string().max(255)).nullish(),
     /** campaignId → Charakterbild: Data-URI = neu, null/"" = entfernen, URL = unverändert */
     characterImages: z.record(z.string(), z.string().nullable()).nullish(),
-}).passthrough();
+}).loose();
 
 // =============================================================================
 // Requests: Kampagnen
@@ -153,7 +153,7 @@ export const createCampaignSchema = z.object({
     grimoireId: requiredText(),
     invitedUsernames: usernameList,
     image: imageField,
-}).passthrough();
+}).loose();
 
 /** PUT /campaigns/:id – alle Einstellungen (Allgemein, Spieler, Rechte, Inventar, Kalender, Wetter, Tracking). */
 export const updateCampaignSchema = z.object({
@@ -168,7 +168,7 @@ export const updateCampaignSchema = z.object({
     calendarSettings: z.record(z.string(), z.unknown()).nullish(),
     weatherSettings: z.record(z.string(), z.unknown()).nullish(),
     tracking: z.record(z.string(), z.unknown()).nullish(),
-}).passthrough();
+}).loose();
 
 export const trackingSchema = z.object({
     tracking: z.record(z.string(), z.unknown()),
@@ -183,13 +183,13 @@ export const createGrimoireSchema = z.object({
     description: z.string().max(10_000).nullish(),
     /** `Server=…;Port=…;User Id=…;Password=…;Database=…` */
     connectionString: z.string().min(1).max(2000),
-}).passthrough();
+}).loose();
 
 export const updateGrimoireSchema = z.object({
     name: requiredText(),
     description: z.string().max(10_000).nullish(),
     connectionString: z.string().max(2000).nullish().describe('Leer/fehlt = unverändert'),
-}).passthrough();
+}).loose();
 
 export const recipeSchema = z.object({
     id: optionalId.describe('Nur bei POST: optionale Wunsch-ID'),
@@ -207,20 +207,20 @@ export const recipeSchema = z.object({
     components: z.array(z.object({
         recipeId: z.string().min(1).max(MAX_ID),
         quantity: z.coerce.number().positive(),
-    }).passthrough()).nullish(),
-}).passthrough();
+    }).loose()).nullish(),
+}).loose();
 
 export const categorySchema = z.object({
     id: optionalId,
     name: requiredText(),
     order: z.coerce.number().int().optional(),
-}).passthrough();
+}).loose();
 
 export const raritySchema = z.object({
     id: optionalId,
     name: requiredText(),
     color: z.string().max(255).nullish(),
-}).passthrough();
+}).loose();
 
 // =============================================================================
 // Requests: Kampagnen-Inhalte
@@ -238,7 +238,7 @@ export const monsterSchema = z.object({
     vulnerabilities: z.array(z.unknown()).nullish(),
     location: z.string().max(255).nullish(),
     isNPC: z.boolean().nullish(),
-}).passthrough();
+}).loose();
 
 export const noteSchema = z.object({
     id: optionalId,
@@ -247,12 +247,12 @@ export const noteSchema = z.object({
     image: imageField,
     location: z.string().max(255).nullish(),
     tags: z.array(z.string()).nullish(),
-}).passthrough();
+}).loose();
 
 export const questBoardSchema = z.object({
     id: optionalId,
     cityName: requiredText(),
-}).passthrough();
+}).loose();
 
 export const questSchema = z.object({
     id: optionalId,
@@ -261,7 +261,7 @@ export const questSchema = z.object({
     type: emptyToNull(z.enum(QUEST_TYPES).nullish()),
     reward: textOrNumber(150),
     status: emptyToNull(z.enum(QUEST_STATUSES).nullish()),
-}).passthrough();
+}).loose();
 
 export const sessionSchema = z.object({
     id: optionalId,
@@ -269,11 +269,11 @@ export const sessionSchema = z.object({
     /** YYYY-MM-DD (oder ISO-Datum) */
     date: z.union([z.string().min(1), z.date()]),
     number: optionalInt,
-}).passthrough();
+}).loose();
 
 export const sessionNoteSchema = z.object({
     note: z.string().max(16_000_000).nullish(),
-}).passthrough();
+}).loose();
 
 // =============================================================================
 // Requests: Inventar
@@ -302,13 +302,13 @@ export const createInventoryItemSchema = z.object({
     ...inventoryItemFields,
     /** Nur DM: Username des Spielers, der das Item bekommt (dessen Hauptinventar). */
     owner: z.string().trim().max(255).nullish(),
-}).passthrough();
+}).loose();
 
 export const updateInventoryItemSchema = z.object({
     ...inventoryItemFields,
     isTemporary: z.boolean().nullish(),
     isCurrentBackpack: z.boolean().nullish(),
-}).passthrough();
+}).loose();
 
 export const setQuantitySchema = z.object({ quantity: positiveInt });
 
@@ -331,7 +331,7 @@ export const backpackSchema = z.object({
 
 export const moneySchema = z.object({
     value: z.string().regex(/^\s*\d*\s*,\s*\d*\s*,\s*\d*\s*$/, 'Expected "gold,silver,copper"'),
-}).passthrough();
+}).loose();
 
 export const craftingSchema = z.object({
     recipeId: requiredText(),
@@ -447,7 +447,7 @@ export const campaignSchema = z.object({
     calendarSettings: z.record(z.string(), z.unknown()).nullable().optional(),
     weatherSettings: z.record(z.string(), z.unknown()).optional(),
     tracking: z.record(z.string(), z.unknown()).nullable().optional(),
-}).passthrough();
+}).loose();
 
 export const categoryResponseSchema = z.object({ id: z.string(), name: z.string(), order: z.number() });
 export const rarityResponseSchema = z.object({ id: z.string(), name: z.string(), color: z.string().nullable(), order: z.number() });
@@ -467,7 +467,7 @@ export const recipeResponseSchema = z.object({
     categoryIds: z.array(z.string()),
     components: z.array(z.object({ recipeId: z.string(), quantity: z.union([z.string(), z.number()]) })),
     permissionLevel: permissionLevelSchema,
-}).passthrough();
+}).loose();
 
 export const grimoireSummarySchema = z.object({
     id: z.string(),
@@ -501,7 +501,7 @@ export const monsterResponseSchema = z.object({
     isNPC: z.boolean(),
     creatorId: z.string(),
     creatorUsername: z.string(),
-}).passthrough();
+}).loose();
 
 export const noteResponseSchema = z.object({
     id: z.string(),
@@ -513,7 +513,7 @@ export const noteResponseSchema = z.object({
     tags: z.array(z.string()),
     creatorId: z.string(),
     creatorUsername: z.string(),
-}).passthrough();
+}).loose();
 
 export const questResponseSchema = z.object({
     id: z.string(),
@@ -581,9 +581,9 @@ export const inventoryItemResponseSchema = z.object({
     isBackpack: z.boolean(),
     metadata: z.unknown(),
     customMetadata: z.unknown(),
-}).passthrough();
+}).loose();
 
-export const moneyResponseSchema = z.object({ id: z.string(), value: z.string().describe('"gold,silver,copper"') }).passthrough();
+export const moneyResponseSchema = z.object({ id: z.string(), value: z.string().describe('"gold,silver,copper"') }).loose();
 
 export const capacityResponseSchema = z.object({
     capacity: z.number().nullable().describe('null = unbegrenzt (Modus "free")'),

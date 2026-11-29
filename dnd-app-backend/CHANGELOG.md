@@ -9,6 +9,25 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.17.0 – 2026-11-29 (Shared 0.15.0, Frontend 1.7.0)
+
+### 🟡 zod 4 (Sicherheitsupdate GHSA-mrhx-c7xc-m3w5)
+- zod 3.25 → 4.6.7 in allen drei Projekten, zod-to-openapi 7 → 9.1, express-rate-limit 7 → 8.7 (gleiches Verhalten: IPv6 weiter je /64 über `ipKey`), @types/supertest 7, nodemailer 10.5.
+- **Validierung unverändert** (gleiche Eingaben werden angenommen bzw. abgelehnt, geprüft per Vergleich aller Shared-Schemas zod 3 ↔ 4). Geändert haben sich nur die **Texte** der 400-Meldungen, z. B. `Expected string, received null` → `Invalid input: expected string, received null`; pro Feld können jetzt mehrere Hinweise kommen. Das Frontend wertet diese Texte nicht aus.
+- OpenAPI genauer: lose Objekte mit `additionalProperties`, nullbare Enums enthalten `null`, Datumsfelder `format: date-time`.
+- Neue Pakete nur mit mindestens zwei Wochen Abstand zur Veröffentlichung (`npm install … --before=<Datum>`); die Stände aus 2.16.0 wurden darauf zurückgesetzt.
+
+---
+
+## 2.16.0 – 2026-11-29 (Frontend 1.6.0)
+
+### Abhängigkeiten (keine Auswirkung aufs Frontend)
+- Sicherheitsupdates: Vitest 3 → 4.1.12 (nur Dev; behebt die kritischen Meldungen zu `tinypool` und `@vitest/mocker`; Vitest 5 würde Node 25 auf dem Server nicht unterstützen), Patch-/Minor-Updates im erlaubten Bereich (u. a. nodemailer, sharp).
+- Frontend 1.6.0: Patch-/Minor-Updates (Playwright 1.65, lucide-react, TanStack Query …), `overrides` für `postcss-selector-parser` ≥ 6.1.6 (über `@tailwindcss/typography`).
+- zod-Meldung: behoben in 2.17.0.
+
+---
+
 ## 2.15.0 – 2026-11-29 (Shared 0.14.0, Frontend 1.5.0)
 
 ### 🟢 Crafting mit Zutaten aus Gruppeninventaren
