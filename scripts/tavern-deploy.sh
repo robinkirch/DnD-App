@@ -175,8 +175,8 @@ summary() {
     while IFS= read -r project; do
         if grep -q "^$project/" <<<"$changed"; then
             any=1
-            version="$(grep -o '"version": *"[^"]*"' "$dir/$project/package.json" | head -1 | sed 's/.*"\([^"]*\)"$/\1/')"
-            echo "  Geändert: $project (jetzt $version)"
+            version="$( { grep -o '"version": *"[^"]*"' "$dir/$project/package.json" 2>/dev/null || true; } | head -1 | sed 's/.*"\([^"]*\)"$/\1/')"
+            echo "  Geändert: $project${version:+ (jetzt $version)}"
         fi
     done < <(projects_for "$role")
     (( any )) || echo "  Keine Änderungen an den Projekten dieser Rolle."

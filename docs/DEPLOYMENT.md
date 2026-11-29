@@ -131,12 +131,7 @@ Update-Ablauf später: `tavern-deploy.sh` → (bei neuen Migrationen: DBs sicher
 - **Pro Domain gibt es genau eine Node.js-App.** Ändern von Application Root oder Startdatei schaltet die **laufende** App sofort um (Passenger startet neu). Die Umstellung der App-Einstellungen gehört deshalb ins Wartungsfenster (Abschnitt 4).
 - **Vorher die aktuellen Einstellungen notieren** (Screenshot): Node-Version, Document Root, Application Root, Startdatei, Modus und vor allem die **benutzerdefinierten Umgebungsvariablen**. Das ist der Rückweg.
 - **Alte Umgebungsvariablen in Plesk** haben Vorrang vor der `.env` (das Backend überschreibt keine bereits gesetzten Variablen). Stehen dort z. B. `DB_DATABASE`, `JWT_SECRET` oder `PORT`, müssen sie beim Umstellen entfernt oder angepasst werden.
-- **Plesk erlaubt keine Leerzeichen** in Application Root/Document Root. Deshalb je Subdomain ein Symlink ohne Leerzeichen auf den App-Ordner (als Benutzer des Abonnements, relatives Ziel):
-  ```bash
-  cd <api-Subdomain-Ordner> && ln -s "tavern/dnd-app-backend" app && mkdir -p app/public
-  cd <app-Subdomain-Ordner> && ln -s "tavern/dnd-app-frontend" app
-  ```
-  Deploy- und Build-Skript arbeiten weiter mit den echten Pfaden im Klon; die Symlinks liegen außerhalb und werden von Git nicht berührt. Bei einem neuen Server wiederholen. Zeigt der Webserver danach 403, blockiert er Symlinks → Ausweg: Ordner im Repository ohne Leerzeichen benennen.
+- **Plesk erlaubt keine Leerzeichen** in Application Root/Document Root. Deshalb heißen die Ordner seit 2026-11-29 `dnd-app-backend`, `dnd-app-frontend`, `dnd-app-shared` (kein Symlink nötig). `tavern-deploy.sh` legt in jedem App-Ordner den leeren Ordner `dnd-public` als Document Root an.
 - **Document Root** muss in Plesk **innerhalb** des Application Root liegen, darf aber nicht der App-Ordner selbst sein (sonst wären `.env` und Quellcode per Browser abrufbar). Der Webserver liefert nur Dateien innerhalb des Document Root aus. Frontend: `public` (enthält nur die öffentlichen Changelogs). Backend: leeren Ordner `public` anlegen (`mkdir -p "…/dnd-app-backend/public"`, nicht im Repository). Nach dem Start prüfen: `curl -s -o /dev/null -w "%{http_code}" https://<api-subdomain>/.env` → 404.
 
 Einstellungen der neuen Apps (im Wartungsfenster eintragen):
@@ -145,9 +140,9 @@ Einstellungen der neuen Apps (im Wartungsfenster eintragen):
 |---|---|---|
 | Node.js-Version | ≥ 22, möglichst wie beim Build | ≥ 22, möglichst wie beim Build |
 | Paketmanager | npm | npm |
-| Document Root | `/<api-subdomain>/app/public` (leer, selbst anlegen) | `/<app-subdomain>/app/public` |
+| Document Root | `/<api-subdomain>/tavern/dnd-app-backend/dnd-public` | `/<app-subdomain>/tavern/dnd-app-frontend/dnd-public` |
 | Application Mode | production | production |
-| Application Root | `/<api-subdomain>/app` | `/<app-subdomain>/app` |
+| Application Root | `/<api-subdomain>/tavern/dnd-app-backend` | `/<app-subdomain>/tavern/dnd-app-frontend` |
 | Application Startup File | `dist/index.js` | `server.js` |
 | Umgebungsvariablen | keine (alles in `.env`) | keine (alles in `.env.production`) |
 

@@ -9,6 +9,14 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.14.0 – 2026-11-29 (Frontend 1.4.0, Shared 0.13.0)
+
+### 🟡 Ordner umbenannt (keine API-Änderung)
+- `DnD App Backend` → `dnd-app-backend`, `DnD App Frontend` → `dnd-app-frontend`, `DnD App Shared` → `dnd-app-shared` (Plesk erlaubt keine Leerzeichen im Document Root). Shared-Abhängigkeit jetzt `file:../dnd-app-shared`.
+- **Aktion nötig (lokal):** nach dem Pull einmal `npm install` in Backend und Frontend, damit `@tavern/shared` neu verknüpft wird.
+
+---
+
 ## 2.13.0 – 2026-11-29
 
 ### 🟢 Bild-Umzug: abgeschnittene Kampagnenbilder (keine Auswirkung aufs Frontend)

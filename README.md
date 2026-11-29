@@ -34,9 +34,9 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 | Package | Version | Main technologies |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.3.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
-| Backend (`tavern-backend`) | 2.13.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.12.0 | TypeScript 6.0, zod 3.25 |
+| Frontend (`tavern-frontend`) | 1.4.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
+| Backend (`tavern-backend`) | 2.14.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.13.0 | TypeScript 6.0, zod 3.25 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
@@ -162,9 +162,9 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.3.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
-| Backend (`tavern-backend`) | 2.13.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.12.0 | TypeScript 6.0, zod 3.25 |
+| Frontend (`tavern-frontend`) | 1.4.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 3.25, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.64 |
+| Backend (`tavern-backend`) | 2.14.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 3.25 + zod-to-openapi 7, sharp 0.35, winston 3, helmet 8, express-rate-limit 7, nodemailer 10, Vitest 3 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.13.0 | TypeScript 6.0, zod 3.25 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 
