@@ -5495,7 +5495,7 @@
           "Inventory"
         ],
         "summary": "Rezept herstellen",
-        "description": "Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. Spieler brauchen die Stufe `full`.",
+        "description": "Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. Fehlt eine Zutat im eigenen Inventar, kann der Rest über `sources` (Zutat-ID → Gruppeninventar) aus genau einem Gruppeninventar kommen; das eigene Inventar wird immer zuerst genutzt. Spieler brauchen die Stufe `full`.",
         "security": [
           {
             "bearerAuth": []
@@ -5527,6 +5527,14 @@
                     "minimum": 1,
                     "maximum": 99,
                     "default": 1
+                  },
+                  "sources": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    }
                   }
                 },
                 "required": [

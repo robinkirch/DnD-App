@@ -751,5 +751,17 @@
     "Checking link…": "Link wird geprüft …",
     "Thank you! {{email}} is confirmed. You can now reset your password yourself if you ever forget it.": "Danke! {{email}} ist bestätigt. Falls du dein Passwort einmal vergisst, kannst du es jetzt selbst zurücksetzen.",
     "This link is invalid or has expired. You can request a new one in your profile.": "Dieser Link ist ungültig oder abgelaufen. Einen neuen kannst du in deinem Profil anfordern.",
-    "Please check your details: {{error}}": "Bitte prüfe deine Angaben: {{error}}"
+    "Please check your details: {{error}}": "Bitte prüfe deine Angaben: {{error}}",
+    "Uses ingredients from a group inventory": "Nutzt Zutaten aus einem Gruppeninventar",
+    "rest from {{inventory}}": "Rest aus {{inventory}}",
+    "+{{count}} from {{inventory}}": "+{{count}} aus {{inventory}}",
+    "+{{count}} from a group inventory": "+{{count}} aus einem Gruppeninventar",
+    "{{count}} ingredient(s) will be taken from group inventories:": "{{count}} Zutat(en) kommen aus Gruppeninventaren:",
+    "You choose the inventory when crafting.": "Das Inventar wählst du beim Herstellen.",
+    "at most {{count}}× including group inventories": "höchstens {{count}}× inklusive Gruppeninventaren",
+    "Take ingredients from group inventory": "Zutaten aus Gruppeninventar nehmen",
+    "Your own inventory is used first. Choose where the missing rest should come from.": "Dein eigenes Inventar wird zuerst genutzt. Wähle, woher der fehlende Rest kommen soll.",
+    "{{count}} from a group inventory": "{{count}} aus einem Gruppeninventar",
+    "{{count}} from your inventory": "{{count}} aus deinem Inventar",
+    "{{count}} available": "{{count}} vorhanden"
 }

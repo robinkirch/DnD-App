@@ -296,8 +296,10 @@ export async function updatePlayerMoney(campaignId: string, value: string): Prom
     await api.put(campaignPath(campaignId, '/inventory/money'), { value });
 }
 
-export async function craftItem(campaignId: string, recipeId: string, quantity = 1): Promise<{ itemId: string }> {
-    return (await api.post(campaignPath(campaignId, '/inventory/craft'), { recipeId, quantity })).data;
+/** `sources`: fehlende Zutaten (Zutat-Rezept-ID → Gruppeninventar); das eigene Inventar wird immer zuerst genutzt. */
+export async function craftItem(campaignId: string, recipeId: string, quantity = 1, sources?: Record<string, string>): Promise<{ itemId: string }> {
+    const body = sources && Object.keys(sources).length > 0 ? { recipeId, quantity, sources } : { recipeId, quantity };
+    return (await api.post(campaignPath(campaignId, '/inventory/craft'), body)).data;
 }
 
 // ============================================================================= Account

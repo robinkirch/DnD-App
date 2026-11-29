@@ -337,6 +337,11 @@ export const craftingSchema = z.object({
     recipeId: requiredText(),
     /** Wie oft herstellen (Standard 1). */
     quantity: z.coerce.number().int().min(1).max(99).default(1),
+    /**
+     * Herkunft fehlender Zutaten: Zutat-Rezept-ID → Name eines Gruppeninventars.
+     * Zuerst wird immer das eigene Hauptinventar genutzt; nur der fehlende Rest kommt aus dem genannten Gruppeninventar.
+     */
+    sources: z.record(z.string().max(MAX_ID), z.string().min(1).max(255)).optional(),
 });
 
 // =============================================================================

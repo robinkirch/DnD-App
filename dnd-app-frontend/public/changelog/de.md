@@ -4,6 +4,13 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.5.0 – 2026-11-29
+
+### Neu
+- **Werkbank mit Gruppeninventaren:** Fehlt dir eine Zutat, liegt sie aber in einem Gruppeninventar, kannst du trotzdem herstellen. Dein eigenes Inventar wird immer zuerst genutzt, nur der fehlende Rest kommt aus dem Gruppeninventar.
+- Schon vorher siehst du es: Rezepte, die Zutaten aus einem Gruppeninventar brauchen, haben in der Liste ein Gruppen-Symbol, und an der Zutat steht, wie viel aus welchem Inventar kommt.
+- Beim Herstellen wählst du, aus welchem Gruppeninventar die fehlenden Zutaten genommen werden.
+
 ## 1.3.0 – 2026-11-17
 
 ### Neu

@@ -268,7 +268,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
 
                     {hasOwnInventory && (
                         <TabsContent value="crafting">
-                            <CraftingPanel grimoire={grimoire} inventory={data.playerInventory} onCraft={actions.craft} />
+                            <CraftingPanel grimoire={grimoire} inventory={data.playerInventory} groupInventories={groupInventories} onCraft={actions.craft} />
                         </TabsContent>
                     )}
                 </Tabs>

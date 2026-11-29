@@ -91,8 +91,8 @@ export function useInventoryActions({ campaignId, username, otherInventories }: 
                 { title: t('Backpack updated'), description: t('{{item}} is now equipped.', { item: backpack.name }) },
                 t('Error while updating the backpack')),
 
-        craft: (recipeId: string, quantity = 1, name = '') =>
-            run(() => craftItem(campaignId, recipeId, quantity),
+        craft: (recipeId: string, quantity = 1, name = '', sources?: Record<string, string>) =>
+            run(() => craftItem(campaignId, recipeId, quantity, sources),
                 { title: t('Item Crafted'), description: t('+{{amount}} {{item}} in your inventory.', { amount: quantity, item: name }) }),
 
         /** Nur der API-Aufruf; Bestätigung und Toast übernimmt der Confirm-Dialog. */

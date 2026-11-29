@@ -435,6 +435,66 @@ describe('Crafting mit Menge', () => {
         expect(updates).toContainEqual([3, 'i-heil']);  // +3 Heiltränke
     });
 
+    describe('Zutaten aus Gruppeninventaren', () => {
+        const settings = '{"type":"free","additionalInventories":[{"name":"Truhe","size":20},{"name":"Wagen","size":20}]}';
+        /** Eigenes Inventar: `own` Kraut, Gruppeninventar "Truhe": `chest` Kraut. Rezept braucht 2 Kraut. */
+        const setup = (own: number, chest: number) => {
+            const writes: { sql: string; params: unknown[] }[] = [];
+            const log: string[] = [];
+            const record = (sql: string) => (params: unknown[]) => { writes.push({ sql, params }); return { affectedRows: 1 }; };
+            state.grimoire = fakeDb([
+                userRule,
+                [/SELECT id, name, value FROM Recipes WHERE id = \?/, [{ id: 'heil', name: 'Heiltrank', value: '' }]],
+                [/SELECT categoryId FROM RecipeCategories/, []],
+                [/SELECT componentRecipeId, quantity FROM RecipeComponents/, [{ componentRecipeId: 'kraut', quantity: '2' }]],
+                [/SELECT inventorySettings/, [{ inventorySettings: settings }]],
+                [/SELECT id, quantity FROM InventoryItems WHERE campaignId = \? AND inventoryName = \?/, chest > 0 ? [{ id: 'g-kraut', quantity: chest }] : []],
+                [/SELECT id, quantity FROM InventoryItems WHERE campaignId = \? AND userId = \?/, own > 0 ? [{ id: 'i-kraut', quantity: own }] : []],
+                [/SELECT id FROM InventoryItems WHERE campaignId = \? AND .* LIMIT 1/, [{ id: 'i-heil' }]],
+                [/^DELETE FROM InventoryItems/, record('DELETE')],
+                [/^UPDATE InventoryItems SET quantity = quantity - \?/, record('TAKE')],
+                [/INSERT INTO Logs/, (params: unknown[]) => { log.push(String(params[6])); return { affectedRows: 1 }; }],
+            ]);
+            return { writes, log };
+        };
+        const craft = (body: Record<string, unknown>) =>
+            request(app).post('/api/campaigns/c1/inventory/craft').set('Authorization', tokenFor('player')).send({ recipeId: 'heil', ...body });
+
+        it('eigenes Inventar zuerst, der Rest aus dem gewählten Gruppeninventar', async () => {
+            const { writes, log } = setup(3, 10);
+            const res = await craft({ quantity: 2, sources: { kraut: 'Truhe' } });
+            expect(res.status).toBe(201);
+            expect(writes).toContainEqual({ sql: 'DELETE', params: ['i-kraut'] });  // alle 3 eigenen verbraucht
+            expect(writes).toContainEqual({ sql: 'TAKE', params: [1, 'g-kraut'] }); // 4 − 3 = 1 aus der Truhe
+            expect(log.join(' ')).toContain('1× from "Truhe"');
+        });
+
+        it('reicht das eigene Inventar, bleibt das Gruppeninventar unberührt', async () => {
+            const { writes } = setup(5, 10);
+            const res = await craft({ quantity: 2, sources: { kraut: 'Truhe' } });
+            expect(res.status).toBe(201);
+            expect(writes).toContainEqual({ sql: 'TAKE', params: [4, 'i-kraut'] });
+            expect(writes.some(w => w.params.includes('g-kraut'))).toBe(false);
+        });
+
+        it('fehlt etwas und kein Gruppeninventar gewählt → 400', async () => {
+            setup(1, 10);
+            expect((await craft({ quantity: 1 })).status).toBe(400);
+        });
+
+        it('unbekanntes Gruppeninventar → 400', async () => {
+            setup(1, 10);
+            expect((await craft({ quantity: 1, sources: { kraut: 'Keller' } })).status).toBe(400);
+        });
+
+        it('zu wenig im Gruppeninventar → 400, nichts wird abgezogen', async () => {
+            const { writes } = setup(1, 2);
+            const res = await craft({ quantity: 2, sources: { kraut: 'Truhe' } }); // braucht 4: 1 eigen + 3 Truhe, Truhe hat 2
+            expect(res.status).toBe(400);
+            expect(writes).toHaveLength(0);
+        });
+    });
+
     it('zu wenige Zutaten für die Menge → 400', async () => {
         state.grimoire = fakeDb([
             userRule,

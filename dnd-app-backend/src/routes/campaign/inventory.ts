@@ -163,15 +163,42 @@ async function assertCanCraft(db: Queryable, ctx: CampaignContext, recipeId: str
     }
 }
 
+/** Stapel eines Rezept-Items in einem Container (gesperrt für die Transaktion), kleinste zuerst. */
+async function lockStacks(db: Queryable, campaignId: string, container: Container, recipeId: string): Promise<{ id: string; quantity: number }[]> {
+    const where = containerWhere(container);
+    const [stacks]: any = await db.execute(
+        `SELECT id, quantity FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND recipeId = ? AND isCurrentBackpack = 0
+         ORDER BY quantity ASC FOR UPDATE`,
+        [campaignId, ...where.params, recipeId],
+    );
+    return stacks.map((s: any) => ({ id: s.id, quantity: Number(s.quantity) }));
+}
+
+/** Nimmt `amount` aus den Stapeln (Stapel, die leer werden, werden gelöscht). */
+async function takeFromStacks(db: Queryable, stacks: { id: string; quantity: number }[], amount: number): Promise<void> {
+    let remaining = amount;
+    for (const stack of stacks) {
+        if (remaining <= 0) break;
+        const take = Math.min(remaining, stack.quantity);
+        remaining -= take;
+        if (take >= stack.quantity) await db.execute('DELETE FROM InventoryItems WHERE id = ?', [stack.id]);
+        else await db.execute('UPDATE InventoryItems SET quantity = quantity - ? WHERE id = ?', [take, stack.id]);
+    }
+}
+
+const sumOf = (stacks: { quantity: number }[]) => stacks.reduce((sum, s) => sum + s.quantity, 0);
+
 r.post('/inventory/craft', {
     summary: 'Rezept herstellen',
-    description: 'Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. Spieler brauchen die Stufe `full`.',
+    description: 'Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. '
+        + 'Fehlt eine Zutat im eigenen Inventar, kann der Rest über `sources` (Zutat-ID → Gruppeninventar) aus genau einem Gruppeninventar kommen; '
+        + 'das eigene Inventar wird immer zuerst genutzt. Spieler brauchen die Stufe `full`.',
     body: craftingSchema,
     response: { status: 201, schema: schemas.ItemId },
     errors: [403],
 }, async (req, res) => {
     const ctx = ctxOf(req);
-    const { recipeId, quantity: times } = req.body as z.output<typeof craftingSchema>;
+    const { recipeId, quantity: times, sources = {} } = req.body as z.output<typeof craftingSchema>;
 
     const itemId = await withTransaction(ctx.pool, async connection => {
         const [recipeRows]: any = await connection.execute('SELECT id, name, value FROM Recipes WHERE id = ?', [recipeId]);
@@ -179,28 +206,37 @@ r.post('/inventory/craft', {
         if (!recipe) throw notFound('Recipe not found');
         await assertCanCraft(connection, ctx, recipeId);
 
-        const own = containerWhere(playerContainer(ctx.user.id));
+        const ownContainer = playerContainer(ctx.user.id);
         const [components]: any = await connection.execute('SELECT componentRecipeId, quantity FROM RecipeComponents WHERE parentRecipeId = ?', [recipeId]);
+        let settings: InventorySettings | null = null;
+        const fromGroups: string[] = [];
+
         for (const component of components) {
-            const [stacks]: any = await connection.execute(
-                `SELECT id, quantity FROM InventoryItems WHERE campaignId = ? AND ${own.sql} AND recipeId = ? AND isCurrentBackpack = 0
-                 ORDER BY quantity ASC FOR UPDATE`,
-                [ctx.campaignId, ...own.params, component.componentRecipeId],
-            );
+            const ingredientId = String(component.componentRecipeId);
             const needed = Number(component.quantity) * times;
-            if (stacks.reduce((sum: number, s: any) => sum + Number(s.quantity), 0) < needed) {
-                throw badRequest(`Insufficient components: ${component.componentRecipeId}`);
+            const ownStacks = await lockStacks(connection, ctx.campaignId, ownContainer, ingredientId);
+            const fromOwn = Math.min(needed, sumOf(ownStacks));
+            const missing = needed - fromOwn;
+
+            // Rest aus einem Gruppeninventar – nur wenn der Aufrufer es ausdrücklich gewählt hat
+            let groupStacks: { id: string; quantity: number }[] = [];
+            if (missing > 0) {
+                const group = sources[ingredientId];
+                if (!group) throw badRequest(`Insufficient components: ${ingredientId}`);
+                settings ??= await loadInventorySettings(connection, ctx.campaignId);
+                assertGroupInventoryExists(settings, group);
+                groupStacks = await lockStacks(connection, ctx.campaignId, { kind: 'group', name: group }, ingredientId);
+                if (sumOf(groupStacks) < missing) {
+                    throw badRequest(`Insufficient components in group inventory "${group}": ${ingredientId}`);
+                }
+                fromGroups.push(`${missing}× from "${group}"`);
             }
-            let remaining = needed;
-            for (const stack of stacks) {
-                if (remaining <= 0) break;
-                const take = Math.min(remaining, Number(stack.quantity));
-                remaining -= take;
-                if (take >= stack.quantity) await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [stack.id]);
-                else await connection.execute('UPDATE InventoryItems SET quantity = quantity - ? WHERE id = ?', [take, stack.id]);
-            }
+
+            await takeFromStacks(connection, ownStacks, fromOwn);
+            if (missing > 0) await takeFromStacks(connection, groupStacks, missing);
         }
 
+        const own = containerWhere(ownContainer);
         const [existing]: any = await connection.execute(
             `SELECT id FROM InventoryItems WHERE campaignId = ? AND ${own.sql} AND recipeId = ? AND isCurrentBackpack = 0 LIMIT 1`,
             [ctx.campaignId, ...own.params, recipeId],
@@ -212,7 +248,8 @@ r.post('/inventory/craft', {
         } else {
             id = await saveItem(connection, ctx.campaignId, ctx.user.id, { recipeId, name: recipe.name, quantity: times, value: recipe.value || '', inventoryName: null });
         }
-        await customLogger({ level: 'info', message: `${userRef(ctx.user.id)} crafted ${times > 1 ? `${times}× ` : ''}item ${recipe.name}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
+        const groupNote = fromGroups.length > 0 ? ` (ingredients: ${fromGroups.join(', ')})` : '';
+        await customLogger({ level: 'info', message: `${userRef(ctx.user.id)} crafted ${times > 1 ? `${times}× ` : ''}item ${recipe.name}${groupNote}`, user: ctx.user, pool: connection, campaignId: ctx.campaignId });
         return id;
     });
     res.status(201).json({ itemId });

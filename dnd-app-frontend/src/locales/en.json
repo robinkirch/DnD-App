@@ -751,5 +751,17 @@
     "Checking link…": "Checking link…",
     "Thank you! {{email}} is confirmed. You can now reset your password yourself if you ever forget it.": "Thank you! {{email}} is confirmed. You can now reset your password yourself if you ever forget it.",
     "This link is invalid or has expired. You can request a new one in your profile.": "This link is invalid or has expired. You can request a new one in your profile.",
-    "Please check your details: {{error}}": "Please check your details: {{error}}"
+    "Please check your details: {{error}}": "Please check your details: {{error}}",
+    "Uses ingredients from a group inventory": "Uses ingredients from a group inventory",
+    "rest from {{inventory}}": "rest from {{inventory}}",
+    "+{{count}} from {{inventory}}": "+{{count}} from {{inventory}}",
+    "+{{count}} from a group inventory": "+{{count}} from a group inventory",
+    "{{count}} ingredient(s) will be taken from group inventories:": "{{count}} ingredient(s) will be taken from group inventories:",
+    "You choose the inventory when crafting.": "You choose the inventory when crafting.",
+    "at most {{count}}× including group inventories": "at most {{count}}× including group inventories",
+    "Take ingredients from group inventory": "Take ingredients from group inventory",
+    "Your own inventory is used first. Choose where the missing rest should come from.": "Your own inventory is used first. Choose where the missing rest should come from.",
+    "{{count}} from a group inventory": "{{count}} from a group inventory",
+    "{{count}} from your inventory": "{{count}} from your inventory",
+    "{{count}} available": "{{count}} available"
 }

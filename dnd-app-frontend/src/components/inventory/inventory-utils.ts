@@ -131,32 +131,80 @@ export function ownedQuantity(recipeId: string, inventory: InventoryItem[]): num
         .reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
 }
 
+/** Vorrat einer Zutat in einem Gruppeninventar. */
+export interface GroupStock {
+    name: string;
+    have: number;
+}
+
 export interface CraftPart {
     recipeId: string;
     /** Benötigte Menge je Herstellung; null bei nicht auswertbaren Mengen wie „1/2“. */
     need: number | null;
+    /** Vorrat im eigenen Hauptinventar. */
     have: number;
+    /** Gruppeninventare mit Vorrat dieser Zutat (nur > 0). */
+    groups: GroupStock[];
+    /** Für eine Herstellung reicht das eigene Inventar. */
     ok: boolean;
 }
 
 export type CraftState = 'ok' | 'near' | 'no';
 
-/** Zutaten mit Vorrat, wie oft das Rezept herstellbar ist und ob „fast“ (genau eine Zutat fehlt). */
-export function craftInfo(recipe: Recipe, inventory: InventoryItem[]) {
+/** Wie oft eine Zutat für die Herstellung reicht (mit größtem Gruppenvorrat, da der Rest aus genau einem Gruppeninventar kommt). */
+function partMax(part: CraftPart, withGroups: boolean): number {
+    const extra = withGroups && part.need !== null ? Math.max(0, ...part.groups.map(g => g.have)) : 0;
+    if (part.need === null) return part.have > 0 ? 1 : 0;
+    if (part.need <= 0) return Infinity;
+    return Math.floor((part.have + extra) / part.need);
+}
+
+/**
+ * Zutaten mit Vorrat und wie oft das Rezept herstellbar ist.
+ * `ownMax`: nur mit dem eigenen Inventar. `max`: zusätzlich mit je einem Gruppeninventar pro fehlender Zutat.
+ * `missing`: Zutaten, die auch mit Gruppeninventaren nicht reichen. „near“ = genau eine solche Zutat.
+ */
+export function craftInfo(recipe: Recipe, inventory: InventoryItem[], groupInventories: OtherInventory[] = []) {
+    const groups = groupInventories.filter(g => g.type === 'group');
     const parts: CraftPart[] = (recipe.components ?? []).map(c => {
         const raw = String(c.quantity ?? '');
         const need = raw.includes('/') || isNaN(parseFloat(raw)) ? null : parseFloat(raw);
         const have = ownedQuantity(c.recipeId, inventory);
-        return { recipeId: c.recipeId, need, have, ok: need === null ? have > 0 : have >= need };
+        const stocks = groups.map(g => ({ name: g.name, have: ownedQuantity(c.recipeId, g.items) })).filter(g => g.have > 0);
+        return { recipeId: c.recipeId, need, have, groups: stocks, ok: need === null ? have > 0 : have >= need };
     });
-    const missing = parts.filter(p => !p.ok);
-    const counted = parts.filter(p => p.need !== null && p.need > 0);
-    let max = counted.length > 0 ? Math.min(...counted.map(p => Math.floor(p.have / (p.need as number)))) : (missing.length === 0 ? 1 : 0);
-    if (missing.length > 0) max = 0;
-    // Nicht auswertbare Mengen: höchstens einmal (das Backend prüft verbindlich)
-    if (parts.some(p => p.need === null) && max > 1) max = 1;
+    const limit = (withGroups: boolean) => {
+        if (parts.length === 0) return 0;
+        let value = Math.min(...parts.map(p => partMax(p, withGroups)));
+        if (!Number.isFinite(value)) value = 1;
+        // Nicht auswertbare Mengen: höchstens einmal (das Backend prüft verbindlich)
+        if (parts.some(p => p.need === null) && value > 1) value = 1;
+        return value;
+    };
+    const ownMax = limit(false);
+    const max = limit(true);
+    const missing = parts.filter(p => partMax(p, true) < 1);
     const state: CraftState = max > 0 ? 'ok' : missing.length === 1 ? 'near' : 'no';
-    return { parts, missing, max, state };
+    return { parts, missing, max, ownMax, state };
+}
+
+/** Zutat, deren Rest bei `amount` Herstellungen aus einem Gruppeninventar kommen muss. */
+export interface GroupNeed {
+    part: CraftPart;
+    /** Fehlende Menge nach Abzug des eigenen Vorrats. */
+    missing: number;
+    /** Gruppeninventare, die den Rest allein abdecken. */
+    options: GroupStock[];
+}
+
+/** Welche Zutaten bei `amount` Herstellungen aus Gruppeninventaren kommen (eigenes Inventar zuerst, wie im Backend). */
+export function groupNeeds(parts: CraftPart[], amount: number): GroupNeed[] {
+    return parts
+        .filter(p => p.need !== null && p.have < p.need * amount)
+        .map(p => {
+            const missing = (p.need as number) * amount - p.have;
+            return { part: p, missing, options: p.groups.filter(g => g.have >= missing) };
+        });
 }
 
 /** Rezepte, die der Spieler herstellen kann (vollständig bekannt, mit Zutaten). */

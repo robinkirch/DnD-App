@@ -299,7 +299,15 @@ deploy_target() {
     apply_layout "$dir" "$role"
     echo "  Aktualisiert: ${old:0:7} → ${new:0:7}"
     summary "$dir" "$role" "$old" "$new"
-    echo "  Nächste Schritte: bei geänderten Abhängigkeiten npm ci --include=dev, dann npm run build, dann App neu starten."
+    local touched=0 project
+    while IFS= read -r project; do
+        "${GIT[@]}" -C "$dir" diff --quiet "$old" "$new" -- "$project" || touched=1
+    done < <(projects_for "$role")
+    if (( touched )); then
+        echo "  Nächste Schritte: bash tavern-build.sh $role (installiert und baut), dann App neu starten."
+    else
+        echo "  Kein Build und kein Neustart nötig."
+    fi
 }
 
 status=0

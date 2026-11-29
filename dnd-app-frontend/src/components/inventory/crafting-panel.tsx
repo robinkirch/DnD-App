@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Hammer, Minus, Plus, Search, FlaskConical, ArrowRight } from 'lucide-react';
+import { Hammer, Minus, Plus, Search, FlaskConical, ArrowRight, Users } from 'lucide-react';
 import type { Grimoire, InventoryItem, Recipe } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
@@ -9,7 +9,10 @@ import { thumbnailUrl } from '@/lib/image-url';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { craftableRecipes, craftInfo, type CraftState } from './inventory-utils';
+import { Label } from '../ui/label';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { craftableRecipes, craftInfo, groupNeeds, type CraftState, type GroupNeed, type OtherInventory } from './inventory-utils';
 
 type Filter = 'craftable' | 'near' | 'all';
 const ORDER: Record<CraftState, number> = { ok: 0, near: 1, no: 2 };
@@ -17,22 +20,28 @@ const ORDER: Record<CraftState, number> = { ok: 0, near: 1, no: 2 };
 interface Props {
     grimoire: Grimoire;
     inventory: InventoryItem[];
-    /** Liefert true bei Erfolg (Toast und Neuladen übernimmt der Aufrufer). */
-    onCraft: (recipeId: string, quantity: number, name: string) => Promise<boolean> | void;
+    /** Gruppeninventare: fehlende Zutaten dürfen von dort kommen (eigenes Inventar immer zuerst). */
+    groupInventories?: OtherInventory[];
+    /** Liefert true bei Erfolg (Toast und Neuladen übernimmt der Aufrufer). `sources`: Zutat-ID → Gruppeninventar. */
+    onCraft: (recipeId: string, quantity: number, name: string, sources?: Record<string, string>) => Promise<boolean> | void;
 }
 
 /**
  * Werkbank: links die Rezepte (nach Herstellbarkeit sortiert, Filter, Suche auch nach Zutaten),
  * rechts das gewählte Rezept mit Zutaten als Slots, Menge und „Herstellen“.
  * Fehlt eine Zutat, die selbst herstellbar ist, führt „Erst herstellen“ dorthin.
+ * Fehlt eine Zutat im eigenen Inventar, liegt aber in einem Gruppeninventar, ist das Rezept trotzdem herstellbar:
+ * Liste und Slots zeigen das vorher an, beim Herstellen wird pro Zutat das Gruppeninventar gewählt.
  */
-export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
+export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCraft }: Props) {
     const { t } = useI18n();
     const [filter, setFilter] = useState<Filter>('craftable');
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [quantity, setQuantity] = useState(1);
     const [busy, setBusy] = useState(false);
+    /** Offene Auswahl der Gruppeninventare (Dialog) mit der gewählten Quelle je Zutat. */
+    const [sourcePick, setSourcePick] = useState<{ needs: GroupNeed[]; choice: Record<string, string> } | null>(null);
     const benchRef = useRef<HTMLDivElement>(null);
     const resultRef = useRef<HTMLDivElement>(null);
 
@@ -41,9 +50,9 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
     const rarityOf = (r: Recipe | undefined) => grimoire.rarities?.find(x => x.id === r?.rarityId);
 
     const entries = useMemo(() => craftableRecipes(allRecipes)
-        .map(recipe => ({ recipe, info: craftInfo(recipe, inventory) }))
+        .map(recipe => ({ recipe, info: craftInfo(recipe, inventory, groupInventories) }))
         .sort((a, b) => ORDER[a.info.state] - ORDER[b.info.state] || a.recipe.name.localeCompare(b.recipe.name)),
-    [allRecipes, inventory]);
+    [allRecipes, inventory, groupInventories]);
 
     const term = search.trim().toLowerCase();
     const matching = entries.filter(({ recipe }) => !term || recipe.name.toLowerCase().includes(term)
@@ -67,15 +76,35 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
         benchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
 
-    const craft = async () => {
-        if (!selected || max < 1 || busy) return;
+    // Zutaten, die bei der gewählten Menge aus Gruppeninventaren kommen
+    const needs = selected ? groupNeeds(selected.info.parts, amount) : [];
+
+    const runCraft = async (sources?: Record<string, string>) => {
+        if (!selected) return;
         setBusy(true);
-        const ok = await onCraft(selected.recipe.id, amount, selected.recipe.name);
+        const ok = await onCraft(selected.recipe.id, amount, selected.recipe.name, sources);
         setBusy(false);
         if (ok !== false) {
             sparkle(resultRef.current, benchRef.current);
             setQuantity(1);
         }
+    };
+
+    const craft = async () => {
+        if (!selected || max < 1 || busy) return;
+        if (needs.length === 0) return runCraft();
+        // Fehlendes aus Gruppeninventaren: Quelle je Zutat wählen lassen (vorausgewählt: erstes passendes Inventar)
+        setSourcePick({
+            needs,
+            choice: Object.fromEntries(needs.map(n => [n.part.recipeId, n.options[0]?.name ?? ''])),
+        });
+    };
+
+    const confirmSources = async () => {
+        if (!sourcePick) return;
+        const sources = sourcePick.choice;
+        setSourcePick(null);
+        await runCraft(sources);
     };
 
     if (entries.length === 0) {
@@ -135,7 +164,17 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
                                         {recipe.components.map(c => byId.get(c.recipeId)?.name ?? t('Unknown Ingredient')).join(' · ')}
                                     </span>
                                 </span>
-                                {info.state === 'ok' && <span className="rounded-full bg-emerald-500/15 px-2 text-xs font-bold tabular-nums text-emerald-400">{info.max}×</span>}
+                                {info.state === 'ok' && (
+                                    <span
+                                        className={cn('inline-flex items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums',
+                                            info.ownMax < 1 ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400')}
+                                        title={info.ownMax < 1 ? t('Uses ingredients from a group inventory') : undefined}
+                                        data-testid="craft-uses-group" data-uses-group={info.ownMax < 1}
+                                    >
+                                        {info.ownMax < 1 && <Users className="h-3 w-3" aria-label={t('Uses ingredients from a group inventory')} />}
+                                        {info.max}×
+                                    </span>
+                                )}
                                 {info.state === 'near' && <span className="rounded-full bg-amber-500/15 px-2 text-xs font-bold text-amber-400">{t('1 missing')}</span>}
                                 {info.state === 'no' && <span className="text-xs text-slate-500">{t('{{count}} missing', { count: info.missing.length })}</span>}
                             </button>
@@ -165,28 +204,42 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
                         <div className="flex flex-wrap gap-3">
                             {selected.info.parts.map(part => {
                                 const ingredient = byId.get(part.recipeId);
-                                const craftable = !part.ok && entries.some(e => e.recipe.id === part.recipeId);
                                 const need = part.need === null ? '?' : part.need * amount;
                                 const ok = part.need === null ? part.ok : part.have >= part.need * amount;
+                                // Fehlender Rest kommt aus einem Gruppeninventar
+                                const groupNeed = needs.find(n => n.part.recipeId === part.recipeId);
+                                const fromGroup = !ok && !!groupNeed && groupNeed.options.length > 0;
+                                const craftable = !ok && !fromGroup && entries.some(e => e.recipe.id === part.recipeId);
                                 const Tag = craftable ? 'button' : 'div';
+                                const groupNames = groupNeed?.options.map(o => o.name) ?? [];
                                 return (
                                     <Tag
                                         key={part.recipeId} type={craftable ? 'button' : undefined}
                                         onClick={craftable ? () => select(part.recipeId, true) : undefined}
-                                        data-testid="craft-part" data-ok={ok}
-                                        title={`${ingredient?.name ?? t('Unknown Ingredient')}: ${part.have} / ${need}`}
+                                        data-testid="craft-part" data-ok={ok} data-from-group={fromGroup}
+                                        title={fromGroup
+                                            ? `${ingredient?.name ?? t('Unknown Ingredient')}: ${part.have} / ${need} – ${t('rest from {{inventory}}', { inventory: groupNames.join(', ') })}`
+                                            : `${ingredient?.name ?? t('Unknown Ingredient')}: ${part.have} / ${need}`}
                                         className={cn('grid w-[104px] justify-items-center gap-1.5 text-center', craftable && 'cursor-pointer group')}
                                     >
                                         <span className={cn('relative grid h-[84px] w-[84px] place-items-center rounded-lg border-2 bg-slate-800',
-                                            ok ? 'border-emerald-500' : 'border-red-500 bg-red-500/10',
+                                            ok ? 'border-emerald-500' : fromGroup ? 'border-amber-500 bg-amber-500/10' : 'border-red-500 bg-red-500/10',
                                             craftable && 'group-hover:ring-4 group-hover:ring-amber-500/20')}>
-                                            <ItemImage recipe={ingredient} className={cn('h-12 w-12', !ok && 'opacity-50')} />
+                                            <ItemImage recipe={ingredient} className={cn('h-12 w-12', !ok && !fromGroup && 'opacity-50')} />
+                                            {fromGroup && <Users className="absolute right-1 top-1 h-4 w-4 text-amber-400" aria-hidden />}
                                             <span className={cn('absolute -bottom-2.5 rounded-full border bg-slate-950 px-2 text-xs font-bold tabular-nums',
-                                                ok ? 'border-emerald-500 text-emerald-400' : 'border-red-500 text-red-400')}>
+                                                ok ? 'border-emerald-500 text-emerald-400' : fromGroup ? 'border-amber-500 text-amber-400' : 'border-red-500 text-red-400')}>
                                                 {part.have}/{need}
                                             </span>
                                         </span>
                                         <span className="mt-2 text-[13px] leading-tight text-slate-200">{ingredient?.name ?? t('Unknown Ingredient')}</span>
+                                        {fromGroup && groupNeed && (
+                                            <span className="text-[11px] leading-tight text-amber-400">
+                                                {groupNames.length === 1
+                                                    ? t('+{{count}} from {{inventory}}', { count: groupNeed.missing, inventory: groupNames[0] })
+                                                    : t('+{{count}} from a group inventory', { count: groupNeed.missing })}
+                                            </span>
+                                        )}
                                         {craftable && <span className="text-[11px] text-amber-400">{t('craftable')} →</span>}
                                     </Tag>
                                 );
@@ -204,6 +257,17 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
                         </div>
                     )}
 
+                    {max > 0 && needs.length > 0 && (
+                        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-500/60 bg-amber-500/10 px-4 py-2.5 text-sm" data-testid="craft-group-hint">
+                            <Users className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                            <span>
+                                {t('{{count}} ingredient(s) will be taken from group inventories:', { count: needs.length })}{' '}
+                                <b>{needs.map(n => `${byId.get(n.part.recipeId)?.name ?? t('Unknown Ingredient')} (${n.missing}×)`).join(', ')}</b>.{' '}
+                                {t('You choose the inventory when crafting.')}
+                            </span>
+                        </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-4 border-t border-slate-700 pt-5">
                         <div className="inline-flex items-center overflow-hidden rounded-md border border-slate-700" role="group" aria-label={t('Quantity')}>
                             <button type="button" className="grid h-9 w-9 place-items-center bg-slate-800 disabled:opacity-30" onClick={() => setQuantity(amount - 1)} disabled={amount <= 1} aria-label={t('Less')}>
@@ -215,7 +279,11 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
                             </button>
                         </div>
                         <span className="text-sm text-slate-500">
-                            {max > 0 ? t('at most {{count}}× with your inventory', { count: max }) : t('{{count}} missing', { count: selected.info.missing.length })}
+                            {max > 0
+                                ? (max > selected.info.ownMax
+                                    ? t('at most {{count}}× including group inventories', { count: max })
+                                    : t('at most {{count}}× with your inventory', { count: max }))
+                                : t('{{count}} missing', { count: selected.info.missing.length })}
                         </span>
                         <Button
                             onClick={craft} disabled={max < 1 || busy}
@@ -227,6 +295,59 @@ export function CraftingPanel({ grimoire, inventory, onCraft }: Props) {
                     </div>
                 </div>
             )}
+
+            {/* Auswahl: aus welchem Gruppeninventar fehlende Zutaten kommen */}
+            <Dialog open={!!sourcePick} onOpenChange={open => { if (!open) setSourcePick(null); }}>
+                <DialogContent className="sm:max-w-md" data-testid="craft-source-dialog">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-amber-400" />{t('Take ingredients from group inventory')}</DialogTitle>
+                        <DialogDescription>
+                            {t('Your own inventory is used first. Choose where the missing rest should come from.')}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-5 py-2">
+                        {sourcePick?.needs.map(need => {
+                            const name = byId.get(need.part.recipeId)?.name ?? t('Unknown Ingredient');
+                            const labelId = `craft-source-${need.part.recipeId}`;
+                            return (
+                                <fieldset key={need.part.recipeId} className="space-y-2">
+                                    <legend id={labelId} className="text-sm font-semibold text-slate-200">
+                                        {name}: {t('{{count}} from a group inventory', { count: need.missing })}
+                                        {need.part.have > 0 && <span className="font-normal text-slate-500"> · {t('{{count}} from your inventory', { count: need.part.have })}</span>}
+                                    </legend>
+                                    <RadioGroup
+                                        aria-labelledby={labelId}
+                                        value={sourcePick.choice[need.part.recipeId]}
+                                        onValueChange={value => setSourcePick(prev => prev && { ...prev, choice: { ...prev.choice, [need.part.recipeId]: value } })}
+                                    >
+                                        {need.options.map(option => {
+                                            const id = `${labelId}-${option.name}`;
+                                            return (
+                                                <div key={option.name} className="flex items-center gap-2">
+                                                    <RadioGroupItem value={option.name} id={id} />
+                                                    <Label htmlFor={id} className="font-normal">
+                                                        {option.name} <span className="text-slate-500">({t('{{count}} available', { count: option.have })})</span>
+                                                    </Label>
+                                                </div>
+                                            );
+                                        })}
+                                    </RadioGroup>
+                                </fieldset>
+                            );
+                        })}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setSourcePick(null)}>{t('Cancel')}</Button>
+                        <Button
+                            onClick={confirmSources}
+                            disabled={!sourcePick || sourcePick.needs.some(n => !sourcePick.choice[n.part.recipeId])}
+                            className="bg-amber-600 hover:bg-amber-500 text-white font-bold"
+                        >
+                            <Hammer className="mr-2 h-4 w-4" />{t('Craft {{count}}×', { count: amount })}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

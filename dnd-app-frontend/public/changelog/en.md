@@ -4,6 +4,13 @@
   Keep the same versions as de.md.
 -->
 
+## 1.5.0 – 2026-11-29
+
+### New
+- **Workbench with group inventories:** If you are missing an ingredient but it is in a group inventory, you can still craft. Your own inventory is always used first; only the missing rest comes from the group inventory.
+- You can see it in advance: recipes that need ingredients from a group inventory show a group icon in the list, and each ingredient shows how much comes from which inventory.
+- When crafting, you choose which group inventory the missing ingredients are taken from.
+
 ## 1.3.0 – 2026-11-17
 
 ### New

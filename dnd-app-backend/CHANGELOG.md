@@ -9,6 +9,16 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.15.0 – 2026-11-29 (Shared 0.14.0, Frontend 1.5.0)
+
+### 🟢 Crafting mit Zutaten aus Gruppeninventaren
+- `POST /campaigns/:id/inventory/craft`: neues optionales Feld `sources` (Zutat-Rezept-ID → Name eines Gruppeninventars).
+- Ablauf je Zutat: zuerst das eigene Hauptinventar, nur der fehlende Rest aus dem in `sources` genannten Gruppeninventar (genau eines je Zutat, muss den Rest allein abdecken). Ohne passende Angabe wie bisher 400 `Insufficient components`; unbekanntes Gruppeninventar oder zu wenig darin → 400. Reicht das eigene Inventar, bleibt das Gruppeninventar unberührt.
+- Das Kampagnenprotokoll vermerkt die Herkunft („ingredients: 1× from \"Truhe\"“).
+- Abwärtskompatibel: Aufrufe ohne `sources` verhalten sich wie bisher.
+
+---
+
 ## 2.14.0 – 2026-11-29 (Frontend 1.4.0, Shared 0.13.0)
 
 ### 🟡 Ordner umbenannt (keine API-Änderung)
