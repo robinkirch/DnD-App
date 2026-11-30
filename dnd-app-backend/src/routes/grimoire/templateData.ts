@@ -1,37 +1,17 @@
-import { indexTemplate, parseFormula, type ItemTemplateData } from '@tavern/shared';
+import type { ItemTemplateData } from '@tavern/shared';
 import { saveItemTemplateDataSchema, templateDataQuerySchema, type z } from '@tavern/shared/schemas';
 import { getGrimoirePoolUnchecked } from '../../grimoirePoolManager';
-import { badRequest, notFound } from '../../httpError';
+import { notFound } from '../../httpError';
 import { documentedRouter } from '../../http/documentedRouter';
 import { schemas } from '../../docs/openapi';
 import { parseJson } from '../../util';
-import { assertCanUseTemplate, loadTemplateVersion } from '../../services/templates';
+import { assertCanUseTemplate, assertValidItemData } from '../../services/templates';
 
 /**
  * Systemwerte der Grimoire-Items je Spielvorlage (Platz, Modifikatoren, Aktionen, Felder).
  * Router hängt hinter `requireGrimoireEditor` (Grimoire-Ersteller oder DM einer Kampagne des Grimoires).
  */
 const r = documentedRouter('/grimoires/:grimoireId', { tags: ['Grimoire content'] });
-
-/** Prüft Plätze gegen die Vorlage und Formeln auf Syntax. */
-async function assertValidItemData(templateId: string, data: ItemTemplateData) {
-    const { template } = await loadTemplateVersion(templateId);
-    const slots = new Set((template.slots ?? []).map(s => s.key));
-    for (const slot of [data.slot, ...(data.occupies ?? [])]) {
-        if (slot && !slots.has(slot)) throw badRequest(`Unknown equipment slot "${slot}".`);
-    }
-    const checks = indexTemplate(template).checks;
-    for (const action of data.actions ?? []) {
-        if (!checks.has(action.check)) throw badRequest(`Unknown check "${action.check}".`);
-        if (action.bonus) {
-            try { parseFormula(action.bonus); } catch (error) { throw badRequest(`Action bonus: ${(error as Error).message}`); }
-        }
-    }
-    for (const mod of data.modifiers ?? []) {
-        if (mod.op === 'append' || mod.op === 'variant') continue;
-        try { parseFormula(mod.value); } catch (error) { throw badRequest(`Modifier ${mod.target}: ${(error as Error).message}`); }
-    }
-}
 
 r.get('/template-data', {
     summary: 'Systemwerte aller Items für eine Vorlage',

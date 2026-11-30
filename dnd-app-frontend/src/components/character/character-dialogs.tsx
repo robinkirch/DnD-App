@@ -469,12 +469,12 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
 
 // ============================================================================= Vorlage der Kampagne (DM)
 
-export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    campaignId: string;
-    info: CampaignTemplateInfo;
-}) {
+/**
+ * Spielvorlage einer Kampagne (Reiter „Spielvorlage“ im Einstellungsdialog): wechseln, Update mit Unterschieden,
+ * Freigabe für Aufstiege, TP beim Aufstieg, Item-Ausnahmen. Änderungen werden sofort gespeichert.
+ */
+export function TemplateSettingsPanel({ campaignId, info }: { campaignId: string; info: CampaignTemplateInfo }) {
+    const open = true;
     const { t, language } = useI18n();
     const lang = language as Lang;
     const invalidate = useInvalidate();
@@ -507,7 +507,7 @@ export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }:
         if (!editing) return;
         try {
             await saveItemOverride(campaignId, editing.recipeId, cleanItemData(editing.data));
-            await invalidate(queryKeys.itemOverrides(campaignId), queryKeys.itemData(campaignId), queryKeys.characters(campaignId));
+            await invalidate(queryKeys.itemOverrides(campaignId), queryKeys.itemData(campaignId), queryKeys.characters(campaignId), queryKeys.inventory(campaignId));
             setEditing(null);
             toast({ title: t('Exception saved') });
         } catch (error) {
@@ -517,19 +517,18 @@ export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }:
 
     const removeOverride = async (recipeId: string) => {
         await deleteItemOverride(campaignId, recipeId);
-        await invalidate(queryKeys.itemOverrides(campaignId), queryKeys.itemData(campaignId), queryKeys.characters(campaignId));
+        await invalidate(queryKeys.itemOverrides(campaignId), queryKeys.itemData(campaignId), queryKeys.characters(campaignId), queryKeys.inventory(campaignId));
     };
 
     const usable = (templates.data ?? []).filter(x => x.latestVersion);
     const recipes = (grimoire.data?.recipes ?? []).filter(r => !filter.trim() || r.name.toLowerCase().includes(filter.toLowerCase()));
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="template-settings">
-                <DialogHeader>
-                    <DialogTitle>{t('Game template of this campaign')}</DialogTitle>
-                    <DialogDescription>{info.name} · v{info.version}</DialogDescription>
-                </DialogHeader>
+            <div className="flex flex-col gap-4" data-testid="template-settings">
+                <div>
+                    <p className="text-lg font-medium">{t('Game template of this campaign')}</p>
+                    <p className="text-sm text-muted-foreground">{info.name} · v{info.version} · {t('Changes here are saved immediately.')}</p>
+                </div>
 
                 {updateAvailable && (
                     <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3 text-sm">
@@ -541,7 +540,7 @@ export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }:
                                 {diff.changed.length > 0 && <li>{t('Changed')}: {diff.changed.join(', ')}</li>}
                             </ul>
                         )}
-                        <Button size="sm" className="mt-2" disabled={busy} onClick={() => apply({ version: info.latestVersion! }, t('Template updated'))} data-testid="template-update">
+                        <Button type="button" size="sm" className="mt-2" disabled={busy} onClick={() => apply({ version: info.latestVersion! }, t('Template updated'))} data-testid="template-update">
                             {t('Update to version {{version}}', { version: String(info.latestVersion) })}
                         </Button>
                     </div>
@@ -586,8 +585,8 @@ export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }:
                                 <div key={r.id} className="flex items-center gap-2 text-sm">
                                     <span className="flex-1 truncate">{r.name}</span>
                                     {has && <span className="rounded bg-amber-100 dark:bg-amber-950 px-1.5 text-xs">{t('Exception')}</span>}
-                                    <Button size="icon" variant="ghost" aria-label={t('Edit')} onClick={() => setEditing({ recipeId: r.id, data: overrides.data?.[r.id] ?? {} })}><Pencil className="h-4 w-4" /></Button>
-                                    {has && <Button size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => removeOverride(r.id)}><Trash2 className="h-4 w-4" /></Button>}
+                                    <Button type="button" size="icon" variant="ghost" aria-label={t('Edit')} onClick={() => setEditing({ recipeId: r.id, data: overrides.data?.[r.id] ?? {} })}><Pencil className="h-4 w-4" /></Button>
+                                    {has && <Button type="button" size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => removeOverride(r.id)}><Trash2 className="h-4 w-4" /></Button>}
                                 </div>
                             );
                         })}
@@ -599,12 +598,11 @@ export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }:
                         <DialogHeader><DialogTitle>{t('Exception: {{name}}', { name: grimoire.data?.recipes.find(r => r.id === editing?.recipeId)?.name ?? '' })}</DialogTitle></DialogHeader>
                         {editing && <ItemDataEditor template={info.template} value={editing.data} onChange={data => setEditing({ ...editing, data })} />}
                         <DialogFooter>
-                            <Button variant="outline" onClick={() => setEditing(null)}>{t('Cancel')}</Button>
-                            <Button onClick={saveOverride}>{t('Save')}</Button>
+                            <Button type="button" variant="outline" onClick={() => setEditing(null)}>{t('Cancel')}</Button>
+                            <Button type="button" onClick={saveOverride}>{t('Save')}</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-            </DialogContent>
-        </Dialog>
+            </div>
     );
 }

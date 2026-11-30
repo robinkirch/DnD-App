@@ -18,14 +18,27 @@ interface Props {
     capacity: number;
     coins: Coins | null;
     foodLevel: number;
+    /** Gewichtsmodus: Gewicht statt Slots, Rucksack-Auswahl entfällt. */
+    weight?: { total: number; limit: number | null; unit: string; overweight: number } | null;
 }
 
 /** Kopfzeile des eigenen Inventars: Rucksack, belegte Slots, Geld, Nahrung. */
-export function InventoryStatusBar({ campaignId, backpacks, currentBackpack, onSelectBackpack, usedSlots, capacity, coins, foodLevel }: Props) {
+export function InventoryStatusBar({ campaignId, backpacks, currentBackpack, onSelectBackpack, usedSlots, capacity, coins, foodLevel, weight }: Props) {
     const { t } = useI18n();
+    const format = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
     return (
-        <div className="grid grid-cols-4 items-center gap-4 p-4 rounded-lg border">
+        <div className={`grid ${weight ? 'grid-cols-3' : 'grid-cols-4'} items-center gap-4 p-4 rounded-lg border`}>
+            {weight ? (
+                <div className="text-center border-r border-slate-700" data-tour="inventory-capacity">
+                    <div data-testid="inventory-weight" className={`text-xl font-mono font-bold ${weight.overweight > 0 ? 'text-red-500' : 'text-amber-500'}`}>
+                        {format(weight.total)} / {weight.limit === null ? '\u221e' : format(weight.limit)} {weight.unit}
+                    </div>
+                    <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                        {weight.overweight > 0 ? t('Overloaded: {{count}} items too heavy', { count: weight.overweight }) : t('Carried weight')}
+                    </p>
+                </div>
+            ) : (<>
             {/* Rucksack */}
             <div className="flex items-center gap-4 border-r border-slate-700 pr-4" data-tour="inventory-backpack">
                 <div className="relative group flex-shrink-0">
@@ -76,6 +89,7 @@ export function InventoryStatusBar({ campaignId, backpacks, currentBackpack, onS
                 <div data-testid="inventory-capacity" className="text-xl font-mono font-bold text-amber-500">{usedSlots} / {capacity}</div>
                 <p className="text-[10px] uppercase tracking-wider text-slate-500">{t('Slots occupied')}</p>
             </div>
+            </>)}
 
             <MoneyControl campaignId={campaignId} coins={coins} />
 

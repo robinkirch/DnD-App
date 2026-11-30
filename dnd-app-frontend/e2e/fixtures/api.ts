@@ -16,6 +16,8 @@ export interface SeedState {
     foreignCampaignId: string;
     /** Item-IDs im Inventar von e2e-anna je Rezept-Schlüssel. */
     annaItems: Record<string, string>;
+    /** Spielvorlage der Seed-Kampagne: Kopie von D&D 5e mit Plätzen statt Gewicht (die Inventar-Tests prüfen Plätze). */
+    templateId: string;
 }
 
 export const readSeed = (): SeedState => JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));

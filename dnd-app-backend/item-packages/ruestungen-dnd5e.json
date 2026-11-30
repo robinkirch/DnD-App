@@ -1,0 +1,439 @@
+{
+ "format": "tavern-item-package",
+ "formatVersion": 1,
+ "key": "ruestungen-dnd5e",
+ "meta": {
+  "name": {
+   "de": "Rüstungen & Schilde DnD5e",
+   "en": "Armor & Shields DnD5e"
+  },
+  "description": {
+   "de": "Alle 12 Rüstungen und der Schild aus dem SRD 5.2.1. Rüstungen setzen die RK-Basis, der Schild gibt +2; Stärke-Voraussetzung und Nachteil auf Heimlichkeit wirken automatisch.",
+   "en": "All 12 armors and the shield from SRD 5.2.1. Armor sets the AC base, the shield adds +2; strength requirement and stealth disadvantage apply automatically."
+  },
+  "system": "D&D 5e",
+  "templateId": "builtin-dnd5e",
+  "locale": "de",
+  "version": 1,
+  "license": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Änderungen: ins Deutsche übersetzt, Maße in metrische Einheiten umgerechnet, als Item-Paket mit Systemwerten aufbereitet (Tavern Keeper)."
+ },
+ "categories": [
+  {
+   "key": "ruestungen",
+   "name": "Rüstungen"
+  },
+  {
+   "key": "leichte_ruestungen",
+   "name": "Leichte Rüstungen"
+  },
+  {
+   "key": "mittelschwere_ruestungen",
+   "name": "Mittelschwere Rüstungen"
+  },
+  {
+   "key": "schwere_ruestungen",
+   "name": "Schwere Rüstungen"
+  },
+  {
+   "key": "schilde",
+   "name": "Schilde"
+  }
+ ],
+ "rarities": [
+  {
+   "key": "gewoehnlich",
+   "name": "Gewöhnlich",
+   "color": "#9ca3af"
+  }
+ ],
+ "items": [
+  {
+   "key": "padded_armor",
+   "name": "Gepolsterte Rüstung",
+   "aliases": "Padded Armor",
+   "description": "Leichte Rüstung. Rüstungsklasse: 11 + GES-Modifikator. Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 1 Minute zum An- oder Ablegen.",
+   "value": "5 GM",
+   "categories": [
+    "ruestungen",
+    "leichte_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "11 + mod(ges)"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 3.6,
+     "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, 1 Minute zum An- oder Ablegen"
+    }
+   }
+  },
+  {
+   "key": "leather_armor",
+   "name": "Lederrüstung",
+   "aliases": "Leather Armor",
+   "description": "Leichte Rüstung. Rüstungsklasse: 11 + GES-Modifikator. 1 Minute zum An- oder Ablegen.",
+   "value": "10 GM",
+   "categories": [
+    "ruestungen",
+    "leichte_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "11 + mod(ges)"
+     }
+    ],
+    "fields": {
+     "gewicht": 4.5,
+     "eigenschaften": "RK 11 + GES-Modifikator, 1 Minute zum An- oder Ablegen"
+    }
+   }
+  },
+  {
+   "key": "studded_leather_armor",
+   "name": "Beschlagene Lederrüstung",
+   "aliases": "Studded Leather Armor",
+   "description": "Leichte Rüstung. Rüstungsklasse: 12 + GES-Modifikator. 1 Minute zum An- oder Ablegen.",
+   "value": "45 GM",
+   "categories": [
+    "ruestungen",
+    "leichte_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "12 + mod(ges)"
+     }
+    ],
+    "fields": {
+     "gewicht": 5.9,
+     "eigenschaften": "RK 12 + GES-Modifikator, 1 Minute zum An- oder Ablegen"
+    }
+   }
+  },
+  {
+   "key": "hide_armor",
+   "name": "Fellrüstung",
+   "aliases": "Hide Armor",
+   "description": "Mittelschwere Rüstung. Rüstungsklasse: 12 + GES-Modifikator (max. 2). 5 Minuten zum Anlegen, 1 Minute zum Ablegen.",
+   "value": "10 GM",
+   "categories": [
+    "ruestungen",
+    "mittelschwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "12 + min(mod(ges), 2)"
+     }
+    ],
+    "fields": {
+     "gewicht": 5.4,
+     "eigenschaften": "RK 12 + GES-Modifikator (max. 2), 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "chain_shirt",
+   "name": "Kettenhemd",
+   "aliases": "Chain Shirt",
+   "description": "Mittelschwere Rüstung. Rüstungsklasse: 13 + GES-Modifikator (max. 2). 5 Minuten zum Anlegen, 1 Minute zum Ablegen.",
+   "value": "50 GM",
+   "categories": [
+    "ruestungen",
+    "mittelschwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "13 + min(mod(ges), 2)"
+     }
+    ],
+    "fields": {
+     "gewicht": 9.1,
+     "eigenschaften": "RK 13 + GES-Modifikator (max. 2), 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "scale_mail",
+   "name": "Schuppenpanzer",
+   "aliases": "Scale Mail",
+   "description": "Mittelschwere Rüstung. Rüstungsklasse: 14 + GES-Modifikator (max. 2). Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 5 Minuten zum Anlegen, 1 Minute zum Ablegen.",
+   "value": "50 GM",
+   "categories": [
+    "ruestungen",
+    "mittelschwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "14 + min(mod(ges), 2)"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 20.4,
+     "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "breastplate",
+   "name": "Brustplatte",
+   "aliases": "Breastplate",
+   "description": "Mittelschwere Rüstung. Rüstungsklasse: 14 + GES-Modifikator (max. 2). 5 Minuten zum Anlegen, 1 Minute zum Ablegen.",
+   "value": "400 GM",
+   "categories": [
+    "ruestungen",
+    "mittelschwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "14 + min(mod(ges), 2)"
+     }
+    ],
+    "fields": {
+     "gewicht": 9.1,
+     "eigenschaften": "RK 14 + GES-Modifikator (max. 2), 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "half_plate_armor",
+   "name": "Halbplattenrüstung",
+   "aliases": "Half Plate Armor",
+   "description": "Mittelschwere Rüstung. Rüstungsklasse: 15 + GES-Modifikator (max. 2). Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 5 Minuten zum Anlegen, 1 Minute zum Ablegen.",
+   "value": "750 GM",
+   "categories": [
+    "ruestungen",
+    "mittelschwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "15 + min(mod(ges), 2)"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 18.1,
+     "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "ring_mail",
+   "name": "Ringpanzer",
+   "aliases": "Ring Mail",
+   "description": "Schwere Rüstung. Rüstungsklasse: 14. Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 10 Minuten zum Anlegen, 5 Minuten zum Ablegen.",
+   "value": "30 GM",
+   "categories": [
+    "ruestungen",
+    "schwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "14"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 18.1,
+     "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "chain_mail",
+   "name": "Kettenpanzer",
+   "aliases": "Chain Mail",
+   "description": "Schwere Rüstung. Rüstungsklasse: 16. Stärke 13 nötig, sonst sinkt die Bewegungsrate um 3 m. Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 10 Minuten zum Anlegen, 5 Minuten zum Ablegen.",
+   "value": "75 GM",
+   "categories": [
+    "ruestungen",
+    "schwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "16"
+     },
+     {
+      "target": "bewegung",
+      "op": "add",
+      "value": "if(str >= 13, 0, -3)"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 24.9,
+     "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "splint_armor",
+   "name": "Schienenpanzer",
+   "aliases": "Splint Armor",
+   "description": "Schwere Rüstung. Rüstungsklasse: 17. Stärke 15 nötig, sonst sinkt die Bewegungsrate um 3 m. Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 10 Minuten zum Anlegen, 5 Minuten zum Ablegen.",
+   "value": "200 GM",
+   "categories": [
+    "ruestungen",
+    "schwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "17"
+     },
+     {
+      "target": "bewegung",
+      "op": "add",
+      "value": "if(str >= 15, 0, -3)"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 27.2,
+     "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "plate_armor",
+   "name": "Plattenpanzer",
+   "aliases": "Plate Armor",
+   "description": "Schwere Rüstung. Rüstungsklasse: 18. Stärke 15 nötig, sonst sinkt die Bewegungsrate um 3 m. Nachteil auf Geschicklichkeitswürfe (Heimlichkeit). 10 Minuten zum Anlegen, 5 Minuten zum Ablegen.",
+   "value": "1500 GM",
+   "categories": [
+    "ruestungen",
+    "schwere_ruestungen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "ruestung",
+    "modifiers": [
+     {
+      "target": "rk_basis",
+      "op": "set",
+      "value": "18"
+     },
+     {
+      "target": "bewegung",
+      "op": "add",
+      "value": "if(str >= 15, 0, -3)"
+     },
+     {
+      "target": "fertigkeiten.heimlichkeit",
+      "op": "variant",
+      "value": "nachteil"
+     }
+    ],
+    "fields": {
+     "gewicht": 29.5,
+     "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
+    }
+   }
+  },
+  {
+   "key": "shield",
+   "name": "Schild",
+   "aliases": "Shield",
+   "description": "Schild. Rüstungsklasse +2. Eine Aktion zum Aufnehmen oder Ablegen. Nur mit Schild-Übung nutzbar.",
+   "value": "10 GM",
+   "categories": [
+    "ruestungen",
+    "schilde"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "nebenhand",
+    "modifiers": [
+     {
+      "target": "rk_bonus",
+      "op": "add",
+      "value": "2"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "RK +2, eine Aktion zum Aufnehmen oder Ablegen"
+    }
+   }
+  }
+ ]
+}

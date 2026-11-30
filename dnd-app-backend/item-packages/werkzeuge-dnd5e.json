@@ -1,0 +1,713 @@
+{
+ "format": "tavern-item-package",
+ "formatVersion": 1,
+ "key": "werkzeuge-dnd5e",
+ "meta": {
+  "name": {
+   "de": "Werkzeuge DnD5e",
+   "en": "Tools DnD5e"
+  },
+  "description": {
+   "de": "Handwerkszeug, sonstige Werkzeuge, Spielsets und Musikinstrumente aus dem SRD 5.2.1 mit Attribut, Verwenden und Herstellen.",
+   "en": "Artisan's tools, other tools, gaming sets and musical instruments from SRD 5.2.1 with ability, utilize and craft."
+  },
+  "system": "D&D 5e",
+  "templateId": "builtin-dnd5e",
+  "locale": "de",
+  "version": 1,
+  "license": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Änderungen: ins Deutsche übersetzt, Maße in metrische Einheiten umgerechnet, als Item-Paket mit Systemwerten aufbereitet (Tavern Keeper)."
+ },
+ "categories": [
+  {
+   "key": "werkzeuge",
+   "name": "Werkzeuge"
+  },
+  {
+   "key": "handwerkszeug",
+   "name": "Handwerkszeug"
+  },
+  {
+   "key": "sonstige_werkzeuge",
+   "name": "Sonstige Werkzeuge"
+  },
+  {
+   "key": "spielsets",
+   "name": "Spielsets"
+  },
+  {
+   "key": "musikinstrumente",
+   "name": "Musikinstrumente"
+  }
+ ],
+ "rarities": [
+  {
+   "key": "gewoehnlich",
+   "name": "Gewöhnlich",
+   "color": "#9ca3af"
+  }
+ ],
+ "items": [
+  {
+   "key": "alchemist_s_supplies",
+   "name": "Alchemistenausrüstung",
+   "aliases": "Alchemist's Supplies",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Intelligenz. Verwenden: Eine Substanz bestimmen (SG 15) oder ein Feuer entfachen (SG 15). Herstellen: Säure, Alchemistenfeuer, Materialkomponentenbeutel, Öl, Papier, Parfüm.",
+   "value": "50 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 3.6,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "brewer_s_supplies",
+   "name": "Brauerausrüstung",
+   "aliases": "Brewer's Supplies",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Intelligenz. Verwenden: Ein vergiftetes Getränk erkennen (SG 15) oder Alkohol bestimmen (SG 10). Herstellen: Gegengift.",
+   "value": "20 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 4.1,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "calligrapher_s_supplies",
+   "name": "Kalligrafenausrüstung",
+   "aliases": "Calligrapher's Supplies",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Geschicklichkeit. Verwenden: Einen Text mit eindrucksvollen Schnörkeln schreiben, die vor Fälschung schützen (SG 15). Herstellen: Tinte, Zauberschriftrolle.",
+   "value": "10 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "carpenter_s_tools",
+   "name": "Zimmermannswerkzeug",
+   "aliases": "Carpenter's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Stärke. Verwenden: Eine Tür oder einen Behälter versiegeln oder aufstemmen (SG 20). Herstellen: Knüppel, Großer Knüppel, Kampfstab, Fass, Truhe, Leiter, Stange, Tragbarer Rammbock, Fackel.",
+   "value": "8 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Attribut: Stärke"
+    }
+   }
+  },
+  {
+   "key": "cartographer_s_tools",
+   "name": "Kartografenwerkzeug",
+   "aliases": "Cartographer's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Eine Karte eines kleinen Gebiets zeichnen (SG 15). Herstellen: Karte.",
+   "value": "15 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "cobbler_s_tools",
+   "name": "Schusterwerkzeug",
+   "aliases": "Cobbler's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Geschicklichkeit. Verwenden: Schuhwerk so anpassen, dass der Träger beim nächsten Geschicklichkeitswurf (Akrobatik) Vorteil hat (SG 10). Herstellen: Kletterausrüstung.",
+   "value": "5 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "cook_s_utensils",
+   "name": "Kochutensilien",
+   "aliases": "Cook's Utensils",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Den Geschmack von Essen verbessern (SG 10) oder verdorbenes oder vergiftetes Essen erkennen (SG 15). Herstellen: Rationen.",
+   "value": "1 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 3.6,
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "glassblower_s_tools",
+   "name": "Glasbläserwerkzeug",
+   "aliases": "Glassblower's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Intelligenz. Verwenden: Erkennen, was ein Glasgegenstand in den letzten 24 Stunden enthielt (SG 15). Herstellen: Glasflasche, Vergrößerungsglas, Fernrohr, Phiole.",
+   "value": "30 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "jeweler_s_tools",
+   "name": "Juwelierwerkzeug",
+   "aliases": "Jeweler's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Intelligenz. Verwenden: Den Wert eines Edelsteins bestimmen (SG 15). Herstellen: Arkaner Fokus, Heiliges Symbol.",
+   "value": "25 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "leatherworker_s_tools",
+   "name": "Lederverarbeitungswerkzeug",
+   "aliases": "Leatherworker's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Geschicklichkeit. Verwenden: Ein Muster in einen Ledergegenstand einarbeiten (SG 10). Herstellen: Schleuder, Peitsche, Fellrüstung, Lederrüstung, Beschlagene Lederrüstung, Rucksack, Bolzenköcher, Karten- oder Schriftrollenhülle, Pergament, Beutel, Köcher, Wasserschlauch.",
+   "value": "5 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "mason_s_tools",
+   "name": "Steinmetzwerkzeug",
+   "aliases": "Mason's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Stärke. Verwenden: Ein Symbol oder Loch in Stein meißeln (SG 10). Herstellen: Flaschenzug.",
+   "value": "10 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 3.6,
+     "eigenschaften": "Attribut: Stärke"
+    }
+   }
+  },
+  {
+   "key": "painter_s_supplies",
+   "name": "Malerausrüstung",
+   "aliases": "Painter's Supplies",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Ein erkennbares Bild von etwas malen, das du gesehen hast (SG 10). Herstellen: Druidischer Fokus, Heiliges Symbol.",
+   "value": "10 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "potter_s_tools",
+   "name": "Töpferwerkzeug",
+   "aliases": "Potter's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Intelligenz. Verwenden: Erkennen, was ein Keramikgegenstand in den letzten 24 Stunden enthielt (SG 15). Herstellen: Krug, Lampe.",
+   "value": "10 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "smith_s_tools",
+   "name": "Schmiedewerkzeug",
+   "aliases": "Smith's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Stärke. Verwenden: Eine Tür oder einen Behälter aufstemmen (SG 20). Herstellen: Jede Nahkampfwaffe (außer Knüppel, Großer Knüppel, Kampfstab und Peitsche), mittelschwere Rüstung (außer Fellrüstung), schwere Rüstung, Kugellager, Eimer, Krähenfüße, Kette, Brecheisen, Feuerwaffenkugeln, Wurfhaken, Eisentopf, Eisenspitzen, Schleuderkugeln.",
+   "value": "20 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 3.6,
+     "eigenschaften": "Attribut: Stärke"
+    }
+   }
+  },
+  {
+   "key": "tinker_s_tools",
+   "name": "Tüftlerwerkzeug",
+   "aliases": "Tinker's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Geschicklichkeit. Verwenden: Einen winzigen Gegenstand aus Schrott zusammensetzen, der nach 1 Minute zerfällt (SG 20). Herstellen: Muskete, Pistole, Glocke, Blendlaterne, Flakon, Kapuzenlaterne, Jagdfalle, Schloss, Handschellen, Spiegel, Schaufel, Signalpfeife, Zunderkästchen.",
+   "value": "50 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 4.5,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "weaver_s_tools",
+   "name": "Weberwerkzeug",
+   "aliases": "Weaver's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Geschicklichkeit. Verwenden: Einen Riss in Kleidung flicken (SG 10) oder ein winziges Muster einnähen (SG 10). Herstellen: Gepolsterte Rüstung, Korb, Schlafsack, Decke, Edle Kleidung, Netz, Robe, Seil, Sack, Schnur, Zelt, Reisekleidung.",
+   "value": "1 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "woodcarver_s_tools",
+   "name": "Holzschnitzwerkzeug",
+   "aliases": "Woodcarver's Tools",
+   "description": "Handwerkszeug. Jedes Handwerkszeug erfordert eine eigene Übung. Attribut: Geschicklichkeit. Verwenden: Ein Muster in Holz schnitzen (SG 10). Herstellen: Knüppel, Großer Knüppel, Kampfstab, Fernkampfwaffen (außer Pistole, Muskete und Schleuder), Arkaner Fokus, Pfeile, Bolzen, Druidischer Fokus, Federkiel, Nadeln.",
+   "value": "1 GM",
+   "categories": [
+    "werkzeuge",
+    "handwerkszeug"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "disguise_kit",
+   "name": "Verkleidungsausrüstung",
+   "aliases": "Disguise Kit",
+   "description": "Werkzeug. Attribut: Charisma. Verwenden: Schminke auftragen (SG 10). Herstellen: Kostüm.",
+   "value": "25 GM",
+   "categories": [
+    "werkzeuge",
+    "sonstige_werkzeuge"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "forgery_kit",
+   "name": "Fälscherausrüstung",
+   "aliases": "Forgery Kit",
+   "description": "Werkzeug. Attribut: Geschicklichkeit. Verwenden: Bis zu 10 Wörter der Handschrift eines anderen nachahmen (SG 15) oder ein Wachssiegel nachbilden (SG 20).",
+   "value": "15 GM",
+   "categories": [
+    "werkzeuge",
+    "sonstige_werkzeuge"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "herbalism_kit",
+   "name": "Kräuterkundeausrüstung",
+   "aliases": "Herbalism Kit",
+   "description": "Werkzeug. Attribut: Intelligenz. Verwenden: Eine Pflanze bestimmen (SG 10). Herstellen: Gegengift, Kerze, Heilerausrüstung, Heiltrank.",
+   "value": "5 GM",
+   "categories": [
+    "werkzeuge",
+    "sonstige_werkzeuge"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "navigator_s_tools",
+   "name": "Navigationswerkzeug",
+   "aliases": "Navigator's Tools",
+   "description": "Werkzeug. Attribut: Weisheit. Verwenden: Einen Kurs abstecken (SG 10) oder die Position anhand der Sterne bestimmen (SG 15).",
+   "value": "25 GM",
+   "categories": [
+    "werkzeuge",
+    "sonstige_werkzeuge"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "poisoner_s_kit",
+   "name": "Giftmischerausrüstung",
+   "aliases": "Poisoner's Kit",
+   "description": "Werkzeug. Attribut: Intelligenz. Verwenden: Einen vergifteten Gegenstand erkennen (SG 10). Herstellen: Einfaches Gift.",
+   "value": "50 GM",
+   "categories": [
+    "werkzeuge",
+    "sonstige_werkzeuge"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Intelligenz"
+    }
+   }
+  },
+  {
+   "key": "thieves_tools",
+   "name": "Diebeswerkzeug",
+   "aliases": "Thieves' Tools",
+   "description": "Werkzeug. Attribut: Geschicklichkeit. Verwenden: Ein Schloss knacken (SG 15) oder eine Falle entschärfen (SG 15).",
+   "value": "25 GM",
+   "categories": [
+    "werkzeuge",
+    "sonstige_werkzeuge"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5,
+     "eigenschaften": "Attribut: Geschicklichkeit"
+    }
+   }
+  },
+  {
+   "key": "dice_set",
+   "name": "Würfelspiel",
+   "aliases": "Dice Set",
+   "description": "Spielset. Jede Variante erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Erkennen, ob jemand schummelt (SG 10), oder das Spiel gewinnen (SG 20).",
+   "value": "1 SM",
+   "categories": [
+    "werkzeuge",
+    "spielsets"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "dragonchess_set",
+   "name": "Drachenschach",
+   "aliases": "Dragonchess Set",
+   "description": "Spielset. Jede Variante erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Erkennen, ob jemand schummelt (SG 10), oder das Spiel gewinnen (SG 20).",
+   "value": "1 GM",
+   "categories": [
+    "werkzeuge",
+    "spielsets"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "playing_cards",
+   "name": "Spielkarten",
+   "aliases": "Playing Cards",
+   "description": "Spielset. Jede Variante erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Erkennen, ob jemand schummelt (SG 10), oder das Spiel gewinnen (SG 20).",
+   "value": "5 SM",
+   "categories": [
+    "werkzeuge",
+    "spielsets"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "three_dragon_ante_set",
+   "name": "Drei-Drachen-Ante",
+   "aliases": "Three-Dragon Ante Set",
+   "description": "Spielset. Jede Variante erfordert eine eigene Übung. Attribut: Weisheit. Verwenden: Erkennen, ob jemand schummelt (SG 10), oder das Spiel gewinnen (SG 20).",
+   "value": "1 GM",
+   "categories": [
+    "werkzeuge",
+    "spielsets"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "eigenschaften": "Attribut: Weisheit"
+    }
+   }
+  },
+  {
+   "key": "bagpipes",
+   "name": "Dudelsack",
+   "aliases": "Bagpipes",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "30 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "drum",
+   "name": "Trommel",
+   "aliases": "Drum",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "6 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "dulcimer",
+   "name": "Hackbrett",
+   "aliases": "Dulcimer",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "25 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 4.5,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "flute",
+   "name": "Flöte",
+   "aliases": "Flute",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "2 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "horn",
+   "name": "Horn",
+   "aliases": "Horn",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "3 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "lute",
+   "name": "Laute",
+   "aliases": "Lute",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "35 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "lyre",
+   "name": "Leier",
+   "aliases": "Lyre",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "30 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "pan_flute",
+   "name": "Panflöte",
+   "aliases": "Pan Flute",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "12 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "shawm",
+   "name": "Schalmei",
+   "aliases": "Shawm",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "2 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  },
+  {
+   "key": "viol",
+   "name": "Gambe",
+   "aliases": "Viol",
+   "description": "Musikinstrument. Jedes Instrument erfordert eine eigene Übung. Attribut: Charisma. Verwenden: Eine bekannte Melodie spielen (SG 10) oder ein Lied improvisieren (SG 15).",
+   "value": "30 GM",
+   "categories": [
+    "werkzeuge",
+    "musikinstrumente"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5,
+     "eigenschaften": "Attribut: Charisma"
+    }
+   }
+  }
+ ]
+}

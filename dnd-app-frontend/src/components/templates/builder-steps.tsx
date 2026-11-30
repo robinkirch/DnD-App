@@ -396,7 +396,53 @@ export function SlotsStep({ template, onChange, readOnly }: StepProps) {
                 <RowsEditor rows={template.itemFields ?? []} columns={fieldColumns(t)} readOnly={readOnly} onChange={itemFields => onChange({ ...template, itemFields })}
                     newRow={() => ({ key: freshKey('feld', (template.itemFields ?? []).map(f => f.key)), type: 'text' as const })} />
             </Section>
+            <InventoryRuleSection template={template} onChange={onChange} readOnly={readOnly} />
         </div>
+    );
+}
+
+/** Inventar-Regel der Vorlage: Plätze (Kampagneneinstellungen) oder Gewicht (Item-Feld vom Typ Zahl). */
+function InventoryRuleSection({ template, onChange, readOnly }: StepProps) {
+    const { t } = useI18n();
+    const rule = template.inventory ?? { mode: 'slots' as const };
+    const numberFields = (template.itemFields ?? []).filter(f => f.type === 'number');
+    const set = (patch: Partial<NonNullable<GameTemplate['inventory']>>) => {
+        const next = { ...rule, ...patch };
+        onChange({ ...template, inventory: next.mode === 'slots' ? null : next });
+    };
+    return (
+        <Section title={t('Weight or slots')} description={t('How inventories are limited in campaigns with this template. Weight needs a number item field (e.g. weight in kg); the campaign sets the carrying capacity.')}>
+            <div className="grid gap-3 sm:grid-cols-3" data-testid="builder-inventory-rule">
+                <div className="flex flex-col gap-1.5">
+                    <Label>{t('Inventory')}</Label>
+                    <Select value={rule.mode} disabled={readOnly}
+                        onValueChange={mode => set(mode === 'weight' ? { mode: 'weight', weightField: rule.weightField ?? numberFields[0]?.key, unit: rule.unit ?? 'kg' } : { mode: 'slots' })}>
+                        <SelectTrigger aria-label={t('Inventory')} data-testid="builder-inventory-mode"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="slots">{t('Slots (campaign settings)')}</SelectItem>
+                            <SelectItem value="weight">{t('Weight')}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                {rule.mode === 'weight' && (
+                    <>
+                        <div className="flex flex-col gap-1.5">
+                            <Label>{t('Weight field')}</Label>
+                            <Select value={rule.weightField ?? ''} disabled={readOnly} onValueChange={weightField => set({ weightField })}>
+                                <SelectTrigger aria-label={t('Weight field')}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {numberFields.map(f => <SelectItem key={f.key} value={f.key}>{typeof f.label === 'string' ? f.label : (f.label?.de ?? f.key)}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="inventory-unit">{t('Unit')}</Label>
+                            <Input id="inventory-unit" value={rule.unit ?? 'kg'} disabled={readOnly} maxLength={20} onChange={e => set({ unit: e.target.value })} />
+                        </div>
+                    </>
+                )}
+            </div>
+        </Section>
     );
 }
 

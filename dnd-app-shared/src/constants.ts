@@ -134,6 +134,36 @@ export function playerBaseSize(settings: { defaultSize?: number | null; playerSi
     return Number(settings?.defaultSize) || 0;
 }
 
+/** Höchstes Tragegewicht, das sich einstellen lässt. */
+export const MAX_CARRY_WEIGHT = 100_000;
+
+/** Tragegewicht eines Spielers im Gewichtsmodus: eigener Wert, sonst Standard der Kampagne; null = unbegrenzt. */
+export function playerWeightLimit(settings: { weightDefault?: number | null; playerWeights?: Record<string, number> | null } | null | undefined, username: string | null | undefined): number | null {
+    const own = username ? Number(settings?.playerWeights?.[username]) : NaN;
+    if (Number.isFinite(own) && own > 0) return Math.min(own, MAX_CARRY_WEIGHT);
+    const base = Number(settings?.weightDefault);
+    return Number.isFinite(base) && base > 0 ? Math.min(base, MAX_CARRY_WEIGHT) : null;
+}
+
+/**
+ * Markiert im Gewichtsmodus die Items, die über das Limit gehen: Reihenfolge nach Slot (Köcher und Sonder-Slots zuerst),
+ * Gewicht = Stückgewicht × Menge. Items ohne Gewicht sind nie über dem Limit.
+ * @returns IDs der Items über dem Limit und das Gesamtgewicht
+ */
+export function overweightItems<T extends { id: string; slotNumber: number | string | null; quantity: number | string }>(
+    items: readonly T[], weightOf: (item: T) => number, limit: number | null,
+): { ids: Set<string>; total: number } {
+    const sorted = [...items].sort((a, b) => Number(a.slotNumber ?? 0) - Number(b.slotNumber ?? 0));
+    const ids = new Set<string>();
+    let total = 0;
+    for (const item of sorted) {
+        const weight = Math.max(0, weightOf(item)) * Math.max(0, Number(item.quantity) || 0);
+        total += weight;
+        if (limit !== null && weight > 0 && total > limit + 1e-9) ids.add(item.id);
+    }
+    return { ids, total: Math.round(total * 100) / 100 };
+}
+
 /** Darf das Rezept auf einen Munitionsplatz (liegt in einer der Munitions-Kategorien)? */
 export function isAmmoRecipe(recipe: { categoryIds?: readonly string[] | null } | null | undefined, ammo: Partial<AmmoSettings> | null | undefined): boolean {
     const allowed = ammo?.categoryIds ?? [];

@@ -251,6 +251,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                 capacity={data.capacity}
                                 coins={data.coins}
                                 foodLevel={data.foodLevel}
+                                weight={data.weight}
                             />
                             <div data-tour="inventory-grid">
                                 <InventoryGrid
@@ -274,6 +275,11 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
 
                     {shownInventories.map(inv => (
                         <TabsContent key={inv.name} value={inv.name} data-tour="inventory-grid" className="space-y-6">
+                            {inv.weight && (
+                                <p className={`text-sm font-mono ${inv.weight.overweight > 0 ? 'text-red-500' : 'text-muted-foreground'}`} data-testid="player-inventory-weight">
+                                    {t('Carried weight')}: {inv.weight.total.toLocaleString()} / {inv.weight.limit === null ? '\u221e' : inv.weight.limit.toLocaleString()} {inv.weight.unit}
+                                </p>
+                            )}
                             <InventoryGrid
                                 {...gridProps}
                                 capacity={inv.size}

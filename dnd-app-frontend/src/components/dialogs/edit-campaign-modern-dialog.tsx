@@ -1,6 +1,6 @@
 import React, { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
-import { Settings, CloudSun, Calendar, Box, Users, Info, AlertCircle, AlertTriangle, Save, X, PlusCircle, Trash2, Upload } from 'lucide-react';
+import { Settings, CloudSun, Calendar, Box, Users, Info, AlertCircle, AlertTriangle, Save, X, PlusCircle, Trash2, Upload, ScrollText, Weight } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlayerPasswordReset } from "@/components/account/player-password-reset";
 import { cn } from "@/lib/utils";
 import { Campaign, Grimoire, PredefinedWeatherCondition, TimeOfDay, User, UserCampaignInventory, PlayerPermissions as PlayerPermissionsData } from '@/lib/types';
-import { campaignDmUsername, emptyPlayerPermissions, labelText, MAX_AMMO_SLOTS, MAX_PLAYER_INVENTORY_SIZE } from '@tavern/shared';
+import { campaignDmUsername, emptyPlayerPermissions, inventoryRuleOf, labelText, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE } from '@tavern/shared';
+import { TemplateSettingsPanel } from '@/components/character/character-dialogs';
 import { Checkbox } from '../ui/checkbox';
 import { useI18n } from '@/context/i18n-context';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,10 @@ const formSchema = z.object({
     ammoCategoryIds: z.array(z.string()).default([]),
     // Leer = Standard der Vorlage, 0 = keine Plätze
     ammoSlots: z.record(z.string(), z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().int().min(0).max(MAX_AMMO_SLOTS).optional())).default({}),
+    // Gewichtsmodus (Spielvorlage): Standard-Tragegewicht und Abweichungen je Spieler (leer = Standard)
+    weightMode: z.boolean().default(false),
+    weightDefault: z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().positive().max(MAX_CARRY_WEIGHT).optional()),
+    playerWeights: z.record(z.string(), z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().positive().max(MAX_CARRY_WEIGHT).optional())).default({}),
     // Kalender-Einstellungen
     daysPerMonth: z.coerce.number().min(1),
     monthsPerYear: z.coerce.number().min(1),
@@ -120,7 +125,7 @@ interface EditCampaignDialogProps {
 export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSave }: EditCampaignDialogProps) {
     const { t } = useI18n();
     const [activeTab, setActiveTab] = useState("general");
-    
+
     const form = useForm<FormInput, any, FormData>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -131,7 +136,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             tracking: { currentDate: { day: 1, month: 1, year: 1 } }
         }
     });
-    
+
     const { control, watch, setValue, handleSubmit, reset, formState: { errors, dirtyFields } } = form;
     const grimoireId = watch('grimoireId');
 
@@ -149,6 +154,9 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             additionalInventories: c.inventorySettings?.additionalInventories || [],
             ammoCategoryIds: c.inventorySettings?.ammo?.categoryIds ?? [],
             ammoSlots: c.inventorySettings?.ammo?.slots ?? {},
+            weightMode: false,
+            weightDefault: c.inventorySettings?.weightDefault,
+            playerWeights: c.inventorySettings?.playerWeights ?? {},
             daysPerMonth: c.calendarSettings?.daysPerMonth || 30,
             monthsPerYear: c.calendarSettings?.monthsPerYear || 12,
             yearName: c.calendarSettings?.yearName || '',
@@ -160,8 +168,8 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             },
             predefinedConditions: c.weatherSettings?.predefinedConditions || [],
             weatherRegions: c.weatherSettings?.regions || [],
-            visibility: c.tracking?.visibility || { 
-                showDate: true, showTimeOfDay: true, showWeather: true, showRegion: true 
+            visibility: c.tracking?.visibility || {
+                showDate: true, showTimeOfDay: true, showWeather: true, showRegion: true
             },
         };
     };
@@ -171,6 +179,13 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             reset(campaignToFormData(campaign));
         }
     }, [campaign, isOpen, reset]);
+
+    // Inventar-Regel der Spielvorlage (Plätze oder Gewicht) – steuert, welche Inventar-Felder sichtbar sind
+    const campaignTemplate = useCampaignTemplate(campaign?.id ?? '', isOpen && !!campaign?.id);
+    const inventoryRule = inventoryRuleOf(campaignTemplate.data?.template);
+    useEffect(() => {
+        setValue('weightMode', inventoryRule.mode === 'weight', { shouldDirty: false });
+    }, [inventoryRule.mode, setValue, isOpen]);
 
     // Gewähltes Grimoire (für Kategorien in den Rechten); "null" = keins verknüpft
     const selectedGrimoireId = grimoireId && grimoireId !== 'null' ? grimoireId : null;
@@ -229,6 +244,9 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 additionalInventories: values.additionalInventories,
                 playerSizes: values.inventoryType === 'limited' && Object.keys(playerSizes).length > 0 ? playerSizes : undefined,
                 // Ohne Kategorie kein Munitionsbereich; Plätze nur für aktuelle Spieler
+                // Gewichtsmodus: Standard und Abweichungen je Spieler (nur aktuelle Spieler); bleiben auch im Platzmodus erhalten
+                weightDefault: values.weightDefault,
+                playerWeights: Object.fromEntries(Object.entries(values.playerWeights).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && typeof n === 'number')) as Record<string, number>,
                 ammo: values.ammoCategoryIds.length > 0 ? {
                     categoryIds: values.ammoCategoryIds,
                     slots: Object.fromEntries(Object.entries(values.ammoSlots).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && typeof n === 'number')) as Record<string, number>,
@@ -256,10 +274,10 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             await onSave(campaign.id, updateData);
             onOpenChange(false);
         } catch (error) {
-            toast({ 
-                title: t('Error'), 
-                description: t('Failed to save the campaign settings.'), 
-                variant: 'destructive' 
+            toast({
+                title: t('Error'),
+                description: t('Failed to save the campaign settings.'),
+                variant: 'destructive'
             });
         }
     };
@@ -276,44 +294,52 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
 
         <Form {...form}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-grow overflow-hidden">
-            
+
             <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-grow overflow-hidden">
               <TabsList className="flex flex-col h-full w-64 bg-muted/30 rounded-none border-r p-2 justify-start space-y-1">
-                <NavTrigger 
-                  value="general" 
-                  icon={<Info className="h-4 w-4" />} 
-                  label={t("General & Appearance")} 
-                  status={getTabStatus(['name', 'description', 'image'])} 
+                <NavTrigger
+                  value="general"
+                  icon={<Info className="h-4 w-4" />}
+                  label={t("General & Appearance")}
+                  status={getTabStatus(['name', 'description', 'image'])}
                 />
-                <NavTrigger 
-                  value="players" 
-                  icon={<Users className="h-4 w-4" />} 
-                  label={t("Grimoire & Players")} 
-                  status={getTabStatus(['invitedUsernames', 'userPermissions'])} 
+                <NavTrigger
+                  value="players"
+                  icon={<Users className="h-4 w-4" />}
+                  label={t("Grimoire & Players")}
+                  status={getTabStatus(['invitedUsernames', 'userPermissions'])}
                 />
-                <NavTrigger 
-                  value="inventory" 
-                  icon={<Box className="h-4 w-4" />} 
-                  label={t("Inventory Settings")} 
-                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots'])} 
+                <NavTrigger
+                  value="template"
+                  icon={<ScrollText className="h-4 w-4" />}
+                  label={t("Game template")}
+                  status={campaignTemplate.data && campaignTemplate.data.latestVersion !== null && campaignTemplate.data.latestVersion > campaignTemplate.data.version
+                    ? <span className="h-2 w-2 rounded-full bg-amber-500" aria-label={t('Update available')} /> : null}
+                  testId="settings-tab-template"
                 />
-                <NavTrigger 
-                  value="calendar" 
-                  icon={<Calendar className="h-4 w-4" />} 
-                  label={t("Calendar Settings")} 
-                  status={getTabStatus(['daysPerMonth', 'monthsPerYear'])} 
+                <NavTrigger
+                  value="inventory"
+                  icon={<Box className="h-4 w-4" />}
+                  label={t("Inventory Settings")}
+                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights'])}
                 />
-                <NavTrigger 
-                  value="weather" 
-                  icon={<CloudSun className="h-4 w-4" />} 
-                  label={t("Weather Settings")} 
-                  status={getTabStatus(['predefinedConditions', 'weatherRegions'])} 
+                <NavTrigger
+                  value="calendar"
+                  icon={<Calendar className="h-4 w-4" />}
+                  label={t("Calendar Settings")}
+                  status={getTabStatus(['daysPerMonth', 'monthsPerYear'])}
                 />
-                <NavTrigger 
-                  value="visibility" 
-                  icon={<Settings className="h-4 w-4" />} 
-                  label={t("DM Tracking Visibility")} 
-                  status={getTabStatus(['visibility'])} 
+                <NavTrigger
+                  value="weather"
+                  icon={<CloudSun className="h-4 w-4" />}
+                  label={t("Weather Settings")}
+                  status={getTabStatus(['predefinedConditions', 'weatherRegions'])}
+                />
+                <NavTrigger
+                  value="visibility"
+                  icon={<Settings className="h-4 w-4" />}
+                  label={t("DM Tracking Visibility")}
+                  status={getTabStatus(['visibility'])}
                 />
               </TabsList>
 
@@ -323,6 +349,11 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 </TabsContent>
                 <TabsContent value="players" className="m-0 mt-0">
                   <PlayerPermissions form={form} campaign={campaign} currentGrimoire={currentGrimoire}/>
+                </TabsContent>
+                <TabsContent value="template" className="m-0 mt-0">
+                  {campaign?.grimoireId && campaignTemplate.data
+                    ? <TemplateSettingsPanel campaignId={campaign.id} info={campaignTemplate.data} />
+                    : <p className="text-sm text-muted-foreground">{campaign?.grimoireId ? t('Loading data...') : t('Character sheets need a linked grimoire.')}</p>}
                 </TabsContent>
                 <TabsContent value="inventory" className="m-0 mt-0">
                   <InventorySettings control={control} watch={watch} grimoire={currentGrimoire} dmUsername={campaign ? campaignDmUsername(campaign) : ''} campaignId={campaign?.id} />
@@ -357,10 +388,11 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
 /**
  * Sub-Komponente für die Navigation-Buttons (Modular & sauber)
  */
-function NavTrigger({ value, icon, label, status }: { value: string, icon: React.ReactNode, label: string, status: React.ReactNode }) {
+function NavTrigger({ value, icon, label, status, testId }: { value: string, icon: React.ReactNode, label: string, status: React.ReactNode, testId?: string }) {
   return (
-    <TabsTrigger 
-      value={value} 
+    <TabsTrigger
+      value={value}
+      data-testid={testId}
       className={cn(
         "w-full justify-start gap-3 px-3 py-2.5 transition-all",
         "data-[state=active]:bg-background data-[state=active]:shadow-sm"
@@ -425,11 +457,11 @@ export function GeneralSettings({ control, setValue }: { control: any, setValue:
                         <FormLabel>{t("Cover Image")}</FormLabel>
                         <div className="flex items-center space-x-4">
                             {imagePreview && (
-                                <Image 
-                                    src={imagePreview} 
-                                    alt="Campaign Cover" 
-                                    width={100} 
-                                    height={100} 
+                                <Image
+                                    src={imagePreview}
+                                    alt="Campaign Cover"
+                                    width={100}
+                                    height={100}
                                     className="rounded-lg object-cover w-[100px] h-[100px]"
                                 />
                             )}
@@ -482,7 +514,7 @@ export function PlayerPermissions({ form, campaign, currentGrimoire }: { form: a
                 <Label className="block text-lg font-medium mb-4">{t("Manage Player Permissions")}</Label>
                 {uniqueUsernames.length === 0 && <p className="text-sm text-muted-foreground">{t('Invite players to manage their permissions.')}</p>}
                 {uniqueUsernames.map((username) => (
-                    <InlineUserPermissions 
+                    <InlineUserPermissions
                         key={username}
                         username={username}
                         displayName={characterOf(username)?.characterName ?? undefined}
@@ -504,16 +536,58 @@ export function InventorySettings({ control, watch, grimoire, dmUsername, campai
   const templateAmmo = campaignTemplate.data?.template.ammo ?? null;
   const ammoDefault = Math.max(0, Number(templateAmmo?.defaultSlots ?? 0));
   const inventoryType = watch("inventoryType");
+  // Gewichtsmodus aus der Vorlage: Platz-Felder ausblenden, Tragegewicht zeigen
+  const inventoryRule = inventoryRuleOf(campaignTemplate.data?.template);
+  const weightMode = inventoryRule.mode === 'weight';
+  const unit = inventoryRule.unit ?? 'kg';
+  const weightDefault = watch('weightDefault');
   const ammoCategoryIds: string[] = watch('ammoCategoryIds') ?? [];
   const players = String(watch('invitedUsernames') ?? '').split(',').map(u => u.trim()).filter(u => u && u !== dmUsername);
 
-    const { fields: additionalInvFields, append: appendAdditionalInv, remove: removeAdditionalInv } = useFieldArray({ 
-        control, 
-        name: 'additionalInventories' 
+    const { fields: additionalInvFields, append: appendAdditionalInv, remove: removeAdditionalInv } = useFieldArray({
+        control,
+        name: 'additionalInventories'
     });
 
   return (
     <div className="space-y-4">
+      <div className="rounded-md bg-muted/50 px-3 py-2 text-sm" data-testid="inventory-mode">
+        {weightMode
+          ? <><Weight className="inline h-4 w-4 mr-1" />{t('The game template limits inventories by weight ({{unit}}).', { unit })}</>
+          : <><Box className="inline h-4 w-4 mr-1" />{t('The game template limits inventories by slots.')}</>}
+      </div>
+      {weightMode ? (
+        <div className="space-y-4 rounded-lg border p-4" data-testid="weight-settings">
+          <FormField control={control} name="weightDefault" render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Default carrying capacity ({{unit}})', { unit })}</FormLabel>
+              <FormControl>
+                <Input type="number" min={0} step="0.1" placeholder={t('Unlimited')} data-testid="weight-default"
+                  {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
+              </FormControl>
+              <FormDescription>{t('Items beyond this weight become temporary. Empty = unlimited.')}</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )} />
+          <div className="space-y-2">
+            <Label className="text-xs">{t('Deviating carrying capacity per player (empty = default)')}</Label>
+            {players.length === 0 && <p className="text-sm text-muted-foreground italic">{t('No players invited yet.')}</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {players.map(player => (
+                <FormField key={player} control={control} name={`playerWeights.${player}`} render={({ field }) => (
+                  <FormItem className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 space-y-0">
+                    <FormLabel className="text-sm font-normal truncate">{player}</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={0} step="0.1" className="w-24" data-testid={`weight-player-${player}`} placeholder={weightDefault ? String(weightDefault) : '\u221e'}
+                        {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
+                    </FormControl>
+                  </FormItem>
+                )} />
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (<>
       <FormField
         control={control}
         name="inventoryType"
@@ -544,14 +618,15 @@ export function InventorySettings({ control, watch, grimoire, dmUsername, campai
           )}
         />
       )}
+      </>)}
 
       <div className="space-y-4">
         <div className="flex justify-between items-center">
             <Label>{t("Additional Inventories (e.g. Party Stash)")}</Label>
-            <Button 
-                type="button" 
-                variant="outline" 
-                size="sm" 
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => appendAdditionalInv({ name: '', size: 10 })}
             >
                 <PlusCircle className="h-4 w-4 mr-2" />
@@ -583,11 +658,11 @@ export function InventorySettings({ control, watch, grimoire, dmUsername, campai
                         </FormItem>
                     )}
                 />
-                <Button 
-                    type="button" 
-                    variant="ghost" 
-                    size="icon" 
-                    className="text-destructive" 
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive"
                     onClick={() => removeAdditionalInv(index)}
                 >
                     <Trash2 className="h-4 w-4" />
@@ -718,16 +793,16 @@ export function WeatherSettings({ form, watch }: { form: any, watch: any }) {
           control,
           name: `weatherRegions.${regionIndex}.conditions`
       });
-  
+
       // Verwende useWatch für die Conditions, um React-Rendering zu triggern
       const conditions = useWatch({
           control,
           name: `weatherRegions.${regionIndex}.conditions`,
           defaultValue: []
       });
-  
+
       const totalProb = (conditions || []).reduce((acc: number, c: any) => acc + (c.probability || 0), 0);
-  
+
       return (
           <div className="p-3 border rounded-md bg-background/50">
               <div className='flex justify-between items-start'>
@@ -740,7 +815,7 @@ export function WeatherSettings({ form, watch }: { form: any, watch: any }) {
                   )} />
                   <Button type="button" variant="destructive" size="sm" className="mt-8" onClick={() => removeRegion(regionIndex)}><Trash2 className='h-4 w-4' /></Button>
               </div>
-  
+
               <Label className="mt-4 mb-2 block">{t("Conditions")}</Label>
               {conditionFields.map((condition, conditionIndex) => (
                   <div key={condition.id} className="grid grid-cols-[2fr,1fr,auto] gap-2 items-center mb-2">
@@ -797,12 +872,12 @@ export function WeatherSettings({ form, watch }: { form: any, watch: any }) {
       <div className="space-y-4 border-t pt-6">
         <Label>{t("Weather Regions")}</Label>
         {regions.map((field, index) => (
-          <WeatherRegionFields 
-            key={field.id} 
-            control={form.control} 
+          <WeatherRegionFields
+            key={field.id}
+            control={form.control}
             watch={watch}
-            regionIndex={index} 
-            removeRegion={remReg} 
+            regionIndex={index}
+            removeRegion={remReg}
             predefinedConditions={form.watch("predefinedConditions")}
           />
         ))}
@@ -816,7 +891,7 @@ export function WeatherSettings({ form, watch }: { form: any, watch: any }) {
 
 export function VisibilitySettings({ control }: { control: any }) {
   const { t } = useI18n();
-  
+
    const visibilityKeys = [
       'Show Date',
       'Show Time Of Day',

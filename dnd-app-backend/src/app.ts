@@ -17,12 +17,13 @@ import campaignsRouter from './routes/campaigns';
 import grimoiresRouter from './routes/grimoires';
 import imagesRouter from './routes/images';
 import templatesRouter from './routes/templates';
+import itemPackagesRouter from './routes/itemPackages';
 
 /**
  * Express-App ohne Serverstart (für Tests mit Supertest). Gestartet wird in index.ts.
  *
  * API-Übersicht (Details: /api/docs):
- *   /api/health · /api/auth/* · /api/me · /api/campaigns[/:campaignId/…] · /api/grimoires[/:grimoireId/…] · /api/templates · /api/images/*
+ *   /api/health · /api/auth/* · /api/me · /api/campaigns[/:campaignId/…] · /api/grimoires[/:grimoireId/…] · /api/templates · /api/item-packages · /api/images/*
  */
 export const app = express();
 
@@ -49,6 +50,8 @@ const IMAGE_UPLOAD_ROUTES = [
     /^\/api\/grimoires\/[^/]+\/recipes(\/[^/]+)?\/?$/,
     // Spielvorlagen (JSON-Import mit Zauberlisten)
     /^\/api\/templates(\/[^/]+(\/draft)?)?\/?$/,
+    // Item-Pakete (hochgeladenes JSON)
+    /^\/api\/grimoires\/[^/]+\/item-packages\/import$/,
 ];
 const largeJson = express.json({ limit: config.bodyLimit });
 const smallJson = express.json({ limit: config.bodyLimitDefault });
@@ -92,6 +95,7 @@ app.use('/api/me', authenticateToken, meRouter);
 app.use('/api/campaigns', authenticateToken, campaignsRouter);
 app.use('/api/grimoires', authenticateToken, grimoiresRouter);
 app.use('/api/templates', authenticateToken, templatesRouter);
+app.use('/api/item-packages', authenticateToken, itemPackagesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

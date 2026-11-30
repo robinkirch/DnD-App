@@ -14,7 +14,7 @@ import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { loadPlayerPermissions } from '../../services/permissions';
 import {
     ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackSlots, containerWhere, findSlot, firstFreeSlot,
-    bagItems, bagKindOf, countUsedSlots, formatMoney, getCapacity, getOccupiedSlots, INVENTORY_SELECT, normalizeBags, isFreeInventory, loadInventorySettings, loadItem,
+    bagItems, bagKindOf, countUsedSlots, formatMoney, getCapacity, getOccupiedSlots, getWeightStatus, INVENTORY_SELECT, normalizeBags, isFreeInventory, loadInventorySettings, loadItem,
     normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings,
 } from '../../services/inventory';
 import { documentedRouter } from '../../http/documentedRouter';
@@ -32,12 +32,18 @@ const r = documentedRouter('/campaigns/:campaignId', { tags: ['Inventory'] });
 
 const recipeImageUrls = (req: Request, _ctx: CampaignContext) => imageUrlFactory(baseUrlOf(req));
 
-/** Items eines Containers inkl. Rezeptdaten (ohne Geld-Item). */
+/**
+ * Items eines Containers inkl. Rezeptdaten (ohne Geld-Item).
+ * Gewichtsmodus (Spielerinventar): `isTemporary` = Item liegt über dem Tragegewicht (wird beim Lesen berechnet, nicht gespeichert).
+ */
 async function listItems(req: Request, ctx: CampaignContext, container: Container) {
     const where = containerWhere(container, 'i');
     const [rows]: any = await ctx.pool.execute(`${INVENTORY_SELECT} WHERE i.campaignId = ? AND ${where.sql}`, [ctx.campaignId, ...where.params]);
     const toUrl = recipeImageUrls(req, ctx);
-    return rows.filter((item: any) => !isMoneyItemId(item.id)).map((item: any) => transformItem(item, toUrl));
+    const items = rows.filter((item: any) => !isMoneyItemId(item.id)).map((item: any) => transformItem(item, toUrl));
+    if (container.kind !== 'player') return items;
+    const weight = await getWeightStatus(ctx.pool, ctx.campaignId, container.userId);
+    return weight ? items.map((item: any) => ({ ...item, isTemporary: weight.overweight.has(item.id) })) : items;
 }
 
 /** Grimoire-User zu einem Username dieser Kampagne (eigener User ohne Abfrage). */
@@ -104,11 +110,14 @@ r.get('/inventory/players/:username/capacity', {
     const container = playerContainer(user.id);
     const settings = await loadInventorySettings(ctx.pool, ctx.campaignId);
     const capacity = await getCapacity(ctx.pool, ctx.campaignId, container, settings);
+    const weight = await getWeightStatus(ctx.pool, ctx.campaignId, user.id, settings);
     res.json({
         capacity: Number.isFinite(capacity) ? capacity : null,
         freeMode: isFreeInventory(settings),
         usedSlots: countUsedSlots(await getOccupiedSlots(ctx.pool, ctx.campaignId, container)),
         backpackSlots: await backpackSlots(ctx.pool, ctx.campaignId, user.id),
+        mode: weight ? 'weight' : 'slots',
+        ...(weight ? { weight: { total: weight.total, limit: weight.limit, unit: weight.unit, overweight: weight.overweight.size } } : {}),
     });
 });
 
@@ -614,7 +623,9 @@ r.put('/inventory/players/:username/backpack', {
         }
 
         const settings = await loadInventorySettings(connection, ctx.campaignId);
-        if (isFreeInventory(settings)) {
+        const capacity = await getCapacity(connection, ctx.campaignId, container, settings);
+        // Frei oder Gewichtsmodus: keine Platzgrenze (temporär im Gewichtsmodus berechnet das Lesen)
+        if (isFreeInventory(settings) || !Number.isFinite(capacity)) {
             if (droppedId) {
                 const slot = firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), Number.POSITIVE_INFINITY) ?? 0;
                 await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
@@ -623,7 +634,6 @@ r.put('/inventory/players/:username/backpack', {
             return;
         }
 
-        const capacity = await getCapacity(connection, ctx.campaignId, container, settings);
         const occupied = await getOccupiedSlots(connection, ctx.campaignId, container, { excludeTemporary: true });
         const used = new Set(occupied);
         const freeSlots = Array.from({ length: capacity }, (_, i) => i).filter(s => !used.has(s));

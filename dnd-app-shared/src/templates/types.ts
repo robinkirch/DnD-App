@@ -149,6 +149,23 @@ export interface TemplateSlot { key: string; label: TemplateLabel; count?: numbe
 
 export interface TemplateAmmo { label: TemplateLabel; defaultSlots?: number }
 
+/** Wie das Hauptinventar eines Charakters begrenzt wird. */
+export const INVENTORY_MODES = ['slots', 'weight'] as const;
+export type InventoryMode = typeof INVENTORY_MODES[number];
+
+/**
+ * Inventar-Regel der Vorlage. `slots` (Standard) = Plätze aus den Kampagnen-Einstellungen;
+ * `weight` = Tragegewicht: `weightField` ist ein Item-Feld (Zahl) mit dem Gewicht je Stück, `unit` die Einheit.
+ */
+export interface TemplateInventory { mode: InventoryMode; weightField?: string; unit?: string }
+
+/** Inventar-Regel einer Vorlage (ohne Angabe: Plätze). */
+export function inventoryRuleOf(template: { inventory?: TemplateInventory | null } | null | undefined): TemplateInventory {
+    const rule = template?.inventory;
+    if (rule?.mode === 'weight' && rule.weightField) return { mode: 'weight', weightField: rule.weightField, unit: rule.unit || 'kg' };
+    return { mode: 'slots' };
+}
+
 export const PROGRESSION_MODES = ['xp', 'milestone', 'checkmarks', 'thresholds', 'none'] as const;
 export type ProgressionMode = typeof PROGRESSION_MODES[number];
 
@@ -257,6 +274,7 @@ export interface GameTemplate {
     slots?: TemplateSlot[];
     itemFields?: ListField[];
     ammo?: TemplateAmmo | null;
+    inventory?: TemplateInventory | null;
     progression?: ProgressionTrack[];
     advancement?: AdvancementStep[];
     spells?: TemplateSpells | null;

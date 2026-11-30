@@ -77,6 +77,9 @@ export const schemas = {
     Spell: named('Spell', shared.spellSchema),
     ItemTemplateData: named('ItemTemplateData', shared.itemTemplateDataSchema),
     ItemTemplateDataMap: named('ItemTemplateDataMap', shared.itemTemplateDataMapSchema),
+    ItemPackageSummary: named('ItemPackageSummary', shared.itemPackageSummarySchema),
+    ItemPackage: named('ItemPackage', shared.itemPackageSchema),
+    ItemPackageImportResult: named('ItemPackageImportResult', shared.itemPackageImportResultSchema),
 };
 
 /** Erzeugt das OpenAPI-Dokument (3.1). */

@@ -29,7 +29,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
     ],
     campaign: [
         { anchor: 'campaign-title', title: 'Your campaign', description: 'Name and description of the campaign. The top bar shows your character name and image for this campaign.', side: 'bottom' },
-        { anchor: 'campaign-settings', title: 'Campaign settings', description: 'Players, permissions, inventory, calendar, weather and what players may see.', dmOnly: true },
+        { anchor: 'campaign-settings', title: 'Campaign settings', description: 'Players, permissions, game template, inventory, calendar, weather and what players may see.', dmOnly: true },
         { anchor: 'campaign-tracker', title: 'Campaign tracker', description: 'In-game date, time of day, weather and region. The DM (or players with permission) advance the time here.', side: 'bottom' },
         { anchor: 'tab-recipes', title: 'Grimoire', description: 'Recipes of this campaign. Search by name, ingredient or category. What you see depends on your permissions.' },
         { anchor: 'tab-character', title: 'Character', description: 'Everything about your character: sheet, inventory (with group inventories) and workbench. Each part starts its own tour the first time.' },
@@ -60,7 +60,6 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'sheet-equipment', title: 'Equipment', description: 'Equip items from your main inventory. Their modifiers apply automatically, actions like attacks can be rolled here.' },
         { anchor: 'character-bonuses', title: 'Other bonuses', description: 'For everything the automation does not know: spells, conditions, house rules – with reason and duration.' },
         { anchor: 'character-award', title: 'Award progress', description: 'Give XP or milestones to the group or single players. Everything is logged.', dmOnly: true },
-        { anchor: 'character-template', title: 'Game template', description: 'Switch template, apply updates, require approval for advancement and set item exceptions for this campaign.', dmOnly: true },
         { anchor: 'character-rolls', title: 'Recent rolls', description: 'The latest rolls of the group. Hidden rolls of the DM only appear here for the DM.', side: 'top' },
     ],
     templateBuilder: [

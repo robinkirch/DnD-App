@@ -2,7 +2,7 @@ import type {
     Campaign, CampaignUpdateData, Category, CreateCampaign, DamageType, Grimoire, InventoryItem, Monster, Note, Quest,
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
-import type { CampaignRecoveryEntry, CapacityResponse, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
+import type { CampaignRecoveryEntry, CapacityResponse, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
@@ -542,4 +542,24 @@ export async function saveGrimoireTemplateData(grimoireId: string, recipeId: str
 
 export async function deleteGrimoireTemplateData(grimoireId: string, recipeId: string, templateId: string): Promise<void> {
     await api.delete(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/template-data/${enc(templateId)}`));
+}
+
+// ============================================================================= Item-Pakete
+
+/** Mitgelieferte Item-Pakete (Kopfdaten). */
+export async function getItemPackages(): Promise<ItemPackageSummary[]> {
+    return (await api.get('/item-packages')).data;
+}
+
+/** Ein mitgeliefertes Item-Paket vollständig (für die Vorschau). */
+export async function getItemPackage(key: string): Promise<ItemPackage> {
+    return (await api.get(`/item-packages/${encodeURIComponent(key)}`)).data;
+}
+
+/** Importiert ein mitgeliefertes (`packageKey`) oder hochgeladenes Paket (`package`) in ein Grimoire. */
+export async function importItemPackage(
+    grimoireId: string,
+    input: { packageKey?: string; package?: unknown; rarityMap: Record<string, string | null>; categoryMap: Record<string, string | null>; itemKeys?: string[] },
+): Promise<ItemPackageImportResult> {
+    return (await api.post(grimoirePath(grimoireId, '/item-packages/import'), input)).data;
 }

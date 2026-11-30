@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, VALUE_TYPES,
+    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, VALUE_TYPES,
 } from './types';
 
 /**
@@ -110,6 +110,7 @@ export const gameTemplateSchema = z.object({
     slots: z.array(z.object({ key, label, count: z.number().int().min(1).max(20).optional() }).loose()).max(50).optional(),
     itemFields: z.array(listFieldSchema).max(30).optional(),
     ammo: z.object({ label, defaultSlots: z.number().int().min(0).max(20).optional() }).loose().nullish(),
+    inventory: z.object({ mode: z.enum(INVENTORY_MODES), weightField: z.string().max(64).optional(), unit: z.string().max(20).optional() }).loose().nullish(),
     progression: z.array(z.object({
         key,
         label,
@@ -351,3 +352,98 @@ export const rollsQuerySchema = z.object({ limit: z.coerce.number().int().min(1)
 
 /** POST /campaigns/:id/characters/:username/request – Spieler bittet um Freigabe eines Aufstiegs. */
 export const requestAdvanceSchema = z.object({ track: z.string().min(1).max(64) });
+
+// ============================================================================= Item-Pakete
+
+/** Format der Item-Pakete (`dnd-app-backend/item-packages/*.json` oder hochgeladen). */
+export const ITEM_PACKAGE_FORMAT = 'tavern-item-package';
+const packageKey = z.string().trim().min(1).max(60).regex(/^[a-z0-9][a-z0-9_-]*$/, 'Only a-z, 0-9, "_" and "-".');
+
+export const itemPackageItemSchema = z.object({
+    key: packageKey,
+    name: z.string().trim().min(1).max(255),
+    aliases: z.string().max(255).nullish(),
+    description: z.string().max(50_000).nullish(),
+    value: z.union([z.string().max(255), z.number()]).nullish(),
+    /** Schlüssel aus `categories` des Pakets. */
+    categories: z.array(packageKey).max(20).default([]),
+    /** Schlüssel aus `rarities` des Pakets. */
+    rarity: packageKey.nullish(),
+    isFood: z.boolean().optional(),
+    isBackpack: z.boolean().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    /** Systemwerte für `meta.templateId` (Platz, Modifikatoren, Aktionen, Felder wie Gewicht). */
+    systemValues: itemTemplateDataSchema.optional(),
+}).loose();
+
+export const itemPackageSchema = z.object({
+    format: z.literal(ITEM_PACKAGE_FORMAT),
+    formatVersion: z.literal(1),
+    /** Kennung (mitgelieferte Pakete: Dateiname). Bestimmt zusammen mit `items[].key` die Rezept-IDs. */
+    key: packageKey.optional(),
+    meta: z.object({
+        name: label,
+        description: label.optional(),
+        system: z.string().max(100).optional(),
+        /** Vorlage, zu der die Systemwerte gehören (z. B. `builtin-dnd5e`). */
+        templateId: z.string().max(64).optional(),
+        locale: z.string().max(10).optional(),
+        version: z.number().int().optional(),
+        license: z.string().max(2000).optional(),
+    }).loose(),
+    categories: z.array(z.object({ key: packageKey, name: z.string().trim().min(1).max(255) }).loose()).max(200).default([]),
+    rarities: z.array(z.object({ key: packageKey, name: z.string().trim().min(1).max(255), color: z.string().max(255).nullish() }).loose()).max(50).default([]),
+    items: z.array(itemPackageItemSchema).min(1).max(2000),
+}).loose().superRefine((pkg, ctx) => {
+    const categories = new Set(pkg.categories.map(c => c.key));
+    const rarities = new Set(pkg.rarities.map(r => r.key));
+    const seen = new Set<string>();
+    pkg.items.forEach((item, index) => {
+        if (seen.has(item.key)) ctx.addIssue({ code: 'custom', path: ['items', index, 'key'], message: `Duplicate item key "${item.key}".` });
+        seen.add(item.key);
+        for (const category of item.categories) {
+            if (!categories.has(category)) ctx.addIssue({ code: 'custom', path: ['items', index, 'categories'], message: `Unknown category "${category}".` });
+        }
+        if (item.rarity && !rarities.has(item.rarity)) ctx.addIssue({ code: 'custom', path: ['items', index, 'rarity'], message: `Unknown rarity "${item.rarity}".` });
+        if (item.systemValues && !pkg.meta.templateId) ctx.addIssue({ code: 'custom', path: ['meta', 'templateId'], message: 'System values need meta.templateId.' });
+    });
+});
+
+/** GET /item-packages – mitgelieferte Pakete (Kopfdaten und Zählungen). */
+export const itemPackageSummarySchema = z.object({
+    key: z.string(),
+    name: label,
+    description: label.optional(),
+    system: z.string().optional(),
+    templateId: z.string().optional(),
+    version: z.number().optional(),
+    itemCount: z.number(),
+});
+
+/** POST /grimoires/:id/item-packages/import – mitgeliefertes (`packageKey`) oder hochgeladenes Paket (`package`). */
+export const importItemPackageSchema = z.object({
+    packageKey: z.string().max(60).optional(),
+    package: z.unknown().optional(),
+    /** Seltenheit des Pakets → vorhandene Seltenheit (ID) des Grimoires; fehlt/null = neu anlegen. */
+    rarityMap: z.record(z.string(), z.string().max(255).nullable()).default({}),
+    /** Kategorie des Pakets → vorhandene Kategorie (ID) des Grimoires; null = neu anlegen; fehlt = über den Namen zuordnen, sonst anlegen. */
+    categoryMap: z.record(z.string(), z.string().max(255).nullable()).default({}),
+    /** Nur diese Items (`items[].key`) importieren; fehlt = alle. */
+    itemKeys: z.array(z.string().max(60)).max(2000).optional(),
+}).refine(v => !!v.packageKey !== (v.package !== undefined), { message: 'Send either packageKey or package.' });
+
+export const itemPackageImportResultSchema = z.object({
+    created: z.number(),
+    /** Schon vorhanden (gleiche Rezept-ID), nicht verändert. */
+    skipped: z.number(),
+    /** Per `itemKeys` abgewählt, nicht importiert. */
+    excluded: z.number().optional(),
+    categoriesCreated: z.number(),
+    raritiesCreated: z.number(),
+    systemValues: z.number(),
+});
+
+export type ItemPackage = z.output<typeof itemPackageSchema>;
+export type ItemPackageItem = z.output<typeof itemPackageItemSchema>;
+export type ItemPackageSummary = z.output<typeof itemPackageSummarySchema>;
+export type ItemPackageImportResult = z.output<typeof itemPackageImportResultSchema>;

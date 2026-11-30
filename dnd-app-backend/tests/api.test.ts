@@ -265,7 +265,7 @@ describe('Kapazität für die DM-Ansicht', () => {
         ]);
         const res = await request(app).get('/api/campaigns/c1/inventory/players/player/capacity').set('Authorization', tokenFor('dm', 'dm'));
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ capacity: 10, freeMode: false, usedSlots: 2, backpackSlots: 2 });
+        expect(res.body).toEqual({ capacity: 10, freeMode: false, usedSlots: 2, backpackSlots: 2, mode: 'slots' });
     });
 });
 

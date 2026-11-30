@@ -9,6 +9,8 @@ export interface OtherInventory {
     type: 'group' | 'player';
     /** Nur Spielerinventare (DM-Ansicht): Munitionsplätze des Spielers. */
     ammo?: AmmoSlots;
+    /** Nur Spielerinventare im Gewichtsmodus: getragenes Gewicht. */
+    weight?: { total: number; limit: number | null; unit: string; overweight: number };
 }
 
 /** Munitionsplätze eines Spielers („Köcher“): Anzahl und die Items darauf (Slot -100, -101, …). */

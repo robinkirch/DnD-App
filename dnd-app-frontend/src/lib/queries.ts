@@ -4,7 +4,7 @@ import { useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/r
 import { useCallback } from 'react';
 import {
     fetchDamageTypes, getAllQuestBoards, getCampaignById, getCampaignGrimoire, getCampaignsForUser, getFullSessions,
-    getGrimoireById, getGrimoiresByUsername, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
+    getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
     getItemOverrides, getGrimoireTemplateData,
@@ -51,6 +51,8 @@ export const queryKeys = {
 
     grimoires: ['grimoires'] as const,
     grimoire: (grimoireId: string) => ['grimoire', grimoireId] as const,
+    itemPackages: ['item-packages'] as const,
+    itemPackage: (key: string) => ['item-packages', key] as const,
 };
 
 /** Invalidiert einen oder mehrere Schlüssel (inkl. aller Unterschlüssel). */
@@ -151,6 +153,13 @@ export const useGrimoires = (enabled = true) =>
 /** Vollständiges Grimoire (nur Editoren). */
 export const useGrimoire = (grimoireId: string | null | undefined, enabled = true) =>
     useQuery({ queryKey: queryKeys.grimoire(grimoireId ?? ''), queryFn: () => getGrimoireById(grimoireId!), enabled: enabled && !!grimoireId });
+
+/** Mitgelieferte Item-Pakete (ändern sich nur mit einem Backend-Update). */
+export const useItemPackages = (enabled = true) =>
+    useQuery({ queryKey: queryKeys.itemPackages, queryFn: getItemPackages, enabled, staleTime: Infinity });
+
+export const useItemPackage = (key: string | null | undefined, enabled = true) =>
+    useQuery({ queryKey: queryKeys.itemPackage(key ?? ''), queryFn: () => getItemPackage(key!), enabled: enabled && !!key, staleTime: Infinity });
 
 // ============================================================================= Spielvorlagen & Charaktere
 

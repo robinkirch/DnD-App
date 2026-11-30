@@ -128,6 +128,58 @@ test.describe('Grimoire-Verwaltung', () => {
         await expect(page.getByText('E2E Falscher Host', { exact: true })).toHaveCount(0);
     });
 
+    test('Item-Paket importieren: Vorschau, vorhandene Seltenheit, erneuter Import überspringt', async ({ page, seed }) => {
+        const dm = await Api.as('dm');
+        try {
+            await openGrimoireTab(page);
+            await grimoireCard(page).getByTestId('import-items-button').click();
+            const dialog = page.getByTestId('import-items-dialog');
+            await dialog.getByTestId('item-package-select').click();
+            await page.getByRole('option', { name: /Rüstungen & Schilde DnD5e/ }).click();
+
+            // Vorschau: Anzahl, Kategorien, Liste; „Gewöhnlich“ gibt es im Grimoire schon → vorausgewählt
+            await expect(dialog.getByTestId('import-item-count')).toHaveText(T('{{count}} items').replace('{{count}}', '13'));
+            await expect(dialog.getByTestId('import-categories')).toContainText('Schwere Rüstungen: 4');
+            await expect(dialog.getByTestId('import-item-list')).toContainText('Plattenpanzer');
+            await expect(dialog.getByTestId('import-rarity-gewoehnlich').getByRole('combobox')).toHaveText('Gewöhnlich');
+
+            // Ein Item abwählen → wird nicht importiert
+            await expect(dialog.getByTestId('import-selected-count')).toContainText('13');
+            const ringMail = dialog.locator('[data-testid="import-item-row"][data-item-key="ring_mail"]');
+            await ringMail.getByRole('checkbox').click();
+            await expect(ringMail).toHaveAttribute('data-selected', 'false');
+            await expect(dialog.getByTestId('import-selected-count')).toContainText('12');
+
+            await dialog.getByTestId('import-submit').click();
+            await expect(dialog.getByTestId('import-result')).toBeVisible({ timeout: 20_000 });
+            const grimoire = await dm.get(`grimoires/${seed.grimoireId}`);
+            const plate = grimoire.recipes.find((r: any) => r.id === 'ruestungen-dnd5e--plate_armor');
+            expect(plate?.rarityId).toBe('rarity-gewoehnlich');
+            expect(grimoire.recipes.some((r: any) => r.id === 'ruestungen-dnd5e--ring_mail')).toBe(false);
+            const data = await dm.get(`grimoires/${seed.grimoireId}/template-data?templateId=builtin-dnd5e`);
+            expect(data['ruestungen-dnd5e--shield'].modifiers[0]).toMatchObject({ target: 'rk_bonus', value: '2' });
+
+            await dialog.getByRole('button', { name: T('Close') }).first().click();
+            await grimoireCard(page).getByTestId('import-items-button').click();
+            await dialog.getByTestId('item-package-select').click();
+            await page.getByRole('option', { name: /Rüstungen & Schilde DnD5e/ }).click();
+            // Erneut öffnen: 12 schon vorhanden (gesperrt), nur das abgewählte ist wieder angehakt
+            await expect(dialog.getByTestId('import-present')).toContainText('12');
+            await expect(dialog.getByTestId('import-selected-count')).toContainText(T('{{selected}} of {{count}} selected').replace('{{selected}}', '1').replace('{{count}}', '13'));
+            await expect(dialog.locator('[data-testid="import-item-row"][data-item-key="plate_armor"]').getByRole('checkbox')).toBeDisabled();
+        } finally {
+            // Aufräumen, damit spätere Specs (Rezepte, Filter) den Seed-Stand sehen
+            const grimoire = await dm.get(`grimoires/${seed.grimoireId}`);
+            for (const r of grimoire.recipes.filter((r: any) => String(r.id).startsWith('ruestungen-dnd5e--'))) {
+                await dm.delete(`grimoires/${seed.grimoireId}/recipes/${r.id}`);
+            }
+            for (const c of grimoire.categories.filter((c: any) => ['Rüstungen', 'Leichte Rüstungen', 'Mittelschwere Rüstungen', 'Schwere Rüstungen', 'Schilde'].includes(c.name))) {
+                await dm.delete(`grimoires/${seed.grimoireId}/categories/${c.id}`);
+            }
+            await dm.dispose();
+        }
+    });
+
     test('Spieler sehen keine Grimoire-Verwaltung und dürfen keine Grimoires anlegen', async () => {
         const anna = await Api.as('anna');
         const res = await anna.raw('post', 'grimoires', { name: 'Verboten', connectionString: 'Server=x;Database=y' });

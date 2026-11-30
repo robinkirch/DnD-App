@@ -35,6 +35,8 @@ interface InlineUserPermissionsProps {
 export const InlineUserPermissions = ({ username, displayName, control, campaign, grimoire }: InlineUserPermissionsProps) => {
     const { t } = useI18n();
     const inventoryType = useWatch({ control, name: 'inventoryType' });
+    // Im Gewichtsmodus (Spielvorlage) gibt es keine Platzgrenze je Spieler
+    const weightMode = useWatch({ control, name: 'weightMode' });
     const { field } = useController({ control, name: 'userPermissions' });
     const [isOpen, setIsOpen] = useState(false);
 
@@ -80,7 +82,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
                 <Separator />
 
                 {/* Inventargröße */}
-                {inventoryType === 'limited' && (
+                {inventoryType === 'limited' && !weightMode && (
                     <div className="space-y-2">
                         <h3 className="text-md font-medium flex items-center gap-2"><Package className="h-4 w-4 text-muted-foreground" /> {t('Inventory Slot Limit')}</h3>
                         <FormDescription>{t("Override campaign's default inventory size for this player.")}</FormDescription>
@@ -106,7 +108,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
                     </div>
                 )}
 
-                {inventoryType === 'limited' && <Separator />}
+                {inventoryType === 'limited' && !weightMode && <Separator />}
 
                 {grimoire ? (
                     <>

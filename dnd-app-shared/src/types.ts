@@ -163,6 +163,10 @@ export interface Campaign {
     ammo?: AmmoSettings;
     /** Inventargröße pro Spieler (Key = Username), überschreibt `defaultSize` im Modus "limited". */
     playerSizes?: Record<string, number>;
+    /** Gewichtsmodus (Vorlage `inventory.mode = 'weight'`): Standard-Tragegewicht je Spieler (Einheit der Vorlage). Fehlt = unbegrenzt. */
+    weightDefault?: number;
+    /** Gewichtsmodus: Tragegewicht pro Spieler (Key = Username), überschreibt `weightDefault`. */
+    playerWeights?: Record<string, number>;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;
@@ -215,6 +219,8 @@ export interface CreateCampaign {
     defaultSize?: number;
     ammo?: AmmoSettings;
     playerSizes?: Record<string, number>;
+    weightDefault?: number;
+    playerWeights?: Record<string, number>;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;

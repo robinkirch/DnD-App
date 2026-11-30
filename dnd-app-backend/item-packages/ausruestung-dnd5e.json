@@ -1,0 +1,1496 @@
+{
+ "format": "tavern-item-package",
+ "formatVersion": 1,
+ "key": "ausruestung-dnd5e",
+ "meta": {
+  "name": {
+   "de": "Ausrüstung DnD5e",
+   "en": "Adventuring Gear DnD5e"
+  },
+  "description": {
+   "de": "Abenteuerausrüstung aus dem SRD 5.2.1: Munition, Zauberfokusse, Ausrüstungspakete, Licht, Behälter, Tränke und mehr, mit Gewicht.",
+   "en": "Adventuring gear from SRD 5.2.1: ammunition, spellcasting foci, equipment packs, light sources, containers, potions and more, with weight."
+  },
+  "system": "D&D 5e",
+  "templateId": "builtin-dnd5e",
+  "locale": "de",
+  "version": 1,
+  "license": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Änderungen: ins Deutsche übersetzt, Maße in metrische Einheiten umgerechnet, als Item-Paket mit Systemwerten aufbereitet (Tavern Keeper)."
+ },
+ "categories": [
+  {
+   "key": "ausruestung",
+   "name": "Ausrüstung"
+  },
+  {
+   "key": "munition",
+   "name": "Munition"
+  },
+  {
+   "key": "zauberfokus",
+   "name": "Zauberfokus"
+  },
+  {
+   "key": "ausruestungspakete",
+   "name": "Ausrüstungspakete"
+  },
+  {
+   "key": "magische_gegenstaende",
+   "name": "Magische Gegenstände"
+  }
+ ],
+ "rarities": [
+  {
+   "key": "gewoehnlich",
+   "name": "Gewöhnlich",
+   "color": "#9ca3af"
+  }
+ ],
+ "items": [
+  {
+   "key": "acid",
+   "name": "Säure",
+   "aliases": "Acid",
+   "description": "Wenn du die Aktion Angriff ausführst, kannst du einen deiner Angriffe durch das Werfen einer Phiole Säure ersetzen. Ziel ist eine Kreatur oder ein Gegenstand im Umkreis von 6 m, die oder den du sehen kannst. Das Ziel muss einen Geschicklichkeitsrettungswurf (SG 8 + dein Geschicklichkeitsmodifikator + Übungsbonus) bestehen, sonst erleidet es 2W6 Säureschaden.",
+   "value": "25 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "alchemist_s_fire",
+   "name": "Alchemistenfeuer",
+   "aliases": "Alchemist's Fire",
+   "description": "Wenn du die Aktion Angriff ausführst, kannst du einen deiner Angriffe durch das Werfen eines Flakons Alchemistenfeuer ersetzen. Ziel ist eine Kreatur oder ein Gegenstand im Umkreis von 6 m, die oder den du sehen kannst. Das Ziel muss einen Geschicklichkeitsrettungswurf (SG 8 + dein Geschicklichkeitsmodifikator + Übungsbonus) bestehen, sonst erleidet es 1W4 Feuerschaden und beginnt zu brennen.",
+   "value": "50 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "arrows",
+   "name": "Pfeile (20)",
+   "aliases": "Arrows",
+   "description": "20 Pfeile für Waffen mit der Eigenschaft Geschosse (Pfeil). Aufbewahrung: Köcher (separat erhältlich).",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung",
+    "munition"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "bolts",
+   "name": "Bolzen (20)",
+   "aliases": "Bolts",
+   "description": "20 Bolzen für Waffen mit der Eigenschaft Geschosse (Bolzen). Aufbewahrung: Bolzenköcher (separat erhältlich).",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung",
+    "munition"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.7
+    }
+   }
+  },
+  {
+   "key": "firearm_bullets",
+   "name": "Feuerwaffenkugeln (10)",
+   "aliases": "Firearm Bullets",
+   "description": "10 Kugeln für Feuerwaffen mit der Eigenschaft Geschosse (Kugel). Aufbewahrung: Beutel (separat erhältlich).",
+   "value": "3 GM",
+   "categories": [
+    "ausruestung",
+    "munition"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "sling_bullets",
+   "name": "Schleuderkugeln (20)",
+   "aliases": "Sling Bullets",
+   "description": "20 Kugeln für die Schleuder. Aufbewahrung: Beutel (separat erhältlich).",
+   "value": "4 KM",
+   "categories": [
+    "ausruestung",
+    "munition"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.7
+    }
+   }
+  },
+  {
+   "key": "needles",
+   "name": "Blasrohrnadeln (50)",
+   "aliases": "Needles",
+   "description": "50 Nadeln für das Blasrohr. Aufbewahrung: Beutel (separat erhältlich).",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung",
+    "munition"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "antitoxin",
+   "name": "Gegengift",
+   "aliases": "Antitoxin",
+   "description": "Als Bonusaktion kannst du eine Phiole Gegengift trinken und hast dann 1 Stunde lang Vorteil bei Rettungswürfen, um den Zustand Vergiftet zu vermeiden oder zu beenden.",
+   "value": "50 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "arcane_focus_crystal",
+   "name": "Arkaner Fokus: Kristall",
+   "aliases": "Arcane Focus: Crystal",
+   "description": "Ein mit Edelsteinen besetzter oder geschnitzter Fokus, der arkane Magie lenkt. Zauberer, Hexenmeister und Magier können ihn als Zauberfokus nutzen.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "arcane_focus_orb",
+   "name": "Arkaner Fokus: Kugel",
+   "aliases": "Arcane Focus: Orb",
+   "description": "Ein mit Edelsteinen besetzter oder geschnitzter Fokus, der arkane Magie lenkt. Zauberer, Hexenmeister und Magier können ihn als Zauberfokus nutzen.",
+   "value": "20 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4
+    }
+   }
+  },
+  {
+   "key": "arcane_focus_rod",
+   "name": "Arkaner Fokus: Zepter",
+   "aliases": "Arcane Focus: Rod",
+   "description": "Ein mit Edelsteinen besetzter oder geschnitzter Fokus, der arkane Magie lenkt. Zauberer, Hexenmeister und Magier können ihn als Zauberfokus nutzen.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "arcane_focus_staff",
+   "name": "Arkaner Fokus: Stab",
+   "aliases": "Arcane Focus: Staff",
+   "description": "Ein mit Edelsteinen besetzter oder geschnitzter Fokus, der arkane Magie lenkt (gleichzeitig ein Kampfstab). Zauberer, Hexenmeister und Magier können ihn als Zauberfokus nutzen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "arcane_focus_wand",
+   "name": "Arkaner Fokus: Zauberstab",
+   "aliases": "Arcane Focus: Wand",
+   "description": "Ein mit Edelsteinen besetzter oder geschnitzter Fokus, der arkane Magie lenkt. Zauberer, Hexenmeister und Magier können ihn als Zauberfokus nutzen.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "backpack",
+   "name": "Rucksack",
+   "aliases": "Backpack",
+   "description": "Ein Rucksack fasst bis zu 13,5 kg in 0,03 m³. Er kann auch als Satteltasche dienen.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "ball_bearings",
+   "name": "Kugellager",
+   "aliases": "Ball Bearings",
+   "description": "Als Aktion Verwenden kannst du Kugellager aus ihrem Beutel verschütten. Sie bedecken eine ebene, quadratische Fläche mit 3 m Seitenlänge im Umkreis von 3 m um dich. Eine Kreatur, die diese Fläche in einem Zug zum ersten Mal betritt, muss einen Geschicklichkeitsrettungswurf gegen SG 10 bestehen, sonst erhält sie den Zustand Liegend. Das Einsammeln dauert 10 Minuten.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "barrel",
+   "name": "Fass",
+   "aliases": "Barrel",
+   "description": "Ein Fass fasst bis zu 150 Liter Flüssigkeit oder 0,1 m³ trockene Waren.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 31.8
+    }
+   }
+  },
+  {
+   "key": "basket",
+   "name": "Korb",
+   "aliases": "Basket",
+   "description": "Ein Korb fasst bis zu 18 kg in 0,06 m³.",
+   "value": "4 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "bedroll",
+   "name": "Schlafsack",
+   "aliases": "Bedroll",
+   "description": "Ein Schlafsack bietet Platz für eine kleine oder mittelgroße Kreatur. Im Schlafsack bestehst du Rettungswürfe gegen extreme Kälte automatisch.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 3.2
+    }
+   }
+  },
+  {
+   "key": "bell",
+   "name": "Glocke",
+   "aliases": "Bell",
+   "description": "Als Aktion Verwenden geläutet, erzeugt eine Glocke einen Ton, der bis zu 18 m weit zu hören ist.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "blanket",
+   "name": "Decke",
+   "aliases": "Blanket",
+   "description": "In eine Decke gehüllt hast du Vorteil bei Rettungswürfen gegen extreme Kälte.",
+   "value": "5 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4
+    }
+   }
+  },
+  {
+   "key": "block_and_tackle",
+   "name": "Flaschenzug",
+   "aliases": "Block and Tackle",
+   "description": "Mit einem Flaschenzug kannst du bis zum Vierfachen des Gewichts heben, das du normalerweise heben kannst.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "book",
+   "name": "Buch",
+   "aliases": "Book",
+   "description": "Ein Buch enthält Erzählungen oder Sachwissen. Ziehst du ein zutreffendes Sachbuch zu seinem Thema zurate, erhältst du einen Bonus von +5 auf Intelligenzwürfe (Arkane Kunde, Geschichte, Naturkunde oder Religion) zu diesem Thema.",
+   "value": "25 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "bottle_glass",
+   "name": "Glasflasche",
+   "aliases": "Bottle, Glass",
+   "description": "Eine Glasflasche fasst bis zu 0,7 Liter.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "bucket",
+   "name": "Eimer",
+   "aliases": "Bucket",
+   "description": "Ein Eimer fasst bis zu 14 Liter.",
+   "value": "5 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "burglar_s_pack",
+   "name": "Einbrecherpaket",
+   "aliases": "Burglar's Pack",
+   "description": "Enthält: Rucksack, Kugellager, Glocke, 10 Kerzen, Brecheisen, Kapuzenlaterne, 7 Flakons Öl, Rationen für 5 Tage, Seil, Zunderkästchen und Wasserschlauch.",
+   "value": "16 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 19.1
+    }
+   }
+  },
+  {
+   "key": "caltrops",
+   "name": "Krähenfüße",
+   "aliases": "Caltrops",
+   "description": "Als Aktion Verwenden kannst du Krähenfüße aus ihrem Beutel auf einer quadratischen Fläche mit 1,5 m Seitenlänge im Umkreis von 1,5 m um dich verteilen. Eine Kreatur, die diese Fläche in einem Zug zum ersten Mal betritt, muss einen Geschicklichkeitsrettungswurf gegen SG 15 bestehen, sonst erleidet sie 1 Stichschaden und ihre Bewegungsrate sinkt bis zum Beginn ihres nächsten Zuges auf 0. Das Einsammeln dauert 10 Minuten.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "candle",
+   "name": "Kerze",
+   "aliases": "Candle",
+   "description": "Eine brennende Kerze spendet 1 Stunde lang helles Licht im Radius von 1,5 m und dämmriges Licht für weitere 1,5 m.",
+   "value": "1 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "case_crossbow_bolt",
+   "name": "Bolzenköcher",
+   "aliases": "Case, Crossbow Bolt",
+   "description": "Ein Bolzenköcher fasst bis zu 20 Bolzen.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "case_map_or_scroll",
+   "name": "Karten- oder Schriftrollenhülle",
+   "aliases": "Case, Map or Scroll",
+   "description": "Eine Karten- oder Schriftrollenhülle fasst bis zu 10 Blatt Papier oder 5 Blatt Pergament.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "chain",
+   "name": "Kette",
+   "aliases": "Chain",
+   "description": "Als Aktion Verwenden kannst du eine Kette um eine nicht bereitwillige Kreatur im Umkreis von 1,5 m legen, die den Zustand Gepackt, Kampfunfähig oder Festgesetzt hat, wenn dir ein Stärkewurf (Athletik) gegen SG 13 gelingt. Sind die Beine der Kreatur gefesselt, hat sie den Zustand Festgesetzt, bis sie sich befreit. Zum Entkommen braucht die Kreatur als Aktion einen erfolgreichen Geschicklichkeitswurf (Akrobatik) gegen SG 18. Die Kette zu sprengen erfordert als Aktion einen erfolgreichen Stärkewurf (Athletik) gegen SG 20.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 4.5
+    }
+   }
+  },
+  {
+   "key": "chest",
+   "name": "Truhe",
+   "aliases": "Chest",
+   "description": "Eine Truhe fasst bis zu 0,34 m³.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 11.3
+    }
+   }
+  },
+  {
+   "key": "climber_s_kit",
+   "name": "Kletterausrüstung",
+   "aliases": "Climber's Kit",
+   "description": "Enthält Stiefelspitzen, Handschuhe, Haken und einen Gurt. Als Aktion Verwenden kannst du dich damit sichern; dann kannst du nicht mehr als 7,5 m vom Ankerpunkt fallen und dich nicht weiter als 7,5 m davon entfernen, ohne die Sicherung als Bonusaktion zu lösen.",
+   "value": "25 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 5.4
+    }
+   }
+  },
+  {
+   "key": "clothes_fine",
+   "name": "Edle Kleidung",
+   "aliases": "Clothes, Fine",
+   "description": "Edle Kleidung ist aus teuren Stoffen gefertigt und kunstvoll verziert. Zu manchen Anlässen und Orten erhält man nur in solcher Kleidung Zutritt.",
+   "value": "15 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.7
+    }
+   }
+  },
+  {
+   "key": "clothes_traveler_s",
+   "name": "Reisekleidung",
+   "aliases": "Clothes, Traveler's",
+   "description": "Reisekleidung ist widerstandsfähig und für verschiedene Umgebungen gemacht.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "component_pouch",
+   "name": "Materialkomponentenbeutel",
+   "aliases": "Component Pouch",
+   "description": "Ein wasserdichter Beutel mit Fächern, der alle kostenlosen Materialkomponenten deiner Zauber enthält.",
+   "value": "25 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "costume",
+   "name": "Kostüm",
+   "aliases": "Costume",
+   "description": "Solange du ein Kostüm trägst, hast du Vorteil bei allen Attributswürfen, mit denen du die dargestellte Person oder Art von Person verkörperst.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "crowbar",
+   "name": "Brecheisen",
+   "aliases": "Crowbar",
+   "description": "Mit einem Brecheisen hast du Vorteil bei Stärkewürfen, bei denen seine Hebelwirkung hilft.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "diplomat_s_pack",
+   "name": "Diplomatenpaket",
+   "aliases": "Diplomat's Pack",
+   "description": "Enthält: Truhe, Edle Kleidung, Tinte, 5 Federkiele, Lampe, 2 Karten- oder Schriftrollenhüllen, 4 Flakons Öl, 5 Blatt Papier, 5 Blatt Pergament, Parfüm und Zunderkästchen.",
+   "value": "39 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 17.7
+    }
+   }
+  },
+  {
+   "key": "druidic_focus_sprig_of_mistletoe",
+   "name": "Druidischer Fokus: Mistelzweig",
+   "aliases": "Druidic Focus: Sprig of Mistletoe",
+   "description": "Ein geschnitzter, mit Bändern umwickelter oder bemalter Fokus, der urtümliche Magie lenkt. Druiden und Waldläufer können ihn als Zauberfokus nutzen.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "druidic_focus_wooden_staff",
+   "name": "Druidischer Fokus: Holzstab",
+   "aliases": "Druidic Focus: Wooden Staff",
+   "description": "Ein geschnitzter, mit Bändern umwickelter oder bemalter Fokus, der urtümliche Magie lenkt (gleichzeitig ein Kampfstab). Druiden und Waldläufer können ihn als Zauberfokus nutzen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "druidic_focus_yew_wand",
+   "name": "Druidischer Fokus: Eibenstab",
+   "aliases": "Druidic Focus: Yew Wand",
+   "description": "Ein geschnitzter, mit Bändern umwickelter oder bemalter Fokus, der urtümliche Magie lenkt. Druiden und Waldläufer können ihn als Zauberfokus nutzen.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "dungeoneer_s_pack",
+   "name": "Verliesforscherpaket",
+   "aliases": "Dungeoneer's Pack",
+   "description": "Enthält: Rucksack, Krähenfüße, Brecheisen, 2 Flakons Öl, Rationen für 10 Tage, Seil, Zunderkästchen, 10 Fackeln und Wasserschlauch.",
+   "value": "12 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 24.9
+    }
+   }
+  },
+  {
+   "key": "entertainer_s_pack",
+   "name": "Unterhalterpaket",
+   "aliases": "Entertainer's Pack",
+   "description": "Enthält: Rucksack, Schlafsack, Glocke, Blendlaterne, 3 Kostüme, Spiegel, 8 Flakons Öl, Rationen für 9 Tage, Zunderkästchen und Wasserschlauch.",
+   "value": "40 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 26.5
+    }
+   }
+  },
+  {
+   "key": "explorer_s_pack",
+   "name": "Entdeckerpaket",
+   "aliases": "Explorer's Pack",
+   "description": "Enthält: Rucksack, Schlafsack, 2 Flakons Öl, Rationen für 10 Tage, Seil, Zunderkästchen, 10 Fackeln und Wasserschlauch.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 24.9
+    }
+   }
+  },
+  {
+   "key": "flask",
+   "name": "Flakon",
+   "aliases": "Flask",
+   "description": "Ein Flakon fasst bis zu 0,5 Liter.",
+   "value": "2 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "grappling_hook",
+   "name": "Wurfhaken",
+   "aliases": "Grappling Hook",
+   "description": "Als Aktion Verwenden kannst du den Wurfhaken an ein Geländer, eine Kante oder einen anderen Halt im Umkreis von 15 m werfen; er hakt sich fest, wenn dir ein Geschicklichkeitswurf (Akrobatik) gegen SG 13 gelingt. Ist ein Seil daran gebunden, kannst du daran hinaufklettern.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "healer_s_kit",
+   "name": "Heilerausrüstung",
+   "aliases": "Healer's Kit",
+   "description": "Eine Heilerausrüstung hat zehn Anwendungen. Als Aktion Verwenden kannst du eine Anwendung verbrauchen, um eine bewusstlose Kreatur mit 0 Trefferpunkten zu stabilisieren, ohne einen Weisheitswurf (Heilkunde) ablegen zu müssen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4
+    }
+   }
+  },
+  {
+   "key": "holy_symbol_amulet",
+   "name": "Heiliges Symbol: Amulett",
+   "aliases": "Holy Symbol: Amulet",
+   "description": "Ein mit Edelsteinen besetztes oder bemaltes Symbol, das göttliche Magie lenkt (getragen oder gehalten). Kleriker und Paladine können es als Zauberfokus nutzen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "holy_symbol_emblem",
+   "name": "Heiliges Symbol: Emblem",
+   "aliases": "Holy Symbol: Emblem",
+   "description": "Ein Symbol, das göttliche Magie lenkt, auf Stoff (etwa einem Wappenrock oder Banner) oder einem Schild. Kleriker und Paladine können es als Zauberfokus nutzen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "holy_symbol_reliquary",
+   "name": "Heiliges Symbol: Reliquiar",
+   "aliases": "Holy Symbol: Reliquary",
+   "description": "Ein Reliquiar, das göttliche Magie lenkt (gehalten). Kleriker und Paladine können es als Zauberfokus nutzen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung",
+    "zauberfokus"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "holy_water",
+   "name": "Weihwasser",
+   "aliases": "Holy Water",
+   "description": "Wenn du die Aktion Angriff ausführst, kannst du einen deiner Angriffe durch das Werfen eines Flakons Weihwasser ersetzen. Ziel ist eine Kreatur im Umkreis von 6 m, die du sehen kannst. Das Ziel muss einen Geschicklichkeitsrettungswurf (SG 8 + dein Geschicklichkeitsmodifikator + Übungsbonus) bestehen, sonst erleidet es 2W8 gleißenden Schaden, sofern es ein Unhold oder Untoter ist.",
+   "value": "25 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "hunting_trap",
+   "name": "Jagdfalle",
+   "aliases": "Hunting Trap",
+   "description": "Als Aktion Verwenden kannst du eine Jagdfalle aufstellen: ein gezackter Stahlring, der zuschnappt, wenn eine Kreatur auf die Druckplatte in der Mitte tritt. Die Falle ist mit einer schweren Kette an einem festen Gegenstand befestigt. Eine Kreatur, die auf die Platte tritt, muss einen Geschicklichkeitsrettungswurf gegen SG 13 bestehen, sonst erleidet sie 1W4 Stichschaden und ihre Bewegungsrate sinkt bis zum Beginn ihres nächsten Zuges auf 0. Danach ist ihre Bewegung durch die Kettenlänge (meist 90 cm) begrenzt, bis sie sich befreit. Mit einer Aktion und einem Stärkewurf (Athletik) gegen SG 13 befreit sich eine Kreatur oder eine andere in Reichweite; jeder Fehlschlag fügt der gefangenen Kreatur 1 Stichschaden zu.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 11.3
+    }
+   }
+  },
+  {
+   "key": "ink",
+   "name": "Tinte",
+   "aliases": "Ink",
+   "description": "Tinte kommt in einem Fläschchen mit 30 ml, genug für etwa 500 Seiten.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "ink_pen",
+   "name": "Federkiel",
+   "aliases": "Ink Pen",
+   "description": "Mit Tinte kann man mit einem Federkiel schreiben oder zeichnen.",
+   "value": "2 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "jug",
+   "name": "Krug",
+   "aliases": "Jug",
+   "description": "Ein Krug fasst bis zu 3,8 Liter.",
+   "value": "2 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "ladder",
+   "name": "Leiter",
+   "aliases": "Ladder",
+   "description": "Eine Leiter ist 3 m hoch. Um sie hinauf- oder hinabzusteigen, musst du klettern.",
+   "value": "1 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 11.3
+    }
+   }
+  },
+  {
+   "key": "lamp",
+   "name": "Lampe",
+   "aliases": "Lamp",
+   "description": "Eine Lampe verbrennt Öl und spendet helles Licht im Radius von 4,5 m und dämmriges Licht für weitere 9 m.",
+   "value": "5 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "lantern_bullseye",
+   "name": "Blendlaterne",
+   "aliases": "Lantern, Bullseye",
+   "description": "Eine Blendlaterne verbrennt Öl und spendet helles Licht in einem Kegel von 18 m und dämmriges Licht für weitere 18 m.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "lantern_hooded",
+   "name": "Kapuzenlaterne",
+   "aliases": "Lantern, Hooded",
+   "description": "Eine Kapuzenlaterne verbrennt Öl und spendet helles Licht im Radius von 9 m und dämmriges Licht für weitere 9 m. Als Bonusaktion kannst du die Klappe senken, sodass sie nur noch dämmriges Licht im Radius von 1,5 m spendet, oder wieder öffnen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "lock",
+   "name": "Schloss",
+   "aliases": "Lock",
+   "description": "Ein Schloss wird mit Schlüssel geliefert. Ohne Schlüssel kann eine Kreatur es mit Diebeswerkzeug und einem erfolgreichen Geschicklichkeitswurf (Fingerfertigkeit) gegen SG 15 knacken.",
+   "value": "10 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "magnifying_glass",
+   "name": "Vergrößerungsglas",
+   "aliases": "Magnifying Glass",
+   "description": "Ein Vergrößerungsglas gewährt Vorteil bei Attributswürfen, um einen sehr detailreichen Gegenstand zu schätzen oder zu untersuchen. Um damit ein Feuer zu entzünden, braucht es Licht so hell wie Sonnenlicht, Zunder und etwa 5 Minuten.",
+   "value": "100 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "manacles",
+   "name": "Handschellen",
+   "aliases": "Manacles",
+   "description": "Als Aktion Verwenden kannst du eine nicht bereitwillige kleine oder mittelgroße Kreatur im Umkreis von 1,5 m fesseln, die den Zustand Gepackt, Kampfunfähig oder Festgesetzt hat, wenn dir ein Geschicklichkeitswurf (Fingerfertigkeit) gegen SG 13 gelingt. Gefesselt hat die Kreatur Nachteil bei Angriffswürfen; sind die Handschellen an einer festen Kette oder einem Haken befestigt, hat sie den Zustand Festgesetzt. Zum Entkommen braucht sie als Aktion einen Geschicklichkeitswurf (Fingerfertigkeit) gegen SG 20, zum Sprengen einen Stärkewurf (Athletik) gegen SG 25. Jedes Paar hat einen Schlüssel; ohne ihn lässt sich das Schloss mit Diebeswerkzeug und einem Geschicklichkeitswurf (Fingerfertigkeit) gegen SG 15 knacken.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.7
+    }
+   }
+  },
+  {
+   "key": "map",
+   "name": "Karte",
+   "aliases": "Map",
+   "description": "Ziehst du eine genaue Karte zurate, erhältst du einen Bonus von +5 auf Weisheitswürfe (Überlebenskunst), um dich in der dargestellten Gegend zurechtzufinden.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "mirror",
+   "name": "Spiegel",
+   "aliases": "Mirror",
+   "description": "Ein Handspiegel aus Stahl, nützlich zur Körperpflege, aber auch, um um Ecken zu spähen oder Licht als Signal zu reflektieren.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.2
+    }
+   }
+  },
+  {
+   "key": "net",
+   "name": "Netz",
+   "aliases": "Net",
+   "description": "Wenn du die Aktion Angriff ausführst, kannst du einen deiner Angriffe durch das Werfen eines Netzes ersetzen. Ziel ist eine Kreatur im Umkreis von 4,5 m, die du sehen kannst. Das Ziel muss einen Geschicklichkeitsrettungswurf (SG 8 + dein Geschicklichkeitsmodifikator + Übungsbonus) bestehen, sonst hat es den Zustand Festgesetzt, bis es sich befreit; riesige oder größere Ziele bestehen automatisch. Zum Befreien muss das Ziel oder eine Kreatur im Umkreis von 1,5 m als Aktion einen Stärkewurf (Athletik) gegen SG 10 bestehen. Auch das Zerstören des Netzes (RK 10; 5 TP; Immunität gegen Wucht-, Gift- und psychischen Schaden) befreit das Ziel.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.4
+    }
+   }
+  },
+  {
+   "key": "oil",
+   "name": "Öl",
+   "aliases": "Oil",
+   "description": "Übergießen einer Kreatur oder eines Gegenstands: Wenn du die Aktion Angriff ausführst, kannst du einen Angriff durch das Werfen eines Flakons Öl ersetzen. Ziel ist eine Kreatur oder ein Gegenstand im Umkreis von 6 m. Das Ziel muss einen Geschicklichkeitsrettungswurf (SG 8 + dein Geschicklichkeitsmodifikator + Übungsbonus) bestehen, sonst ist es mit Öl bedeckt; erleidet es Feuerschaden, bevor das Öl trocknet (nach 1 Minute), erleidet es zusätzlich 5 Feuerschaden.\n\nÜbergießen einer Fläche: Als Aktion Verwenden kannst du einen Flakon Öl auf ebenem Boden ausgießen und eine quadratische Fläche mit 1,5 m Seitenlänge im Umkreis von 1,5 m bedecken. Angezündet brennt das Öl bis zum Ende des Zuges zwei Runden später (12 Sekunden) und fügt jeder Kreatur, die die Fläche betritt oder ihren Zug dort beendet, 5 Feuerschaden zu (höchstens einmal pro Zug).\n\nBrennstoff: Ein Flakon Öl brennt in einer Lampe oder Laterne insgesamt 6 Stunden; du kannst es löschen (Aktion Verwenden) und wieder anzünden.",
+   "value": "1 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "paper",
+   "name": "Papier",
+   "aliases": "Paper",
+   "description": "Ein Blatt Papier fasst etwa 250 handgeschriebene Wörter.",
+   "value": "2 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "parchment",
+   "name": "Pergament",
+   "aliases": "Parchment",
+   "description": "Ein Blatt Pergament fasst etwa 250 handgeschriebene Wörter.",
+   "value": "1 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "perfume",
+   "name": "Parfüm",
+   "aliases": "Perfume",
+   "description": "Parfüm kommt in einem Fläschchen mit 120 ml. 1 Stunde nach dem Auftragen hast du Vorteil bei Charismawürfen (Überzeugen), um einen gleichgültigen Humanoiden im Umkreis von 1,5 m zu beeinflussen.",
+   "value": "5 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "poison_basic",
+   "name": "Einfaches Gift",
+   "aliases": "Poison, Basic",
+   "description": "Als Bonusaktion kannst du mit einer Phiole Einfachem Gift eine Waffe oder bis zu drei Geschosse bestreichen. Eine Kreatur, die durch die vergiftete Waffe oder Munition Stich- oder Hiebschaden erleidet, erleidet zusätzlich 1W4 Giftschaden. Das Gift wirkt 1 Minute lang oder bis sein Schaden verursacht wurde.",
+   "value": "100 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "pole",
+   "name": "Stange",
+   "aliases": "Pole",
+   "description": "Eine Stange ist 3 m lang. Du kannst damit etwas in bis zu 3 m Entfernung berühren. Musst du für einen Hoch- oder Weitsprung einen Stärkewurf (Athletik) ablegen, kannst du die Stange zum Abstoßen nutzen und hast Vorteil.",
+   "value": "5 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 3.2
+    }
+   }
+  },
+  {
+   "key": "pot_iron",
+   "name": "Eisentopf",
+   "aliases": "Pot, Iron",
+   "description": "Ein Eisentopf fasst bis zu 3,8 Liter.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 4.5
+    }
+   }
+  },
+  {
+   "key": "potion_of_healing",
+   "name": "Heiltrank",
+   "aliases": "Potion of Healing",
+   "description": "Dieser Trank ist ein magischer Gegenstand. Als Bonusaktion kannst du ihn trinken oder einer anderen Kreatur im Umkreis von 1,5 m verabreichen. Die Kreatur, die die magische rote Flüssigkeit trinkt, erhält 2W4 + 2 Trefferpunkte zurück.",
+   "value": "50 GM",
+   "categories": [
+    "ausruestung",
+    "magische_gegenstaende"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.2
+    }
+   }
+  },
+  {
+   "key": "pouch",
+   "name": "Beutel",
+   "aliases": "Pouch",
+   "description": "Ein Beutel fasst bis zu 2,7 kg in etwa 6 Litern.",
+   "value": "5 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "priest_s_pack",
+   "name": "Priesterpaket",
+   "aliases": "Priest's Pack",
+   "description": "Enthält: Rucksack, Decke, Weihwasser, Lampe, Rationen für 7 Tage, Robe und Zunderkästchen.",
+   "value": "33 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 13.2
+    }
+   }
+  },
+  {
+   "key": "quiver",
+   "name": "Köcher",
+   "aliases": "Quiver",
+   "description": "Ein Köcher fasst bis zu 20 Pfeile.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "ram_portable",
+   "name": "Tragbarer Rammbock",
+   "aliases": "Ram, Portable",
+   "description": "Mit einem tragbaren Rammbock kannst du Türen einschlagen und erhältst dabei einen Bonus von +4 auf den Stärkewurf. Ein weiterer Charakter kann helfen und dir Vorteil auf den Wurf verschaffen.",
+   "value": "4 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 15.9
+    }
+   }
+  },
+  {
+   "key": "rations",
+   "name": "Rationen (1 Tag)",
+   "aliases": "Rations",
+   "description": "Reisefertiger Proviant aus Trockenfleisch, Trockenobst, Schiffszwieback und Nüssen für einen Tag.",
+   "value": "5 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "isFood": true,
+   "metadata": {
+    "food": "30"
+   },
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.9
+    }
+   }
+  },
+  {
+   "key": "robe",
+   "name": "Robe",
+   "aliases": "Robe",
+   "description": "Eine Robe hat berufliche oder zeremonielle Bedeutung. Zu manchen Anlässen und Orten erhält man nur in einer Robe mit bestimmten Farben oder Zeichen Zutritt.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 1.8
+    }
+   }
+  },
+  {
+   "key": "rope",
+   "name": "Seil",
+   "aliases": "Rope",
+   "description": "Als Aktion Verwenden kannst du mit einem Seil einen Knoten knüpfen, wenn dir ein Geschicklichkeitswurf (Fingerfertigkeit) gegen SG 10 gelingt. Das Seil lässt sich mit einem Stärkewurf (Athletik) gegen SG 20 zerreißen. Eine nicht bereitwillige Kreatur kannst du nur fesseln, wenn sie den Zustand Gepackt, Kampfunfähig oder Festgesetzt hat. Sind ihre Beine gefesselt, hat sie den Zustand Festgesetzt, bis sie sich als Aktion mit einem Geschicklichkeitswurf (Akrobatik) gegen SG 15 befreit.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "sack",
+   "name": "Sack",
+   "aliases": "Sack",
+   "description": "Ein Sack fasst bis zu 13,5 kg in 0,03 m³.",
+   "value": "1 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.2
+    }
+   }
+  },
+  {
+   "key": "scholar_s_pack",
+   "name": "Gelehrtenpaket",
+   "aliases": "Scholar's Pack",
+   "description": "Enthält: Rucksack, Buch, Tinte, Federkiel, Lampe, 10 Flakons Öl, 10 Blatt Pergament und Zunderkästchen.",
+   "value": "40 GM",
+   "categories": [
+    "ausruestung",
+    "ausruestungspakete"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 10.0
+    }
+   }
+  },
+  {
+   "key": "shovel",
+   "name": "Schaufel",
+   "aliases": "Shovel",
+   "description": "In 1 Stunde Arbeit gräbst du mit einer Schaufel ein Loch mit 1,5 m Kantenlänge in Erde oder ähnlichem Material.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "signal_whistle",
+   "name": "Signalpfeife",
+   "aliases": "Signal Whistle",
+   "description": "Als Aktion Verwenden geblasen, erzeugt eine Signalpfeife einen Ton, der bis zu 180 m weit zu hören ist.",
+   "value": "5 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "spell_scroll_cantrip",
+   "name": "Zauberschriftrolle (Zaubertrick)",
+   "aliases": "Spell Scroll (Cantrip)",
+   "description": "Ein magischer Gegenstand mit den Worten eines Zaubertricks, den der Ersteller bestimmt. Steht der Zauber auf der Zauberliste deiner Klasse, kannst du die Schriftrolle lesen und den Zauber mit seinem normalen Zeitaufwand und ohne Materialkomponenten wirken. Erfordert der Zauber einen Rettungswurf oder Angriffswurf, beträgt der Zauberrettungswurf-SG 13 und der Angriffsbonus +5. Die Schriftrolle zerfällt nach dem Wirken.",
+   "value": "30 GM",
+   "categories": [
+    "ausruestung",
+    "magische_gegenstaende"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "spell_scroll_level_1",
+   "name": "Zauberschriftrolle (1. Grad)",
+   "aliases": "Spell Scroll (Level 1)",
+   "description": "Ein magischer Gegenstand mit den Worten eines Zaubers des 1. Grades, den der Ersteller bestimmt. Steht der Zauber auf der Zauberliste deiner Klasse, kannst du die Schriftrolle lesen und den Zauber mit seinem normalen Zeitaufwand und ohne Materialkomponenten wirken. Erfordert der Zauber einen Rettungswurf oder Angriffswurf, beträgt der Zauberrettungswurf-SG 13 und der Angriffsbonus +5. Die Schriftrolle zerfällt nach dem Wirken.",
+   "value": "50 GM",
+   "categories": [
+    "ausruestung",
+    "magische_gegenstaende"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "spikes_iron",
+   "name": "Eisenspitzen (10)",
+   "aliases": "Spikes, Iron",
+   "description": "Eisenspitzen gibt es im Bündel zu zehn. Als Aktion Verwenden kannst du mit einem stumpfen Gegenstand, etwa einem leichten Hammer, eine Spitze in Holz, Erde oder ähnliches Material schlagen, um eine Tür zu verkeilen oder ein Seil oder eine Kette daran zu befestigen.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  },
+  {
+   "key": "spyglass",
+   "name": "Fernrohr",
+   "aliases": "Spyglass",
+   "description": "Durch ein Fernrohr betrachtete Gegenstände erscheinen doppelt so groß.",
+   "value": "1000 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "string",
+   "name": "Schnur",
+   "aliases": "String",
+   "description": "Eine Schnur ist 3 m lang. Als Aktion Verwenden kannst du einen Knoten hineinknüpfen.",
+   "value": "1 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "tent",
+   "name": "Zelt",
+   "aliases": "Tent",
+   "description": "Ein Zelt bietet Platz für bis zu zwei kleine oder mittelgroße Kreaturen.",
+   "value": "2 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 9.1
+    }
+   }
+  },
+  {
+   "key": "tinderbox",
+   "name": "Zunderkästchen",
+   "aliases": "Tinderbox",
+   "description": "Ein kleines Kästchen mit Feuerstein, Feuerstahl und Zunder. Eine Kerze, Lampe, Laterne, Fackel oder etwas anderes mit offenem Brennstoff anzuzünden, dauert eine Bonusaktion; jedes andere Feuer 1 Minute.",
+   "value": "5 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "torch",
+   "name": "Fackel",
+   "aliases": "Torch",
+   "description": "Eine Fackel brennt 1 Stunde lang und spendet helles Licht im Radius von 6 m und dämmriges Licht für weitere 6 m. Bei der Aktion Angriff kannst du mit der Fackel als einfacher Nahkampfwaffe angreifen; bei einem Treffer erleidet das Ziel 1 Feuerschaden.",
+   "value": "1 KM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 0.5
+    }
+   }
+  },
+  {
+   "key": "vial",
+   "name": "Phiole",
+   "aliases": "Vial",
+   "description": "Eine Phiole fasst bis zu 120 ml.",
+   "value": "1 GM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich"
+  },
+  {
+   "key": "waterskin",
+   "name": "Wasserschlauch",
+   "aliases": "Waterskin",
+   "description": "Ein Wasserschlauch fasst bis zu 2 Liter. Wer nicht genug trinkt, riskiert Austrocknung. Gewicht gefüllt.",
+   "value": "2 SM",
+   "categories": [
+    "ausruestung"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "fields": {
+     "gewicht": 2.3
+    }
+   }
+  }
+ ]
+}

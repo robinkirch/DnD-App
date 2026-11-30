@@ -4,6 +4,17 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.11.0 – 2026-11-30
+
+### Neu
+- **Magische Gegenstände:** Alle 278 magischen Gegenstände des SRD 5.2 auf Deutsch als eigenes Paket, mit Seltenheit (gewöhnlich bis Artefakt) und Wert. Wo es eindeutig geht, wirken sie direkt im Bogen (z. B. Umhang des Schutzes, Gürtel der Riesenstärke, Rüstung und Schild +1 bis +3).
+- **Items auswählen:** In der Vorschau hat jedes Item einen Haken. Abgewählte werden nicht importiert. Items, die genauso heißen wie ein vorhandenes, sind anfangs abgewählt, schon importierte sind gesperrt.
+- **Kategorien zuordnen:** Beim Import wählst du für jede Kategorie des Pakets, ob sie neu angelegt wird oder zu einer vorhandenen gehört (z. B. „Munition“ wird zu „Pfeile“).
+- **Items importieren:** In der Grimoire-Verwaltung hat jedes Grimoire einen Knopf zum Importieren. Wähle ein vorgefertigtes Paket – **Waffen**, **Rüstungen & Schilde**, **Ausrüstung** und **Werkzeuge** für D&D 5e (SRD 5.2, auf Deutsch, Gewicht in kg) – oder lade eine eigene JSON-Datei hoch. Vorher siehst du, wie viele Items es sind, in welchen Kategorien, und eine Liste. Seltenheiten ordnest du vorhandenen zu oder legst sie neu an. Bereits vorhandene Items werden übersprungen.
+- Waffen und Rüstungen bringen ihre **Systemwerte** mit: Angriff und Schaden würfelst du direkt im Bogen, Rüstungen und Schilde setzen die RK.
+- **Tragegewicht:** Die Spielvorlage bestimmt, ob Inventare über **Plätze** oder über **Gewicht** begrenzt werden. D&D 5e nutzt jetzt Gewicht: In den Kampagnen-Einstellungen legst du ein Standard-Tragegewicht fest und bei Bedarf ein eigenes je Spieler. Was darüber liegt, ist „zu schwer“ (zählt als temporär), bleibt aber an seinem Platz und lässt sich ablegen oder weitergeben. Die Statusleiste zeigt das getragene Gewicht. Bestehende Kampagnen wechseln erst mit dem Update der Spielvorlage.
+- **Spielvorlage in den Kampagnen-Einstellungen:** Vorlage wechseln, Updates, Freigabe für Aufstiege und Item-Ausnahmen findest du jetzt im neuen Reiter „Spielvorlage“ der Kampagnen-Einstellungen statt im Charakter-Reiter.
+
 ## 1.10.0 – 2026-11-30
 
 ### Neu

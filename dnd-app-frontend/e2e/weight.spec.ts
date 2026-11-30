@@ -1,0 +1,57 @@
+import { test, expect, asUser, openCampaign, openCharacterSection } from './fixtures/test';
+import { T } from './fixtures/i18n';
+import { Api, storageStateFor } from './fixtures/api';
+import { RECIPES, USERS } from './fixtures/seed-data';
+
+/**
+ * Gewichtsmodus: Die Spielvorlage D&D 5e begrenzt Inventare über das Gewicht. Eigene Kampagne (wird am Ende gelöscht),
+ * damit die übrigen Specs die Seed-Kampagne mit Plätzen behalten. Läuft als letzte Spec (alphabetisch).
+ */
+test.describe('Tragegewicht (Spielvorlage D&D 5e)', () => {
+    asUser('dm');
+
+    test('DM setzt das Tragegewicht, die Spielerin sieht Gewicht statt Plätzen und überladene Items', async ({ page, seed, browser }) => {
+        const dm = await Api.as('dm');
+        const created = await dm.post<{ id: string }>('campaigns', {
+            name: 'E2E Gewichtskampagne', description: 'Gewichtsmodus', grimoireId: seed.grimoireId,
+            invitedUsernames: [USERS.anna.username], image: null, templateId: 'builtin-dnd5e',
+        });
+        // Steinhaut wiegt in D&D 25 kg (Systemwert), Pergament 1 kg
+        await dm.put(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/builtin-dnd5e`, { data: { fields: { gewicht: 25 } } });
+        await dm.put(`grimoires/${seed.grimoireId}/recipes/${RECIPES.pergament.id}/template-data/builtin-dnd5e`, { data: { fields: { gewicht: 1 } } });
+        for (const [recipe, slotNumber] of [[RECIPES.pergament, 0], [RECIPES.steinhaut, 1]] as const) {
+            await dm.post(`campaigns/${created.id}/inventory/items`, { name: recipe.name, recipeId: recipe.id, quantity: 1, owner: USERS.anna.username, slotNumber });
+        }
+
+        try {
+            // Einstellungen: Inventar-Reiter zeigt Tragegewicht statt Plätzen
+            await openCampaign(page, created.id);
+            await page.getByRole('button', { name: T('Edit Campaign') }).click();
+            await page.getByRole('tab', { name: T('Inventory Settings') }).click();
+            await expect(page.getByTestId('weight-settings')).toBeVisible();
+            await expect(page.getByText(T('Default Player Inventory Slots'))).toHaveCount(0);
+            await page.getByTestId('weight-default').fill('20');
+            // Reiter „Spielvorlage“ gibt es in den Einstellungen
+            await page.getByTestId('settings-tab-template').click();
+            await expect(page.getByTestId('template-settings')).toBeVisible();
+            await page.getByRole('button', { name: T('Save Changes') }).click();
+            await expect.poll(async () => (await dm.get(`campaigns/${created.id}`)).inventorySettings.weightDefault).toBe(20);
+
+            // Spielerin: 26 / 20 kg, Steinhaut ist zu schwer, bleibt aber am Platz
+            const ctx = await browser.newContext({ storageState: storageStateFor('anna') });
+            const anna = await ctx.newPage();
+            await openCampaign(anna, created.id);
+            await openCharacterSection(anna, 'inventory');
+            await expect(anna.getByTestId('inventory-weight')).toHaveText(/26 \/ 20 kg/, { timeout: 20_000 });
+            await expect(anna.locator(`[data-testid="inventory-item"][data-item-name="${RECIPES.steinhaut.name}"]`)).toBeVisible();
+            await expect(anna.locator('[data-overweight="true"]')).toHaveCount(1);
+            await expect(anna.locator('[data-tour="inventory-backpack"]')).toHaveCount(0);
+            await ctx.close();
+        } finally {
+            await dm.delete(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/builtin-dnd5e`);
+            await dm.delete(`grimoires/${seed.grimoireId}/recipes/${RECIPES.pergament.id}/template-data/builtin-dnd5e`);
+            await dm.delete(`campaigns/${created.id}`);
+            await dm.dispose();
+        }
+    });
+});

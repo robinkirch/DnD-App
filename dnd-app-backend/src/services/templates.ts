@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import {
-    BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText,
+    BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText, parseFormula,
     type CampaignTemplateSettings, type CharacterData, type DiceRng, type EquippedItem, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import { gameTemplateSchema, itemTemplateDataSchema } from '@tavern/shared/schemas';
@@ -398,4 +398,24 @@ export function assertEquipPossible(template: GameTemplate, data: ItemTemplateDa
         if (used >= capacity) throw new HttpError(409, `Slot "${needed}" is already in use.`);
     }
     void indexTemplate;
+}
+
+/** Prüft Plätze gegen die Vorlage und Formeln auf Syntax. */
+export async function assertValidItemData(templateId: string, data: ItemTemplateData) {
+    const { template } = await loadTemplateVersion(templateId);
+    const slots = new Set((template.slots ?? []).map(s => s.key));
+    for (const slot of [data.slot, ...(data.occupies ?? [])]) {
+        if (slot && !slots.has(slot)) throw badRequest(`Unknown equipment slot "${slot}".`);
+    }
+    const checks = indexTemplate(template).checks;
+    for (const action of data.actions ?? []) {
+        if (!checks.has(action.check)) throw badRequest(`Unknown check "${action.check}".`);
+        if (action.bonus) {
+            try { parseFormula(action.bonus); } catch (error) { throw badRequest(`Action bonus: ${(error as Error).message}`); }
+        }
+    }
+    for (const mod of data.modifiers ?? []) {
+        if (mod.op === 'append' || mod.op === 'variant') continue;
+        try { parseFormula(mod.value); } catch (error) { throw badRequest(`Modifier ${mod.target}: ${(error as Error).message}`); }
+    }
 }

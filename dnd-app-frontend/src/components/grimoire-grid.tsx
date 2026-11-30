@@ -10,7 +10,7 @@ import { useI18n } from '@/context/i18n-context';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Trash2, DatabaseZap, Settings, Tags, Star } from 'lucide-react';
+import { PlusCircle, Trash2, DatabaseZap, Settings, Tags, Star, PackagePlus } from 'lucide-react';
 import { RecipeGrid } from './recipe-grid';
 import { GrimoireFormDialog } from './dialogs/grimoire-form-dialog';
 import { Skeleton } from './ui/skeleton';
@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
+import { ImportItemsDialog } from './dialogs/import-items-dialog';
 
 
 export function GrimoireGrid() {
@@ -50,6 +51,8 @@ export function GrimoireGrid() {
   };
 
   const [isFormOpen, setFormOpen] = useState(false);
+  /** Grimoire, in das gerade Items importiert werden. */
+  const [importFor, setImportFor] = useState<Grimoire | null>(null);
   const [isManageOpen, setManageOpen] = useState(false);
   const [managingGrimoire, setManagingGrimoire] = useState<Grimoire | null>(null);
   const [isFetchingManageData, setIsFetchingManageData] = useState(false);
@@ -263,6 +266,10 @@ export function GrimoireGrid() {
 
       {confirmDialog}
 
+      {importFor && (
+        <ImportItemsDialog grimoireId={importFor.id} grimoireName={importFor.name} open={!!importFor} onOpenChange={open => { if (!open) setImportFor(null); }} />
+      )}
+
       <Dialog open={isManageOpen} onOpenChange={setManageOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
@@ -411,6 +418,9 @@ export function GrimoireGrid() {
                     <CardDescription>{grimoire.description}</CardDescription>
                   </div>
                   <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setImportFor(grimoire)} title={t('Import items')} aria-label={t('Import items')} data-testid="import-items-button">
+                      <PackagePlus className="h-4 w-4" />
+                    </Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpenManageDialog(grimoire.id)}>
                       <Settings className="h-4 w-4" />
                     </Button>

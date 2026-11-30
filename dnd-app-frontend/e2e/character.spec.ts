@@ -122,7 +122,7 @@ test.describe('Ausrüstung', () => {
     test('Item mit Systemwerten anlegen erhöht die RK', async ({ page, seed }) => {
         // Vorbereitung per API: Systemwerte für den Trank der Steinhaut (als Amulett) und ein Exemplar für e2e-anna
         const dm = await Api.as('dm');
-        await dm.put(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/builtin-dnd5e`, {
+        await dm.put(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/${seed.templateId}`, {
             data: { slot: 'hals', modifiers: [{ target: 'rk_bonus', op: 'add', value: '1' }] },
         });
         const { itemId } = await dm.post<{ itemId: string }>(`campaigns/${seed.campaignId}/inventory/items`, {
@@ -145,7 +145,7 @@ test.describe('Ausrüstung', () => {
             await expect(page.getByTestId('sheet-value-rk')).toContainText(String(rkBefore));
         } finally {
             await dm.delete(`campaigns/${seed.campaignId}/inventory/items/${itemId}`);
-            await dm.delete(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/builtin-dnd5e`);
+            await dm.delete(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/${seed.templateId}`);
             await dm.dispose();
         }
     });

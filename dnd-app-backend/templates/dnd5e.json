@@ -1596,6 +1596,11 @@
    "count": 2
   }
  ],
+ "inventory": {
+  "mode": "weight",
+  "weightField": "gewicht",
+  "unit": "kg"
+ },
  "itemFields": [
   {
    "key": "gewicht",

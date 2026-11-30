@@ -627,6 +627,10 @@ export const capacityResponseSchema = z.object({
     freeMode: z.boolean(),
     usedSlots: z.number(),
     backpackSlots: z.number(),
+    /** Inventar-Regel der Spielvorlage: Plätze oder Tragegewicht. */
+    mode: z.enum(['slots', 'weight']).optional(),
+    /** Nur im Gewichtsmodus: Gesamtgewicht, Limit (null = unbegrenzt), Einheit, Anzahl Items über dem Limit. */
+    weight: z.object({ total: z.number(), limit: z.number().nullable(), unit: z.string(), overweight: z.number() }).optional(),
 });
 
 export const itemIdResponseSchema = z.object({ itemId: z.string() });

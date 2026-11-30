@@ -6,7 +6,7 @@ import {
     computeSheet, isCampaignDm, trackStatus,
     type Campaign, type CharacterData, type RollSource, type TrackStatus,
 } from '@tavern/shared';
-import { Award, BookOpen, Check, Dices, EyeOff, Loader2, Pencil, Settings2, SlidersHorizontal } from 'lucide-react';
+import { Award, BookOpen, Check, Dices, EyeOff, Loader2, Pencil, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
@@ -29,7 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CharacterSheet } from './character-sheet';
 import { useTourPage } from '@/components/tour/tour-provider';
 import {
-    AdvanceDialog, AwardDialog, BonusDialog, EquipmentSlots, PhasePanel, SpellDetailDialog, SpellPickerDialog, TemplateSettingsDialog,
+    AdvanceDialog, AwardDialog, BonusDialog, EquipmentSlots, PhasePanel, SpellDetailDialog, SpellPickerDialog,
 } from './character-dialogs';
 import { edit, L, newEntryKey, toneClass, type Lang } from './sheet-utils';
 
@@ -187,7 +187,6 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     const [advanceTrack, setAdvanceTrack] = useState<string | null>(null);
     const [awardOpen, setAwardOpen] = useState(false);
     const [bonusOpen, setBonusOpen] = useState(false);
-    const [settingsOpen, setSettingsOpen] = useState(false);
     const [spellList, setSpellList] = useState<string | null>(null);
     const [spellDetail, setSpellDetail] = useState<SpellRecord | null>(null);
 
@@ -224,6 +223,11 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     <h2 className="font-headline text-xl font-semibold">{record?.characterName || record?.username}</h2>
                 )}
                 <span className="text-xs text-muted-foreground">{info.name} · v{info.version}</span>
+                {isDm && updateAvailable && (
+                    <span className="text-xs rounded bg-amber-100 dark:bg-amber-950 px-1.5 py-0.5" data-testid="template-update-hint">
+                        {t('Template update available – see campaign settings')}
+                    </span>
+                )}
                 <span className="text-xs text-muted-foreground flex items-center gap-1" aria-live="polite" data-testid="save-status">
                     {saving === 'saving' || saving === 'pending' ? <><Loader2 className="h-3 w-3 animate-spin" />{t('Saving…')}</> : saving === 'saved' ? <><Check className="h-3 w-3" />{t('Saved')}</> : null}
                 </span>
@@ -233,11 +237,6 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setBonusOpen(true)} data-tour="character-bonuses"><SlidersHorizontal className="mr-1 h-4 w-4" />{t('Bonuses')}</Button>
                     {isDm && <Button variant="outline" size="sm" onClick={() => setAwardOpen(true)} data-testid="open-award" data-tour="character-award"><Award className="mr-1 h-4 w-4" />{t('Award')}</Button>}
-                    {isDm && (
-                        <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)} data-testid="open-template-settings" data-tour="character-template">
-                            <Settings2 className="mr-1 h-4 w-4" />{t('Template')}{updateAvailable && <span className="ml-1 h-2 w-2 rounded-full bg-amber-500" aria-label={t('Update available')} />}
-                        </Button>
-                    )}
                 </div>
             </div>
 
@@ -314,7 +313,6 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     onSubmit={input => run(() => awardProgression(campaign.id, input), t('Awarded'))} />
             )}
             {draft && <BonusDialog open={bonusOpen} onOpenChange={setBonusOpen} template={template} data={draft} isDm={isDm} onChange={onChange} />}
-            {isDm && <TemplateSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} campaignId={campaign.id} info={info} />}
             {spellList && (
                 <SpellPickerDialog open={!!spellList} onOpenChange={open => !open && setSpellList(null)} template={template} spells={spells} existing={ownSpellKeys(spellList)}
                     onPick={spell => {

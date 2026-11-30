@@ -59,10 +59,17 @@ setup('Testdaten über die API anlegen', async () => {
         await dm.post(`${g}/recipes`, { ...recipe, image: image === 'TINY' ? TINY_PNG : null });
     }
 
+    // --- Spielvorlage der Seed-Kampagne: D&D 5e, aber mit Plätzen statt Gewicht (die Inventar-Tests prüfen Plätze;
+    //     der Gewichtsmodus hat einen eigenen Test in weight.spec.ts)
+    const dnd = await dm.get<{ published: any }>('templates/builtin-dnd5e');
+    const slotTemplate = { ...dnd.published, inventory: null, meta: { ...dnd.published.meta, name: 'E2E D&D (Plätze)' } };
+    const created = await dm.post<{ id: string }>('templates', { name: 'E2E D&D (Plätze)', template: slotTemplate });
+    await dm.post(`templates/${created.id}/publish`, {});
+
     // --- Kampagne mit Spielern, Rechten und Inventar-Einstellungen
     const campaign = await dm.post<{ id: string }>('campaigns', {
         name: CAMPAIGN.name, description: CAMPAIGN.description, grimoireId: grimoire.id,
-        invitedUsernames: [USERS.anna.username, USERS.ben.username], image: null,
+        invitedUsernames: [USERS.anna.username, USERS.ben.username], image: null, templateId: created.id,
     });
     await dm.put(`campaigns/${campaign.id}`, {
         name: CAMPAIGN.name,
@@ -109,7 +116,7 @@ setup('Testdaten über die API anlegen', async () => {
 
     const seed: SeedState = {
         grimoireId: grimoire.id, foreignGrimoireId: foreignGrimoire.id,
-        campaignId: campaign.id, foreignCampaignId: foreignCampaign.id, annaItems,
+        campaignId: campaign.id, foreignCampaignId: foreignCampaign.id, annaItems, templateId: created.id,
     };
     fs.mkdirSync(STATE_DIR, { recursive: true });
     fs.writeFileSync(SEED_FILE, JSON.stringify(seed, null, 2));

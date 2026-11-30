@@ -21,6 +21,12 @@ interface Options {
     playerInventoryAccess: User[] | null;
 }
 
+/** Gewichtsmodus: temporär markierte Items (über dem Tragegewicht) als „zu schwer“ am Platz anzeigen. */
+function markOverweight(items: InventoryItem[], weightMode: boolean): InventoryItem[] {
+    if (!weightMode) return items;
+    return items.map(item => (item.isTemporary ? { ...item, isTemporary: false, isOverweight: true } as InventoryItem : item));
+}
+
 const foodImageSrc: string | null = (foodImage as any)?.src ?? (foodImage as any) ?? null;
 
 /** Virtuelles Item „Kein Rucksack“ für die Rucksack-Auswahl. */
@@ -80,7 +86,10 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         if (othersFailed) toast({ title: t('Error'), description: t('Error when scanning other bags'), variant: 'destructive' });
     }, [othersFailed]);
 
-    const ownItems = own.data ?? [];
+    // Gewichtsmodus: Der Server meldet überladene Items als temporär. Sie bleiben an ihrem Platz und bedienbar
+    // (`isOverweight` = Markierung im Raster), statt im Bereich „temporär“ zu landen.
+    const ownWeightMode = ownCapacity.data?.mode === 'weight';
+    const ownItems = useMemo(() => markOverweight(own.data ?? [], ownWeightMode), [own.data, ownWeightMode]);
     const foodLevel = useMemo(() => totalFood(ownItems), [ownItems]);
     const playerInventory = ownItems;
 
@@ -121,13 +130,14 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         }));
         const playerInventories = players.flatMap(query => {
             if (!query.data) return [];
-            const items = spreadDuplicateSlots(query.data.items.filter(i => !isOnAmmoSlot(i)));
+            const weightMode = query.data.capacity?.mode === 'weight';
+            const items = spreadDuplicateSlots(markOverweight(query.data.items, weightMode).filter(i => !isOnAmmoSlot(i)));
             const ammo = { slots: ammoSlotsFor(settings?.ammo, query.data.username, ammoDefault), items: query.data.items.filter(isOnAmmoSlot) };
             const maxSlot = items.reduce((max, i) => Math.max(max, Number(i.slotNumber)), 0);
             const limit = query.data.capacity?.capacity;
             // Begrenzt: echte Kapazität (temporäre Items dahinter bleiben sichtbar); "free": belegte Slots plus etwas Platz.
             const size = limit != null ? Math.max(limit, maxSlot + 1) : maxSlot + 3;
-            return [{ name: query.data.username, size, items, type: 'player' as const, ammo }];
+            return [{ name: query.data.username, size, items, type: 'player' as const, ammo, weight: query.data.capacity?.weight }];
         });
         return [...groupInventories, ...playerInventories];
     }, [groupDefs, groups, players, settings?.ammo, ammoDefault]);
@@ -145,5 +155,7 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         ammoName: ammoLabel || settings?.ammo?.name || t('Quiver'),
         otherInventories,
         coins: money.data ? parseCoins(money.data.value) : null,
+        /** Gewichtsmodus (Spielvorlage): getragenes Gewicht, Limit, Einheit; sonst null. */
+        weight: ownCapacity.data?.weight ?? null,
     };
 }

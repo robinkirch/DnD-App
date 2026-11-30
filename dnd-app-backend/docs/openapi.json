@@ -1965,6 +1965,39 @@
           },
           "backpackSlots": {
             "type": "number"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "weight"
+            ]
+          },
+          "weight": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "limit": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string"
+              },
+              "overweight": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "total",
+              "limit",
+              "unit",
+              "overweight"
+            ]
           }
         },
         "required": [
@@ -3020,6 +3053,435 @@
           },
           "additionalProperties": {}
         }
+      },
+      "ItemPackageSummary": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            ]
+          },
+          "system": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "itemCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "itemCount"
+        ]
+      },
+      "ItemPackage": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "tavern-item-package"
+            ]
+          },
+          "formatVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 300
+                    }
+                  }
+                ]
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 300
+                    }
+                  }
+                ]
+              },
+              "system": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "templateId": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "locale": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "version": {
+                "type": "integer"
+              },
+              "license": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": {}
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                }
+              },
+              "required": [
+                "key",
+                "name"
+              ],
+              "additionalProperties": {}
+            },
+            "maxItems": 200,
+            "default": []
+          },
+          "rarities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "color": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 255
+                }
+              },
+              "required": [
+                "key",
+                "name"
+              ],
+              "additionalProperties": {}
+            },
+            "maxItems": 50,
+            "default": []
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "aliases": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 255
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 50000
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                  },
+                  "maxItems": 20,
+                  "default": []
+                },
+                "rarity": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$"
+                },
+                "isFood": {
+                  "type": "boolean"
+                },
+                "isBackpack": {
+                  "type": "boolean"
+                },
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "systemValues": {
+                  "type": "object",
+                  "properties": {
+                    "slot": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 64
+                    },
+                    "occupies": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "maxItems": 10
+                    },
+                    "modifiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 130
+                          },
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "add",
+                              "set",
+                              "min",
+                              "max",
+                              "append",
+                              "variant"
+                            ]
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "when": {
+                            "type": "string",
+                            "enum": [
+                              "equipped",
+                              "always",
+                              "carried"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "target",
+                          "op",
+                          "value"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "maxItems": 50
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 300
+                                }
+                              }
+                            ]
+                          },
+                          "check": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "bonus": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "damage": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "damageType": {
+                            "type": "string",
+                            "maxLength": 100
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "check"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "maxItems": 10
+                    },
+                    "fields": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "key",
+                "name"
+              ],
+              "additionalProperties": {}
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          }
+        },
+        "required": [
+          "format",
+          "formatVersion",
+          "meta",
+          "items"
+        ],
+        "additionalProperties": {}
+      },
+      "ItemPackageImportResult": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number"
+          },
+          "excluded": {
+            "type": "number"
+          },
+          "categoriesCreated": {
+            "type": "number"
+          },
+          "raritiesCreated": {
+            "type": "number"
+          },
+          "systemValues": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "created",
+          "skipped",
+          "categoriesCreated",
+          "raritiesCreated",
+          "systemValues"
+        ]
       }
     },
     "parameters": {}
@@ -12274,6 +12736,128 @@
         }
       }
     },
+    "/grimoires/{grimoireId}/item-packages/import": {
+      "post": {
+        "tags": [
+          "Grimoire content"
+        ],
+        "summary": "Item-Paket importieren",
+        "description": "Mitgeliefertes Paket (`packageKey`) oder hochgeladenes JSON (`package`). Vorhandene Items (gleiche ID `<paket>--<item>`) werden übersprungen. `categoryMap`: Paket-Kategorie → vorhandene Kategorie-ID, null = neu anlegen, fehlt = über den Namen zuordnen (sonst anlegen). `rarityMap`: Paket-Seltenheit → vorhandene Seltenheits-ID; fehlt/null = neu anlegen. `itemKeys`: nur diese Items importieren (fehlt = alle; abgewählte zählen als `excluded`). Systemwerte werden für `meta.templateId` gespeichert (Vorlage muss lesbar sein).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "grimoireId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "packageKey": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "package": {},
+                  "rarityMap": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 255
+                    },
+                    "default": {}
+                  },
+                  "categoryMap": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 255
+                    },
+                    "default": {}
+                  },
+                  "itemKeys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "maxItems": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemPackageImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/grimoires": {
       "get": {
         "tags": [
@@ -13337,6 +13921,109 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TemplateVersion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/item-packages": {
+      "get": {
+        "tags": [
+          "Item packages"
+        ],
+        "summary": "Mitgelieferte Item-Pakete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemPackageSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/item-packages/{packageKey}": {
+      "get": {
+        "tags": [
+          "Item packages"
+        ],
+        "summary": "Item-Paket vollständig (für die Vorschau)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "packageKey",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemPackage"
                 }
               }
             }

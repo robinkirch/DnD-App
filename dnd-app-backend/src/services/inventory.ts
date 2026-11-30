@@ -3,7 +3,11 @@ import type { Queryable, SqlParam } from '../db';
 import { badRequest, forbidden, notFound } from '../httpError';
 import { generateId, parseJson } from '../util';
 import type { CampaignContext } from '../campaignAccess';
-import { AMMO_SLOT_BASE, MAX_AMMO_SLOTS, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, ammoSlotsFor, isAmmoRecipe, playerBaseSize, type AmmoSettings } from '@tavern/shared';
+import {
+    AMMO_SLOT_BASE, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, ammoSlotsFor, inventoryRuleOf, isAmmoRecipe,
+    overweightItems, playerBaseSize, playerWeightLimit, type AmmoSettings, type TemplateInventory,
+} from '@tavern/shared';
+import { effectiveItemData, getCampaignTemplateInfo, loadTemplateVersion } from './templates';
 
 /**
  * Inventar-Logik (Kapazität, Slots, Container, Rechte).
@@ -21,6 +25,10 @@ export type Container =
 export interface InventorySettings {
     type?: 'free' | 'limited' | string;
     defaultSize?: number;
+    /** Gewichtsmodus: Standard-Tragegewicht (Einheit der Vorlage). */
+    weightDefault?: number;
+    /** Gewichtsmodus: Tragegewicht je Spieler (Key = Username). */
+    playerWeights?: Record<string, number>;
     additionalInventories?: { name: string; size?: number; [key: string]: unknown }[];
     [key: string]: unknown;
 }
@@ -83,13 +91,57 @@ export async function backpackSlots(db: Queryable, campaignId: string, userId: s
 }
 
 /**
- * Kapazität eines Containers (Infinity im Modus "free" für Spielerinventare).
+ * Inventar-Regel der Spielvorlage dieser Kampagne (Plätze oder Gewicht). Ohne Vorlage/bei Fehlern: Plätze.
+ */
+export async function campaignInventoryRule(db: Queryable, campaignId: string): Promise<{ rule: TemplateInventory; templateId: string | null }> {
+    try {
+        const info = await getCampaignTemplateInfo(db, campaignId);
+        const { template } = await loadTemplateVersion(info.templateId, info.version);
+        return { rule: inventoryRuleOf(template), templateId: info.templateId };
+    } catch {
+        return { rule: { mode: 'slots' }, templateId: null };
+    }
+}
+
+export interface WeightStatus {
+    total: number;
+    /** null = unbegrenzt (kein Standard-/Spielerwert gesetzt). */
+    limit: number | null;
+    unit: string;
+    /** Items über dem Limit (werden als temporär angezeigt). */
+    overweight: Set<string>;
+}
+
+/**
+ * Gewicht des Hauptinventars eines Spielers (nur Gewichtsmodus, sonst null). Stückgewicht aus den Systemwerten
+ * (`weightField` der Vorlage, inkl. Kampagnen-Ausnahmen) × Menge; Items ohne Grimoire-Rezept wiegen nichts.
+ */
+export async function getWeightStatus(db: Queryable, campaignId: string, userId: string, settings?: InventorySettings): Promise<WeightStatus | null> {
+    const { rule, templateId } = await campaignInventoryRule(db, campaignId);
+    if (rule.mode !== 'weight' || !templateId || !rule.weightField) return null;
+    const s = settings ?? await loadInventorySettings(db, campaignId);
+    const [rows]: any = await db.execute(
+        'SELECT id, recipeId, slotNumber, quantity FROM InventoryItems WHERE campaignId = ? AND userId = ? AND inventoryName IS NULL',
+        [campaignId, userId]);
+    const recipeIds = [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))];
+    const data = await effectiveItemData(db, campaignId, templateId, recipeIds);
+    const [users]: any = await db.execute('SELECT username FROM Users WHERE id = ?', [userId]);
+    const limit = playerWeightLimit(s, users[0]?.username ?? null);
+    const field = rule.weightField;
+    const { ids, total } = overweightItems(rows as { id: string; recipeId: string | null; slotNumber: number; quantity: number }[],
+        item => (item.recipeId ? Number(data.get(item.recipeId)?.fields?.[field]) || 0 : 0), limit);
+    return { total, limit, unit: rule.unit ?? 'kg', overweight: ids };
+}
+
+/**
+ * Kapazität eines Containers (Infinity im Modus "free" und im Gewichtsmodus für Spielerinventare).
  * Spieler: eigene Größe (`inventorySettings.playerSizes`, Key = Username) oder Standardgröße, plus Rucksack.
  */
 export async function getCapacity(db: Queryable, campaignId: string, container: Container, settings?: InventorySettings): Promise<number> {
     const s = settings ?? await loadInventorySettings(db, campaignId);
     if (container.kind === 'player') {
         if (isFreeInventory(s)) return Number.POSITIVE_INFINITY;
+        if ((await campaignInventoryRule(db, campaignId)).rule.mode === 'weight') return Number.POSITIVE_INFINITY;
         const sizes = s.playerSizes as Record<string, number> | undefined;
         let username: string | null = null;
         if (sizes && Object.keys(sizes).length > 0) {
@@ -440,10 +492,12 @@ export async function renamePlayerInventoryKeys(db: Queryable, campaignId: strin
     const ammo = ammoOf(settings);
     const slots = renameKey(ammo?.slots, oldUsername, newUsername);
     const sizes = renameKey(settings.playerSizes as Record<string, number> | undefined, oldUsername, newUsername);
-    if (!slots && !sizes) return;
+    const weights = renameKey(settings.playerWeights, oldUsername, newUsername);
+    if (!slots && !sizes && !weights) return;
     const updated: InventorySettings = { ...settings };
     if (slots) updated.ammo = { ...ammo, slots };
     if (sizes) updated.playerSizes = sizes;
+    if (weights) updated.playerWeights = weights;
     await db.execute('UPDATE Campaigns SET inventorySettings = ? WHERE id = ?', [JSON.stringify(updated), campaignId]);
 }
 
@@ -461,6 +515,20 @@ export function sanitizeInventorySettings(settings: unknown): InventorySettings 
             if (Number.isInteger(n) && n > 0) sizes[username] = Math.min(n, MAX_PLAYER_INVENTORY_SIZE);
         }
         if (Object.keys(sizes).length > 0) s.playerSizes = sizes; else delete s.playerSizes;
+    }
+    if ('weightDefault' in s) {
+        const n = Number(s.weightDefault);
+        if (s.weightDefault !== null && s.weightDefault !== undefined && (s.weightDefault as unknown) !== '' && Number.isFinite(n) && n > 0) {
+            s.weightDefault = Math.min(Math.round(n * 100) / 100, MAX_CARRY_WEIGHT);
+        } else delete s.weightDefault;
+    }
+    if ('playerWeights' in s) {
+        const weights: Record<string, number> = {};
+        for (const [username, value] of Object.entries(s.playerWeights && typeof s.playerWeights === 'object' ? s.playerWeights as Record<string, unknown> : {})) {
+            const n = Number(value);
+            if (value !== null && value !== '' && Number.isFinite(n) && n > 0) weights[username] = Math.min(Math.round(n * 100) / 100, MAX_CARRY_WEIGHT);
+        }
+        if (Object.keys(weights).length > 0) s.playerWeights = weights; else delete s.playerWeights;
     }
     const ammo = ammoOf(s);
     if (!ammo) return s;

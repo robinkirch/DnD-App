@@ -4,6 +4,17 @@
   Keep the same versions as de.md.
 -->
 
+## 1.11.0 – 2026-11-30
+
+### New
+- **Magic items:** All 278 magic items of SRD 5.2 in German as their own package, with rarity (common to artifact) and value. Where it is unambiguous they work right on the sheet (e.g. Cloak of Protection, Belt of Giant Strength, armor and shield +1 to +3).
+- **Choose items:** Every item in the preview has a checkbox. Unchecked items are not imported. Items with the same name as an existing one start unchecked, items already imported are locked.
+- **Map categories:** When importing, choose for every category of the package whether it is created or maps to an existing one (e.g. "Ammunition" becomes "Arrows").
+- **Import items:** In grimoire management every grimoire has an import button. Choose a prepared package – **weapons**, **armor & shields**, **adventuring gear** and **tools** for D&D 5e (SRD 5.2, in German, weight in kg) – or upload your own JSON file. Beforehand you see how many items there are, in which categories, and a list. Map rarities to existing ones or create them. Items that already exist are skipped.
+- Weapons and armor come with their **system values**: attack and damage are rolled right on the sheet, armor and shields set the AC.
+- **Carrying capacity:** The game template decides whether inventories are limited by **slots** or by **weight**. D&D 5e now uses weight: in the campaign settings you set a default carrying capacity and, if needed, one per player. Anything beyond it is "too heavy" (counts as temporary) but stays in place and can be dropped or passed on. The status bar shows the carried weight. Existing campaigns switch only after updating the game template.
+- **Game template in the campaign settings:** switching templates, updates, advancement approval and item exceptions are now in the new "Game template" tab of the campaign settings instead of the character tab.
+
 ## 1.10.0 – 2026-11-30
 
 ### New

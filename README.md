@@ -15,6 +15,8 @@ A companion web app for pen & paper campaigns. A game master (DM) creates campai
 - **Inventory** – slots (free or limited), backpacks, shared group inventories, stacking / splitting / moving via drag & drop (touch supported), money, food and keys, items for sale, quest items
 - **Workbench** – crafting from recipe ingredients
 - **Game templates & character sheets** – a template describes a system as data (values, formulas, checks, lists, resources, equipment slots, progression, advancement, sheet layout); step-by-step builder with test character, JSON import/export, fixed version per campaign with update hint; dice are rolled on the server; built-in templates: D&D 5e (SRD 5.2, all 339 spells translated to German), Pendragon, Pendragon (German edition 1988), empty
+- **Carrying capacity** – the game template decides whether inventories are limited by slots or weight; in weight mode the campaign sets a default carrying capacity and one per player, items beyond it are marked as too heavy
+- **Item packages** – import prepared items with system values into a grimoire (preview with counts per category, choose items by checkbox, rarity mapping, existing items are skipped) or upload your own JSON; map categories and rarities; built-in: weapons, armor & shields, adventuring gear, tools and all 278 magic items for D&D 5e (SRD 5.2, German, weight in kg)
 - **Quest board** – one tab per city, quests with type, reward, status and assignee
 - **Bestiary**, **notes and books**, **campaign log** with sessions, automatic action log and session notes (Markdown)
 - **Campaign tracker** – in-game calendar, time of day, weather by region
@@ -35,9 +37,9 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 | Package | Version | Main technologies |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.10.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 2.20.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.18.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.11.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 2.21.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.19.0 | TypeScript 6.0, zod 4.6 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
@@ -129,7 +131,7 @@ npm run test:e2e -- chromium                     # a single browser
 
 GNU General Public License v3.0 – see [LICENSE](LICENSE).
 
-The built-in D&D template contains material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Changes: translated into German, units converted to metric, prepared as template data. "Pendragon" is a game by Chaosium Inc. (German edition 1988 by Fantasy Productions); the built-in Pendragon templates contain structure and terms only, no rules text.
+The built-in D&D template and the D&D item packages contain material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Changes: translated into German, units converted to metric, prepared as template data. "Pendragon" is a game by Chaosium Inc. (German edition 1988 by Fantasy Productions); the built-in Pendragon templates contain structure and terms only, no rules text.
 
 ---
 
@@ -146,6 +148,8 @@ Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kam
 - **Inventar** – Slots (frei oder begrenzt), Rucksäcke, gemeinsame Gruppeninventare, Stapeln / Teilen / Verschieben per Drag & Drop (auch per Touch), Geld, Nahrung und Schlüssel, Waren zum Verkauf, Quest-Gegenstände
 - **Werkbank** – Herstellen aus Rezeptzutaten
 - **Spielvorlagen & Charakterbögen** – eine Vorlage beschreibt ein System als Daten (Werte, Formeln, Proben, Listen, Ressourcen, Ausrüstungsplätze, Fortschritt, Aufstieg, Bogen-Layout); Builder Schritt für Schritt mit Testcharakter, JSON-Import/-Export, feste Version je Kampagne mit Update-Hinweis; gewürfelt wird auf dem Server; mitgeliefert: D&D 5e (SRD 5.2, alle 339 Zauber auf Deutsch), Pendragon, Pendragon (dt. Ausgabe 1988), leer
+- **Tragegewicht** – die Spielvorlage bestimmt, ob Inventare über Plätze oder Gewicht begrenzt werden; im Gewichtsmodus legt die Kampagne ein Standard-Tragegewicht und eines je Spieler fest, was darüber liegt, ist als zu schwer markiert
+- **Item-Pakete** – vorgefertigte Items mit Systemwerten in ein Grimoire importieren (Vorschau mit Anzahl je Kategorie, Items per Haken auswählen, Zuordnung der Seltenheiten, vorhandene Items werden übersprungen) oder eigenes JSON hochladen; Kategorien und Seltenheiten zuordnen; mitgeliefert: Waffen, Rüstungen & Schilde, Ausrüstung, Werkzeuge und alle 278 magischen Gegenstände für D&D 5e (SRD 5.2, Deutsch, Gewicht in kg)
 - **Questbrett** – ein Reiter je Stadt, Quests mit Typ, Belohnung, Status und Annehmer
 - **Bestiarium**, **Notizen und Bücher**, **Kampagnenprotokoll** mit Sessions, automatischem Aktionsprotokoll und Session-Notizen (Markdown)
 - **Kampagnen-Tracker** – Ingame-Kalender, Tageszeit, Wetter je Region
@@ -166,9 +170,9 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.10.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 2.20.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.18.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.11.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 2.21.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.19.0 | TypeScript 6.0, zod 4.6 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 
@@ -260,4 +264,4 @@ npm run test:e2e -- chromium                     # nur ein Browser
 
 GNU General Public License v3.0 – siehe [LICENSE](LICENSE).
 
-Die mitgelieferte D&D-Vorlage enthält Inhalte aus dem System Reference Document 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd, lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Änderungen: ins Deutsche übersetzt, Maße in metrische Einheiten umgerechnet, als Vorlagendaten aufbereitet. „Pendragon“ ist ein Spiel von Chaosium Inc. (deutsche Ausgabe 1988 bei Fantasy Productions); die mitgelieferten Pendragon-Vorlagen enthalten nur Struktur und Begriffe, keine Regeltexte.
+Die mitgelieferte D&D-Vorlage und die D&D-Item-Pakete enthalten Inhalte aus dem System Reference Document 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd, lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Änderungen: ins Deutsche übersetzt, Maße in metrische Einheiten umgerechnet, als Vorlagendaten aufbereitet. „Pendragon“ ist ein Spiel von Chaosium Inc. (deutsche Ausgabe 1988 bei Fantasy Productions); die mitgelieferten Pendragon-Vorlagen enthalten nur Struktur und Begriffe, keine Regeltexte.

@@ -9,6 +9,25 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.21.0 – 2026-11-30 (Shared 0.19.0, Frontend 1.11.0)
+
+### 🟡 Tragegewicht statt Plätzen (Inventar-Regel der Spielvorlage)
+- **Spielvorlage:** neues Feld `inventory: { mode: 'slots' | 'weight', weightField?, unit? }` (ohne Angabe: Plätze). `weightField` = Item-Feld (Typ Zahl) mit dem Stückgewicht. Die mitgelieferte **D&D-Vorlage** nutzt jetzt `weight` (`gewicht`, kg) → neue Vorlagenversion; bestehende Kampagnen bleiben auf ihrer Version, bis der DM aktualisiert.
+- **Kampagne:** `inventorySettings.weightDefault` (Standard-Tragegewicht) und `inventorySettings.playerWeights` (Key = Username) – Zahlen > 0, leer entfällt; werden bei Username-Änderung mitgezogen. Ohne Wert = unbegrenzt.
+- **Gewichtsmodus:** Spielerinventare haben keine Platzgrenze (`capacity: null`). `GET /campaigns/:id/inventory` und `…/inventory/players/:username` liefern `isTemporary = true` für Items, die (in Slot-Reihenfolge aufsummiert, Stückgewicht × Menge, inkl. Kampagnen-Ausnahmen) über dem Tragegewicht liegen – **berechnet beim Lesen, nicht gespeichert**. Items ohne Grimoire-Rezept wiegen nichts. Gruppeninventare behalten Plätze.
+- `GET …/inventory/players/:username/capacity`: zusätzlich `mode` (`slots`/`weight`) und im Gewichtsmodus `weight: { total, limit (null = unbegrenzt), unit, overweight }`.
+
+### 🟢 Item-Pakete (Import ins Grimoire)
+- **Neu:** `GET /item-packages` (mitgelieferte Pakete: `key`, `name`, `description`, `system`, `templateId`, `version`, `itemCount`) und `GET /item-packages/:packageKey` (vollständiges Paket für die Vorschau). Lesen: jeder angemeldete User.
+- **Neu:** `POST /grimoires/:grimoireId/item-packages/import` (Grimoire-Editor) mit `{ packageKey }` **oder** `{ package }` (hochgeladenes JSON, Schema `itemPackageSchema` in `@tavern/shared/schemas`) und `rarityMap` (Paket-Seltenheit → vorhandene Seltenheits-ID; fehlt/null = neu anlegen). Antwort: `{ created, skipped, categoriesCreated, raritiesCreated, systemValues }`.
+  - Rezept-ID je Item: `<paket>--<item>`; vorhandene IDs werden **übersprungen** (eigene Änderungen bleiben).
+  - Kategorien werden über den Namen zugeordnet (Groß-/Kleinschreibung egal) und nur bei Bedarf angelegt.
+  - Systemwerte (`systemValues`: Platz, Modifikatoren, Aktionen, Felder wie Gewicht) werden für `meta.templateId` gespeichert und vorher gegen die Vorlage geprüft (400 mit Item-Namen bei unbekanntem Platz/Prüfung/Formel).
+  - Body-Limit groß (hochgeladene Pakete).
+- `itemKeys` (optional): nur diese Items des Pakets importieren; abgewählte zählen in der Antwort als `excluded`. Unbekannte Schlüssel oder leere Auswahl → 400.
+- `categoryMap` (wie `rarityMap`): Paket-Kategorie → vorhandene Kategorie-ID, `null` = neu anlegen, fehlt = über den Namen zuordnen (sonst anlegen).
+- **Mitgeliefert** (`item-packages/*.json`, jede Datei = ein Paket, Kennung = Dateiname): `waffen-dnd5e` (38), `ruestungen-dnd5e` (12 + Schild), `ausruestung-dnd5e` (94), `werkzeuge-dnd5e` (37), `magische-gegenstaende-dnd5e` (278; Varianten +1/+2/+3, Heiltränke und Riesenstärke einzeln; Seltenheiten gewöhnlich bis Artefakt; Systemwerte bei 55 Items, z. B. Umhang/Ring des Schutzes, Gürtel der Riesenstärke, Rüstung/Schild +N, Zauberstab des Kriegsmagiers, Stäbe als Kampfstab mit Angriff) aus dem SRD 5.2.1 (CC BY 4.0), übersetzt, Gewicht in kg. Waffen: Aktion mit Angriff (`ueb` + STR/GES, Finesse = besserer Wert, Fernkampf = GES) und Schaden, Vielseitig = zweite Aktion, Zweihänder belegen auch die Nebenhand. Rüstungen setzen `rk_basis`, Schild `rk_bonus +2`; Stärke-Voraussetzung = Bewegung −3 m, Nachteil auf Heimlichkeit = Würfelvariante.
+
 ## 2.20.0 – 2026-11-30 (Shared 0.18.0, Frontend 1.10.0)
 
 ### 🟢 Spielvorlagen, Charakterbögen, Würfe, Fortschritt (Datenmodell: `docs/vorlagen-datenmodell.md` im Hauptordner)

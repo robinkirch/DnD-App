@@ -11,10 +11,10 @@ const pointerFirst: CollisionDetection = args => {
 };
 import { handleImageError } from '@/lib/image-expiry';
 import { CSS } from '@dnd-kit/utilities';
-import { 
-  ContextMenu, 
-  ContextMenuContent, 
-  ContextMenuItem, 
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
   ContextMenuTrigger,
   ContextMenuSeparator,
   ContextMenuSub,
@@ -26,11 +26,11 @@ import { Archive, BowArrow, CircleHelp, Plus, Tag, User as UserIcon } from 'luci
 import { ammoSlotIndex } from '@tavern/shared';
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { CardSelection } from './recipe-card';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogTitle, 
-  DialogDescription 
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription
 } from "./ui/dialog";
 import { useI18n } from '@/context/i18n-context';
 import { thumbnailUrl } from '@/lib/image-url';
@@ -42,8 +42,8 @@ function InventoryDropZone({ id, label, icon: Icon }: { id: string, label: strin
     <div
       ref={setNodeRef}
       className={`flex items-center gap-3 p-3 rounded-lg border-2 border-dashed transition-all
-        ${isOver 
-          ? 'border-amber-500 bg-amber-500/20 scale-105 shadow-lg' 
+        ${isOver
+          ? 'border-amber-500 bg-amber-500/20 scale-105 shadow-lg'
           : 'border-slate-700 bg-slate-800/50 hover:border-slate-500'}`}
     >
       <Icon size={18} className={isOver ? 'text-amber-500' : 'text-slate-400'} />
@@ -99,7 +99,7 @@ function ItemComponent ({ item, recipe, rarities, showFoodInfo, isDraggable }: {
             <Tag size={10} aria-label={t('ForSale')} />
           </span>
         )}
-        <span 
+        <span
           className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full"
           style={{ backgroundColor: color }}
           title={title}
@@ -202,7 +202,7 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    setActiveItem(null); 
+    setActiveItem(null);
 
     if (!over) return;
 
@@ -217,12 +217,12 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
 
     if (overId.startsWith('target-player-')) {
       onSendToPlayer(item, overId.replace('target-player-', ''));
-    } 
+    }
 
     else if (overId.startsWith('target-inv-')) {
       const invName = overId.replace('target-inv-', '');
       onSendToInventory(item, invName === 'default' ? null : invName);
-    } 
+    }
 
     else {
       const targetSlot = parseInt(overId);
@@ -258,10 +258,10 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
           )}
         </DialogContent>
       </Dialog>
-    
+
       <DndContext sensors={sensors} collisionDetection={pointerFirst} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="space-y-4">
-          
+
           {/* Drop-Zonen: Nur sichtbar wenn activeItem existiert */}
           <div className={`grid grid-cols-2 md:grid-cols-4 gap-3 transition-all duration-300 ease-in-out overflow-hidden ${
             activeItem ? 'opacity-100 max-h-40 mb-6' : 'opacity-0 max-h-0 mb-0 pointer-events-none'
@@ -286,13 +286,13 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
 
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
             {Array.from({ length: displaySize }).map((_, i) => (
-              <GridCell 
-                key={i} 
-                index={i} 
-                item={items.find((it: any) => it.slotNumber === i && !it.isTemporary) ?? null} 
-                campaignPlayers={campaignPlayers} 
-                otherInventories={otherInventories} 
-                onSendToPlayer={onSendToPlayer} 
+              <GridCell
+                key={i}
+                index={i}
+                item={items.find((it: any) => it.slotNumber === i && !it.isTemporary) ?? null}
+                campaignPlayers={campaignPlayers}
+                otherInventories={otherInventories}
+                onSendToPlayer={onSendToPlayer}
                 onSendToInventory={onSendToInventory}
                 onDeleteItem={onDeleteItem}
                 onSplitClick={onSplitClick}
@@ -301,9 +301,9 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
                 onEditItem={onEditItem}
                 onModalOpen={setIsItemModalOpen}
                 onDetailItem={setActiveDetailItem}
-                currentInventory={currentInventory} 
+                currentInventory={currentInventory}
                 recipe={
-                  grimoire.recipes.find((r: any) => 
+                  grimoire.recipes.find((r: any) =>
                     r.id === items.find((it: any) => it.slotNumber === i && !it.isTemporary)?.recipeId
                   )
                 }
@@ -313,11 +313,11 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
                 hasDraggableItems={hasDraggableItems}  />
             ))}
              {(inventoryType == 'food' || inventoryType == 'key') &&
-              <GridCell 
+              <GridCell
                 key={`add-field-${inventoryType}`}
-                index={99999} 
+                index={99999}
                 item={null}
-                onSendToPlayer={null} 
+                onSendToPlayer={null}
                 onSendToInventory={null}
                 onDeleteItem={null}
                 onSplitClick={null}
@@ -326,7 +326,7 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
                 onEditItem={null}
                 onModalOpen={setIsItemModalOpen}
                 onDetailItem={setActiveDetailItem}
-                currentInventory={currentInventory} 
+                currentInventory={currentInventory}
                 rarities={grimoire.rarities}
                 hasDraggableItems={hasDraggableItems}  />
             }
@@ -335,13 +335,13 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
         <div className="space-y-4">
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
             {items.filter((it: any) => it.isTemporary === 1 || it.isTemporary === true || it.slotNumber >= capacity).map((item: any) => (
-              <GridCell 
-                key={item.id} 
-                index={item.slotNumber} 
+              <GridCell
+                key={item.id}
+                index={item.slotNumber}
                 item={item}
-                campaignPlayers={campaignPlayers} 
-                otherInventories={otherInventories} 
-                onSendToPlayer={onSendToPlayer} 
+                campaignPlayers={campaignPlayers}
+                otherInventories={otherInventories}
+                onSendToPlayer={onSendToPlayer}
                 onSendToInventory={onSendToInventory}
                 onDeleteItem={onDeleteItem}
                 onSplitClick={onSplitClick}
@@ -414,9 +414,9 @@ interface InventoryGridCellProps {
 
 function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSendToInventory, onDeleteItem, onEditItem, campaignPlayers, otherInventories, onModalOpen, onDetailItem, onChangeAmount, currentInventory, recipe, rarities, hasDraggableItems, isTemporary = false, showFoodInfo=  false, ammo }: InventoryGridCellProps) {
   const { t } = useI18n();
-  const { setNodeRef, isOver } = useDroppable({ 
+  const { setNodeRef, isOver } = useDroppable({
     id: index.toString(),
-    disabled: isTemporary 
+    disabled: isTemporary
   });
   // Eigenes Kontextmenü nur für echte Items (virtuelle Sammel-Blöcke haben negative IDs)
   const menuDisabled = !item || Number(item.id) < -100;
@@ -431,25 +431,32 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
             data-testid={isTemporary ? 'inventory-slot-temporary' : `inventory-slot-${index}`} className={`aspect-square rounded-md flex items-center justify-center border-2 transition-all relative overflow-hidden
             ${item ? 'border-amber-900/40 bg-amber-900/5' : onAddClick != null ? 'border-gray-500 border-dashed cursor-pointer hover:border-amber-500/50 hover:bg-amber-500/5' : 'border-gray-500 border-dashed hover:border-amber-500/50 hover:bg-amber-500/5'}
             ${isOver && !isTemporary ? 'bg-amber-500/20 border-amber-500' : ''}
-            ${isTemporary ? 'border-gray-600 bg-slate-950/50' : ''}`}
+            ${isTemporary ? 'border-gray-600 bg-slate-950/50' : ''}
+            ${(item as any)?.isOverweight ? 'border-red-500/70 border-dashed' : ''}`}
+            data-overweight={(item as any)?.isOverweight ? 'true' : undefined}
             onClick={() => (!item && !isTemporary && onAddClick) && onAddClick(index)}>
 
             {item ? (
-              <div className="relative z-0 w-full h-full"> 
-                {hasDraggableItems 
-                  ? <DraggableItem item={item} recipe={recipe} rarities={rarities} showFoodInfo={showFoodInfo} /> 
+              <div className="relative z-0 w-full h-full">
+                {hasDraggableItems
+                  ? <DraggableItem item={item} recipe={recipe} rarities={rarities} showFoodInfo={showFoodInfo} />
                   : <NonDraggableItem item={item} recipe={recipe} rarities={rarities} showFoodInfo={showFoodInfo} />
                 }
-              </div> ) : 
+              </div> ) :
               (!isTemporary && onAddClick != null && <Plus size={16} className="text-gray-500" />)}
 
+                {(item as any)?.isOverweight && (
+                  <span className="absolute bottom-0 inset-x-0 z-[60] bg-red-700/85 text-[9px] leading-tight text-white text-center pointer-events-none" title={t('Too heavy: beyond the carrying capacity, counts as temporary')}>
+                    {t('too heavy')}
+                  </span>
+                )}
                 {isTemporary && (
                   <>
                     <div className="absolute inset-0 pointer-events-none z-[50] m-1 rounded-sm border-2 border-gray-500/40 border-dashed"
-                      style={{ 
+                      style={{
                         background: 'repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.5) 5px, rgba(100, 100, 100, 0.65) 5px, rgba(100, 100, 100, 0.32) 10px)',
-                        mixBlendMode: 'multiply' 
-                      }} 
+                        mixBlendMode: 'multiply'
+                      }}
                     />
                   </>
                 )}
@@ -465,7 +472,7 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
               {t('Edit')}
             </ContextMenuItem>
             <ContextMenuSeparator className="bg-slate-700" />
-            
+
             {Number(item.quantity) > 1 && (
               <ContextMenuItem className="focus:bg-slate-800 focus:text-amber-400" onClick={() => {(item && !isTemporary && onSplitClick) && onSplitClick(item,currentInventory ?? "");}}>
                 <div className="flex items-center justify-between w-full">

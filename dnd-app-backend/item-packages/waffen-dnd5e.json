@@ -1,0 +1,1334 @@
+{
+ "format": "tavern-item-package",
+ "formatVersion": 1,
+ "key": "waffen-dnd5e",
+ "meta": {
+  "name": {
+   "de": "Waffen DnD5e",
+   "en": "Weapons DnD5e"
+  },
+  "description": {
+   "de": "Alle 38 Waffen aus dem SRD 5.2.1 mit Angriff und Schaden (Übungsbonus wird immer addiert), Gewicht und Eigenschaften.",
+   "en": "All 38 weapons from SRD 5.2.1 with attack and damage (proficiency bonus is always added), weight and properties."
+  },
+  "system": "D&D 5e",
+  "templateId": "builtin-dnd5e",
+  "locale": "de",
+  "version": 1,
+  "license": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Änderungen: ins Deutsche übersetzt, Maße in metrische Einheiten umgerechnet, als Item-Paket mit Systemwerten aufbereitet (Tavern Keeper)."
+ },
+ "categories": [
+  {
+   "key": "waffen",
+   "name": "Waffen"
+  },
+  {
+   "key": "einfache_nahkampfwaffen",
+   "name": "Einfache Nahkampfwaffen"
+  },
+  {
+   "key": "einfache_fernkampfwaffen",
+   "name": "Einfache Fernkampfwaffen"
+  },
+  {
+   "key": "kriegswaffen_nahkampf",
+   "name": "Kriegswaffen (Nahkampf)"
+  },
+  {
+   "key": "kriegswaffen_fernkampf",
+   "name": "Kriegswaffen (Fernkampf)"
+  }
+ ],
+ "rarities": [
+  {
+   "key": "gewoehnlich",
+   "name": "Gewöhnlich",
+   "color": "#9ca3af"
+  }
+ ],
+ "items": [
+  {
+   "key": "club",
+   "name": "Knüppel",
+   "aliases": "Club",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W4 Wucht. Eigenschaften: Leicht. Meisterschaft: Verlangsamen.",
+   "value": "1 SM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d4+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Leicht, Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "dagger",
+   "name": "Dolch",
+   "aliases": "Dagger",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W4 Stich. Eigenschaften: Finesse, Leicht, Wurfwaffe (Reichweite 6/18 m). Meisterschaft: Nachsetzen.",
+   "value": "2 GM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + max(mod(str), mod(ges))",
+      "damage": "1d4+{max(mod(str), mod(ges))}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.5,
+     "eigenschaften": "Finesse, Leicht, Wurfwaffe (Reichweite 6/18 m), Meisterschaft: Nachsetzen"
+    }
+   }
+  },
+  {
+   "key": "greatclub",
+   "name": "Großer Knüppel",
+   "aliases": "Greatclub",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W8 Wucht. Eigenschaften: Zweihändig. Meisterschaft: Stoßen.",
+   "value": "2 SM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 4.5,
+     "eigenschaften": "Zweihändig, Meisterschaft: Stoßen"
+    }
+   }
+  },
+  {
+   "key": "handaxe",
+   "name": "Handaxt",
+   "aliases": "Handaxe",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W6 Hieb. Eigenschaften: Leicht, Wurfwaffe (Reichweite 6/18 m). Meisterschaft: Irritieren.",
+   "value": "5 GM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d6+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Leicht, Wurfwaffe (Reichweite 6/18 m), Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "javelin",
+   "name": "Wurfspeer",
+   "aliases": "Javelin",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W6 Stich. Eigenschaften: Wurfwaffe (Reichweite 9/36 m). Meisterschaft: Verlangsamen.",
+   "value": "5 SM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d6+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Wurfwaffe (Reichweite 9/36 m), Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "light_hammer",
+   "name": "Leichter Hammer",
+   "aliases": "Light Hammer",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W4 Wucht. Eigenschaften: Leicht, Wurfwaffe (Reichweite 6/18 m). Meisterschaft: Nachsetzen.",
+   "value": "2 GM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d4+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Leicht, Wurfwaffe (Reichweite 6/18 m), Meisterschaft: Nachsetzen"
+    }
+   }
+  },
+  {
+   "key": "mace",
+   "name": "Streitkolben",
+   "aliases": "Mace",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W6 Wucht. Eigenschaften: —. Meisterschaft: Schwächen.",
+   "value": "5 GM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d6+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.8,
+     "eigenschaften": "Meisterschaft: Schwächen"
+    }
+   }
+  },
+  {
+   "key": "quarterstaff",
+   "name": "Kampfstab",
+   "aliases": "Quarterstaff",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W6 Wucht. Eigenschaften: Vielseitig (1W8). Meisterschaft: Umstoßen.",
+   "value": "2 SM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d6+{mod(str)}",
+      "damageType": "Wucht"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.8,
+     "eigenschaften": "Vielseitig (1W8), Meisterschaft: Umstoßen"
+    }
+   }
+  },
+  {
+   "key": "sickle",
+   "name": "Sichel",
+   "aliases": "Sickle",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W4 Hieb. Eigenschaften: Leicht. Meisterschaft: Nachsetzen.",
+   "value": "1 GM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d4+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Leicht, Meisterschaft: Nachsetzen"
+    }
+   }
+  },
+  {
+   "key": "spear",
+   "name": "Speer",
+   "aliases": "Spear",
+   "description": "Einfache Nahkampfwaffe. Schaden: 1W6 Stich. Eigenschaften: Wurfwaffe (Reichweite 6/18 m), Vielseitig (1W8). Meisterschaft: Schwächen.",
+   "value": "1 GM",
+   "categories": [
+    "waffen",
+    "einfache_nahkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d6+{mod(str)}",
+      "damageType": "Stich"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Wurfwaffe (Reichweite 6/18 m), Vielseitig (1W8), Meisterschaft: Schwächen"
+    }
+   }
+  },
+  {
+   "key": "dart",
+   "name": "Wurfpfeil",
+   "aliases": "Dart",
+   "description": "Einfache Fernkampfwaffe. Schaden: 1W4 Stich. Eigenschaften: Finesse, Wurfwaffe (Reichweite 6/18 m). Meisterschaft: Irritieren.",
+   "value": "5 KM",
+   "categories": [
+    "waffen",
+    "einfache_fernkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + max(mod(str), mod(ges))",
+      "damage": "1d4+{max(mod(str), mod(ges))}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.1,
+     "eigenschaften": "Finesse, Wurfwaffe (Reichweite 6/18 m), Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "light_crossbow",
+   "name": "Leichte Armbrust",
+   "aliases": "Light Crossbow",
+   "description": "Einfache Fernkampfwaffe. Schaden: 1W8 Stich. Eigenschaften: Geschosse (Reichweite 24/96 m; Bolzen), Laden, Zweihändig. Meisterschaft: Verlangsamen.",
+   "value": "25 GM",
+   "categories": [
+    "waffen",
+    "einfache_fernkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d8+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Geschosse (Reichweite 24/96 m; Bolzen), Laden, Zweihändig, Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "shortbow",
+   "name": "Kurzbogen",
+   "aliases": "Shortbow",
+   "description": "Einfache Fernkampfwaffe. Schaden: 1W6 Stich. Eigenschaften: Geschosse (Reichweite 24/96 m; Pfeil), Zweihändig. Meisterschaft: Irritieren.",
+   "value": "25 GM",
+   "categories": [
+    "waffen",
+    "einfache_fernkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d6+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Geschosse (Reichweite 24/96 m; Pfeil), Zweihändig, Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "sling",
+   "name": "Schleuder",
+   "aliases": "Sling",
+   "description": "Einfache Fernkampfwaffe. Schaden: 1W4 Wucht. Eigenschaften: Geschosse (Reichweite 9/36 m; Kugel). Meisterschaft: Verlangsamen.",
+   "value": "1 SM",
+   "categories": [
+    "waffen",
+    "einfache_fernkampfwaffen"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d4+{mod(ges)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "eigenschaften": "Geschosse (Reichweite 9/36 m; Kugel), Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "battleaxe",
+   "name": "Streitaxt",
+   "aliases": "Battleaxe",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Hieb. Eigenschaften: Vielseitig (1W10). Meisterschaft: Umstoßen.",
+   "value": "10 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Hieb"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.8,
+     "eigenschaften": "Vielseitig (1W10), Meisterschaft: Umstoßen"
+    }
+   }
+  },
+  {
+   "key": "flail",
+   "name": "Flegel",
+   "aliases": "Flail",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Wucht. Eigenschaften: —. Meisterschaft: Schwächen.",
+   "value": "10 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Meisterschaft: Schwächen"
+    }
+   }
+  },
+  {
+   "key": "glaive",
+   "name": "Glefe",
+   "aliases": "Glaive",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W10 Hieb. Eigenschaften: Schwer, Weitreichend, Zweihändig. Meisterschaft: Streifen.",
+   "value": "20 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Schwer, Weitreichend, Zweihändig, Meisterschaft: Streifen"
+    }
+   }
+  },
+  {
+   "key": "greataxe",
+   "name": "Zweihandaxt",
+   "aliases": "Greataxe",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W12 Hieb. Eigenschaften: Schwer, Zweihändig. Meisterschaft: Spalten.",
+   "value": "30 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d12+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 3.2,
+     "eigenschaften": "Schwer, Zweihändig, Meisterschaft: Spalten"
+    }
+   }
+  },
+  {
+   "key": "greatsword",
+   "name": "Zweihandschwert",
+   "aliases": "Greatsword",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 2W6 Hieb. Eigenschaften: Schwer, Zweihändig. Meisterschaft: Streifen.",
+   "value": "50 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "2d6+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Schwer, Zweihändig, Meisterschaft: Streifen"
+    }
+   }
+  },
+  {
+   "key": "halberd",
+   "name": "Hellebarde",
+   "aliases": "Halberd",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W10 Hieb. Eigenschaften: Schwer, Weitreichend, Zweihändig. Meisterschaft: Spalten.",
+   "value": "20 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Schwer, Weitreichend, Zweihändig, Meisterschaft: Spalten"
+    }
+   }
+  },
+  {
+   "key": "lance",
+   "name": "Lanze",
+   "aliases": "Lance",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W10 Stich. Eigenschaften: Schwer, Weitreichend, Zweihändig (außer beritten). Meisterschaft: Umstoßen.",
+   "value": "10 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.7,
+     "eigenschaften": "Schwer, Weitreichend, Zweihändig (außer beritten), Meisterschaft: Umstoßen"
+    }
+   }
+  },
+  {
+   "key": "longsword",
+   "name": "Langschwert",
+   "aliases": "Longsword",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Hieb. Eigenschaften: Vielseitig (1W10). Meisterschaft: Schwächen.",
+   "value": "15 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Hieb"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Vielseitig (1W10), Meisterschaft: Schwächen"
+    }
+   }
+  },
+  {
+   "key": "maul",
+   "name": "Zweihandhammer",
+   "aliases": "Maul",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 2W6 Wucht. Eigenschaften: Schwer, Zweihändig. Meisterschaft: Umstoßen.",
+   "value": "10 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "2d6+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 4.5,
+     "eigenschaften": "Schwer, Zweihändig, Meisterschaft: Umstoßen"
+    }
+   }
+  },
+  {
+   "key": "morningstar",
+   "name": "Morgenstern",
+   "aliases": "Morningstar",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Stich. Eigenschaften: —. Meisterschaft: Schwächen.",
+   "value": "15 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.8,
+     "eigenschaften": "Meisterschaft: Schwächen"
+    }
+   }
+  },
+  {
+   "key": "pike",
+   "name": "Pike",
+   "aliases": "Pike",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W10 Stich. Eigenschaften: Schwer, Weitreichend, Zweihändig. Meisterschaft: Stoßen.",
+   "value": "5 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 8.2,
+     "eigenschaften": "Schwer, Weitreichend, Zweihändig, Meisterschaft: Stoßen"
+    }
+   }
+  },
+  {
+   "key": "rapier",
+   "name": "Rapier",
+   "aliases": "Rapier",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Stich. Eigenschaften: Finesse. Meisterschaft: Irritieren.",
+   "value": "25 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + max(mod(str), mod(ges))",
+      "damage": "1d8+{max(mod(str), mod(ges))}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Finesse, Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "scimitar",
+   "name": "Krummsäbel",
+   "aliases": "Scimitar",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W6 Hieb. Eigenschaften: Finesse, Leicht. Meisterschaft: Nachsetzen.",
+   "value": "25 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + max(mod(str), mod(ges))",
+      "damage": "1d6+{max(mod(str), mod(ges))}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Finesse, Leicht, Meisterschaft: Nachsetzen"
+    }
+   }
+  },
+  {
+   "key": "shortsword",
+   "name": "Kurzschwert",
+   "aliases": "Shortsword",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W6 Stich. Eigenschaften: Finesse, Leicht. Meisterschaft: Irritieren.",
+   "value": "10 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + max(mod(str), mod(ges))",
+      "damage": "1d6+{max(mod(str), mod(ges))}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Finesse, Leicht, Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "trident",
+   "name": "Dreizack",
+   "aliases": "Trident",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Stich. Eigenschaften: Wurfwaffe (Reichweite 6/18 m), Vielseitig (1W10). Meisterschaft: Umstoßen.",
+   "value": "5 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Stich"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.8,
+     "eigenschaften": "Wurfwaffe (Reichweite 6/18 m), Vielseitig (1W10), Meisterschaft: Umstoßen"
+    }
+   }
+  },
+  {
+   "key": "warhammer",
+   "name": "Kriegshammer",
+   "aliases": "Warhammer",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Wucht. Eigenschaften: Vielseitig (1W10). Meisterschaft: Stoßen.",
+   "value": "15 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Wucht"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Wucht"
+     }
+    ],
+    "fields": {
+     "gewicht": 2.3,
+     "eigenschaften": "Vielseitig (1W10), Meisterschaft: Stoßen"
+    }
+   }
+  },
+  {
+   "key": "war_pick",
+   "name": "Kriegspicke",
+   "aliases": "War Pick",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W8 Stich. Eigenschaften: Vielseitig (1W10). Meisterschaft: Schwächen.",
+   "value": "5 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Einhändig",
+       "en": "One-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d8+{mod(str)}",
+      "damageType": "Stich"
+     },
+     {
+      "label": {
+       "de": "Zweihändig",
+       "en": "Two-handed"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(str)",
+      "damage": "1d10+{mod(str)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Vielseitig (1W10), Meisterschaft: Schwächen"
+    }
+   }
+  },
+  {
+   "key": "whip",
+   "name": "Peitsche",
+   "aliases": "Whip",
+   "description": "Kriegswaffe (Nahkampf). Schaden: 1W4 Hieb. Eigenschaften: Finesse, Weitreichend. Meisterschaft: Verlangsamen.",
+   "value": "2 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_nahkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + max(mod(str), mod(ges))",
+      "damage": "1d4+{max(mod(str), mod(ges))}",
+      "damageType": "Hieb"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Finesse, Weitreichend, Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "blowgun",
+   "name": "Blasrohr",
+   "aliases": "Blowgun",
+   "description": "Kriegswaffe (Fernkampf). Schaden: 1 Stich. Eigenschaften: Geschosse (Reichweite 7,5/30 m; Nadel), Laden. Meisterschaft: Irritieren.",
+   "value": "10 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_fernkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.5,
+     "eigenschaften": "Geschosse (Reichweite 7,5/30 m; Nadel), Laden, Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "hand_crossbow",
+   "name": "Handarmbrust",
+   "aliases": "Hand Crossbow",
+   "description": "Kriegswaffe (Fernkampf). Schaden: 1W6 Stich. Eigenschaften: Geschosse (Reichweite 9/36 m; Bolzen), Leicht, Laden. Meisterschaft: Irritieren.",
+   "value": "75 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_fernkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d6+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Geschosse (Reichweite 9/36 m; Bolzen), Leicht, Laden, Meisterschaft: Irritieren"
+    }
+   }
+  },
+  {
+   "key": "heavy_crossbow",
+   "name": "Schwere Armbrust",
+   "aliases": "Heavy Crossbow",
+   "description": "Kriegswaffe (Fernkampf). Schaden: 1W10 Stich. Eigenschaften: Geschosse (Reichweite 30/120 m; Bolzen), Schwer, Laden, Zweihändig. Meisterschaft: Stoßen.",
+   "value": "50 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_fernkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d10+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 8.2,
+     "eigenschaften": "Geschosse (Reichweite 30/120 m; Bolzen), Schwer, Laden, Zweihändig, Meisterschaft: Stoßen"
+    }
+   }
+  },
+  {
+   "key": "longbow",
+   "name": "Langbogen",
+   "aliases": "Longbow",
+   "description": "Kriegswaffe (Fernkampf). Schaden: 1W8 Stich. Eigenschaften: Geschosse (Reichweite 45/180 m; Pfeil), Schwer, Zweihändig. Meisterschaft: Verlangsamen.",
+   "value": "50 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_fernkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d8+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 0.9,
+     "eigenschaften": "Geschosse (Reichweite 45/180 m; Pfeil), Schwer, Zweihändig, Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "musket",
+   "name": "Muskete",
+   "aliases": "Musket",
+   "description": "Kriegswaffe (Fernkampf). Schaden: 1W12 Stich. Eigenschaften: Geschosse (Reichweite 12/36 m; Kugel), Laden, Zweihändig. Meisterschaft: Verlangsamen.",
+   "value": "500 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_fernkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "occupies": [
+     "nebenhand"
+    ],
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d12+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 4.5,
+     "eigenschaften": "Geschosse (Reichweite 12/36 m; Kugel), Laden, Zweihändig, Meisterschaft: Verlangsamen"
+    }
+   }
+  },
+  {
+   "key": "pistol",
+   "name": "Pistole",
+   "aliases": "Pistol",
+   "description": "Kriegswaffe (Fernkampf). Schaden: 1W10 Stich. Eigenschaften: Geschosse (Reichweite 9/27 m; Kugel), Laden. Meisterschaft: Irritieren.",
+   "value": "250 GM",
+   "categories": [
+    "waffen",
+    "kriegswaffen_fernkampf"
+   ],
+   "rarity": "gewoehnlich",
+   "systemValues": {
+    "slot": "haupthand",
+    "actions": [
+     {
+      "label": {
+       "de": "Angriff",
+       "en": "Attack"
+      },
+      "check": "angriff",
+      "bonus": "ueb + mod(ges)",
+      "damage": "1d10+{mod(ges)}",
+      "damageType": "Stich"
+     }
+    ],
+    "fields": {
+     "gewicht": 1.4,
+     "eigenschaften": "Geschosse (Reichweite 9/27 m; Kugel), Laden, Meisterschaft: Irritieren"
+    }
+   }
+  }
+ ]
+}

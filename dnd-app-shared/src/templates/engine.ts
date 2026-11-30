@@ -1124,6 +1124,12 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
     uniqueIn(template.functions, 'functions');
     uniqueIn(template.checks, 'checks');
     uniqueIn(template.slots, 'slots');
+    if (template.inventory?.mode === 'weight') {
+        const field = (template.itemFields ?? []).find(f => f.key === template.inventory?.weightField);
+        if (!template.inventory.weightField) error('inventory.weightField', 'Weight mode needs an item field for the weight');
+        else if (!field) error('inventory.weightField', `Unknown item field "${template.inventory.weightField}"`);
+        else if (field.type !== 'number') error('inventory.weightField', `Item field "${field.key}" must be a number`);
+    }
     uniqueIn(template.events, 'events');
     uniqueIn(template.progression, 'progression');
     (template.functions ?? []).forEach((f, i) => {
@@ -1347,7 +1353,7 @@ export function diffTemplates(before: GameTemplate, after: GameTemplate): Templa
         }
         for (const key of a.keys()) if (!b.has(key)) diff.removed.push(`${section}.${key}`);
     }
-    for (const section of ['advancement', 'layout', 'spells', 'ammo', 'meta'] as const) {
+    for (const section of ['advancement', 'layout', 'spells', 'ammo', 'inventory', 'meta'] as const) {
         if (JSON.stringify(before[section] ?? null) !== JSON.stringify(after[section] ?? null)) diff.changed.push(section);
     }
     return diff;
