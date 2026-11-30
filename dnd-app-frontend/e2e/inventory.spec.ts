@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, asUser, openCampaign } from './fixtures/test';
+import { test, expect, asUser, openCampaign, openCharacterSection, selectSubject } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api } from './fixtures/api';
 import { CAMPAIGN, RECIPES, USERS } from './fixtures/seed-data';
@@ -13,7 +13,7 @@ test.describe.configure({ mode: 'default' });
 
 async function openInventory(page: Page, campaignId: string) {
     await openCampaign(page, campaignId);
-    await page.getByRole('tab', { name: T('Inventories') }).click();
+    await openCharacterSection(page, 'inventory');
     await expect(page.getByTestId('inventory-capacity')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -66,7 +66,7 @@ test.describe('Inventar als Spielerin', () => {
         await anna.dispose();
 
         await page.reload();
-        await page.getByRole('tab', { name: T('Inventories') }).click();
+        await openCharacterSection(page, 'inventory');
         await expect(page.getByLabel(T('GoldLabel'))).toHaveValue('12');
     });
 
@@ -79,8 +79,8 @@ test.describe('Inventar als Spielerin', () => {
     });
 
     test('Crafting: herstellbares Rezept herstellen, fehlende Materialien sperren', async ({ page, seed }) => {
-        await openInventory(page, seed.campaignId);
-        await page.getByRole('tab', { name: T('Crafting') }).click();
+        await openCampaign(page, seed.campaignId);
+        await openCharacterSection(page, 'crafting');
 
         const bench = page.getByTestId('crafting-bench');
         const row = (id: string) => bench.locator(`[data-testid="craft-recipe"][data-recipe-id="${id}"]`);
@@ -221,7 +221,7 @@ test.describe('Essen & Schlüssel teilen sich einen Slot', () => {
         await dm.dispose();
 
         await page.reload();
-        await page.getByRole('tab', { name: T('Inventories') }).click();
+        await openCharacterSection(page, 'inventory');
         await expect(item(page, T('Key ring'))).toBeVisible({ timeout: 20_000 });
         await expect(page.getByTestId('inventory-capacity')).toHaveText(before!);
 
@@ -265,11 +265,15 @@ test.describe('Inventar als DM', () => {
 
     test('sieht Gruppeninventar und die Inventare beider Spieler', async ({ page, seed }) => {
         await openCampaign(page, seed.campaignId);
-        await page.getByRole('tab', { name: T('Inventories') }).click();
-        for (const name of [CAMPAIGN.groupInventory, USERS.anna.username, USERS.ben.username]) {
-            await expect(page.getByRole('tab', { name })).toBeVisible({ timeout: 20_000 });
+        await openCharacterSection(page, 'inventory');
+        // Auswahl oben: beide Spielerinnen und die Gruppeninventare
+        await page.getByTestId('character-subject').click();
+        for (const name of [USERS.anna.username, USERS.ben.username, T('Group inventories')]) {
+            await expect(page.getByRole('option', { name })).toBeVisible({ timeout: 20_000 });
         }
-        await page.getByRole('tab', { name: USERS.ben.username }).click();
-        await expect(item(page, RECIPES.pergament.name)).toBeVisible();
+        await page.getByRole('option', { name: USERS.ben.username }).click();
+        await expect(item(page, RECIPES.pergament.name)).toBeVisible({ timeout: 20_000 });
+        await selectSubject(page, T('Group inventories'));
+        await expect(page.getByRole('tab', { name: CAMPAIGN.groupInventory })).toBeVisible();
     });
 });

@@ -411,7 +411,7 @@ export async function ammoItems(db: Queryable, campaignId: string, userId: strin
  * Nach dem Speichern der Einstellungen: Munition auf Plätzen, die es nicht mehr gibt (weniger Plätze oder
  * Bereich entfernt), zurück ins Hauptinventar (nächster freier Slot, sonst temporär). Gibt die Anzahl zurück.
  */
-export async function releaseAmmoOverflow(db: Queryable, campaignId: string, settings: InventorySettings): Promise<number> {
+export async function releaseAmmoOverflow(db: Queryable, campaignId: string, settings: InventorySettings, defaultSlots = 0): Promise<number> {
     const [rows]: any = await db.execute(
         `SELECT i.id, i.userId, i.slotNumber, u.username FROM InventoryItems i JOIN Users u ON u.id = i.userId AND u.campaignId = i.campaignId
          WHERE i.campaignId = ? AND i.inventoryName IS NULL AND i.slotNumber <= ? AND i.slotNumber > ?`,
@@ -419,7 +419,7 @@ export async function releaseAmmoOverflow(db: Queryable, campaignId: string, set
     );
     let moved = 0;
     for (const row of rows as any[]) {
-        if ((ammoSlotIndex(row.slotNumber) ?? 0) < ammoSlotsFor(ammoOf(settings), row.username)) continue;
+        if ((ammoSlotIndex(row.slotNumber) ?? 0) < ammoSlotsFor(ammoOf(settings), row.username, defaultSlots)) continue;
         const slot = await findSlot(db, campaignId, playerContainer(row.userId), settings);
         await db.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = ? WHERE id = ?', [slot.slot, slot.isTemporary ? 1 : 0, row.id]);
         moved++;
@@ -449,7 +449,8 @@ export async function renamePlayerInventoryKeys(db: Queryable, campaignId: strin
 
 /**
  * Vor dem Speichern bereinigen: `playerSizes` (nur ganze Zahlen 1 … MAX, leer entfällt) und
- * `ammo` (Name, Kategorie-IDs, Plätze 0 … MAX; ohne Kategorie entfällt der Bereich).
+ * `ammo` (Kategorie-IDs, Plätze je Spieler 0 … MAX – fehlt = Standard der Vorlage; ohne Kategorie entfällt der Bereich).
+ * Der Name kommt aus der Spielvorlage; ein mitgeschickter Name bleibt nur als Altwert erhalten.
  */
 export function sanitizeInventorySettings(settings: unknown): InventorySettings {
     const s = (settings && typeof settings === 'object' ? { ...(settings as InventorySettings) } : {}) as InventorySettings;
@@ -467,9 +468,10 @@ export function sanitizeInventorySettings(settings: unknown): InventorySettings 
     if (categoryIds.length === 0) { delete s.ammo; return s; }
     const slots: Record<string, number> = {};
     for (const [username, value] of Object.entries(ammo.slots && typeof ammo.slots === 'object' ? ammo.slots : {})) {
-        const n = Math.max(0, Math.min(MAX_AMMO_SLOTS, Math.floor(Number(value) || 0)));
-        if (n > 0) slots[username] = n;
+        // Leer = Standard der Vorlage (Eintrag entfällt), 0 = bewusst keine Plätze
+        if (value === null || value === undefined || (value as unknown) === '' || !Number.isFinite(Number(value))) continue;
+        slots[username] = Math.max(0, Math.min(MAX_AMMO_SLOTS, Math.floor(Number(value))));
     }
-    const name = typeof ammo.name === 'string' && ammo.name.trim() ? ammo.name.trim().slice(0, 50) : 'Quiver';
-    return { ...s, ammo: { name, categoryIds, slots } };
+    const name = typeof ammo.name === 'string' && ammo.name.trim() ? ammo.name.trim().slice(0, 50) : undefined;
+    return { ...s, ammo: { ...(name ? { name } : {}), categoryIds, slots } as AmmoSettings };
 }

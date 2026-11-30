@@ -80,7 +80,11 @@ test.describe('Einführungs-Touren', () => {
         await closeTour(page);
         await expect.poll(async () => (await onboarding()).completedTours).toContain('campaign');
 
-        await page.getByRole('tab', { name: T('Inventories') }).click();
+        // Charakter-Reiter öffnet zuerst den Bogen (eigene Tour), danach das Inventar
+        await page.getByTestId('tab-character').click();
+        await expect(title(page)).toHaveText(T('Sheet, inventory, workbench'), { timeout: 15_000 });
+        await closeTour(page);
+        await page.getByTestId('subtab-inventory').click();
         await expect(title(page)).toHaveText(T('Inventories'), { timeout: 15_000 });
         await closeTour(page);
         await expect.poll(async () => (await onboarding()).completedTours).toContain('inventory');

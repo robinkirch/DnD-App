@@ -65,6 +65,18 @@ export const schemas = {
     MoveResult: named('MoveResult', shared.moveResultSchema),
     SplitResult: named('SplitResult', shared.splitResultSchema),
     InventoryTarget: named('InventoryTarget', shared.inventoryTargetSchema),
+    TemplateSummary: named('TemplateSummary', shared.templateSummarySchema),
+    TemplateDetail: named('TemplateDetail', shared.templateDetailSchema),
+    TemplateIssue: named('TemplateIssue', shared.templateIssueSchema),
+    TemplateVersion: named('TemplateVersion', shared.templateVersionSchema),
+    CampaignTemplate: named('CampaignTemplate', shared.campaignTemplateSchema),
+    Character: named('Character', shared.characterResponseSchema),
+    EquippedItem: named('EquippedItem', shared.equippedItemSchema),
+    Roll: named('Roll', shared.rollResponseSchema),
+    ProgressionState: named('ProgressionState', shared.progressionStateSchema),
+    Spell: named('Spell', shared.spellSchema),
+    ItemTemplateData: named('ItemTemplateData', shared.itemTemplateDataSchema),
+    ItemTemplateDataMap: named('ItemTemplateDataMap', shared.itemTemplateDataMapSchema),
 };
 
 /** Erzeugt das OpenAPI-Dokument (3.1). */
@@ -83,6 +95,7 @@ export function generateOpenApiDocument() {
                 '- **DM:** Der DM einer Kampagne ist ihr Ersteller (`dmUsername`). Die globale Rolle `dm` erlaubt nur das Anlegen von Kampagnen und Grimoires.',
                 '- **Bilder:** Bildfelder (`image`, `avatar`, `characterImage`, `creator.image`) sind signierte URLs auf Dateien (WebP, gültig 24–48 h, ohne Token abrufbar). `&size=thumb` an die URL hängen = kleine Vorschau. Beim Speichern: Data-URI = neues Bild, URL/fehlt = unverändert, null = entfernen.',
                 '- **Rezept-Rechte:** Spieler erhalten Rezepte gefiltert (`permissionLevel`; `none` fehlt, `partial` ohne Beschreibung/Zutaten).',
+                '- **Spielvorlagen:** `/templates` (Builder), Kampagne: `/campaigns/:id/template`, Charaktere, Würfe (Server würfelt), Fortschritt. Rechenregeln: Engine in `@tavern/shared`.',
                 '- Änderungen für das Frontend: `CHANGELOG.md` im Backend-Repo.',
             ].join('\n'),
         },

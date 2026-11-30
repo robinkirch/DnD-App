@@ -2,7 +2,8 @@ import { baseUrlOf } from '../services/images';
 import { characterOf, loadCharacters } from '../services/characters';
 import { Router } from 'express';
 import type { Connection, Pool } from 'mysql2/promise';
-import { campaignDmUsername, isCampaignDm, normalizeRole, type PlayerPermissions } from '@tavern/shared';
+import { campaignDmUsername, DEFAULT_TEMPLATE_ID, isCampaignDm, normalizeRole, type PlayerPermissions } from '@tavern/shared';
+import { assertCanUseTemplate, loadTemplateVersion, templateAmmoDefault } from '../services/templates';
 import { createCampaignSchema, trackingSchema, updateCampaignSchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
 import { releaseAmmoOverflow, sanitizeInventorySettings } from '../services/inventory';
@@ -27,6 +28,7 @@ import notesRouter from './campaign/notes';
 import questboardsRouter from './campaign/questboards';
 import sessionsRouter from './campaign/sessions';
 import inventoryRouter from './campaign/inventory';
+import charactersRouter from './campaign/characters';
 
 /**
  * Kampagnen: CRUD, Kopieren, Tracking. Inhalte (Grimoire-Sicht, Monster, Notizen, Questboards,
@@ -99,7 +101,7 @@ async function getSettings(campaignId: string, grimoireId: string | null) {
     try {
         const pool = await getGrimoirePoolUnchecked(grimoireId);
         const [rows]: any = await pool.execute(
-            'SELECT inventorySettings, calendarSettings, weatherSettings, tracking FROM Campaigns WHERE id = ?', [campaignId]);
+            'SELECT inventorySettings, calendarSettings, weatherSettings, tracking, templateId, templateVersion FROM Campaigns WHERE id = ?', [campaignId]);
         const row = rows[0];
         if (!row) {
             logger.warn('Campaign missing in grimoire DB', { campaignId, grimoireId });
@@ -111,6 +113,8 @@ async function getSettings(campaignId: string, grimoireId: string | null) {
             calendarSettings: parseJson(row.calendarSettings, data.calendarSettings),
             weatherSettings: parseJson(row.weatherSettings, data.weatherSettings),
             userPermissions: await loadCampaignPermissions(pool, campaignId),
+            templateId: (row.templateId ?? null) as string | null,
+            templateVersion: (row.templateVersion ?? null) as number | null,
             tracking: {
                 currentDate: { ...data.tracking.currentDate, ...(tracking.currentDate || {}) },
                 visibility: { ...data.tracking.visibility, ...(tracking.visibility || {}) },
@@ -188,6 +192,10 @@ r.post('/', {
     const input = req.body as z.output<typeof createCampaignSchema>;
     const creator = req.user!.username;
     await assertOwnGrimoire(input.grimoireId, creator);
+    // Spielvorlage: mitgeliefert oder eigene, neueste veröffentlichte Version (Standard: D&D 5e)
+    const templateId = input.templateId || DEFAULT_TEMPLATE_ID;
+    await assertCanUseTemplate(templateId, creator);
+    const { version: templateVersion } = await loadTemplateVersion(templateId);
 
     const campaignId = await generateId();
     const image = await processImageField(input.image, imageKeyPrefix.campaign(campaignId), 'campaign');
@@ -211,8 +219,8 @@ r.post('/', {
         const dm = await getUserByName(pool, creator, campaignId);
         await pool.execute(
             // Das Kampagnenbild steht nur noch in der Main-DB (imageKey)
-            `INSERT INTO Campaigns (id, name, description, creatorId) VALUES (?, ?, ?, ?)`,
-            [campaignId, input.name, input.description, dm.id],
+            `INSERT INTO Campaigns (id, name, description, creatorId, templateId, templateVersion) VALUES (?, ?, ?, ?, ?, ?)`,
+            [campaignId, input.name, input.description, dm.id, templateId, templateVersion],
         );
     } catch (error) {
         await mainPool.execute('DELETE FROM Campaigns WHERE id = ?', [campaignId]).catch(() => undefined);
@@ -286,7 +294,7 @@ r.put('/:campaignId', {
         [...settings, campaignId],
     );
     // Munition auf weggefallenen Plätzen zurück ins Inventar
-    await releaseAmmoOverflow(pool, campaignId, inventorySettings);
+    await releaseAmmoOverflow(pool, campaignId, inventorySettings, await templateAmmoDefault(pool, campaignId));
     // Rechte stehen in eigenen Tabellen (Migration 008); fehlt das Feld, bleiben sie unverändert.
     if (input.userPermissions) await saveCampaignPermissions(pool, campaignId, input.userPermissions);
     await cleanupReplacedImage(campaign.imageKey, image);
@@ -337,13 +345,18 @@ r.post('/:campaignId/copy', {
             await addUsersToGrimoire(pool, newId, [username], username);
             const dm = await getUserByName(pool, username, newId);
             const [metaRows]: any = await pool.execute(
-                'SELECT inventorySettings, calendarSettings, weatherSettings, tracking FROM Campaigns WHERE id = ?', [campaignId]);
+                'SELECT inventorySettings, calendarSettings, weatherSettings, tracking, templateId, templateVersion, templateSettings FROM Campaigns WHERE id = ?', [campaignId]);
             const meta = metaRows[0] ?? {};
+            // Vorlage und Einstellungen übernehmen, laufende Prüfphase nicht
+            const templateSettings = parseJson<Record<string, unknown>>(meta.templateSettings, {});
+            delete templateSettings.pendingPhase;
             await pool.execute(
-                `INSERT INTO Campaigns (id, name, description, creatorId, inventorySettings, userPermissions, calendarSettings, weatherSettings, tracking)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                `INSERT INTO Campaigns (id, name, description, creatorId, inventorySettings, userPermissions, calendarSettings, weatherSettings, tracking,
+                    templateId, templateVersion, templateSettings)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [newId, newName, original.description, dm.id, meta.inventorySettings ?? null,
-                    JSON.stringify({}), meta.calendarSettings ?? null, meta.weatherSettings ?? null, meta.tracking ?? null],
+                    JSON.stringify({}), meta.calendarSettings ?? null, meta.weatherSettings ?? null, meta.tracking ?? null,
+                    meta.templateId ?? DEFAULT_TEMPLATE_ID, meta.templateVersion ?? 1, JSON.stringify(templateSettings)],
             );
         }
     } catch (error) {
@@ -463,7 +476,7 @@ r.post('/:campaignId/players/:username/temporary-password', {
 
 // Alle Unter-Router definieren ihre Pfade relativ zu /campaigns/:campaignId (siehe routes/campaign/*).
 const content = Router({ mergeParams: true });
-content.use(campaignGrimoireRouter, monstersRouter, notesRouter, questboardsRouter, sessionsRouter, inventoryRouter);
+content.use(campaignGrimoireRouter, monstersRouter, notesRouter, questboardsRouter, sessionsRouter, inventoryRouter, charactersRouter);
 
 r.router.use('/:campaignId', campaignContext(), content);
 

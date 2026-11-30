@@ -9,6 +9,34 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.20.0 – 2026-11-30 (Shared 0.18.0, Frontend 1.10.0)
+
+### 🟢 Spielvorlagen, Charakterbögen, Würfe, Fortschritt (Datenmodell: `docs/vorlagen-datenmodell.md` im Hauptordner)
+- **Migrationen:** Main 005 (`Templates`, `TemplateVersions`), Grimoire 010 (`Campaigns.templateId/templateVersion/templateSettings`, `InventoryItems.equipSlot`, `Characters`, `RecipeTemplateData`, `CampaignItemOverrides`, `Spells`, `SpellImports`, `Rolls`). **Bestehende Kampagnen bekommen D&D 5e (`builtin-dnd5e`, Version 1).** Vor dem Deployment Main- und Grimoire-DB sichern.
+- **Mitgelieferte Vorlagen** (`templates/*.json`: D&D 5e SRD 5.2, Pendragon, leer) werden beim Start eingespielt; weicht eine Datei von der neuesten Version ab, entsteht eine neue Version (Kampagnen bleiben auf ihrer Version).
+- **Weitere mitgelieferte Vorlage „Pendragon (dt. Ausgabe 1988)“** (`builtin-pendragon-1988`): Aufbau des deutschen Charakterbogens von 1988 (Persönliche Angaben, Charakteristika GRO/GES/STR/KON/AUS, 12 Persönlichkeitsmerkmale mit Ritterwürde als Summe der ritterlichen Merkmale, Leidenschaften mit Objekt, Fertigkeiten mit Sprachen/Sitten, Turnier, Ross, Knappe). Nur Struktur, keine Regeltexte.
+- Mitgelieferte Vorlagen werden aus **allen** `templates/<name>.json` eingespielt (ID `builtin-<name>`); eine neue Datei genügt, keine Code-Änderung.
+- **D&D-Zauberliste:** alle 339 Zauber aus dem SRD 5.2.1 (CC BY 4.0), vollständig übersetzt, Maße in Metern; Klassen als Schlüssel (`barde`, `kleriker`, `druide`, `paladin`, `waldlaeufer`, `zauberer`, `hexenmeister`, `magier`). Import in die Tabelle `Spells` beim ersten Zugriff einer Kampagne (Abgleich über `key`; die Schlüssel der früheren 32 Startzauber bleiben gleich).
+- **Vorlagen** `/templates`: `GET /`, `POST /` (Rolle `dm`; leer, `copyFrom` oder importiertes `template`), `GET /:id` (Entwurf nur für den Ersteller), `PUT /:id/draft` (Struktur geprüft), `DELETE /:id/draft`, `POST /:id/publish` (400 bei inhaltlichen Fehlern aus `validateTemplate`), `GET /:id/versions/:v` (Export), `DELETE /:id` (409, solange eine eigene Kampagne sie nutzt), `POST /validate` (Prüfung ohne Speichern). Mitgelieferte Vorlagen: 403 beim Ändern.
+- **Kampagne:** `POST /campaigns` nimmt optional `templateId` (Standard D&D 5e, neueste Version). `GET /campaigns/:id` liefert `templateId`/`templateVersion`. Kopieren übernimmt Vorlage und Einstellungen.
+  - `GET /campaigns/:id/template` (Vorlage in der festen Version, `latestVersion` für den Update-Hinweis), `PATCH …/template` (nur DM: `templateId`, `version`, `settings.requireApproval`, `settings.hpMode`).
+  - `GET …/characters` (DM: alle Spieler, Spieler: eigener), `GET|PUT …/characters/:username` (eigener oder DM; Server bereinigt gegen die Vorlage: Spieler können EP/Stufe, DM-Werte und DM-Boni nicht ändern). Antwort enthält `equipped` (ausgerüstete Items mit wirksamen Systemwerten). Ohne gespeicherte Daten: Standardwerte der Vorlage.
+  - `POST …/characters/:username/events` (Rast u. ä.), `…/advance` (Aufstieg, Würfe auf dem Server), `…/request` (Spieler bittet um Freigabe), `…/approve` (DM).
+  - `POST …/progression/award` (DM: EP/Schwellenpunkte oder Meilenstein), `GET …/progression`, `POST …/progression/phase` und `…/phase/confirm` (DM: Prüfphase/Winterphase, Spieler sehen nur eigene Ergebnisse).
+  - `POST …/rolls` (Server würfelt; Quelle = Wert, Listeneintrag, Item-Aktion oder freie Notation; Bonus berechnet der Server; `hidden` nur DM, dann kein Protokolleintrag), `GET …/rolls?limit=` (verdeckte nur für DM und Würfelnden).
+  - `GET …/spells` (Import aus der Vorlage beim ersten Abruf je Version, Abgleich über `key`, entfernte nur markiert).
+  - `GET …/item-data` (Systemwerte je Rezept), `GET|PUT|DELETE …/item-overrides[/:recipeId]` (DM: Ausnahmen der Kampagne).
+  - `POST …/inventory/items/:itemId/equip` `{ slot | null }` (nur Hauptinventar, Platz muss passen → 400, belegt → 409). Verschieben in ein anderes Inventar legt das Item ab.
+- **Grimoire:** `GET /grimoires/:id/template-data?templateId=`, `PUT|DELETE /grimoires/:id/recipes/:recipeId/template-data/:templateId` (Plätze/Proben werden gegen die Vorlage geprüft).
+- Alle Würfe, Aufstiege, EP-Vergaben, Rasten und Ausrüsten stehen im Kampagnenprotokoll (Spieler per `{{user:…}}`).
+- Body-Limit für `/templates` (Import) wie bei Bild-Uploads (`BODY_LIMIT`).
+
+### 🟡 Munition: Name und Standard-Plätze aus der Vorlage
+- `inventorySettings.ammo.slots[<username>]` ist jetzt eine **Abweichung**: fehlt = Standard der Vorlage (`template.ammo.defaultSlots`), `0` = keine Plätze (wird nicht mehr verworfen). `ammo.name` ist optional und nur noch Altwert; angezeigt wird `template.ammo.label`. `ammoSlotsFor(ammo, username, defaultSlots)` in `@tavern/shared`.
+- Bestehende D&D-Kampagnen mit Munitions-Kategorien: Spieler ohne eigene Angabe bekommen jetzt den Standard der Vorlage (1 Platz).
+
+---
+
 ## 2.19.1 – 2026-11-29 (Shared 0.17.1, Frontend 1.9.2)
 
 ### 🟡 Inventargröße pro Spieler wirkt

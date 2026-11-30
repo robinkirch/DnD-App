@@ -1,0 +1,353 @@
+import { z } from 'zod';
+import {
+    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, VALUE_TYPES,
+} from './types';
+
+/**
+ * zod-Schema einer Spielvorlage (Struktur). Inhaltliche Prüfung (Formeln, Verweise, Zirkel) macht
+ * `validateTemplate()` in engine.ts. Unbekannte Felder bleiben erhalten (`loose`), damit neuere
+ * Vorlagen beim Import nicht scheitern.
+ */
+
+const key = z.string().trim().min(1).max(64);
+const label = z.union([z.string().max(300), z.record(z.string(), z.string().max(300))]);
+const formula = z.string().max(2000);
+const choiceOption = z.union([z.string().max(100), z.number(), z.object({ key: z.string().max(100), label: label.optional() }).loose()]);
+
+export const modifierSchema = z.object({
+    target: z.string().min(1).max(130),
+    op: z.enum(MODIFIER_OPS),
+    value: z.string().max(500),
+    when: z.enum(['equipped', 'always', 'carried']).optional(),
+}).loose();
+
+export const listFieldSchema = z.object({
+    key,
+    label: label.optional(),
+    type: z.enum(LIST_FIELD_TYPES),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    options: z.array(choiceOption).max(200).optional(),
+    labels: z.array(label).max(200).optional(),
+    fixed: z.boolean().optional(),
+    display: z.enum(['dots', 'default']).optional(),
+    default: z.union([z.number(), z.string(), z.boolean(), z.null()]).optional(),
+}).loose();
+
+const listEntrySchema = z.object({
+    key,
+    label: label.optional(),
+    left: label.optional(),
+    right: label.optional(),
+    default: z.number().optional(),
+    modifiers: z.array(modifierSchema).max(50).optional(),
+}).loose();
+
+export const gameTemplateSchema = z.object({
+    format: z.literal(TEMPLATE_FORMAT),
+    formatVersion: z.number().int().min(1),
+    meta: z.object({
+        name: label,
+        description: label.optional(),
+        system: z.string().max(100).optional(),
+        locale: z.string().max(10).optional(),
+        license: z.string().max(2000).optional(),
+    }).loose(),
+    values: z.array(z.object({
+        key,
+        label,
+        short: z.string().max(20).optional(),
+        group: z.string().max(100).optional(),
+        kind: z.enum(['input', 'derived']),
+        type: z.enum(VALUE_TYPES).optional(),
+        formula: formula.optional(),
+        min: z.number().optional(),
+        max: z.number().optional(),
+        default: z.union([z.number(), z.string(), z.boolean(), z.null()]).optional(),
+        options: z.array(choiceOption).max(200).optional(),
+        editableBy: z.enum(['player', 'dm']).optional(),
+        check: z.string().max(64).optional(),
+        checkBonus: formula.optional(),
+        hidden: z.boolean().optional(),
+    }).loose()).max(500),
+    functions: z.array(z.object({ key, params: z.array(z.string().max(64)).max(10), formula }).loose()).max(100).optional(),
+    tables: z.array(z.object({ key, label: label.optional(), rows: z.record(z.string(), z.union([z.number(), z.string().max(200)])) }).loose()).max(100).optional(),
+    checks: z.array(z.object({
+        key,
+        label,
+        dice: z.string().max(500),
+        total: formula.optional(),
+        target: z.boolean().optional(),
+        outcomes: z.array(z.object({ if: formula.optional(), label, tone: z.enum(['great', 'good', 'bad', 'neutral']).optional() }).loose()).max(20).optional(),
+        variants: z.array(z.object({ key, label, dice: z.string().max(500) }).loose()).max(10).optional(),
+    }).loose()).max(50).optional(),
+    lists: z.array(z.object({
+        key,
+        label,
+        type: z.enum(LIST_TYPES),
+        check: z.string().max(64).optional(),
+        fields: z.array(listFieldSchema).max(30).optional(),
+        entryFormula: formula.optional(),
+        entries: z.array(listEntrySchema).max(500).optional(),
+        columns: z.array(listFieldSchema).max(20).optional(),
+        sum: z.number().optional(),
+        checkmarks: z.boolean().optional(),
+        highlightFrom: z.number().optional(),
+        allowCustom: z.boolean().optional(),
+        editableBy: z.enum(['player', 'dm']).optional(),
+    }).loose()).max(100).optional(),
+    resources: z.array(z.object({
+        key,
+        label,
+        type: z.enum(['bar', 'counter', 'pool']),
+        max: formula,
+        temp: z.boolean().optional(),
+        dice: z.string().max(500).optional(),
+        markers: z.array(z.object({ at: formula, label }).loose()).max(10).optional(),
+        on: z.record(z.string(), formula).optional(),
+    }).loose()).max(100).optional(),
+    events: z.array(z.object({ key, label }).loose()).max(20).optional(),
+    slots: z.array(z.object({ key, label, count: z.number().int().min(1).max(20).optional() }).loose()).max(50).optional(),
+    itemFields: z.array(listFieldSchema).max(30).optional(),
+    ammo: z.object({ label, defaultSlots: z.number().int().min(0).max(20).optional() }).loose().nullish(),
+    progression: z.array(z.object({
+        key,
+        label,
+        mode: z.enum(PROGRESSION_MODES),
+        value: z.string().max(64).optional(),
+        level: z.string().max(64).optional(),
+        table: z.string().max(64).optional(),
+        lists: z.array(z.string().max(64)).max(20).optional(),
+        dice: z.string().max(200).optional(),
+        success: formula.optional(),
+        gain: formula.optional(),
+        field: z.string().max(64).optional(),
+    }).loose()).max(10).optional(),
+    advancement: z.array(z.object({
+        track: z.string().max(64),
+        when: z.string().max(500),
+        type: z.enum(ADVANCEMENT_STEP_TYPES),
+        label: label.optional(),
+        target: z.string().max(64).optional(),
+        dice: z.string().max(500).optional(),
+        add: formula.optional(),
+        min: z.number().optional(),
+        targets: z.array(z.string().max(64)).max(50).optional(),
+        amount: z.number().optional(),
+        maxPer: z.number().optional(),
+        cap: z.number().optional(),
+        list: z.string().max(64).optional(),
+        field: z.string().max(64).optional(),
+        value: z.union([z.number(), z.string()]).optional(),
+        count: z.number().int().optional(),
+        formula: formula.optional(),
+    }).loose()).max(200).optional(),
+    spells: z.object({
+        fields: z.array(listFieldSchema).max(30),
+        entries: z.array(z.object({ key, label }).loose()).max(5000),
+    }).loose().nullish(),
+    layout: z.object({
+        columns: z.array(z.array(z.object({
+            block: z.enum(BLOCK_TYPES),
+            title: label.optional(),
+            source: z.union([z.string().max(64), z.array(z.string().max(64)).max(100)]).optional(),
+            show: z.enum(['value', 'mod']).optional(),
+            columns: z.number().int().min(1).max(4).optional(),
+            events: z.array(z.string().max(64)).max(10).optional(),
+            style: z.enum(['tiles', 'rows']).optional(),
+            dmOnly: z.boolean().optional(),
+        }).loose()).max(50)).min(1).max(3),
+    }).loose().nullish(),
+}).loose();
+
+export const itemTemplateDataSchema = z.object({
+    slot: z.string().max(64).nullish(),
+    occupies: z.array(z.string().max(64)).max(10).optional(),
+    modifiers: z.array(modifierSchema).max(50).optional(),
+    actions: z.array(z.object({
+        label,
+        check: z.string().max(64),
+        bonus: formula.optional(),
+        damage: z.string().max(500).optional(),
+        damageType: z.string().max(100).optional(),
+    }).loose()).max(10).optional(),
+    fields: z.record(z.string(), z.unknown()).optional(),
+}).loose();
+
+export const campaignTemplateSettingsSchema = z.object({
+    requireApproval: z.boolean().optional(),
+    hpMode: z.enum(['choice', 'average', 'roll']).optional(),
+});
+
+// ============================================================================= Requests
+
+/** POST /templates – neue Vorlage (leer, als Kopie oder aus importiertem JSON). */
+export const createTemplateSchema = z.object({
+    name: z.string().trim().min(1).max(200),
+    /** Kopie einer bestehenden Vorlage (neueste veröffentlichte Version). */
+    copyFrom: z.string().max(64).optional(),
+    /** Importiertes JSON (ersetzt copyFrom). */
+    template: z.unknown().optional(),
+});
+
+/** PUT /templates/:id/draft – Entwurf speichern (Struktur wird geprüft, Inhalt erst beim Veröffentlichen). */
+export const saveTemplateDraftSchema = z.object({ template: z.unknown() });
+
+/** PATCH /campaigns/:id/template – Vorlage/Version der Kampagne und Einstellungen (nur DM). */
+export const updateCampaignTemplateSchema = z.object({
+    templateId: z.string().max(64).optional(),
+    version: z.number().int().positive().optional(),
+    settings: campaignTemplateSettingsSchema.optional(),
+});
+
+/** PUT /campaigns/:id/characters/:username */
+export const saveCharacterSchema = z.object({ data: z.record(z.string(), z.unknown()) });
+
+export const rollSourceSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('value'), key: z.string().max(64) }),
+    z.object({ type: z.literal('entry'), list: z.string().max(64), entry: z.string().max(64), side: z.enum(['left', 'right']).optional() }),
+    z.object({ type: z.literal('action'), itemId: z.string().max(255), index: z.number().int().min(0).max(20), part: z.enum(['attack', 'damage']) }),
+    z.object({ type: z.literal('dice'), dice: z.string().min(1).max(200), label: z.string().max(100).optional() }),
+]);
+
+/** POST /campaigns/:id/rolls – Server würfelt. `username` = für wessen Charakter (DM darf jeden). */
+export const rollRequestSchema = z.object({
+    source: rollSourceSchema,
+    username: z.string().max(255).optional(),
+    variant: z.string().max(64).nullish(),
+    target: z.number().nullish(),
+    /** Verdeckt: nur DM (und Würfelnder) sehen das Ergebnis, kein Protokolleintrag. */
+    hidden: z.boolean().optional(),
+});
+
+/** POST /campaigns/:id/characters/:username/events – Ereignis (Rast) anwenden. */
+export const characterEventSchema = z.object({ event: z.string().min(1).max(64) });
+
+/** POST /campaigns/:id/progression/award – DM vergibt Punkte (xp/thresholds) oder Meilensteine. */
+export const progressionAwardSchema = z.object({
+    track: z.string().min(1).max(64),
+    usernames: z.array(z.string().max(255)).min(1).max(50),
+    amount: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+    reason: z.string().max(300).optional(),
+});
+
+/** POST /campaigns/:id/characters/:username/advance – Aufstieg mit Auswahlen je Schritt (Index). */
+export const advanceSchema = z.object({
+    track: z.string().min(1).max(64),
+    choices: z.record(z.string(), z.record(z.string(), z.unknown())).default({}),
+});
+
+/** POST /campaigns/:id/characters/:username/approve – DM gibt Aufstiege frei (oder lehnt ab). */
+export const approveAdvanceSchema = z.object({ track: z.string().min(1).max(64), approve: z.boolean().default(true) });
+
+/** POST /campaigns/:id/progression/phase – Prüfphase starten (DM). */
+export const startPhaseSchema = z.object({ track: z.string().min(1).max(64) });
+
+/** POST /campaigns/:id/progression/phase/confirm – Ergebnisse übernehmen oder verwerfen (DM). */
+export const confirmPhaseSchema = z.object({ apply: z.boolean().default(true) });
+
+/** PUT Systemwerte eines Items (Grimoire bzw. Kampagnen-Ausnahme). */
+export const saveItemTemplateDataSchema = z.object({ data: itemTemplateDataSchema });
+
+/** POST /campaigns/:id/inventory/items/:itemId/equip */
+export const equipItemSchema = z.object({ slot: z.string().max(64).nullable() });
+
+// ============================================================================= Antworten
+
+export const templateSummarySchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    builtin: z.boolean(),
+    creatorUsername: z.string().nullable(),
+    system: z.string().nullable(),
+    latestVersion: z.number().nullable(),
+    hasDraft: z.boolean(),
+    updatedAt: z.number(),
+    /** Anzahl eigener Kampagnen, die die Vorlage nutzen. */
+    usedBy: z.number().optional(),
+});
+
+export const templateDetailSchema = templateSummarySchema.extend({
+    draft: z.unknown().nullable().describe('Entwurf (nur Ersteller), sonst null'),
+    versions: z.array(z.object({ version: z.number(), publishedAt: z.number() })),
+    /** Neueste veröffentlichte Version (JSON). */
+    published: z.unknown().nullable(),
+    editable: z.boolean(),
+});
+
+export const templateIssueSchema = z.object({ level: z.enum(['error', 'warning']), path: z.string(), message: z.string() });
+
+export const templateVersionSchema = z.object({ templateId: z.string(), version: z.number(), template: z.unknown() });
+
+export const campaignTemplateSchema = z.object({
+    templateId: z.string(),
+    version: z.number(),
+    name: z.string(),
+    latestVersion: z.number().nullable(),
+    template: z.unknown(),
+    settings: campaignTemplateSettingsSchema,
+});
+
+export const equippedItemSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    recipeId: z.string().nullable(),
+    slot: z.string(),
+    data: itemTemplateDataSchema,
+});
+
+export const characterResponseSchema = z.object({
+    username: z.string(),
+    userId: z.string(),
+    characterName: z.string().nullable(),
+    templateVersion: z.number(),
+    data: z.record(z.string(), z.unknown()),
+    equipped: z.array(equippedItemSchema),
+    updatedAt: z.number().nullable(),
+});
+
+export const rollResponseSchema = z.object({
+    id: z.string(),
+    username: z.string(),
+    characterName: z.string().nullable(),
+    label: z.string(),
+    dice: z.string(),
+    total: z.number(),
+    outcome: z.object({ label: z.string(), tone: z.string() }).nullable(),
+    detail: z.unknown(),
+    hidden: z.boolean(),
+    createdAt: z.number(),
+});
+
+export const phaseResultSchema = z.object({
+    username: z.string(),
+    characterName: z.string().nullable(),
+    results: z.array(z.object({
+        list: z.string(), entry: z.string(), side: z.enum(['left', 'right']).optional(), label: z.string(),
+        from: z.number(), roll: z.number(), success: z.boolean(), to: z.number(),
+    })),
+});
+
+export const progressionStateSchema = z.object({
+    /** Laufende Prüfphase (Spieler sehen nur ihre eigenen Ergebnisse). */
+    phase: z.object({ track: z.string(), startedAt: z.number(), characters: z.array(phaseResultSchema) }).nullable(),
+});
+
+export const spellSchema = z.object({
+    key: z.string(),
+    label: z.string(),
+    source: z.enum(['template', 'custom']),
+    removedFromTemplate: z.boolean(),
+    data: z.record(z.string(), z.unknown()),
+});
+
+export const itemTemplateDataMapSchema = z.record(z.string(), itemTemplateDataSchema).describe('recipeId → Systemwerte');
+
+/** GET /grimoires/:id/template-data?templateId=… */
+export const templateDataQuerySchema = z.object({ templateId: z.string().min(1).max(64) });
+
+/** GET /campaigns/:id/rolls?limit=… */
+export const rollsQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(100).optional() });
+
+/** POST /campaigns/:id/characters/:username/request – Spieler bittet um Freigabe eines Aufstiegs. */
+export const requestAdvanceSchema = z.object({ track: z.string().min(1).max(64) });

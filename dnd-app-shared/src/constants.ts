@@ -27,7 +27,7 @@ export const MAIL_LANGUAGES = ['de', 'en'] as const;
 export type MailLanguage = (typeof MAIL_LANGUAGES)[number];
 
 /** Einführungs-Touren der Oberfläche (Frontend). Neue Touren hier ergänzen. */
-export const TOUR_IDS = ['dashboard', 'campaign', 'inventory'] as const;
+export const TOUR_IDS = ['dashboard', 'campaign', 'inventory', 'character', 'templateBuilder'] as const;
 export type TourId = (typeof TOUR_IDS)[number];
 
 /** Zugriffsstufen für Rezept-Kategorien. */
@@ -99,19 +99,25 @@ export function ammoSlotIndex(slotNumber: unknown): number | null {
 }
 
 /**
- * Munition einer Kampagne (`inventorySettings.ammo`): Name des Bereichs (z. B. „Köcher“), Grimoire-Kategorien,
- * deren Items hinein dürfen, und die Anzahl Plätze pro Spieler (Key = Username, fehlt = 0 → ausgeblendet).
+ * Munition einer Kampagne (`inventorySettings.ammo`): Grimoire-Kategorien, deren Items hinein dürfen, und
+ * Abweichungen der Platzzahl je Spieler (Key = Username; fehlt = Standard der Spielvorlage, 0 = keine Plätze).
+ * Name und Standard-Plätze kommen seit Shared 0.18.0 aus der Spielvorlage (`template.ammo`); `name` ist nur noch Altwert.
  */
 export interface AmmoSettings {
-    name: string;
+    /** Altwert (vor Shared 0.18.0); angezeigt wird der Name aus der Spielvorlage. */
+    name?: string;
     categoryIds: string[];
     slots: Record<string, number>;
 }
 
-/** Anzahl Munitionsplätze eines Spielers (0 … MAX_AMMO_SLOTS). */
-export function ammoSlotsFor(ammo: Partial<AmmoSettings> | null | undefined, username: string): number {
+/**
+ * Anzahl Munitionsplätze eines Spielers (0 … MAX_AMMO_SLOTS): eigene Angabe, sonst `defaultSlots` (Standard der
+ * Spielvorlage). Ohne erlaubte Kategorie gibt es keine Plätze.
+ */
+export function ammoSlotsFor(ammo: Partial<AmmoSettings> | null | undefined, username: string, defaultSlots = 0): number {
     if (!ammo?.categoryIds?.length) return 0;
-    const n = Math.floor(Number(ammo.slots?.[username]) || 0);
+    const own = ammo.slots?.[username];
+    const n = own === undefined || own === null || (own as unknown) === '' ? defaultSlots : Math.floor(Number(own) || 0);
     return Math.max(0, Math.min(MAX_AMMO_SLOTS, n));
 }
 

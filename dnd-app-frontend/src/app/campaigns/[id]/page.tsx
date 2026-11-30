@@ -8,24 +8,24 @@ import { updateCampaignSettings } from '@/lib/data-service';
 import { queryKeys, useCampaign, useCampaignGrimoire, useInvalidate } from '@/lib/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CampaignUpdateData } from '@/lib/types';
-import { campaignDmUsername, isCampaignDm } from '@tavern/shared';
+import { isCampaignDm } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 
 import { Header } from '@/components/header';
 import { RecipeGrid } from '@/components/recipe-grid';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Pencil, Backpack, BookHeart, ScrollText, Swords, ClipboardCheck, BookMarked } from 'lucide-react';
+import { Pencil, BookHeart, ScrollText, Swords, ClipboardCheck, BookMarked, UserRound } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CampaignTracker } from '@/components/campaign-tracker';
 import { Bestiary } from '@/components/bestiary';
 import { NotesSection } from '@/components/notes-section';
-import PlayerDashboard from '@/components/inventory/player-dashboard';
 import { useTourPage } from '@/components/tour/tour-provider';
 import QuestBoard from '@/components/questboard';
 import SessionNoteBoard from '@/components/SessionNoteBoard';
 import { EditCampaignModernDialog } from '@/components/dialogs/edit-campaign-modern-dialog';
 import { RefProvider } from '@/components/refs/ref-context';
+import { CharacterHub } from '@/components/character/character-hub';
 
 export default function CampaignPage() {
 	const params = useParams();
@@ -102,8 +102,6 @@ export default function CampaignPage() {
 		await invalidate(queryKeys.campaign(id), queryKeys.campaigns);
 	};
 
-	const hasAdditionalInventories = (campaign?.inventorySettings?.additionalInventories?.length || 0) > 0;
-	const showInventoryTab = grimoire != null && (!isCreator || (isCreator && (campaign.invitedUsernames.filter(i => i.username != campaignDmUsername(campaign)).length > 0 || hasAdditionalInventories)));
 
 	return (
 		<>
@@ -158,6 +156,12 @@ export default function CampaignPage() {
 									<BookHeart className="mr-2 h-4 w-4 shrink-0" />
 									<span className="truncate">{t('Grimoires')}</span>
 								</TabsTrigger>
+								{campaign.grimoireId && (
+									<TabsTrigger value="character" className="flex-1" data-tour="tab-character" data-testid="tab-character">
+										<UserRound className="mr-2 h-4 w-4 shrink-0" />
+										<span className="truncate">{t('Character')}</span>
+									</TabsTrigger>
+								)}
 								<TabsTrigger value="bestiary" className="flex-1" data-tour="tab-bestiary">
 									<Swords className="mr-2 h-4 w-4 shrink-0" />
 									<span className="truncate">{t('Bestiary')}</span>
@@ -174,12 +178,6 @@ export default function CampaignPage() {
 									<ScrollText className="mr-2 h-4 w-4 shrink-0" />
 									<span className="truncate">{t("DM's Campaign Log")}</span>
 								</TabsTrigger>
-								{showInventoryTab && 
-									<TabsTrigger value="inventories" className="flex-1" data-tour="tab-inventories">
-										<Backpack className="mr-2 h-4 w-4 shrink-0" />
-										<span className="truncate">{t('Inventories')}</span>
-									</TabsTrigger> 
-								}
 							</TabsList>
 
 							<TabsContent value="recipes" className="mt-6">
@@ -211,6 +209,12 @@ export default function CampaignPage() {
 								)}
 							</TabsContent>
 
+							{campaign.grimoireId && (
+								<TabsContent value="character" className="mt-6">
+									<CharacterHub campaign={campaign} grimoire={grimoire} />
+								</TabsContent>
+							)}
+
 							<TabsContent value="bestiary" className="mt-6">
 								<Bestiary campaign={campaign} />
 							</TabsContent>
@@ -228,28 +232,6 @@ export default function CampaignPage() {
 							</TabsContent>
 
 
-							{showInventoryTab && (
-								<TabsContent value="inventories" className="mt-6">
-									{isCreator && (hasAdditionalInventories || campaign.invitedUsernames?.length > 0) ? (
-									<PlayerDashboard 
-										grimoire={grimoire} 
-										campaign={campaign} 
-										hasOwnInventory={false}
-                                        playerInventoryAccess={campaign.invitedUsernames}
-									/>
-									) : !isCreator ? (
-									<PlayerDashboard 
-										grimoire={grimoire} 
-										campaign={campaign} 
-									/>
-									) : (
-									/* Fallback */
-									<div className="text-center py-10 border-2 border-dashed rounded-lg">
-										<p className="text-muted-foreground">{t('No inventories configured for this campaign.')}</p>
-									</div>
-									)}
-								</TabsContent>
-							)}
 						</Tabs>
 						</RefProvider>
 					</div>

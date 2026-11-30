@@ -74,9 +74,21 @@ describe('Munition: Hilfsfunktionen (@tavern/shared)', () => {
 
     it('sanitizeInventorySettings: bereinigt Plätze, entfernt Bereich ohne Kategorie', () => {
         expect(sanitizeInventorySettings({ type: 'free', ammo: { name: '  Köcher ', categoryIds: ['pfeil', 'pfeil', 7], slots: { a: 3.7, b: -1, c: 50, d: 'x' } } }))
-            .toEqual({ type: 'free', ammo: { name: 'Köcher', categoryIds: ['pfeil'], slots: { a: 3, c: 20 } } });
+            .toEqual({ type: 'free', ammo: { name: 'Köcher', categoryIds: ['pfeil'], slots: { a: 3, b: 0, c: 20 } } });
+        // Ohne Namen (kommt aus der Vorlage) bleibt das Feld weg; leere Angabe = Standard der Vorlage (Eintrag entfällt)
+        expect(sanitizeInventorySettings({ type: 'free', ammo: { categoryIds: ['pfeil'], slots: { a: '', b: null, c: 0 } } }))
+            .toEqual({ type: 'free', ammo: { categoryIds: ['pfeil'], slots: { c: 0 } } });
         expect(sanitizeInventorySettings({ type: 'free', ammo: { name: 'Köcher', categoryIds: [], slots: { a: 2 } } })).toEqual({ type: 'free' });
         expect(sanitizeInventorySettings({ type: 'limited', defaultSize: 10 })).toEqual({ type: 'limited', defaultSize: 10 });
+    });
+
+    it('ammoSlotsFor: eigene Angabe, sonst Standard der Vorlage, 0 = keine Plätze', () => {
+        const ammo = { categoryIds: ['pfeil'], slots: { ranger: 3, paladin: 0 } };
+        expect(ammoSlotsFor(ammo, 'ranger', 1)).toBe(3);
+        expect(ammoSlotsFor(ammo, 'paladin', 1)).toBe(0);
+        expect(ammoSlotsFor(ammo, 'magier', 1)).toBe(1);
+        expect(ammoSlotsFor(ammo, 'magier')).toBe(0);
+        expect(ammoSlotsFor({ categoryIds: [], slots: {} }, 'magier', 2)).toBe(0);
     });
 
     it('releaseAmmoOverflow: Munition auf weggefallenen Plätzen zurück ins Inventar', async () => {

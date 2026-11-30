@@ -4,6 +4,26 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.10.0 – 2026-11-30
+
+### Neu
+- **Charakter-Reiter:** Neuer Reiter „Charakter“ in jeder Kampagne mit **Bogen**, **Inventar** und **Werkbank** an einem Ort (der bisherige Reiter „Inventare“ ist darin aufgegangen). Der zuletzt geöffnete Teil wird gemerkt. Als DM wählst du oben einen Spieler oder die Gruppeninventare – die Auswahl gilt für Bogen und Inventar.
+- **Charakterbogen:** Der Bogen kommt aus der **Spielvorlage** der Kampagne – bestehende Kampagnen nutzen D&D 5e.
+  - Klick auf einen Wert, eine Fertigkeit oder einen Wesenszug **würfelt** (auf dem Server, mit Vorteil/Nachteil und Zielwert). Die letzten Würfe sieht die ganze Gruppe, der DM kann verdeckt würfeln.
+  - Trefferpunkte, Zauberplätze und Trefferwürfel direkt im Bogen, **Rasten** per Knopf.
+  - **Ausrüstung:** Items aus dem Inventar anlegen; Rüstungen, Schilde und Ringe verändern die Werte automatisch. Mit der Maus über einen unterstrichenen Wert zeigt, wie er sich zusammensetzt. Für alles andere gibt es **sonstige Boni**.
+  - **Zauber** aus der Zauberliste der Vorlage hinzufügen und als vorbereitet markieren. Die D&D-Vorlage enthält alle 339 Zauber des SRD 5.2 auf Deutsch, Entfernungen in Metern.
+  - Zusätzliche Vorlage **„Pendragon (dt. Ausgabe 1988)“** im Aufbau des deutschen Charakterbogens von 1988.
+  - **Fortschritt:** Der DM vergibt EP oder Meilensteine; ist die Schwelle erreicht, führt der **Stufenaufstieg** durch alle Schritte (Trefferpunkte würfeln oder Durchschnitt, Attributspunkte …). Auf Wunsch gibt der DM Aufstiege frei. Bei Pendragon: Erfahrungshäkchen und **Winterphase**.
+- **Spielvorlagen** (für DMs, neuer Reiter auf der Startseite): eigene Systeme Schritt für Schritt bauen – Werte, Formeln, Proben, Listen, Ressourcen, Ausrüstungsplätze, Fortschritt, Aufstieg und Bogen-Layout – mit Testcharakter, Vorschau und Prüfung. Export und Import als JSON. Mitgeliefert: D&D 5e, Pendragon und eine leere Vorlage.
+- **Systemwerte im Grimoire:** Im Rezept-Dialog legst du je Vorlage fest, auf welchen Platz ein Item gehört, was es verändert und welche Aktionen (z. B. Angriff) es hat. Pro Kampagne gehen Ausnahmen.
+- Beim Anlegen einer Kampagne wählst du die Spielvorlage; Updates einer Vorlage übernimmt der DM per Knopfdruck.
+- **Köcher:** Name und Anzahl der Plätze kommen aus der Spielvorlage. In den Kampagnen-Einstellungen wählst du nur noch die erlaubten Kategorien und bei Bedarf eine abweichende Zahl je Spieler.
+- Neue **Touren** für den Charakterbogen und den Vorlagen-Builder.
+
+### Behoben
+- **Kampagne anlegen:** Fehlt das Grimoire oder die Beschreibung, steht der Hinweis jetzt direkt im Formular. **Grimoire anlegen:** Ist die Datenquelle ungültig oder nicht erreichbar, erscheint die Meldung im Dialog statt gar keiner.
+
 ## 1.9.2 – 2026-11-29
 
 ### Behoben

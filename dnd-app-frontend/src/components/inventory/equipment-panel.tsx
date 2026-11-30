@@ -1,39 +1,62 @@
 'use client';
 
 import { Shield } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { toast } from '@/hooks/use-toast';
+import { errorText } from '@/lib/api-error';
+import { equipItem, rollDice } from '@/lib/data-service';
+import { queryKeys, useCampaignTemplate, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories } from '@/lib/queries';
+import { EquipmentSlots } from '@/components/character/character-dialogs';
 
 /**
- * Ausrüstungs-Slots – noch ohne Funktion (Hover: „Coming soon“). Werden später echte Plätze (Slot-Typ am Rezept).
- * Die Munitionsplätze („Köcher“) sind fertig und liegen im Inventar-Raster (`InventoryGrid` → `AmmoBar`).
+ * Ausrüstung im Inventar: Plätze kommen aus der Spielvorlage der Kampagne, die Systemwerte (Platz, Modifikatoren)
+ * aus dem Grimoire bzw. den Ausnahmen der Kampagne. Gleiche Darstellung wie im Charakterbogen.
+ * `username` = eigener Charakter oder (DM-Ansicht) ein Spieler.
  */
-export function EquipmentPanel() {
+export function EquipmentPanel({ campaignId, username }: { campaignId: string; username: string }) {
     const { t } = useI18n();
-    const equipmentSlots = [t('Ring left'), t('Ring right'), t('Helmet'), t('Chest'), t('Weapon left'), t('Weapon right'), t('Special')];
+    const { user } = useAuth();
+    const invalidate = useInvalidate();
+    const template = useCampaignTemplate(campaignId);
+    const hasSlots = !!template.data?.template.slots?.length;
+    const isOwn = username === user?.username;
+    const characters = useCharacters(campaignId, hasSlots);
+    const itemData = useItemData(campaignId, hasSlots);
+    const ownItems = useOwnInventory(campaignId, hasSlots && isOwn);
+    const [otherItems] = usePlayerInventories(campaignId, hasSlots && !isOwn ? [username] : []);
+    const items = (isOwn ? ownItems.data : otherItems?.data?.items) ?? [];
+    const character = (characters.data ?? []).find(c => c.username === username);
+    if (!template.data || !hasSlots) return null;
 
     return (
-        <TooltipProvider delayDuration={150}>
-            <div className="p-4 rounded-xl border" data-testid="equipment-panel">
-                <h4 className="text-xs font-bold uppercase mb-4 flex items-center gap-2">
-                    <Shield size={14} /> {t('Active Equipment')}
-                </h4>
-                <div className="flex flex-wrap gap-4 justify-center">
-                    {equipmentSlots.map(label => (
-                        <Tooltip key={label}>
-                            <TooltipTrigger asChild>
-                                <div className="flex flex-col items-center gap-1 opacity-60 cursor-not-allowed" aria-disabled="true">
-                                    <div className="w-14 h-14 rounded-full border-2 border-dashed flex items-center justify-center">
-                                        <Shield size={20} />
-                                    </div>
-                                    <span className="text-[10px] font-medium">{label}</span>
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>Coming soon</TooltipContent>
-                        </Tooltip>
-                    ))}
-                </div>
-            </div>
-        </TooltipProvider>
+        <div className="p-4 rounded-xl border" data-testid="equipment-panel" data-tour="equipment-panel">
+            <h4 className="text-xs font-bold uppercase mb-4 flex items-center gap-2">
+                <Shield size={14} /> {t('Active Equipment')}
+            </h4>
+            <EquipmentSlots
+                template={template.data.template}
+                equipped={character?.equipped ?? []}
+                items={items}
+                itemData={itemData.data ?? {}}
+                onEquip={async (itemId, slot) => {
+                    try {
+                        await equipItem(campaignId, itemId, slot);
+                        await invalidate(queryKeys.characters(campaignId), queryKeys.inventory(campaignId));
+                    } catch (error) {
+                        toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
+                    }
+                }}
+                onRoll={async source => {
+                    try {
+                        const result = await rollDice(campaignId, { source, username: isOwn ? undefined : username });
+                        toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
+                        await invalidate(queryKeys.rolls(campaignId));
+                    } catch (error) {
+                        toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });
+                    }
+                }}
+            />
+        </div>
     );
 }

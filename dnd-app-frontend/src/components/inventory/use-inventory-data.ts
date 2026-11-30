@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { SPECIAL_ITEM_IDS, ammoSlotsFor, playerBaseSize } from '@tavern/shared';
+import { SPECIAL_ITEM_IDS, ammoSlotsFor, labelText, playerBaseSize } from '@tavern/shared';
 import type { Campaign, InventoryItem, User } from '@/lib/types';
-import { useGroupInventories, useMoney, useOwnInventory, usePlayerCapacity, usePlayerInventories } from '@/lib/queries';
+import { useCampaignTemplate, useGroupInventories, useMoney, useOwnInventory, usePlayerCapacity, usePlayerInventories } from '@/lib/queries';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/context/i18n-context';
 import foodImage from '@/images/food.jpg';
@@ -49,9 +49,13 @@ const keyRingItem = (name: string, count: number, slotNumber: number | null): In
  * Neu laden nach Änderungen: `invalidate(queryKeys.inventory(campaignId))`.
  */
 export function useInventoryData({ campaign, username, hasOwnInventory, playerInventoryAccess }: Options) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { toast } = useToast();
     const settings = campaign.inventorySettings;
+    // Munition: Name und Standard-Plätze aus der Spielvorlage, Kategorien/Abweichungen aus den Einstellungen
+    const template = useCampaignTemplate(campaign.id, !!campaign.grimoireId);
+    const ammoDefault = Math.max(0, Number(template.data?.template.ammo?.defaultSlots ?? 0));
+    const ammoLabel = labelText(template.data?.template.ammo?.label, language);
 
     const own = useOwnInventory(campaign.id, hasOwnInventory);
     const money = useMoney(campaign.id, hasOwnInventory);
@@ -90,10 +94,10 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         return [...normal, ...foodEntry, ...keyEntry];
     }, [categorized, foodLevel, t]);
 
-    /** Eigene Munitionsplätze (0 = ausgeblendet). */
+    /** Eigene Munitionsplätze (0 = ausgeblendet). Standard und Name kommen aus der Spielvorlage. */
     const ammo = useMemo<AmmoSlots>(
-        () => ({ slots: ammoSlotsFor(settings?.ammo, username), items: ownItems.filter(isOnAmmoSlot) }),
-        [settings?.ammo, username, ownItems],
+        () => ({ slots: ammoSlotsFor(settings?.ammo, username, ammoDefault), items: ownItems.filter(isOnAmmoSlot) }),
+        [settings?.ammo, username, ownItems, ammoDefault],
     );
     const backpacks = useMemo(() => {
         const owned = ownItems.filter(i => i.isBackpack);
@@ -118,7 +122,7 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         const playerInventories = players.flatMap(query => {
             if (!query.data) return [];
             const items = spreadDuplicateSlots(query.data.items.filter(i => !isOnAmmoSlot(i)));
-            const ammo = { slots: ammoSlotsFor(settings?.ammo, query.data.username), items: query.data.items.filter(isOnAmmoSlot) };
+            const ammo = { slots: ammoSlotsFor(settings?.ammo, query.data.username, ammoDefault), items: query.data.items.filter(isOnAmmoSlot) };
             const maxSlot = items.reduce((max, i) => Math.max(max, Number(i.slotNumber)), 0);
             const limit = query.data.capacity?.capacity;
             // Begrenzt: echte Kapazität (temporäre Items dahinter bleiben sichtbar); "free": belegte Slots plus etwas Platz.
@@ -126,7 +130,7 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
             return [{ name: query.data.username, size, items, type: 'player' as const, ammo }];
         });
         return [...groupInventories, ...playerInventories];
-    }, [groupDefs, groups, players, settings?.ammo]);
+    }, [groupDefs, groups, players, settings?.ammo, ammoDefault]);
 
     return {
         playerInventory,
@@ -138,7 +142,7 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         currentBackpack,
         capacity,
         ammo,
-        ammoName: settings?.ammo?.name || t('Quiver'),
+        ammoName: ammoLabel || settings?.ammo?.name || t('Quiver'),
         otherInventories,
         coins: money.data ? parseCoins(money.data.value) : null,
     };

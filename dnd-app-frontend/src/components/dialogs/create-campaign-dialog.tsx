@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useState, useRef, ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, useRef, ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/context/auth-context';
 import type { Grimoire } from '@/lib/types';
 import type { NewCampaignData } from '@/lib/data-service';
-import { useI18n } from '@/context/i18n-context';
+import { useI18n, type TranslationKey } from '@/context/i18n-context';
+import { errorText } from '@/lib/api-error';
+import { useTemplates } from '@/lib/queries';
+import { DEFAULT_TEMPLATE_ID } from '@tavern/shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -39,21 +42,25 @@ import {
 import { Upload } from 'lucide-react';
 import Image from 'next/image';
 
-const formSchema = z.object({
-  name: z.string().min(1, 'Campaign name is required.'),
-  description: z.string().optional(),
+/** Pflichtfelder wie im Backend (`createCampaignSchema`): Name, Beschreibung, Grimoire. */
+const buildSchema = (t: (key: TranslationKey) => string) => z.object({
+  name: z.string().trim().min(1, t('Campaign name is required.')),
+  description: z.string().trim().min(1, t('Please enter a description.')),
   invitedUsernames: z.string().optional(),
-  grimoireId: z.string().nullable(),
+  grimoireId: z.string().nullable().refine(v => !!v, t('Please link a grimoire.')),
   image: z.string().nullable(),
+  templateId: z.string().optional(),
 });
+type FormSchema = ReturnType<typeof buildSchema>;
 
-type FormInput = z.input<typeof formSchema>;
-type FormData = z.output<typeof formSchema>;
+type FormInput = z.input<FormSchema>;
+type FormData = z.output<FormSchema>;
 
 interface CreateCampaignDialogProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    onCreate: (data: NewCampaignData) => void;
+    /** Wirft bei einem Fehler; der Dialog bleibt dann offen und zeigt die Meldung. */
+    onCreate: (data: NewCampaignData) => Promise<void>;
     grimoires: Grimoire[];
 }
 
@@ -62,7 +69,11 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
   const { t } = useI18n();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Spielvorlagen (mitgelieferte + eigene, nur veröffentlichte)
+  const templates = useTemplates(isOpen);
 
+  const formSchema = useMemo(() => buildSchema(t), [t]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const form = useForm<FormInput, any, FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -71,6 +82,7 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
       invitedUsernames: '',
       grimoireId: null,
       image: null,
+      templateId: DEFAULT_TEMPLATE_ID,
     },
   });
 
@@ -78,6 +90,7 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
      if (!isOpen) {
       form.reset();
       setImagePreview(null);
+      setSubmitError(null);
     }
   }, [user, isOpen, form]);
 
@@ -94,21 +107,28 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
     }
   };
 
-  function onSubmit(values: FormData) {
+  async function onSubmit(values: FormData) {
     if (!user) return;
+    setSubmitError(null);
     const invitedUsernames = values.invitedUsernames
       ? values.invitedUsernames.split(',').map(u => u.trim()).filter(Boolean)
       : [];
     
-    onCreate({ 
-        name: values.name,
-        description: values.description || '',
-        invitedUsernames, 
-        grimoireId: values.grimoireId === "null" ? null : values.grimoireId,
-        image: values.image,
-    });
-    form.reset();
-    onOpenChange(false);
+    try {
+      await onCreate({
+          name: values.name,
+          description: values.description,
+          invitedUsernames,
+          grimoireId: values.grimoireId,
+          image: values.image,
+          templateId: values.templateId || DEFAULT_TEMPLATE_ID,
+      });
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      // Meldung des Backends im Dialog zeigen, Eingaben bleiben erhalten
+      setSubmitError(errorText(error) ?? t('Error'));
+    }
   }
 
   return (
@@ -201,12 +221,35 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
                         </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="null">{t('None')}</SelectItem>
                           {grimoires.map(g => (
                             <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
                           ))}
                         </SelectContent>
                     </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="templateId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Game template')}</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value ?? DEFAULT_TEMPLATE_ID}>
+                        <FormControl>
+                        <SelectTrigger data-testid="campaign-template-select">
+                            <SelectValue />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {(templates.data ?? []).filter(x => x.latestVersion).map(x => (
+                            <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>
+                          ))}
+                          {!templates.data && <SelectItem value={DEFAULT_TEMPLATE_ID}>D&D 5e</SelectItem>}
+                        </SelectContent>
+                    </Select>
+                  <FormDescription>{t('Defines the character sheet. Can be changed later.')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -227,9 +270,10 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
                 </FormItem>
               )}
             />
+            {submitError && <p className="text-sm font-medium text-destructive" role="alert" data-testid="create-campaign-error">{submitError}</p>}
             <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
-                <Button type="submit">{t('Create Campaign')}</Button>
+                <Button type="submit" disabled={form.formState.isSubmitting}>{t('Create Campaign')}</Button>
             </DialogFooter>
           </form>
         </Form>

@@ -1,0 +1,610 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import {
+    advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
+    scopeFromSheet,
+    type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
+    type InventoryItem, type ItemTemplateData, type RollSource, type TemplateDiff, type TrackStatus,
+} from '@tavern/shared';
+import { Dices, Pencil, Shield, Swords, Trash2, X } from 'lucide-react';
+import { useI18n } from '@/context/i18n-context';
+import { toast } from '@/hooks/use-toast';
+import { errorText } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
+import {
+    deleteItemOverride, getTemplateVersion, saveItemOverride, updateCampaignTemplate,
+    type CampaignTemplateInfo, type CharacterRecord, type ProgressionState, type SpellRecord,
+} from '@/lib/data-service';
+import { queryKeys, useCampaignGrimoire, useInvalidate, useItemOverrides, useTemplates } from '@/lib/queries';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cleanItemData, ItemDataEditor, modifierTargets } from './item-data-editor';
+import { L, signed, type Lang } from './sheet-utils';
+
+// ============================================================================= Aufstieg
+
+export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track, status, settings, onSubmit }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    template: GameTemplate;
+    data: CharacterData;
+    sheet: ComputedSheet;
+    track: string;
+    status?: TrackStatus;
+    settings: CampaignTemplateSettings;
+    onSubmit: (choices: Record<string, Record<string, unknown>>) => Promise<void>;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const idx = indexTemplate(template);
+    const trackDef = idx.tracks.get(track);
+    const newLevel = trackDef?.level ? Number(data.values?.[trackDef.level] ?? 1) + 1 : (status?.applied ?? 0) + 1;
+    const steps = useMemo(() => advancementStepsFor(template, track, newLevel), [template, track, newLevel]);
+    const [choices, setChoices] = useState<Record<string, Record<string, unknown>>>({});
+    const [busy, setBusy] = useState(false);
+    useEffect(() => { if (open) setChoices({}); }, [open]);
+    const setChoice = (index: number, value: Record<string, unknown>) => setChoices(prev => ({ ...prev, [String(index)]: { ...(prev[String(index)] ?? {}), ...value } }));
+    const scope = scopeFromSheet(template, sheet, { level: newLevel });
+
+    const submit = async () => {
+        setBusy(true);
+        try { await onSubmit(choices); onOpenChange(false); } finally { setBusy(false); }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="advance-dialog">
+                <DialogHeader>
+                    <DialogTitle>{t('Advance to {{label}} {{level}}', { label: L(trackDef?.label, lang), level: String(newLevel) })}</DialogTitle>
+                    <DialogDescription>{t('Steps from the template. Dice are rolled on the server and logged.')}</DialogDescription>
+                </DialogHeader>
+                <ol className="flex flex-col gap-4">
+                    {steps.map(({ index, step }) => {
+                        const choice = choices[String(index)] ?? {};
+                        const label = L(step.label, lang) || step.type;
+                        let body: React.ReactNode = null;
+                        if (step.type === 'rollOrAverage') {
+                            let dice = '?'; let average = 0; let add = 0;
+                            try { dice = resolveDiceText(step.dice ?? '1d6', scope); average = averageDice(dice); add = step.add ? formulaNumber(evaluateFormula(step.add, scope)) : 0; } catch { /* Anzeige ohne Werte */ }
+                            const mode = settings.hpMode === 'average' ? 'average' : settings.hpMode === 'roll' ? 'roll' : (choice.mode as string) ?? 'average';
+                            body = (
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {(['roll', 'average'] as const).map(m => (
+                                        <button key={m} type="button" disabled={!!settings.hpMode && settings.hpMode !== 'choice'} onClick={() => setChoice(index, { mode: m })}
+                                            className={cn('rounded-md border p-3 text-left text-sm', mode === m ? 'border-amber-500 ring-1 ring-amber-500' : '')}>
+                                            <span className="font-semibold">{m === 'roll' ? t('Roll') : t('Take average')}</span>
+                                            <span className="block text-muted-foreground">{m === 'roll' ? `${dice} ${signed(add)}` : `${average} ${signed(add)} = +${Math.max(step.min ?? 1, average + add)}`}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            );
+                        } else if (step.type === 'points') {
+                            const alloc = (choice.alloc ?? {}) as Record<string, number>;
+                            const used = Object.values(alloc).reduce((a, b) => a + (Number(b) || 0), 0);
+                            body = (
+                                <div>
+                                    <p className="text-sm text-muted-foreground mb-2">{t('{{used}} of {{amount}} points', { used: String(used), amount: String(step.amount ?? 0) })}</p>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        {(step.targets ?? []).map(key => (
+                                            <label key={key} className="flex items-center justify-between gap-2 text-sm rounded border p-2">
+                                                <span>{L(idx.values.get(key)?.label, lang)} <span className="text-muted-foreground">{String(data.values?.[key] ?? '')}</span></span>
+                                                <Input type="number" className="h-7 w-14" min={0} max={step.maxPer ?? step.amount} value={alloc[key] ?? 0}
+                                                    onChange={e => setChoice(index, { alloc: { ...alloc, [key]: Math.max(0, Number(e.target.value) || 0) } })} />
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        } else if (step.type === 'choose') {
+                            const list = step.list ? idx.lists.get(step.list) : undefined;
+                            const picked = (choice.entries ?? []) as string[];
+                            body = (
+                                <div className="grid grid-cols-2 gap-1">
+                                    {(list?.entries ?? []).map(e => (
+                                        <label key={e.key} className="flex items-center gap-2 text-sm">
+                                            <Checkbox checked={picked.includes(e.key)} disabled={!picked.includes(e.key) && picked.length >= (step.count ?? 1)}
+                                                onCheckedChange={on => setChoice(index, { entries: on ? [...picked, e.key] : picked.filter(p => p !== e.key) })} />
+                                            {L(e.label, lang) || e.key}
+                                        </label>
+                                    ))}
+                                </div>
+                            );
+                        } else if (step.type === 'addEntry') {
+                            body = <Input value={String(choice.label ?? '')} onChange={e => setChoice(index, { label: e.target.value })} placeholder={t('New entry')} />;
+                        } else if (step.type === 'note') {
+                            body = <Textarea rows={2} value={String(choice.text ?? '')} onChange={e => setChoice(index, { text: e.target.value })} placeholder={t('Note (optional)')} />;
+                        } else if (step.type === 'set') {
+                            body = <p className="text-sm text-muted-foreground">{t('Set automatically')}</p>;
+                        }
+                        return (
+                            <li key={index} className="rounded-lg border p-3">
+                                <p className="font-medium mb-2">{label}</p>
+                                {body}
+                            </li>
+                        );
+                    })}
+                    {steps.length === 0 && <p className="text-sm text-muted-foreground">{t('No steps for this level.')}</p>}
+                </ol>
+                {settings.hpMode && settings.hpMode !== 'choice' && <p className="text-xs text-muted-foreground">{settings.hpMode === 'average' ? t('This campaign always uses the average.') : t('This campaign always rolls.')}</p>}
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
+                    <Button onClick={submit} disabled={busy} data-testid="advance-submit">{t('Advance')}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// ============================================================================= Punkte vergeben (DM)
+
+export function AwardDialog({ open, onOpenChange, template, characters, onSubmit }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    template: GameTemplate;
+    characters: CharacterRecord[];
+    onSubmit: (input: { track: string; usernames: string[]; amount?: number; reason?: string }) => Promise<void>;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const tracks = (template.progression ?? []).filter(p => ['xp', 'thresholds', 'milestone'].includes(p.mode));
+    const [track, setTrack] = useState(tracks[0]?.key ?? '');
+    const [selected, setSelected] = useState<string[]>([]);
+    const [amount, setAmount] = useState('100');
+    const [reason, setReason] = useState('');
+    const [busy, setBusy] = useState(false);
+    useEffect(() => { if (open) { setSelected(characters.map(c => c.username)); setReason(''); setTrack(tracks[0]?.key ?? ''); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+    const trackDef = tracks.find(p => p.key === track);
+    const submit = async () => {
+        setBusy(true);
+        try {
+            await onSubmit({ track, usernames: selected, amount: trackDef?.mode === 'milestone' ? undefined : Number(amount) || 0, reason: reason || undefined });
+            onOpenChange(false);
+        } finally { setBusy(false); }
+    };
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent data-testid="award-dialog">
+                <DialogHeader>
+                    <DialogTitle>{t('Award progress')}</DialogTitle>
+                    <DialogDescription>{t('Points are added to the selected characters and logged.')}</DialogDescription>
+                </DialogHeader>
+                {tracks.length === 0 ? <p className="text-sm text-muted-foreground">{t('This template has no track that can be awarded.')}</p> : (
+                    <div className="flex flex-col gap-3">
+                        <Select value={track} onValueChange={setTrack}>
+                            <SelectTrigger aria-label={t('Track')}><SelectValue /></SelectTrigger>
+                            <SelectContent>{tracks.map(p => <SelectItem key={p.key} value={p.key}>{L(p.label, lang)}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <div className="flex flex-col gap-1">
+                            {characters.map(c => {
+                                const points = trackDef?.value ? Number(c.data.values?.[trackDef.value] ?? 0) : null;
+                                return (
+                                    <label key={c.username} className="flex items-center gap-2 text-sm">
+                                        <Checkbox checked={selected.includes(c.username)} onCheckedChange={on => setSelected(on ? [...selected, c.username] : selected.filter(s => s !== c.username))} />
+                                        <span className="flex-1">{c.characterName || c.username}</span>
+                                        {points !== null && <span className="text-muted-foreground tabular-nums">{points.toLocaleString(lang)}{trackDef?.mode !== 'milestone' && Number(amount) ? ` → ${(points + Number(amount)).toLocaleString(lang)}` : ''}</span>}
+                                    </label>
+                                );
+                            })}
+                        </div>
+                        {trackDef?.mode !== 'milestone' && (
+                            <div className="flex flex-col gap-1.5"><Label htmlFor="award-amount">{t('Amount per character')}</Label><Input id="award-amount" type="number" value={amount} onChange={e => setAmount(e.target.value)} /></div>
+                        )}
+                        <div className="flex flex-col gap-1.5"><Label htmlFor="award-reason">{t('Reason (for the log)')}</Label><Input id="award-reason" value={reason} onChange={e => setReason(e.target.value)} /></div>
+                    </div>
+                )}
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
+                    <Button onClick={submit} disabled={busy || !track || selected.length === 0} data-testid="award-submit">{t('Award')}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// ============================================================================= Sonstiger Bonus
+
+export function BonusDialog({ open, onOpenChange, template, data, isDm, onChange }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    template: GameTemplate;
+    data: CharacterData;
+    isDm: boolean;
+    onChange: (update: (d: CharacterData) => CharacterData) => void;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const targets = modifierTargets(template, lang);
+    const [draft, setDraft] = useState<Omit<CharacterBonus, 'id' | 'by'>>({ target: targets[0]?.key ?? '', op: 'add', value: '1', reason: '', until: '' });
+    const bonuses = data.bonuses ?? [];
+    const add = () => {
+        if (!draft.target || !draft.value.trim()) return;
+        onChange(d => ({ ...d, bonuses: [...(d.bonuses ?? []), { ...draft, id: `b${Date.now().toString(36)}`, by: isDm ? 'dm' : 'player' }] }));
+        setDraft({ ...draft, value: '1', reason: '', until: '' });
+    };
+    const label = (key: string) => targets.find(target => target.key === key)?.label ?? key;
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-xl" data-testid="bonus-dialog">
+                <DialogHeader>
+                    <DialogTitle>{t('Other bonuses')}</DialogTitle>
+                    <DialogDescription>{t('For everything the automation does not know (spells, conditions, house rules).')}</DialogDescription>
+                </DialogHeader>
+                <div className="flex flex-col gap-2">
+                    {bonuses.map(b => (
+                        <div key={b.id} className="flex items-center gap-2 rounded border p-2 text-sm">
+                            <span className="flex-1">{label(b.target)}: <span className="font-mono">{b.op === 'add' ? signed(b.value) : `${t(`op_${b.op}` as any)} ${b.value}`}</span>
+                                {b.reason && <span className="text-muted-foreground"> · {b.reason}</span>}{b.until && <span className="text-muted-foreground"> ({t('until')} {b.until})</span>}
+                                {b.by === 'dm' && <span className="ml-1 rounded bg-amber-100 dark:bg-amber-950 px-1 text-xs">DM</span>}</span>
+                            {(isDm || b.by !== 'dm') && <Button size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => onChange(d => ({ ...d, bonuses: (d.bonuses ?? []).filter(x => x.id !== b.id) }))}><X className="h-4 w-4" /></Button>}
+                        </div>
+                    ))}
+                    {bonuses.length === 0 && <p className="text-sm text-muted-foreground">{t('No bonuses.')}</p>}
+                </div>
+                <div className="grid grid-cols-2 gap-2 border-t pt-3">
+                    <Select value={draft.target} onValueChange={target => setDraft({ ...draft, target })}>
+                        <SelectTrigger aria-label={t('Target')} className="col-span-2"><SelectValue placeholder={t('Target')} /></SelectTrigger>
+                        <SelectContent className="max-h-72">{targets.map(target => <SelectItem key={target.key} value={target.key}>{target.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Select value={draft.op} onValueChange={op => setDraft({ ...draft, op: op as CharacterBonus['op'] })}>
+                        <SelectTrigger aria-label={t('Operation')}><SelectValue /></SelectTrigger>
+                        <SelectContent>{MODIFIER_OPS.map(op => <SelectItem key={op} value={op}>{t(`op_${op}` as any)}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Input className="font-mono" aria-label={t('Value or formula')} value={draft.value} onChange={e => setDraft({ ...draft, value: e.target.value })} />
+                    <Input aria-label={t('Reason')} placeholder={t('Reason')} value={draft.reason} onChange={e => setDraft({ ...draft, reason: e.target.value })} />
+                    <Input aria-label={t('Valid until')} placeholder={t('Valid until (e.g. end of scene)')} value={draft.until ?? ''} onChange={e => setDraft({ ...draft, until: e.target.value })} />
+                    <Button className="col-span-2" onClick={add} data-testid="bonus-add">{t('Add bonus')}</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// ============================================================================= Zauber
+
+export function SpellPickerDialog({ open, onOpenChange, template, spells, existing, onPick }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    template: GameTemplate;
+    spells: SpellRecord[];
+    existing: string[];
+    onPick: (spell: SpellRecord) => void;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const [search, setSearch] = useState('');
+    const [level, setLevel] = useState('all');
+    const levelField = (template.spells?.fields ?? []).find(f => f.type === 'number');
+    const levels = levelField ? [...new Set(spells.map(s => String(s.data[levelField.key] ?? '')))].filter(Boolean).sort((a, b) => Number(a) - Number(b)) : [];
+    const filtered = spells.filter(s => !s.removedFromTemplate || existing.includes(s.key))
+        .filter(s => !search.trim() || s.label.toLowerCase().includes(search.toLowerCase()) || JSON.stringify(s.data).toLowerCase().includes(search.toLowerCase()))
+        .filter(s => level === 'all' || String(s.data[levelField?.key ?? ''] ?? '') === level);
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-xl max-h-[85vh] flex flex-col" data-testid="spell-picker">
+                <DialogHeader><DialogTitle>{t('Add spell')}</DialogTitle></DialogHeader>
+                <div className="flex gap-2">
+                    <Input placeholder={t('Search')} value={search} onChange={e => setSearch(e.target.value)} aria-label={t('Search')} data-testid="spell-search" />
+                    {levelField && (
+                        <Select value={level} onValueChange={setLevel}>
+                            <SelectTrigger className="w-32" aria-label={L(levelField.label, lang)}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('All')}</SelectItem>
+                                {levels.map(l => <SelectItem key={l} value={l}>{L(levelField.label, lang)} {l}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    )}
+                </div>
+                <div className="flex-1 overflow-y-auto flex flex-col gap-1 min-h-0">
+                    {filtered.map(s => (
+                        <button key={s.key} type="button" disabled={existing.includes(s.key)} onClick={() => { onPick(s); onOpenChange(false); }}
+                            className="text-left rounded border p-2 hover:bg-muted disabled:opacity-50 text-sm">
+                            <span className="font-medium">{s.label}</span>
+                            {levelField && <span className="ml-2 text-xs text-muted-foreground">{L(levelField.label, lang)} {String(s.data[levelField.key] ?? '')}</span>}
+                            {typeof s.data.klassen === 'string' && <span className="block text-xs text-muted-foreground truncate">{s.data.klassen}</span>}
+                        </button>
+                    ))}
+                    {filtered.length === 0 && <p className="text-sm text-muted-foreground">{t('No spells found.')}</p>}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export function SpellDetailDialog({ spell, template, onOpenChange }: { spell: SpellRecord | null; template: GameTemplate; onOpenChange: (open: boolean) => void }) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const fields = template.spells?.fields ?? [];
+    return (
+        <Dialog open={!!spell} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-lg" data-testid="spell-detail">
+                <DialogHeader><DialogTitle>{spell?.label}</DialogTitle></DialogHeader>
+                {spell && (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                        {fields.filter(f => f.type !== 'longText').map(f => {
+                            const raw = spell.data[f.key];
+                            if (raw === undefined || raw === null || raw === '' || raw === false) return null;
+                            const option = f.type === 'choice' ? (f.options ?? []).find(o => (typeof o === 'object' ? o.key : String(o)) === String(raw)) : undefined;
+                            const text = raw === true ? t('Yes') : option && typeof option === 'object' ? labelText(option.label, lang) : String(raw);
+                            return <div key={f.key} className="contents"><dt className="text-muted-foreground">{L(f.label, lang) || f.key}</dt><dd>{text}</dd></div>;
+                        })}
+                    </dl>
+                )}
+                {spell && fields.filter(f => f.type === 'longText').map(f => spell.data[f.key] ? <p key={f.key} className="text-sm whitespace-pre-wrap border-t pt-2">{String(spell.data[f.key])}</p> : null)}
+                {spell?.removedFromTemplate && <p className="text-xs text-amber-700 dark:text-amber-400">{t('This spell is no longer part of the template.')}</p>}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// ============================================================================= Prüfphase
+
+export function PhasePanel({ template, state, isDm, onStart, onConfirm }: {
+    template: GameTemplate;
+    state?: ProgressionState;
+    isDm: boolean;
+    onStart: (track: string) => void;
+    onConfirm: (apply: boolean) => void;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const tracks = (template.progression ?? []).filter(p => p.mode === 'checkmarks');
+    if (!tracks.length) return null;
+    const phase = state?.phase;
+    if (!phase) {
+        if (!isDm) return null;
+        return (
+            <div className="flex flex-wrap gap-2">
+                {tracks.map(p => <Button key={p.key} variant="outline" size="sm" onClick={() => onStart(p.key)} data-testid="phase-start">{t('Start {{label}}', { label: L(p.label, lang) })}</Button>)}
+            </div>
+        );
+    }
+    const label = L(tracks.find(p => p.key === phase.track)?.label, lang);
+    return (
+        <div className="rounded-lg border border-sky-300 bg-sky-50 dark:bg-sky-950/40 dark:border-sky-800 p-3" data-testid="phase-panel">
+            <p className="font-semibold">{t('{{label}} is running', { label })}</p>
+            <p className="text-sm text-muted-foreground mb-2">{isDm ? t('Check the results and confirm them.') : t('Your experience checks were rolled and wait for the DM.')}</p>
+            <div className="flex flex-col gap-2">
+                {phase.characters.map(c => (
+                    <div key={c.username} className="text-sm">
+                        <p className="font-medium">{c.characterName || c.username}</p>
+                        <ul className="ml-4 list-disc">
+                            {c.results.map((r, i) => (
+                                <li key={i} className={r.success ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}>
+                                    {r.label} {r.from}: {t('roll')} {r.roll} → {r.success ? r.to : t('unchanged')}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+                {phase.characters.length === 0 && <p className="text-sm text-muted-foreground">{t('No checks set.')}</p>}
+            </div>
+            {isDm && (
+                <div className="mt-3 flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => onConfirm(false)}>{t('Discard')}</Button>
+                    <Button size="sm" onClick={() => onConfirm(true)} data-testid="phase-confirm">{t('Confirm results')}</Button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ============================================================================= Ausrüstung
+
+export function EquipmentSlots({ template, equipped, items, itemData, readOnly, onEquip, onRoll }: {
+    template: GameTemplate;
+    equipped: EquippedItem[];
+    items: InventoryItem[];
+    itemData: Record<string, ItemTemplateData>;
+    readOnly?: boolean;
+    onEquip: (itemId: string, slot: string | null) => void;
+    onRoll: (source: RollSource) => void;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const [picking, setPicking] = useState<string | null>(null);
+    const slots = template.slots ?? [];
+    if (!slots.length) return <p className="text-sm text-muted-foreground">{t('This template has no equipment slots.')}</p>;
+    const occupying = (slot: string) => equipped.filter(e => e.slot === slot || (e.data.occupies ?? []).includes(slot));
+    const candidates = (slot: string) => items.filter(i => i.recipeId && itemData[i.recipeId]?.slot === slot && !equipped.some(e => e.id === i.id) && Number(i.slotNumber) >= 0);
+    return (
+        <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {slots.flatMap(slot => Array.from({ length: slot.count ?? 1 }, (_, n) => ({ slot, n }))).map(({ slot, n }) => {
+                    const item = occupying(slot.key)[n];
+                    const blocked = item && item.slot !== slot.key;
+                    return (
+                        <div key={`${slot.key}-${n}`} className={cn('rounded-md border p-2 text-sm min-h-14', item ? 'bg-muted/40' : 'border-dashed')} data-testid={`equip-slot-${slot.key}`}>
+                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{L(slot.label, lang)}</p>
+                            {item ? (
+                                <div className="flex items-center justify-between gap-1">
+                                    <span className={cn('truncate', blocked && 'text-muted-foreground italic')}>{item.name}</span>
+                                    {!readOnly && !blocked && <button type="button" aria-label={t('Unequip')} onClick={() => onEquip(item.id, null)} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>}
+                                </div>
+                            ) : !readOnly ? (
+                                <button type="button" className="text-muted-foreground hover:underline" onClick={() => setPicking(slot.key)}>{t('Equip…')}</button>
+                            ) : <span className="text-muted-foreground">–</span>}
+                        </div>
+                    );
+                })}
+            </div>
+            {equipped.some(e => (e.data.actions ?? []).length) && (
+                <div className="flex flex-col gap-1">
+                    {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => (
+                        <div key={`${e.id}-${index}`} className="flex items-center gap-2 text-sm">
+                            <Swords className="h-4 w-4 text-muted-foreground" />
+                            <span className="flex-1 truncate">{e.name}: {L(a.label, lang)}</span>
+                            {!readOnly && <Button size="sm" variant="outline" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
+                            {!readOnly && a.damage && <Button size="sm" variant="outline" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'damage' })}>{t('Damage')}</Button>}
+                        </div>
+                    )))}
+                </div>
+            )}
+            <Dialog open={!!picking} onOpenChange={open => !open && setPicking(null)}>
+                <DialogContent data-testid="equip-dialog">
+                    <DialogHeader>
+                        <DialogTitle>{t('Equip: {{slot}}', { slot: L(slots.find(s => s.key === picking)?.label, lang) })}</DialogTitle>
+                        <DialogDescription>{t('Items from your main inventory that fit this slot.')}</DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-1">
+                        {picking && candidates(picking).map(item => (
+                            <button key={item.id} type="button" className="flex items-center gap-2 rounded border p-2 text-left hover:bg-muted text-sm"
+                                onClick={() => { onEquip(item.id, picking); setPicking(null); }}>
+                                <Shield className="h-4 w-4 text-muted-foreground" />{item.name}
+                            </button>
+                        ))}
+                        {picking && candidates(picking).length === 0 && <p className="text-sm text-muted-foreground">{t('No matching item in the main inventory.')}</p>}
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}
+
+// ============================================================================= Vorlage der Kampagne (DM)
+
+export function TemplateSettingsDialog({ open, onOpenChange, campaignId, info }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    campaignId: string;
+    info: CampaignTemplateInfo;
+}) {
+    const { t, language } = useI18n();
+    const lang = language as Lang;
+    const invalidate = useInvalidate();
+    const templates = useTemplates(open);
+    const grimoire = useCampaignGrimoire(campaignId, open);
+    const overrides = useItemOverrides(campaignId, open);
+    const [diff, setDiff] = useState<TemplateDiff | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [editing, setEditing] = useState<{ recipeId: string; data: ItemTemplateData } | null>(null);
+    const [filter, setFilter] = useState('');
+    const updateAvailable = info.latestVersion !== null && info.latestVersion > info.version;
+
+    useEffect(() => {
+        if (!open || !updateAvailable) { setDiff(null); return; }
+        getTemplateVersion(info.templateId, info.latestVersion!).then(next => setDiff(diffTemplates(info.template, next.template))).catch(() => setDiff(null));
+    }, [open, updateAvailable, info.templateId, info.latestVersion, info.template]);
+
+    const apply = async (patch: Parameters<typeof updateCampaignTemplate>[1], message: string) => {
+        setBusy(true);
+        try {
+            await updateCampaignTemplate(campaignId, patch);
+            await invalidate(queryKeys.campaignTemplate(campaignId), queryKeys.characters(campaignId), queryKeys.itemData(campaignId), queryKeys.spells(campaignId), queryKeys.campaign(campaignId));
+            toast({ title: message });
+        } catch (error) {
+            toast({ title: t('Could not save'), description: errorText(error), variant: 'destructive' });
+        } finally { setBusy(false); }
+    };
+
+    const saveOverride = async () => {
+        if (!editing) return;
+        try {
+            await saveItemOverride(campaignId, editing.recipeId, cleanItemData(editing.data));
+            await invalidate(queryKeys.itemOverrides(campaignId), queryKeys.itemData(campaignId), queryKeys.characters(campaignId));
+            setEditing(null);
+            toast({ title: t('Exception saved') });
+        } catch (error) {
+            toast({ title: t('Could not save'), description: errorText(error), variant: 'destructive' });
+        }
+    };
+
+    const removeOverride = async (recipeId: string) => {
+        await deleteItemOverride(campaignId, recipeId);
+        await invalidate(queryKeys.itemOverrides(campaignId), queryKeys.itemData(campaignId), queryKeys.characters(campaignId));
+    };
+
+    const usable = (templates.data ?? []).filter(x => x.latestVersion);
+    const recipes = (grimoire.data?.recipes ?? []).filter(r => !filter.trim() || r.name.toLowerCase().includes(filter.toLowerCase()));
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="template-settings">
+                <DialogHeader>
+                    <DialogTitle>{t('Game template of this campaign')}</DialogTitle>
+                    <DialogDescription>{info.name} · v{info.version}</DialogDescription>
+                </DialogHeader>
+
+                {updateAvailable && (
+                    <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3 text-sm">
+                        <p className="font-semibold">{t('Version {{version}} is available', { version: String(info.latestVersion) })}</p>
+                        {diff && (
+                            <ul className="mt-1 text-xs">
+                                {diff.added.length > 0 && <li>{t('New')}: {diff.added.join(', ')}</li>}
+                                {diff.removed.length > 0 && <li className="text-red-700 dark:text-red-400">{t('Removed (values of these keys are no longer used)')}: {diff.removed.join(', ')}</li>}
+                                {diff.changed.length > 0 && <li>{t('Changed')}: {diff.changed.join(', ')}</li>}
+                            </ul>
+                        )}
+                        <Button size="sm" className="mt-2" disabled={busy} onClick={() => apply({ version: info.latestVersion! }, t('Template updated'))} data-testid="template-update">
+                            {t('Update to version {{version}}', { version: String(info.latestVersion) })}
+                        </Button>
+                    </div>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                        <Label>{t('Switch template')}</Label>
+                        <Select value={info.templateId} onValueChange={templateId => templateId !== info.templateId && apply({ templateId }, t('Template changed'))}>
+                            <SelectTrigger aria-label={t('Switch template')}><SelectValue /></SelectTrigger>
+                            <SelectContent>{usable.map(x => <SelectItem key={x.id} value={x.id}>{x.name}{x.builtin ? '' : ` (v${x.latestVersion})`}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">{t('Character values stay; keys that do not exist in the new template are ignored.')}</p>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                        <label className="flex items-center justify-between gap-2 text-sm">
+                            {t('Advancement needs my approval')}
+                            <Switch checked={!!info.settings.requireApproval} onCheckedChange={requireApproval => apply({ settings: { requireApproval } }, t('Saved'))} />
+                        </label>
+                        <div className="flex flex-col gap-1.5">
+                            <Label>{t('Hit points on advancement')}</Label>
+                            <Select value={info.settings.hpMode ?? 'choice'} onValueChange={hpMode => apply({ settings: { hpMode: hpMode as any } }, t('Saved'))}>
+                                <SelectTrigger aria-label={t('Hit points on advancement')}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="choice">{t('Player chooses: roll or average')}</SelectItem>
+                                    <SelectItem value="average">{t('Always average')}</SelectItem>
+                                    <SelectItem value="roll">{t('Always roll')}</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="border-t pt-3">
+                    <p className="font-medium">{t('Item exceptions for this campaign')}</p>
+                    <p className="text-xs text-muted-foreground mb-2">{t('Overrides the system values from the grimoire field by field, only in this campaign.')}</p>
+                    <Input placeholder={t('Search')} value={filter} onChange={e => setFilter(e.target.value)} className="mb-2" aria-label={t('Search')} />
+                    <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
+                        {recipes.map(r => {
+                            const has = !!overrides.data?.[r.id];
+                            return (
+                                <div key={r.id} className="flex items-center gap-2 text-sm">
+                                    <span className="flex-1 truncate">{r.name}</span>
+                                    {has && <span className="rounded bg-amber-100 dark:bg-amber-950 px-1.5 text-xs">{t('Exception')}</span>}
+                                    <Button size="icon" variant="ghost" aria-label={t('Edit')} onClick={() => setEditing({ recipeId: r.id, data: overrides.data?.[r.id] ?? {} })}><Pencil className="h-4 w-4" /></Button>
+                                    {has && <Button size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => removeOverride(r.id)}><Trash2 className="h-4 w-4" /></Button>}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <Dialog open={!!editing} onOpenChange={o => !o && setEditing(null)}>
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                        <DialogHeader><DialogTitle>{t('Exception: {{name}}', { name: grimoire.data?.recipes.find(r => r.id === editing?.recipeId)?.name ?? '' })}</DialogTitle></DialogHeader>
+                        {editing && <ItemDataEditor template={info.template} value={editing.data} onChange={data => setEditing({ ...editing, data })} />}
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setEditing(null)}>{t('Cancel')}</Button>
+                            <Button onClick={saveOverride}>{t('Save')}</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </DialogContent>
+        </Dialog>
+    );
+}

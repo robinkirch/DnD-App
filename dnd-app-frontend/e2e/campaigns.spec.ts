@@ -32,14 +32,18 @@ test.describe('Kampagnen verwalten (DM)', () => {
         await anna.dispose();
     });
 
-    test('legt eine Kampagne ohne Grimoire und ohne Beschreibung an (beides ist im Formular optional)', async ({ page }) => {
+    test('ohne Grimoire und Beschreibung: Hinweise im Formular, Dialog bleibt offen', async ({ page }) => {
         await page.goto('/');
         await page.getByRole('button', { name: T('Create Campaign') }).first().click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel(T('Campaign Name')).fill('E2E Kampagne ohne Grimoire');
         await dialog.getByRole('button', { name: T('Create Campaign') }).click();
 
-        await expect(card(page, 'E2E Kampagne ohne Grimoire')).toBeVisible();
+        await expect(dialog.getByText(T('Please enter a description.'))).toBeVisible();
+        await expect(dialog.getByText(T('Please link a grimoire.'))).toBeVisible();
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole('button', { name: T('Cancel') }).click();
+        await expect(card(page, 'E2E Kampagne ohne Grimoire')).toHaveCount(0);
     });
 
     test('kopiert eine Kampagne und löscht die Kopie wieder', async ({ page }) => {

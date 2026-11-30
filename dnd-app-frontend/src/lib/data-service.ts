@@ -3,7 +3,11 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignRecoveryEntry, CapacityResponse, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS } from '@tavern/shared';
+import { SPECIAL_ITEM_IDS, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import type {
+    campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
+    spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
+} from '@tavern/shared/schemas';
 import api from './api';
 import { ApiError } from './api-error';
 import { STORAGE_KEYS } from './config';
@@ -47,7 +51,7 @@ export async function getCampaignById(id: string): Promise<Campaign | null> {
 }
 
 /** Felder zum Anlegen einer Kampagne (Ersteller = angemeldeter User). */
-export type NewCampaignData = Pick<CreateCampaign, 'name' | 'description' | 'grimoireId' | 'invitedUsernames' | 'image'>;
+export type NewCampaignData = Pick<CreateCampaign, 'name' | 'description' | 'grimoireId' | 'invitedUsernames' | 'image'> & { templateId?: string };
 
 export async function createCampaign(campaignData: NewCampaignData): Promise<Campaign> {
     return (await api.post('/campaigns', campaignData)).data;
@@ -397,4 +401,145 @@ export async function deleteSession(campaignId: string, sessionId: string): Prom
 
 export async function updateSessionNote(campaignId: string, sessionId: string, note: string): Promise<{ id: string; sessionId: string; note: string | null }> {
     return (await api.put(campaignPath(campaignId, `/sessions/${enc(sessionId)}/note`), { note })).data;
+}
+
+// ============================================================================= Spielvorlagen
+
+export type TemplateSummary = z.output<typeof templateSummarySchema>;
+export type TemplateIssue = z.output<typeof templateIssueSchema>;
+export type TemplateDetail = Omit<z.output<typeof templateDetailSchema>, 'draft' | 'published'> & { draft: GameTemplate | null; published: GameTemplate | null };
+export type CampaignTemplateInfo = Omit<z.output<typeof campaignTemplateSchema>, 'template'> & { template: GameTemplate };
+export type CharacterRecord = Omit<z.output<typeof characterResponseSchema>, 'data' | 'equipped'> & { data: CharacterData; equipped: EquippedItem[] };
+export type RollRecord = z.output<typeof rollResponseSchema>;
+export type ProgressionState = z.output<typeof progressionStateSchema>;
+export type SpellRecord = z.output<typeof spellSchema>;
+export type RollRequest = z.input<typeof rollRequestSchema>;
+
+export async function getTemplates(): Promise<TemplateSummary[]> {
+    return (await api.get('/templates')).data;
+}
+
+export async function getTemplate(id: string): Promise<TemplateDetail> {
+    return (await api.get(`/templates/${enc(id)}`)).data;
+}
+
+/** Neue Vorlage: leer, als Kopie (`copyFrom`) oder aus importiertem JSON (`template`). */
+export async function createTemplate(input: { name: string; copyFrom?: string; template?: unknown }): Promise<TemplateDetail> {
+    return (await api.post('/templates', input)).data;
+}
+
+export async function saveTemplateDraft(id: string, template: GameTemplate): Promise<TemplateDetail> {
+    return (await api.put(`/templates/${enc(id)}/draft`, { template })).data;
+}
+
+export async function discardTemplateDraft(id: string): Promise<TemplateDetail> {
+    return (await api.delete(`/templates/${enc(id)}/draft`)).data;
+}
+
+export async function publishTemplate(id: string): Promise<TemplateDetail> {
+    return (await api.post(`/templates/${enc(id)}/publish`)).data;
+}
+
+export async function getTemplateVersion(id: string, version: number): Promise<{ templateId: string; version: number; template: GameTemplate }> {
+    return (await api.get(`/templates/${enc(id)}/versions/${version}`)).data;
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+    await api.delete(`/templates/${enc(id)}`);
+}
+
+export async function getCampaignTemplate(campaignId: string): Promise<CampaignTemplateInfo> {
+    return (await api.get(campaignPath(campaignId, '/template'))).data;
+}
+
+export async function updateCampaignTemplate(campaignId: string, patch: z.input<typeof updateCampaignTemplateSchema>): Promise<CampaignTemplateInfo> {
+    return (await api.patch(campaignPath(campaignId, '/template'), patch)).data;
+}
+
+export async function getCharacters(campaignId: string): Promise<CharacterRecord[]> {
+    return (await api.get(campaignPath(campaignId, '/characters'))).data;
+}
+
+export async function getCharacter(campaignId: string, username: string): Promise<CharacterRecord> {
+    return (await api.get(campaignPath(campaignId, `/characters/${enc(username)}`))).data;
+}
+
+export async function saveCharacter(campaignId: string, username: string, data: CharacterData): Promise<CharacterRecord> {
+    return (await api.put(campaignPath(campaignId, `/characters/${enc(username)}`), { data })).data;
+}
+
+export async function applyCharacterEvent(campaignId: string, username: string, event: string): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/events`), { event })).data;
+}
+
+export async function advanceCharacter(campaignId: string, username: string, track: string, choices: Record<string, Record<string, unknown>>): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/advance`), { track, choices })).data;
+}
+
+export async function requestAdvance(campaignId: string, username: string, track: string): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/request`), { track })).data;
+}
+
+export async function approveAdvance(campaignId: string, username: string, track: string, approve: boolean): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/approve`), { track, approve })).data;
+}
+
+export async function awardProgression(campaignId: string, input: z.input<typeof progressionAwardSchema>): Promise<CharacterRecord[]> {
+    return (await api.post(campaignPath(campaignId, '/progression/award'), input)).data;
+}
+
+export async function getProgression(campaignId: string): Promise<ProgressionState> {
+    return (await api.get(campaignPath(campaignId, '/progression'))).data;
+}
+
+export async function startPhase(campaignId: string, track: string): Promise<ProgressionState> {
+    return (await api.post(campaignPath(campaignId, '/progression/phase'), { track })).data;
+}
+
+export async function confirmPhase(campaignId: string, apply: boolean): Promise<ProgressionState> {
+    return (await api.post(campaignPath(campaignId, '/progression/phase/confirm'), { apply })).data;
+}
+
+export async function getRolls(campaignId: string, limit = 20): Promise<RollRecord[]> {
+    return (await api.get(campaignPath(campaignId, '/rolls'), { params: { limit } })).data;
+}
+
+export async function rollDice(campaignId: string, request: RollRequest): Promise<RollRecord> {
+    return (await api.post(campaignPath(campaignId, '/rolls'), request)).data;
+}
+
+export async function getSpells(campaignId: string): Promise<SpellRecord[]> {
+    return (await api.get(campaignPath(campaignId, '/spells'))).data;
+}
+
+export async function getItemData(campaignId: string): Promise<Record<string, ItemTemplateData>> {
+    return (await api.get(campaignPath(campaignId, '/item-data'))).data;
+}
+
+export async function getItemOverrides(campaignId: string): Promise<Record<string, ItemTemplateData>> {
+    return (await api.get(campaignPath(campaignId, '/item-overrides'))).data;
+}
+
+export async function saveItemOverride(campaignId: string, recipeId: string, data: ItemTemplateData): Promise<void> {
+    await api.put(campaignPath(campaignId, `/item-overrides/${enc(recipeId)}`), { data });
+}
+
+export async function deleteItemOverride(campaignId: string, recipeId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/item-overrides/${enc(recipeId)}`));
+}
+
+export async function equipItem(campaignId: string, itemId: string, slot: string | null): Promise<EquippedItem[]> {
+    return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/equip`), { slot })).data;
+}
+
+export async function getGrimoireTemplateData(grimoireId: string, templateId: string): Promise<Record<string, ItemTemplateData>> {
+    return (await api.get(grimoirePath(grimoireId, '/template-data'), { params: { templateId } })).data;
+}
+
+export async function saveGrimoireTemplateData(grimoireId: string, recipeId: string, templateId: string, data: ItemTemplateData): Promise<void> {
+    await api.put(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/template-data/${enc(templateId)}`), { data });
+}
+
+export async function deleteGrimoireTemplateData(grimoireId: string, recipeId: string, templateId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/template-data/${enc(templateId)}`));
 }

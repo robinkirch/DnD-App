@@ -1,0 +1,585 @@
+import {
+    FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText,
+    resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, scopeFromSheet, trackStatus,
+    type AdvancementChoice, type CharacterData, type GameTemplate, type ItemTemplateData,
+} from '@tavern/shared';
+import {
+    advanceSchema, approveAdvanceSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
+    requestAdvanceSchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startPhaseSchema,
+    updateCampaignTemplateSchema, type z,
+} from '@tavern/shared/schemas';
+import { assertCampaignDm, ctxOf, requireCampaignDm, type CampaignContext } from '../../campaignAccess';
+import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
+import { customLogger, itemRef, userRef } from '../../logService';
+import { generateId, getUserByName, getUsersByIds, parseJson, type User } from '../../util';
+import { mainPool } from '../../grimoirePoolManager';
+import { documentedRouter } from '../../http/documentedRouter';
+import { schemas } from '../../docs/openapi';
+import { loadItem } from '../../services/inventory';
+import {
+    assertCanUseTemplate, assertEquipPossible, characterDataOf, effectiveItemData, ensureSpellsImported, getCampaignTemplateInfo,
+    latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
+    serverRng, slotsOccupiedBy,
+} from '../../services/templates';
+
+/**
+ * Charakterbogen einer Kampagne: Vorlage der Kampagne, Charaktere, Würfe (Server würfelt), Ereignisse (Rasten),
+ * Fortschritt (EP, Meilensteine, Prüfphase), Aufstieg, Zauber, Systemwerte von Items, Ausrüsten.
+ * Rechte: eigener Charakter oder DM; Fortschritt vergeben/Prüfphase/Freigabe/Vorlage ändern nur DM.
+ * Berechnet wird mit der Engine aus `@tavern/shared` – nie Werte vom Client übernehmen.
+ */
+const r = documentedRouter('/campaigns/:campaignId', { tags: ['Characters'] });
+
+/** Engine-Fehler (Formel/Würfel) → 400 mit verständlicher Meldung. */
+function engine<T>(fn: () => T): T {
+    try {
+        return fn();
+    } catch (error) {
+        if (error instanceof FormulaError || error instanceof DiceError) throw badRequest(error.message);
+        throw error;
+    }
+}
+
+const userOf = (ctx: CampaignContext, username: string): Promise<User> =>
+    username === ctx.username ? Promise.resolve(ctx.user) : getUserByName(ctx.pool, username, ctx.campaignId);
+
+function assertSelfOrDm(ctx: CampaignContext, user: User) {
+    if (!ctx.isDm && user.id !== ctx.user.id) throw forbidden('You can only access your own character.');
+}
+
+const languageOf = (template: GameTemplate) => template.meta.locale ?? 'de';
+
+async function characterNameOf(ctx: CampaignContext, userId: string): Promise<string | null> {
+    const [rows]: any = await ctx.pool.execute('SELECT characterName FROM Users WHERE id = ?', [userId]);
+    return rows[0]?.characterName ?? null;
+}
+
+async function characterResponse(ctx: CampaignContext, user: User, loaded?: { template: GameTemplate; templateId: string; version: number }) {
+    const t = loaded ?? await loadCampaignTemplate(ctx);
+    const { data, updatedAt } = await characterDataOf(ctx.pool, user.id, t.template);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    return {
+        username: user.name,
+        userId: user.id,
+        characterName: await characterNameOf(ctx, user.id),
+        templateVersion: t.version,
+        data,
+        equipped,
+        updatedAt,
+    };
+}
+
+// ============================================================================= Vorlage der Kampagne
+
+async function templateResponse(ctx: CampaignContext) {
+    const t = await loadCampaignTemplate(ctx);
+    const [rows]: any = await mainPool.execute('SELECT name FROM Templates WHERE id = ?', [t.templateId]);
+    const { pendingPhase: _pending, ...settings } = t.settings;
+    return {
+        templateId: t.templateId,
+        version: t.version,
+        name: rows[0]?.name ?? labelText(t.template.meta.name),
+        latestVersion: await latestVersionOf(t.templateId),
+        template: t.template,
+        settings,
+    };
+}
+
+r.get('/template', {
+    summary: 'Spielvorlage der Kampagne (feste Version)',
+    description: '`latestVersion` > `version` = Update verfügbar (nur der DM kann umstellen).',
+    response: { schema: schemas.CampaignTemplate },
+}, async (req, res) => {
+    res.json(await templateResponse(ctxOf(req)));
+});
+
+r.patch('/template', {
+    summary: 'Vorlage, Version oder Einstellungen ändern (nur DM)',
+    description: 'Neue Vorlage: mitgeliefert oder eigene. Ohne `version` die neueste. Charakterdaten bleiben erhalten (Zuordnung über die Schlüssel).',
+    body: updateCampaignTemplateSchema,
+    response: { schema: schemas.CampaignTemplate },
+    errors: [403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const input = req.body as z.output<typeof updateCampaignTemplateSchema>;
+    const info = await getCampaignTemplateInfo(ctx.pool, ctx.campaignId);
+    if (input.templateId || input.version) {
+        const templateId = input.templateId ?? info.templateId;
+        if (templateId !== info.templateId) await assertCanUseTemplate(templateId, ctx.username);
+        const { version } = await loadTemplateVersion(templateId, input.version ?? null);
+        await ctx.pool.execute('UPDATE Campaigns SET templateId = ?, templateVersion = ? WHERE id = ?', [templateId, version, ctx.campaignId]);
+        await customLogger({
+            level: 'info', message: `Game template changed to ${templateId} v${version} by ${userRef(ctx.user.id)}`,
+            user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+        });
+    }
+    if (input.settings) await saveCampaignTemplateSettings(ctx.pool, ctx.campaignId, { ...info.settings, ...input.settings });
+    res.json(await templateResponse(ctx));
+});
+
+r.get('/spells', {
+    summary: 'Zauber der Vorlage',
+    description: 'Wird beim ersten Abruf je Vorlagenversion aus dem JSON-Block der Vorlage importiert (Abgleich über `key`).',
+    response: { schema: schemas.Spell.array() },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const t = await loadCampaignTemplate(ctx);
+    await ensureSpellsImported(ctx.pool, t.templateId, t.version, t.template);
+    res.json(await listSpells(ctx.pool, t.templateId));
+});
+
+// ============================================================================= Systemwerte von Items
+
+r.get('/item-data', {
+    summary: 'Systemwerte aller Items für die Vorlage der Kampagne',
+    description: 'Grimoire-Werte, feldweise überschrieben durch Ausnahmen der Kampagne.',
+    response: { schema: schemas.ItemTemplateDataMap },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const t = await getCampaignTemplateInfo(ctx.pool, ctx.campaignId);
+    res.json(Object.fromEntries(await effectiveItemData(ctx.pool, ctx.campaignId, t.templateId)));
+});
+
+r.get('/item-overrides', {
+    summary: 'Ausnahmen der Kampagne (nur DM)',
+    response: { schema: schemas.ItemTemplateDataMap },
+    errors: [403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const [rows]: any = await ctx.pool.execute('SELECT recipeId, data FROM CampaignItemOverrides WHERE campaignId = ?', [ctx.campaignId]);
+    res.json(Object.fromEntries(rows.map((row: any) => [row.recipeId, parseJson(row.data, {})])));
+});
+
+r.put('/item-overrides/:recipeId', {
+    summary: 'Ausnahme für ein Item speichern (nur DM)',
+    body: saveItemTemplateDataSchema,
+    response: { status: 204 },
+    errors: [403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { recipeId } = req.params as { recipeId: string };
+    const [recipe]: any = await ctx.pool.execute('SELECT id FROM Recipes WHERE id = ?', [recipeId]);
+    if (!recipe[0]) throw notFound('Recipe not found.');
+    const { data } = req.body as z.output<typeof saveItemTemplateDataSchema>;
+    await ctx.pool.execute(
+        `INSERT INTO CampaignItemOverrides (campaignId, recipeId, data, updatedAt) VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE data = VALUES(data), updatedAt = VALUES(updatedAt)`,
+        [ctx.campaignId, recipeId, JSON.stringify(data), Date.now()]);
+    res.status(204).end();
+});
+
+r.delete('/item-overrides/:recipeId', {
+    summary: 'Ausnahme für ein Item entfernen (nur DM)',
+    response: { status: 204 },
+    errors: [403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { recipeId } = req.params as { recipeId: string };
+    await ctx.pool.execute('DELETE FROM CampaignItemOverrides WHERE campaignId = ? AND recipeId = ?', [ctx.campaignId, recipeId]);
+    res.status(204).end();
+});
+
+// ============================================================================= Ausrüsten
+
+r.post('/inventory/items/:itemId/equip', {
+    summary: 'Item ausrüsten oder ablegen',
+    description: '`slot: null` = ablegen. Nur Items im Hauptinventar (keine Köcherplätze). Der Platz muss zu den Systemwerten passen (400) und frei sein (409). Besitzer oder DM.',
+    body: equipItemSchema,
+    response: { schema: schemas.EquippedItem.array() },
+    errors: [403, 409],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { itemId } = req.params as { itemId: string };
+    const { slot } = req.body as z.output<typeof equipItemSchema>;
+    const item = await loadItem(ctx.pool, ctx.campaignId, itemId);
+    if (!ctx.isDm && item.userId !== ctx.user.id) throw forbidden('You can only equip your own items.');
+    if (item.inventoryName !== null || item.slotNumber < 0) throw badRequest('Only items in the main inventory can be equipped.');
+    const t = await loadCampaignTemplate(ctx);
+    if (slot === null) {
+        await ctx.pool.execute('UPDATE InventoryItems SET equipSlot = NULL WHERE id = ?', [itemId]);
+    } else {
+        if (!item.recipeId) throw badRequest('Free items have no system values and cannot be equipped.');
+        const data: ItemTemplateData = (await effectiveItemData(ctx.pool, ctx.campaignId, t.templateId, [item.recipeId])).get(item.recipeId) ?? {};
+        const others = (await loadEquipped(ctx.pool, ctx.campaignId, item.userId, t.templateId)).filter(other => other.id !== itemId);
+        assertEquipPossible(t.template, data, slot, others);
+        await ctx.pool.execute('UPDATE InventoryItems SET equipSlot = ? WHERE id = ?', [slot, itemId]);
+        await customLogger({
+            level: 'info', message: `Item ${itemRef(item)} equipped (${slotsOccupiedBy(data).join(', ')}) by ${userRef(ctx.user.id)}`,
+            user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+        });
+    }
+    res.json(await loadEquipped(ctx.pool, ctx.campaignId, item.userId, t.templateId));
+});
+
+// ============================================================================= Charaktere
+
+r.get('/characters', {
+    summary: 'Charaktere der Kampagne',
+    description: 'DM: alle Spieler (ohne DM). Spieler: nur der eigene.',
+    response: { schema: schemas.Character.array() },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const t = await loadCampaignTemplate(ctx);
+    if (!ctx.isDm) return res.json([await characterResponse(ctx, ctx.user, t)]);
+    const [rows]: any = await ctx.pool.execute('SELECT id, username, campaignId FROM Users WHERE campaignId = ? AND id <> ? ORDER BY username', [ctx.campaignId, ctx.user.id]);
+    const result = [];
+    for (const row of rows) result.push(await characterResponse(ctx, { id: row.id, name: row.username, campaign: row.campaignId }, t));
+    res.json(result);
+});
+
+r.get('/characters/:username', {
+    summary: 'Charakter eines Spielers',
+    description: 'Eigener Charakter oder DM. Ohne gespeicherte Daten: Standardwerte der Vorlage.',
+    response: { schema: schemas.Character },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    res.json(await characterResponse(ctx, user));
+});
+
+r.put('/characters/:username', {
+    summary: 'Charakter speichern',
+    description: 'Eigener Charakter oder DM. Daten werden gegen die Vorlage bereinigt: Spieler können DM-Werte, DM-Boni sowie EP/Stufe (Fortschritt) nicht selbst ändern.',
+    body: saveCharacterSchema,
+    response: { schema: schemas.Character },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const t = await loadCampaignTemplate(ctx);
+    const previous = (await characterDataOf(ctx.pool, user.id, t.template)).data;
+    const data = sanitizeCharacterData(t.template, (req.body as z.output<typeof saveCharacterSchema>).data, previous, { isDm: ctx.isDm });
+    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, data);
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/events', {
+    summary: 'Ereignis anwenden (z. B. Rast)',
+    description: 'Setzt Ressourcen nach den Regeln der Vorlage (`resources[].on`). Eigener Charakter oder DM. Steht im Protokoll.',
+    body: characterEventSchema,
+    response: { schema: schemas.Character },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const { event } = req.body as z.output<typeof characterEventSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const eventDef = (t.template.events ?? []).find(e => e.key === event);
+    if (!eventDef) throw badRequest(`Unknown event "${event}".`);
+    const { data } = await characterDataOf(ctx.pool, user.id, t.template);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    const sheet = computeSheet(t.template, data, equipped, languageOf(t.template));
+    const next: CharacterData = JSON.parse(JSON.stringify(data));
+    next.resources ??= {};
+    engine(() => {
+        for (const resource of t.template.resources ?? []) {
+            const formula = resource.on?.[event];
+            if (!formula) continue;
+            const state = sheet.resources[resource.key];
+            const value = formulaNumber(evaluateFormula(formula, scopeFromSheet(t.template, sheet, { current: state.current, max: state.max })));
+            next.resources[resource.key] = { ...(next.resources[resource.key] ?? {}), current: Math.max(0, Math.min(state.max, Math.round(value))) };
+        }
+    });
+    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, next);
+    await customLogger({
+        level: 'info', message: `${userRef(user.id)}: ${labelText(eventDef.label, languageOf(t.template))}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+// ============================================================================= Fortschritt & Aufstieg
+
+r.post('/characters/:username/advance', {
+    summary: 'Aufstieg durchführen',
+    description: [
+        'Eigener Charakter oder DM. `choices` je Schrittindex (`advancement[i]`): `rollOrAverage` `{ mode: "roll"|"average" }`,',
+        '`points` `{ alloc: { key: n } }`, `choose` `{ entries: [...] }`, `addEntry` `{ label }`, `note` `{ text }`.',
+        'Gewürfelt wird auf dem Server. 400, wenn kein Aufstieg möglich ist (oder die Freigabe fehlt).',
+    ].join(' '),
+    body: advanceSchema,
+    response: { schema: schemas.Character },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const { track, choices } = req.body as z.output<typeof advanceSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const { data } = await characterDataOf(ctx.pool, user.id, t.template);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    const language = languageOf(t.template);
+    const result = engine(() => applyAdvancement(t.template, data, track, choices as Record<string, AdvancementChoice>, serverRng, t.settings, equipped, language));
+    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, result.data);
+    const trackLabel = labelText((t.template.progression ?? []).find(p => p.key === track)?.label, language);
+    await customLogger({
+        level: 'info', message: `${userRef(user.id)} advanced: ${trackLabel} ${result.newLevel}${result.log.length ? ` – ${result.log.join('; ')}` : ''}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/request', {
+    summary: 'Freigabe eines Aufstiegs anfragen (Spieler)',
+    description: 'Nur sinnvoll, wenn die Kampagne Freigaben verlangt. Setzt `progression[track].requested`.',
+    body: requestAdvanceSchema,
+    response: { schema: schemas.Character },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const { track } = req.body as z.output<typeof requestAdvanceSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const { data } = await characterDataOf(ctx.pool, user.id, t.template);
+    const status = engine(() => trackStatus(t.template, track, data, t.settings));
+    if (!status.awaitingApproval) throw badRequest('No advancement is waiting for approval.');
+    data.progression = { ...(data.progression ?? {}), [track]: { ...(data.progression?.[track] ?? {}), requested: true } };
+    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, data);
+    await customLogger({ level: 'info', message: `${userRef(user.id)} asks for approval to advance`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/approve', {
+    summary: 'Aufstieg freigeben oder ablehnen (nur DM)',
+    body: approveAdvanceSchema,
+    response: { schema: schemas.Character },
+    errors: [403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    const { track, approve } = req.body as z.output<typeof approveAdvanceSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const { data } = await characterDataOf(ctx.pool, user.id, t.template);
+    const status = engine(() => trackStatus(t.template, track, data, t.settings));
+    data.progression = {
+        ...(data.progression ?? {}),
+        [track]: { ...(data.progression?.[track] ?? {}), requested: false, approved: approve ? status.available : 0 },
+    };
+    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, data);
+    await customLogger({
+        level: 'info', message: `${userRef(ctx.user.id)} ${approve ? 'approved' : 'declined'} the advancement of ${userRef(user.id)}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/progression/award', {
+    summary: 'Punkte oder Meilenstein vergeben (nur DM)',
+    description: '`xp`/`thresholds`: `amount` wird zum Punktewert addiert (nicht unter 0). `milestone`: ein Aufstieg je Spieler (ohne `amount`).',
+    body: progressionAwardSchema,
+    response: { schema: schemas.Character.array() },
+    errors: [403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const input = req.body as z.output<typeof progressionAwardSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const track = (t.template.progression ?? []).find(p => p.key === input.track);
+    if (!track) throw badRequest(`Unknown track "${input.track}".`);
+    if (!['xp', 'thresholds', 'milestone'].includes(track.mode)) throw badRequest('This track cannot be awarded.');
+    if (track.mode !== 'milestone' && !input.amount) throw badRequest('amount is required.');
+    const users: User[] = [];
+    for (const username of [...new Set(input.usernames)]) users.push(await userOf(ctx, username));
+    const result = [];
+    for (const user of users) {
+        const { data } = await characterDataOf(ctx.pool, user.id, t.template);
+        if (track.mode === 'milestone') {
+            const state = data.progression?.[track.key] ?? {};
+            data.progression = { ...(data.progression ?? {}), [track.key]: { ...state, granted: (state.granted ?? 0) + 1 } };
+        } else {
+            data.values[track.value!] = Math.max(0, Number(data.values[track.value!] ?? 0) + (input.amount ?? 0));
+        }
+        await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, data);
+        result.push(await characterResponse(ctx, user, t));
+    }
+    const label = labelText(track.label, languageOf(t.template));
+    const what = track.mode === 'milestone' ? `a milestone (${label})` : `${input.amount} ${label}`;
+    await customLogger({
+        level: 'info',
+        message: `${userRef(ctx.user.id)} awarded ${what} to ${users.map(u => userRef(u.id)).join(', ')}${input.reason ? `: ${input.reason}` : ''}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(result);
+});
+
+async function progressionState(ctx: CampaignContext) {
+    const info = await getCampaignTemplateInfo(ctx.pool, ctx.campaignId);
+    const phase = info.settings.pendingPhase;
+    if (!phase) return { phase: null };
+    const users = await getUsersByIds(ctx.pool, Object.keys(phase.results));
+    const [names]: any = await ctx.pool.execute('SELECT id, characterName FROM Users WHERE campaignId = ?', [ctx.campaignId]);
+    const characterNames = new Map<string, string | null>(names.map((row: any) => [row.id, row.characterName ?? null]));
+    const characters = Object.entries(phase.results)
+        .filter(([userId]) => ctx.isDm || userId === ctx.user.id)
+        .map(([userId, results]) => ({ username: users.get(userId)?.name ?? userId, characterName: characterNames.get(userId) ?? null, results }));
+    return { phase: { track: phase.track, startedAt: phase.startedAt, characters } };
+}
+
+r.get('/progression', {
+    summary: 'Laufende Prüfphase',
+    description: 'Spieler sehen nur ihre eigenen Ergebnisse.',
+    response: { schema: schemas.ProgressionState },
+}, async (req, res) => {
+    res.json(await progressionState(ctxOf(req)));
+});
+
+r.post('/progression/phase', {
+    summary: 'Prüfphase starten (nur DM)',
+    description: 'Für eine Spur `checkmarks` (z. B. Winterphase): Der Server würfelt alle Häkchen aller Charaktere. Die Ergebnisse warten auf `…/phase/confirm`.',
+    body: startPhaseSchema,
+    response: { schema: schemas.ProgressionState },
+    errors: [403, 409],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { track } = req.body as z.output<typeof startPhaseSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    if (t.settings.pendingPhase) throw new HttpError(409, 'A phase is already running.');
+    const [rows]: any = await ctx.pool.execute('SELECT userId FROM Characters WHERE campaignId = ?', [ctx.campaignId]);
+    const results: Record<string, any[]> = {};
+    for (const row of rows) {
+        const { data } = await characterDataOf(ctx.pool, row.userId, t.template);
+        const rolled = engine(() => rollCheckmarkPhase(t.template, track, data, serverRng, languageOf(t.template)));
+        if (rolled.length) results[row.userId] = rolled;
+    }
+    await saveCampaignTemplateSettings(ctx.pool, ctx.campaignId, { ...t.settings, pendingPhase: { track, startedAt: Date.now(), results } });
+    const label = labelText((t.template.progression ?? []).find(p => p.key === track)?.label, languageOf(t.template));
+    await customLogger({ level: 'info', message: `${userRef(ctx.user.id)} started: ${label}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
+    res.json(await progressionState(ctx));
+});
+
+r.post('/progression/phase/confirm', {
+    summary: 'Prüfphase abschließen (nur DM)',
+    description: '`apply: true` übernimmt die Ergebnisse und löscht die Häkchen, `false` verwirft die Würfe (Häkchen bleiben).',
+    body: confirmPhaseSchema,
+    response: { schema: schemas.ProgressionState },
+    errors: [403, 409],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { apply } = req.body as z.output<typeof confirmPhaseSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const phase = t.settings.pendingPhase;
+    if (!phase) throw new HttpError(409, 'No phase is running.');
+    if (apply) {
+        const language = languageOf(t.template);
+        for (const [userId, results] of Object.entries(phase.results)) {
+            const { data } = await characterDataOf(ctx.pool, userId, t.template);
+            await saveCharacterData(ctx.pool, ctx.campaignId, userId, t.version, applyPhaseResults(t.template, phase.track, data, results));
+            const improved = results.filter(r => r.success && r.to > r.from).map(r => `${r.label} ${r.from}→${r.to}`);
+            await customLogger({
+                level: 'info', message: `${userRef(userId)}: ${improved.length ? improved.join(', ') : '—'}`,
+                user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+            });
+            void language;
+        }
+    }
+    const { pendingPhase: _done, ...rest } = t.settings;
+    await saveCampaignTemplateSettings(ctx.pool, ctx.campaignId, { ...rest, pendingPhase: null });
+    res.json({ phase: null });
+});
+
+// ============================================================================= Würfe
+
+async function rollsFor(ctx: CampaignContext, limit: number, id?: string) {
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT r.*, u.username, COALESCE(cu.characterName, u.characterName) AS characterName
+         FROM Rolls r JOIN Users u ON u.id = r.userId LEFT JOIN Users cu ON cu.id = r.characterUserId
+         WHERE r.campaignId = ? ${id ? 'AND r.id = ?' : ''} ${ctx.isDm ? '' : 'AND (r.hidden = 0 OR r.userId = ?)'}
+         ORDER BY r.createdAt DESC LIMIT ${Math.max(1, Math.min(100, Math.floor(limit)))}`,
+        [ctx.campaignId, ...(id ? [id] : []), ...(ctx.isDm ? [] : [ctx.user.id])],
+    );
+    return rows.map((row: any) => ({
+        id: row.id,
+        username: row.username,
+        characterName: row.characterName ?? null,
+        label: row.label,
+        dice: row.dice,
+        total: Number(row.total),
+        outcome: row.outcome ? { label: row.outcome, tone: row.tone ?? 'neutral' } : null,
+        detail: parseJson(row.detail, null),
+        hidden: Boolean(row.hidden),
+        createdAt: Number(row.createdAt),
+    }));
+}
+
+r.get('/rolls', {
+    summary: 'Letzte Würfe der Kampagne',
+    description: 'Verdeckte Würfe sehen nur der DM und der Würfelnde.',
+    query: rollsQuerySchema,
+    response: { schema: schemas.Roll.array() },
+}, async (req, res) => {
+    const { limit } = req.query as z.output<typeof rollsQuerySchema>;
+    res.json(await rollsFor(ctxOf(req), limit ?? 20));
+});
+
+r.post('/rolls', {
+    summary: 'Würfeln (Server)',
+    description: [
+        '`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter.',
+        '`username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt) nur DM – dann kein Protokolleintrag.',
+    ].join(' '),
+    body: rollRequestSchema,
+    response: { status: 201, schema: schemas.Roll },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const input = req.body as z.output<typeof rollRequestSchema>;
+    if (input.hidden && !ctx.isDm) throw forbidden('Only the DM can roll hidden.');
+    const character = await userOf(ctx, input.username ?? ctx.username);
+    assertSelfOrDm(ctx, character);
+
+    const t = await loadCampaignTemplate(ctx);
+    const language = languageOf(t.template);
+    const { data } = await characterDataOf(ctx.pool, character.id, t.template);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, character.id, t.templateId);
+    const sheet = computeSheet(t.template, data, equipped, language);
+    const resolved = engine(() => resolveRollSource(t.template, sheet, input.source, equipped, language));
+
+    let dice: string;
+    let total: number;
+    let outcome: { label: string; tone: string } | null = null;
+    let detail: unknown;
+    if (resolved.check) {
+        const result = engine(() => rollCheck(t.template, resolved.check!, { value: resolved.value ?? 0, bonus: resolved.bonus ?? 0, target: input.target ?? null },
+            serverRng, input.variant ?? resolved.variant ?? null, language, scopeFromSheet(t.template, sheet)));
+        dice = result.dice;
+        total = result.total;
+        outcome = result.outcome;
+        detail = { check: result.check, variant: result.variant, bonus: resolved.bonus ?? 0, value: resolved.value ?? 0, target: input.target ?? null, roll: result.roll };
+    } else {
+        const roll = engine(() => rollDice(resolved.dice!, serverRng));
+        dice = roll.expression;
+        total = roll.total;
+        detail = { roll };
+    }
+
+    const id = await generateId();
+    await ctx.pool.execute(
+        `INSERT INTO Rolls (id, campaignId, userId, characterUserId, label, dice, total, outcome, tone, detail, hidden, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, ctx.campaignId, ctx.user.id, character.id, resolved.label.slice(0, 255), dice.slice(0, 255), Math.round(total),
+            outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.hidden ? 1 : 0, Date.now()]);
+    if (!input.hidden) {
+        const forOther = character.id !== ctx.user.id ? ` (${userRef(character.id)})` : '';
+        await customLogger({
+            level: 'info',
+            message: `${userRef(ctx.user.id)}${forOther} rolled ${resolved.label}: ${dice} = ${Math.round(total)}${outcome ? ` – ${outcome.label}` : ''}`,
+            user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+        });
+    }
+    res.status(201).json((await rollsFor(ctx, 1, id))[0]);
+});
+
+void assertCampaignDm;
+export default r.router;

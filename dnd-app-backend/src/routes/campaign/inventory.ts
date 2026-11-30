@@ -18,6 +18,7 @@ import {
     normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings,
 } from '../../services/inventory';
 import { documentedRouter } from '../../http/documentedRouter';
+import { templateAmmoDefault } from '../../services/templates';
 import { schemas } from '../../docs/openapi';
 
 /**
@@ -395,7 +396,7 @@ async function transfer(connection: PoolConnection, ctx: CampaignContext, item: 
     const bag = kind && container.kind === 'player' ? await bagItems(connection, ctx.campaignId, container.userId, kind) : [];
     const slot = bag.length > 0 ? bag[0].slotNumber : firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), capacity);
     if (slot === undefined) throw new HttpError(403, 'Target inventory full.');
-    await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = ?, slotNumber = ?, isTemporary = 0 WHERE id = ?',
+    await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = ?, slotNumber = ?, isTemporary = 0, equipSlot = NULL WHERE id = ?',
         [ownerUserId, container.kind === 'group' ? container.name : null, slot, item.id]);
     await log();
     if (container.kind === 'player') await normalizeBags(connection, ctx.campaignId, ownerUserId);
@@ -496,7 +497,7 @@ r.post('/inventory/items/:itemId/ammo', {
         if (item.isCurrentBackpack) throw badRequest('Unequip the backpack before moving it.');
         const settings = await loadInventorySettings(connection, ctx.campaignId);
         await assertAmmoItem(connection, item, settings);
-        const count = ammoSlotsFor(ammoOf(settings), username);
+        const count = ammoSlotsFor(ammoOf(settings), username, await templateAmmoDefault(connection, ctx.campaignId));
         if (count < 1) throw new HttpError(403, 'This player has no ammunition slots.');
         if (input.slot != null && input.slot >= count) throw badRequest(`Slot must be below ${count}.`);
 

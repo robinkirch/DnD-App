@@ -154,6 +154,8 @@ export const createCampaignSchema = z.object({
     grimoireId: requiredText(),
     invitedUsernames: usernameList,
     image: imageField,
+    /** Spielvorlage (Standard: D&D 5e). Es gilt die neueste veröffentlichte Version. */
+    templateId: z.string().max(64).optional(),
 }).loose();
 
 /** PUT /campaigns/:id – alle Einstellungen (Allgemein, Spieler, Rechte, Inventar, Kalender, Wetter, Tracking). */
@@ -456,6 +458,9 @@ export const campaignSchema = z.object({
     calendarSettings: z.record(z.string(), z.unknown()).nullable().optional(),
     weatherSettings: z.record(z.string(), z.unknown()).optional(),
     tracking: z.record(z.string(), z.unknown()).nullable().optional(),
+    /** Spielvorlage der Kampagne (feste Version). */
+    templateId: z.string().nullable().optional(),
+    templateVersion: z.number().nullable().optional(),
 }).loose();
 
 export const categoryResponseSchema = z.object({ id: z.string(), name: z.string(), order: z.number() });
@@ -643,3 +648,8 @@ export type LoginResponse = z.output<typeof loginResponseSchema>;
 export type ChangePasswordResponse = z.output<typeof changePasswordResponseSchema>;
 export type TemporaryPasswordResponse = z.output<typeof temporaryPasswordResponseSchema>;
 export type CampaignRecoveryEntry = z.output<typeof campaignRecoveryListSchema>[number];
+
+// =============================================================================
+// Spielvorlagen, Charaktere, Würfe (siehe templates/schema.ts)
+// =============================================================================
+export * from './templates/schema';

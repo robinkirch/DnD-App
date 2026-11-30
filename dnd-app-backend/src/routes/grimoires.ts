@@ -15,6 +15,7 @@ import { schemas } from '../docs/openapi';
 import recipesRouter from './grimoire/recipes';
 import categoriesRouter from './grimoire/categories';
 import raritiesRouter from './grimoire/rarities';
+import templateDataRouter from './grimoire/templateData';
 
 /**
  * Grimoires (Rezeptbücher mit eigener externer DB) verwalten.
@@ -152,7 +153,7 @@ r.delete('/:grimoireId', {
 
 // Inhalte: nur Ersteller oder DM einer Kampagne mit diesem Grimoire
 const content = Router({ mergeParams: true });
-content.use(recipesRouter, categoriesRouter, raritiesRouter);
+content.use(recipesRouter, categoriesRouter, raritiesRouter, templateDataRouter);
 r.router.use('/:grimoireId', requireGrimoireEditor, content);
 
 export default r.router;

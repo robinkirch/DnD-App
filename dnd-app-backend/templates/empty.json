@@ -1,0 +1,44 @@
+{
+ "format": "tavern-template",
+ "formatVersion": 1,
+ "meta": {
+  "name": {
+   "de": "Leere Vorlage",
+   "en": "Empty template"
+  },
+  "description": {
+   "de": "Ausgangspunkt für ein eigenes System.",
+   "en": "Starting point for your own system."
+  },
+  "locale": "de"
+ },
+ "values": [],
+ "functions": [],
+ "tables": [],
+ "checks": [],
+ "lists": [],
+ "resources": [],
+ "events": [],
+ "slots": [],
+ "itemFields": [],
+ "ammo": null,
+ "progression": [],
+ "advancement": [],
+ "spells": null,
+ "layout": {
+  "columns": [
+   [
+    {
+     "block": "text",
+     "source": "notes",
+     "title": {
+      "de": "Notizen",
+      "en": "Notes"
+     }
+    }
+   ],
+   [],
+   []
+  ]
+ }
+}

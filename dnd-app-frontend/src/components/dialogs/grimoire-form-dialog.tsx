@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useI18n } from '@/context/i18n-context';
+import { useI18n, type TranslationKey } from '@/context/i18n-context';
+import { errorText } from '@/lib/api-error';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,22 +26,25 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
-const formSchema = z.object({
-  id: z.string().min(3, 'Data Source ID must be at least 3 characters.'),
-  name: z.string().min(3, 'Grimoire Name must be at least 3 characters.')
+const buildSchema = (t: (key: TranslationKey) => string) => z.object({
+  id: z.string().trim().min(3, t('Data Source ID must be at least 3 characters.')),
+  name: z.string().trim().min(3, t('Grimoire Name must be at least 3 characters.')),
 });
-
-type FormInput = z.input<typeof formSchema>;
-type FormData = z.output<typeof formSchema>;
+type FormSchema = ReturnType<typeof buildSchema>;
+type FormInput = z.input<FormSchema>;
+type FormData = z.output<FormSchema>;
 
 interface GrimoireFormDialogProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    onSave: (id: string, name: string) => void;
+    /** Wirft bei einem Fehler (z. B. Datenquelle nicht erreichbar); der Dialog bleibt dann offen und zeigt die Meldung. */
+    onSave: (id: string, name: string) => Promise<void>;
 }
 
 export function GrimoireFormDialog({ isOpen, onOpenChange, onSave }: GrimoireFormDialogProps) {
   const { t } = useI18n();
+  const formSchema = useMemo(() => buildSchema(t), [t]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const form = useForm<FormInput, any, FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -52,12 +56,18 @@ export function GrimoireFormDialog({ isOpen, onOpenChange, onSave }: GrimoireFor
   useEffect(() => {
     if (isOpen) {
       form.reset({ id: '', name: '' });
+      setSubmitError(null);
     }
   }, [isOpen, form]);
 
-  function onSubmit(values: FormData) {
-    onSave(values.id, values.name);
-    onOpenChange(false);
+  async function onSubmit(values: FormData) {
+    setSubmitError(null);
+    try {
+      await onSave(values.id, values.name);
+      onOpenChange(false);
+    } catch (error) {
+      setSubmitError(errorText(error) ?? t('Error'));
+    }
   }
 
   return (
@@ -97,9 +107,10 @@ export function GrimoireFormDialog({ isOpen, onOpenChange, onSave }: GrimoireFor
                 </FormItem>
               )}
             />
+            {submitError && <p className="text-sm font-medium text-destructive" role="alert" data-testid="grimoire-form-error">{submitError}</p>}
             <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
-                <Button type="submit">{t('Add Grimoire')}</Button>
+                <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? t('Connecting…') : t('Add Grimoire')}</Button>
             </DialogFooter>
           </form>
         </Form>

@@ -77,4 +77,16 @@ export async function openCampaign(page: Page, campaignId: string) {
     await expect(page.getByRole('tablist').first()).toBeVisible({ timeout: 30_000 });
 }
 
+/** Reiter „Charakter“ → Unterreiter Bogen, Inventar oder Werkbank (Kampagnenseite muss offen sein). */
+export async function openCharacterSection(page: Page, section: 'sheet' | 'inventory' | 'crafting') {
+    await page.getByTestId('tab-character').click();
+    await page.getByTestId(`subtab-${section}`).click();
+}
+
+/** DM: Spieler (Charakter- oder Username) bzw. „Gruppeninventare“ im Charakter-Reiter wählen. */
+export async function selectSubject(page: Page, name: string | RegExp) {
+    await page.getByTestId('character-subject').click();
+    await page.getByRole('option', { name }).click();
+}
+
 export { expect };

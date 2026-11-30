@@ -1,0 +1,1389 @@
+{
+ "format": "tavern-template",
+ "formatVersion": 1,
+ "meta": {
+  "name": {
+   "de": "Pendragon (dt. Ausgabe 1988)",
+   "en": "Pendragon (German edition 1988)"
+  },
+  "description": {
+   "de": "Aufbau wie der deutsche Charakterbogen von 1988: Persönliche Angaben, Charakteristika, Persönlichkeitsmerkmale mit Ritterwürde, Leidenschaften (Gefühl/Objekt/Intensität), Fertigkeiten mit Sprachen und Sitten, Turnier, Ross und Knappe. Nur Struktur, keine Regeltexte.",
+   "en": "Layout of the German 1988 character sheet: personal data, characteristics, personality traits with chivalry, passions (feeling/object/intensity), skills with languages and customs, tourney, horse and squire. Structure only, no rules text."
+  },
+  "system": "Pendragon",
+  "locale": "de",
+  "license": "Pendragon ist ein Spiel von Chaosium Inc.; die deutsche Ausgabe von 1988 erschien bei Fantasy Productions. Diese Vorlage enthält nur Struktur und Begriffe des Charakterbogens, keine Regeltexte. Lizenzfrage vor einer Veröffentlichung klären."
+ },
+ "tables": [
+  {
+   "key": "ruhm_schwellen",
+   "label": {
+    "de": "Ruhmespunkte",
+    "en": "Glory points"
+   },
+   "rows": {
+    "1": 1000,
+    "2": 2000,
+    "3": 3000,
+    "4": 4000,
+    "5": 5000,
+    "6": 6000,
+    "7": 7000,
+    "8": 8000,
+    "9": 9000,
+    "10": 10000,
+    "11": 11000,
+    "12": 12000,
+    "13": 13000,
+    "14": 14000,
+    "15": 15000,
+    "16": 16000,
+    "17": 17000,
+    "18": 18000,
+    "19": 19000,
+    "20": 20000
+   }
+  }
+ ],
+ "values": [
+  {
+   "key": "name_ritter",
+   "label": {
+    "de": "Name",
+    "en": "Name"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "spieler",
+   "label": {
+    "de": "Spieler",
+    "en": "Player"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "herkunftsland",
+   "label": {
+    "de": "Herkunftsland",
+    "en": "Homeland"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "kultur",
+   "label": {
+    "de": "Kultur",
+    "en": "Culture"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "religion",
+   "label": {
+    "de": "Religion",
+    "en": "Religion"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "vater_name",
+   "label": {
+    "de": "Name des Vaters",
+    "en": "Father's name"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "vater_stand",
+   "label": {
+    "de": "Stand des Vaters",
+    "en": "Father's class"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "sohn_nr",
+   "label": {
+    "de": "Sohn Nr.",
+    "en": "Son number"
+   },
+   "kind": "input",
+   "type": "number",
+   "group": "Persönliche Angaben",
+   "min": 0
+  },
+  {
+   "key": "lehnsherr",
+   "label": {
+    "de": "Lehnsherr",
+    "en": "Liege lord"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "stand",
+   "label": {
+    "de": "Derzeitiger Stand",
+    "en": "Current class"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "wohnsitz",
+   "label": {
+    "de": "Derzeitiger Wohnsitz",
+    "en": "Current home"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "alter",
+   "label": {
+    "de": "Alter",
+    "en": "Age"
+   },
+   "kind": "input",
+   "type": "number",
+   "group": "Persönliche Angaben",
+   "min": 0
+  },
+  {
+   "key": "geburtsjahr",
+   "label": {
+    "de": "Geburtsjahr",
+    "en": "Year born"
+   },
+   "kind": "input",
+   "type": "number",
+   "group": "Persönliche Angaben",
+   "min": 0
+  },
+  {
+   "key": "kennzeichen",
+   "label": {
+    "de": "Besondere Kennzeichen",
+    "en": "Distinctive features"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "wappen",
+   "label": {
+    "de": "Wappen",
+    "en": "Coat of arms"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönliche Angaben"
+  },
+  {
+   "key": "ruhm",
+   "label": {
+    "de": "Gesamtruhm",
+    "en": "Total glory"
+   },
+   "kind": "input",
+   "type": "number",
+   "min": 0,
+   "default": 0,
+   "group": "Fortschritt"
+  },
+  {
+   "key": "religionsbonus",
+   "label": {
+    "de": "Religionsbonus",
+    "en": "Religious bonus"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Persönlichkeitsmerkmale"
+  },
+  {
+   "key": "ritterwuerde",
+   "label": {
+    "de": "Ritterwürde [•] (Summe)",
+    "en": "Chivalry [•] (sum)"
+   },
+   "kind": "derived",
+   "group": "Persönlichkeitsmerkmale",
+   "formula": "wesenszuege.arbeitsam + wesenszuege.bescheiden + wesenszuege.gerecht + wesenszuege.gnaedig + wesenszuege.grosszuegig + wesenszuege.tapfer"
+  },
+  {
+   "key": "siege",
+   "label": {
+    "de": "Siege",
+    "en": "Wins"
+   },
+   "kind": "input",
+   "type": "number",
+   "min": 0,
+   "default": 0,
+   "group": "Turnier"
+  },
+  {
+   "key": "niederlagen",
+   "label": {
+    "de": "Niederlagen",
+    "en": "Losses"
+   },
+   "kind": "input",
+   "type": "number",
+   "min": 0,
+   "default": 0,
+   "group": "Turnier"
+  },
+  {
+   "key": "ruestungstyp",
+   "label": {
+    "de": "Rüstungstyp",
+    "en": "Armor type"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Ausrüstung"
+  },
+  {
+   "key": "ruestungswert",
+   "label": {
+    "de": "Rüstungswert",
+    "en": "Armor value"
+   },
+   "kind": "input",
+   "type": "number",
+   "min": 0,
+   "default": 0,
+   "group": "Ausrüstung"
+  },
+  {
+   "key": "gro",
+   "label": {
+    "de": "Größe",
+    "en": "Size"
+   },
+   "short": "GRO",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 30,
+   "default": 10,
+   "group": "Charakteristika",
+   "check": "w20u"
+  },
+  {
+   "key": "ges",
+   "label": {
+    "de": "Geschicklichkeit",
+    "en": "Dexterity"
+   },
+   "short": "GES",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 30,
+   "default": 10,
+   "group": "Charakteristika",
+   "check": "w20u"
+  },
+  {
+   "key": "str",
+   "label": {
+    "de": "Stärke",
+    "en": "Strength"
+   },
+   "short": "STR",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 30,
+   "default": 10,
+   "group": "Charakteristika",
+   "check": "w20u"
+  },
+  {
+   "key": "kon",
+   "label": {
+    "de": "Konstitution",
+    "en": "Constitution"
+   },
+   "short": "KON",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 30,
+   "default": 10,
+   "group": "Charakteristika",
+   "check": "w20u"
+  },
+  {
+   "key": "aus",
+   "label": {
+    "de": "Aussehen",
+    "en": "Appearance"
+   },
+   "short": "AUS",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 30,
+   "default": 10,
+   "group": "Charakteristika",
+   "check": "w20u"
+  },
+  {
+   "key": "tp_max",
+   "label": {
+    "de": "Gesamttrefferpunkte",
+    "en": "Total hit points"
+   },
+   "kind": "derived",
+   "formula": "kon + gro",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "schwere_verletzung",
+   "label": {
+    "de": "Schwere Verletzung",
+    "en": "Major wound"
+   },
+   "kind": "derived",
+   "formula": "kon",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "niederschlag",
+   "label": {
+    "de": "Niederschlag",
+    "en": "Knockdown"
+   },
+   "kind": "derived",
+   "formula": "gro",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "bewusstlos_ab",
+   "label": {
+    "de": "Bewusstlos",
+    "en": "Unconscious"
+   },
+   "kind": "derived",
+   "formula": "round(tp_max / 4)",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "bewegung",
+   "label": {
+    "de": "Bewegung (Ellen/Rd.)",
+    "en": "Movement (yards/round)"
+   },
+   "kind": "derived",
+   "formula": "round((str + ges) / 10)",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "schaden",
+   "label": {
+    "de": "Schaden",
+    "en": "Damage"
+   },
+   "kind": "derived",
+   "formula": "concat(round((str + gro) / 6), \"W6\")",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "heilung",
+   "label": {
+    "de": "Heilung (Punkte/Woche)",
+    "en": "Healing (points/week)"
+   },
+   "kind": "derived",
+   "formula": "round((str + kon) / 10)",
+   "group": "Abgeleitet"
+  }
+ ],
+ "checks": [
+  {
+   "key": "w20u",
+   "label": {
+    "de": "W20 ≤ Wert",
+    "en": "d20 ≤ value"
+   },
+   "dice": "1d20",
+   "total": "roll + max(value - 20, 0)",
+   "outcomes": [
+    {
+     "if": "natural == min(value, 20) or (value > 20 and total >= 20)",
+     "label": {
+      "de": "Kritischer Erfolg",
+      "en": "Critical success"
+     },
+     "tone": "great"
+    },
+    {
+     "if": "natural == 20",
+     "label": {
+      "de": "Patzer",
+      "en": "Fumble"
+     },
+     "tone": "bad"
+    },
+    {
+     "if": "natural < value",
+     "label": {
+      "de": "Erfolg",
+      "en": "Success"
+     },
+     "tone": "good"
+    },
+    {
+     "label": {
+      "de": "Misserfolg",
+      "en": "Failure"
+     },
+     "tone": "bad"
+    }
+   ]
+  }
+ ],
+ "lists": [
+  {
+   "key": "wesenszuege",
+   "label": {
+    "de": "Persönlichkeitsmerkmale",
+    "en": "Personality traits"
+   },
+   "type": "pairs",
+   "sum": 20,
+   "check": "w20u",
+   "checkmarks": true,
+   "highlightFrom": 16,
+   "entries": [
+    {
+     "key": "arbeitsam",
+     "left": {
+      "de": "• Arbeitsam",
+      "en": "• Energetic"
+     },
+     "right": {
+      "de": "Faul",
+      "en": "Lazy"
+     },
+     "default": 10
+    },
+    {
+     "key": "bescheiden",
+     "left": {
+      "de": "• Bescheiden",
+      "en": "• Modest"
+     },
+     "right": {
+      "de": "Stolz",
+      "en": "Proud"
+     },
+     "default": 10
+    },
+    {
+     "key": "ehrlich",
+     "left": {
+      "de": "Ehrlich",
+      "en": "Honest"
+     },
+     "right": {
+      "de": "Falsch",
+      "en": "Deceitful"
+     },
+     "default": 10
+    },
+    {
+     "key": "enthaltsam",
+     "left": {
+      "de": "Enthaltsam",
+      "en": "Temperate"
+     },
+     "right": {
+      "de": "Schwelgerisch",
+      "en": "Indulgent"
+     },
+     "default": 10
+    },
+    {
+     "key": "fromm",
+     "left": {
+      "de": "Fromm",
+      "en": "Pious"
+     },
+     "right": {
+      "de": "Weltlich",
+      "en": "Worldly"
+     },
+     "default": 10
+    },
+    {
+     "key": "gerecht",
+     "left": {
+      "de": "• Gerecht",
+      "en": "• Just"
+     },
+     "right": {
+      "de": "Willkürlich",
+      "en": "Arbitrary"
+     },
+     "default": 10
+    },
+    {
+     "key": "gnaedig",
+     "left": {
+      "de": "• Gnädig",
+      "en": "• Merciful"
+     },
+     "right": {
+      "de": "Grausam",
+      "en": "Cruel"
+     },
+     "default": 10
+    },
+    {
+     "key": "grosszuegig",
+     "left": {
+      "de": "• Großzügig",
+      "en": "• Generous"
+     },
+     "right": {
+      "de": "Selbstsüchtig",
+      "en": "Selfish"
+     },
+     "default": 10
+    },
+    {
+     "key": "keusch",
+     "left": {
+      "de": "Keusch",
+      "en": "Chaste"
+     },
+     "right": {
+      "de": "Lüstern",
+      "en": "Lustful"
+     },
+     "default": 10
+    },
+    {
+     "key": "nachsichtig",
+     "left": {
+      "de": "Nachsichtig",
+      "en": "Forgiving"
+     },
+     "right": {
+      "de": "Rachsüchtig",
+      "en": "Vengeful"
+     },
+     "default": 10
+    },
+    {
+     "key": "tapfer",
+     "left": {
+      "de": "• Tapfer",
+      "en": "• Valorous"
+     },
+     "right": {
+      "de": "Feige",
+      "en": "Cowardly"
+     },
+     "default": 10
+    },
+    {
+     "key": "vertrauend",
+     "left": {
+      "de": "Vertrauend",
+      "en": "Trusting"
+     },
+     "right": {
+      "de": "Zweifelnd",
+      "en": "Suspicious"
+     },
+     "default": 10
+    }
+   ]
+  },
+  {
+   "key": "leidenschaften",
+   "label": {
+    "de": "Leidenschaften",
+    "en": "Passions"
+   },
+   "type": "entries",
+   "check": "w20u",
+   "checkmarks": true,
+   "allowCustom": true,
+   "highlightFrom": 16,
+   "fields": [
+    {
+     "key": "objekt",
+     "label": {
+      "de": "Objekt",
+      "en": "Object"
+     },
+     "type": "text"
+    },
+    {
+     "key": "wert",
+     "label": {
+      "de": "Intensität",
+      "en": "Intensity"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 40,
+     "default": 10
+    }
+   ],
+   "entries": [
+    {
+     "key": "gefolgschaft",
+     "label": {
+      "de": "• Gefolgschaft",
+      "en": "• Loyalty"
+     },
+     "objekt": "Lehnsherr",
+     "wert": 10
+    },
+    {
+     "key": "liebe",
+     "label": {
+      "de": "Liebe",
+      "en": "Love"
+     },
+     "objekt": "Familie",
+     "wert": 10
+    }
+   ]
+  },
+  {
+   "key": "fertigkeiten",
+   "label": {
+    "de": "Fertigkeiten",
+    "en": "Skills"
+   },
+   "type": "entries",
+   "check": "w20u",
+   "checkmarks": true,
+   "allowCustom": true,
+   "fields": [
+    {
+     "key": "wert",
+     "label": {
+      "de": "Wert",
+      "en": "Value"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 40,
+     "default": 0
+    }
+   ],
+   "entries": [
+    {
+     "key": "aufmerksamkeit",
+     "label": {
+      "de": "Aufmerksamkeit",
+      "en": "Awareness"
+     },
+     "wert": 0
+    },
+    {
+     "key": "boot",
+     "label": {
+      "de": "Boot",
+      "en": "Boating"
+     },
+     "wert": 0
+    },
+    {
+     "key": "erste_hilfe",
+     "label": {
+      "de": "† Erste Hilfe",
+      "en": "† First Aid"
+     },
+     "wert": 0
+    },
+    {
+     "key": "etikette",
+     "label": {
+      "de": "Etikette",
+      "en": "Courtesy"
+     },
+     "wert": 0
+    },
+    {
+     "key": "falknerei",
+     "label": {
+      "de": "Falknerei",
+      "en": "Falconry"
+     },
+     "wert": 0
+    },
+    {
+     "key": "gesang",
+     "label": {
+      "de": "Gesang",
+      "en": "Singing"
+     },
+     "wert": 0
+    },
+    {
+     "key": "gottesdienst",
+     "label": {
+      "de": "Gottesdienst",
+      "en": "Religion"
+     },
+     "wert": 0
+    },
+    {
+     "key": "heilkunst",
+     "label": {
+      "de": "Heilkunst",
+      "en": "Chirurgery"
+     },
+     "wert": 0
+    },
+    {
+     "key": "heraldik",
+     "label": {
+      "de": "Heraldik",
+      "en": "Heraldry"
+     },
+     "wert": 0
+    },
+    {
+     "key": "identifikation",
+     "label": {
+      "de": "Identifikation",
+      "en": "Recognize"
+     },
+     "wert": 0
+    },
+    {
+     "key": "instrument",
+     "label": {
+      "de": "Instrument",
+      "en": "Play"
+     },
+     "wert": 0
+    },
+    {
+     "key": "intrigen",
+     "label": {
+      "de": "Intrigen",
+      "en": "Intrigue"
+     },
+     "wert": 0
+    },
+    {
+     "key": "irisch",
+     "label": {
+      "de": "Irisch",
+      "en": "Irish"
+     },
+     "wert": 0
+    },
+    {
+     "key": "irische_sitten",
+     "label": {
+      "de": "Irische Sitten",
+      "en": "Irish customs"
+     },
+     "wert": 0
+    },
+    {
+     "key": "kymrisch",
+     "label": {
+      "de": "Kymrisch",
+      "en": "Cymric"
+     },
+     "wert": 0
+    },
+    {
+     "key": "kymrische_schrift",
+     "label": {
+      "de": "Kymrische Schrift",
+      "en": "Cymric script"
+     },
+     "wert": 0
+    },
+    {
+     "key": "kymrische_sitten",
+     "label": {
+      "de": "Kymrische Sitten",
+      "en": "Cymric customs"
+     },
+     "wert": 0
+    },
+    {
+     "key": "latein",
+     "label": {
+      "de": "Latein",
+      "en": "Latin"
+     },
+     "wert": 0
+    },
+    {
+     "key": "lateinische_schrift",
+     "label": {
+      "de": "Lateinische Schrift",
+      "en": "Latin script"
+     },
+     "wert": 0
+    },
+    {
+     "key": "piktisch",
+     "label": {
+      "de": "Piktisch",
+      "en": "Pictish"
+     },
+     "wert": 0
+    },
+    {
+     "key": "piktische_sitten",
+     "label": {
+      "de": "Piktische Sitten",
+      "en": "Pictish customs"
+     },
+     "wert": 0
+    },
+    {
+     "key": "redekunst",
+     "label": {
+      "de": "Redekunst",
+      "en": "Orate"
+     },
+     "wert": 0
+    },
+    {
+     "key": "roemische_sitten",
+     "label": {
+      "de": "Römische Sitten",
+      "en": "Roman customs"
+     },
+     "wert": 0
+    },
+    {
+     "key": "saechsisch",
+     "label": {
+      "de": "Sächsisch",
+      "en": "Saxon"
+     },
+     "wert": 0
+    },
+    {
+     "key": "saechsische_sitten",
+     "label": {
+      "de": "Sächsische Sitten",
+      "en": "Saxon customs"
+     },
+     "wert": 0
+    },
+    {
+     "key": "schwimmen",
+     "label": {
+      "de": "Schwimmen",
+      "en": "Swimming"
+     },
+     "wert": 0
+    },
+    {
+     "key": "spiel",
+     "label": {
+      "de": "Spiel",
+      "en": "Gaming"
+     },
+     "wert": 0
+    },
+    {
+     "key": "spuren_lesen",
+     "label": {
+      "de": "Spuren lesen",
+      "en": "Tracking"
+     },
+     "wert": 0
+    },
+    {
+     "key": "tanz",
+     "label": {
+      "de": "Tanz",
+      "en": "Dancing"
+     },
+     "wert": 0
+    },
+    {
+     "key": "turnier",
+     "label": {
+      "de": "Turnier",
+      "en": "Tourney"
+     },
+     "wert": 0
+    },
+    {
+     "key": "verwaltung",
+     "label": {
+      "de": "Verwaltung",
+      "en": "Stewardship"
+     },
+     "wert": 0
+    },
+    {
+     "key": "volksweisheit",
+     "label": {
+      "de": "Volksweisheit",
+      "en": "Folk lore"
+     },
+     "wert": 0
+    }
+   ]
+  },
+  {
+   "key": "kampf",
+   "label": {
+    "de": "Kämpferische Fertigkeiten",
+    "en": "Combat skills"
+   },
+   "type": "entries",
+   "check": "w20u",
+   "checkmarks": true,
+   "allowCustom": true,
+   "fields": [
+    {
+     "key": "wert",
+     "label": {
+      "de": "Wert",
+      "en": "Value"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 40,
+     "default": 0
+    }
+   ],
+   "entries": [
+    {
+     "key": "schlacht",
+     "label": {
+      "de": "† Schlacht",
+      "en": "† Battle"
+     },
+     "wert": 0
+    },
+    {
+     "key": "lanze",
+     "label": {
+      "de": "† Lanze (beritten)",
+      "en": "† Lance (mounted)"
+     },
+     "wert": 0
+    },
+    {
+     "key": "reiten",
+     "label": {
+      "de": "† Reiten",
+      "en": "† Horsemanship"
+     },
+     "wert": 0
+    },
+    {
+     "key": "schwert",
+     "label": {
+      "de": "† Schwert",
+      "en": "† Sword"
+     },
+     "wert": 0
+    }
+   ]
+  },
+  {
+   "key": "ross",
+   "label": {
+    "de": "Ross",
+    "en": "Horse"
+   },
+   "type": "table",
+   "columns": [
+    {
+     "key": "art",
+     "label": {
+      "de": "Art",
+      "en": "Type"
+     },
+     "type": "text"
+    },
+    {
+     "key": "schaden",
+     "label": {
+      "de": "Schaden (W6)",
+      "en": "Damage (d6)"
+     },
+     "type": "text"
+    },
+    {
+     "key": "bewegung",
+     "label": {
+      "de": "Bewegung",
+      "en": "Movement"
+     },
+     "type": "number",
+     "min": 0
+    },
+    {
+     "key": "ausruestung",
+     "label": {
+      "de": "Mitgeführte Ausrüstung",
+      "en": "Carried equipment"
+     },
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "knappe",
+   "label": {
+    "de": "Knappe",
+    "en": "Squire"
+   },
+   "type": "table",
+   "columns": [
+    {
+     "key": "name",
+     "label": {
+      "de": "Name",
+      "en": "Name"
+     },
+     "type": "text"
+    },
+    {
+     "key": "alter",
+     "label": {
+      "de": "Alter",
+      "en": "Age"
+     },
+     "type": "number",
+     "min": 0
+    },
+    {
+     "key": "ross",
+     "label": {
+      "de": "Ross",
+      "en": "Horse"
+     },
+     "type": "text"
+    },
+    {
+     "key": "anmerkungen",
+     "label": {
+      "de": "Anmerkungen & Ausrüstung",
+      "en": "Notes & equipment"
+     },
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "resources": [
+  {
+   "key": "tp",
+   "label": {
+    "de": "Momentane Trefferpunkte",
+    "en": "Current hit points"
+   },
+   "type": "bar",
+   "max": "tp_max",
+   "markers": [
+    {
+     "at": "bewusstlos_ab",
+     "label": {
+      "de": "Bewusstlos",
+      "en": "Unconscious"
+     }
+    }
+   ],
+   "on": {
+    "genesung": "min(max, current + heilung)"
+   }
+  }
+ ],
+ "events": [
+  {
+   "key": "genesung",
+   "label": {
+    "de": "Woche Heilung",
+    "en": "Week of healing"
+   }
+  }
+ ],
+ "slots": [],
+ "itemFields": [],
+ "ammo": null,
+ "progression": [
+  {
+   "key": "ruhm_spur",
+   "label": {
+    "de": "Gesamtruhm",
+    "en": "Total glory"
+   },
+   "mode": "thresholds",
+   "value": "ruhm",
+   "table": "ruhm_schwellen"
+  },
+  {
+   "key": "winterphase",
+   "label": {
+    "de": "Winterphase",
+    "en": "Winter phase"
+   },
+   "mode": "checkmarks",
+   "lists": [
+    "wesenszuege",
+    "leidenschaften",
+    "fertigkeiten",
+    "kampf"
+   ],
+   "dice": "1d20",
+   "success": "natural > value or natural == 20",
+   "gain": "1",
+   "field": "wert"
+  }
+ ],
+ "advancement": [
+  {
+   "track": "ruhm_spur",
+   "when": "always",
+   "type": "points",
+   "label": {
+    "de": "Ruhmespunkt: +1 auf eine Charakteristik",
+    "en": "Glory point: +1 to a characteristic"
+   },
+   "targets": [
+    "gro",
+    "ges",
+    "str",
+    "kon",
+    "aus"
+   ],
+   "amount": 1,
+   "maxPer": 1,
+   "cap": 21
+  },
+  {
+   "track": "ruhm_spur",
+   "when": "always",
+   "type": "note",
+   "label": {
+    "de": "Alternativ: Fertigkeit, Persönlichkeitsmerkmal oder Leidenschaft (als Notiz)",
+    "en": "Alternatively: skill, trait or passion (as note)"
+   }
+  }
+ ],
+ "spells": null,
+ "layout": {
+  "columns": [
+   [
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Persönliche Angaben",
+      "en": "Personal data"
+     },
+     "style": "rows",
+     "source": [
+      "spieler",
+      "name_ritter",
+      "herkunftsland",
+      "kultur",
+      "religion",
+      "vater_name",
+      "vater_stand",
+      "sohn_nr",
+      "lehnsherr",
+      "stand",
+      "wohnsitz",
+      "alter",
+      "geburtsjahr"
+     ]
+    },
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Persönlichkeitsmerkmale",
+      "en": "Personality traits"
+     },
+     "source": [
+      "religionsbonus",
+      "ritterwuerde"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "pairs",
+     "source": "wesenszuege",
+     "title": {
+      "de": "Persönlichkeitsmerkmale · • = ritterlich",
+      "en": "Personality traits · • = chivalrous"
+     }
+    },
+    {
+     "block": "list",
+     "source": "leidenschaften",
+     "title": {
+      "de": "Leidenschaften · Gefühl / Objekt / Intensität",
+      "en": "Passions · feeling / object / intensity"
+     }
+    },
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Ausrüstung",
+      "en": "Equipment"
+     },
+     "source": [
+      "ruestungstyp",
+      "ruestungswert"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "equipment",
+     "title": {
+      "de": "Ausrüstung",
+      "en": "Equipment"
+     }
+    }
+   ],
+   [
+    {
+     "block": "grid",
+     "title": {
+      "de": "Charakteristika",
+      "en": "Characteristics"
+     },
+     "source": [
+      "gro",
+      "ges",
+      "str",
+      "kon",
+      "aus"
+     ],
+     "show": "value"
+    },
+    {
+     "block": "valueList",
+     "source": [
+      "tp_max",
+      "schwere_verletzung",
+      "niederschlag",
+      "bewusstlos_ab",
+      "bewegung",
+      "schaden",
+      "heilung"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "bar",
+     "source": "tp",
+     "events": [
+      "genesung"
+     ]
+    },
+    {
+     "block": "list",
+     "source": "fertigkeiten",
+     "title": {
+      "de": "Fertigkeiten",
+      "en": "Skills"
+     },
+     "columns": 2
+    }
+   ],
+   [
+    {
+     "block": "progress",
+     "source": "ruhm_spur"
+    },
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Wappen & Kennzeichen",
+      "en": "Arms & features"
+     },
+     "source": [
+      "wappen",
+      "kennzeichen"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "list",
+     "source": "kampf",
+     "title": {
+      "de": "Kämpferische Fertigkeiten",
+      "en": "Combat skills"
+     }
+    },
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Turnier",
+      "en": "Tourney"
+     },
+     "source": [
+      "siege",
+      "niederlagen"
+     ],
+     "style": "tiles"
+    },
+    {
+     "block": "table",
+     "source": "ross",
+     "title": {
+      "de": "Ross",
+      "en": "Horse"
+     }
+    },
+    {
+     "block": "table",
+     "source": "knappe",
+     "title": {
+      "de": "Knappe",
+      "en": "Squire"
+     }
+    },
+    {
+     "block": "text",
+     "source": "notes",
+     "title": {
+      "de": "Notizen",
+      "en": "Notes"
+     }
+    }
+   ]
+  ]
+ }
+}

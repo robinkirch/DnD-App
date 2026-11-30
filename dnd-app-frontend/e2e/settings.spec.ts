@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, asUser, openCampaign } from './fixtures/test';
+import { test, expect, asUser, openCampaign, openCharacterSection, selectSubject } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api, storageStateFor } from './fixtures/api';
 import { CATEGORIES, RECIPES, USERS } from './fixtures/seed-data';
@@ -170,7 +170,8 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
         expect(campaign.inventorySettings.additionalInventories).toEqual(
             expect.arrayContaining([expect.objectContaining({ name: 'E2E Truhe', size: 5 })]));
 
-        await page.getByRole('tab', { name: T('Inventories') }).click();
+        await openCharacterSection(page, 'inventory');
+        await selectSubject(page, T('Group inventories'));
         await expect(page.getByRole('tab', { name: 'E2E Truhe' })).toBeVisible({ timeout: 20_000 });
     });
 

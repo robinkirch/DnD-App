@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, asUser } from './fixtures/test';
+import { test, expect, asUser, openCharacterSection } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api, storageStateFor } from './fixtures/api';
 import { CAMPAIGN, PASSWORD, TINY_PNG, USERS } from './fixtures/seed-data';
@@ -92,15 +92,20 @@ test.describe('Profil', () => {
             const ctx = await browser.newContext({ storageState: storageStateFor('dm') });
             const dmPage = await ctx.newPage();
             await dmPage.goto(`/campaigns/${seed.campaignId}`);
-            await dmPage.getByRole('tab', { name: T('Inventories') }).click();
+            await openCharacterSection(dmPage, 'inventory');
+            await dmPage.getByTestId('character-subject').click();
+            const option = dmPage.getByRole('option', { name: characterName });
+            await expect(option).toBeVisible({ timeout: 20_000 });
+            await expect(option.locator('img[src*="/characters/"]')).toBeVisible();
+            await option.click();
             const tab = dmPage.getByRole('tab', { name: characterName });
-            await expect(tab).toBeVisible({ timeout: 20_000 });
-            await expect(tab.locator('img[src*="/characters/"]')).toBeVisible();
+            await expect(tab.locator('img[src*="/characters/"]')).toBeVisible({ timeout: 20_000 });
 
             await dmPage.getByRole('tab', { name: T("DM's Campaign Log") }).click();
             const entry = dmPage.locator('div.rounded', { hasText: 'E2E Notiz mit Charakterbild' }).last();
             await expect(entry.getByTestId('log-creator')).toHaveText(`— ${characterName}`);
-            await expect(entry.locator('img[src*="/characters/"]')).toBeVisible();
+            // Verfasser-Bild und Bild im Spieler-Verweis → mindestens eines sichtbar
+            await expect(entry.locator('img[src*="/characters/"]').first()).toBeVisible();
             await ctx.close();
         });
 

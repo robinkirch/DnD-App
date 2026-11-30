@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Backpack, Hammer, KeySquare, Package, UserIcon, UtensilsCrossed } from 'lucide-react';
+import { Backpack, KeySquare, Package, UserIcon, UtensilsCrossed } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { campaignDmUsername, isAmmoRecipe, isCampaignDm } from '@tavern/shared';
 import type { Campaign, Grimoire, InventoryItem, User } from '@/lib/types';
@@ -33,6 +33,10 @@ interface PlayerDashboardProps {
     hasOwnInventory?: boolean;
     /** DM-Ansicht: Spieler, deren Hauptinventar angezeigt wird. */
     playerInventoryAccess?: User[] | null;
+    /** Gruppeninventare als Reiter zeigen (Spieler immer; DM nur bei Auswahl „Gruppeninventare“). */
+    showGroups?: boolean;
+    /** `crafting` = nur die Werkbank (Unterreiter im Charakter-Reiter). */
+    view?: 'inventory' | 'crafting';
 }
 
 type Preset = 'food' | 'key' | 'normal';
@@ -47,10 +51,10 @@ type DialogState =
     | null;
 
 /**
- * Inventar-Tab: eigenes Inventar (Spieler), Gruppeninventare, Spielerinventare (DM) und Crafting.
+ * Inventar (Unterreiter im Charakter-Reiter): eigenes Inventar (Spieler), Gruppeninventare, Spielerinventar (DM) bzw. die Werkbank.
  * Daten: `useInventoryData` (TanStack Query), Aktionen: `useInventoryActions`.
  */
-export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, playerInventoryAccess = null }: PlayerDashboardProps) {
+export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, playerInventoryAccess = null, showGroups = true, view = 'inventory' }: PlayerDashboardProps) {
     const { user } = useAuth();
     const username = user!.username;
     const { t } = useI18n();
@@ -59,7 +63,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
 
     const data = useInventoryData({ campaign, username, hasOwnInventory, playerInventoryAccess });
     const actions = useInventoryActions({ campaignId: campaign.id, username, otherInventories: data.otherInventories });
-    useTourPage('inventory', { isDm });
+    useTourPage('inventory', { isDm, ready: view === 'inventory' });
 
     const [dialog, setDialog] = useState<DialogState>(null);
     const closeDialog = (open: boolean) => { if (!open) setDialog(null); };
@@ -72,6 +76,8 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
 
     const otherPlayers = campaign.invitedUsernames.filter(u => u.username !== campaignDmUsername(campaign) && u.username !== username);
     const groupInventories = data.otherInventories.filter(inv => inv.type === 'group');
+    /** Als Reiter gezeigte Inventare (Ziele für „senden an“ bleiben alle Gruppeninventare). */
+    const shownInventories = data.otherInventories.filter(inv => inv.type === 'player' || showGroups);
     const addTarget = dialog?.kind === 'add' ? dialog : null;
 
     /** Munitionsplätze für ein Raster: eigene (`owner` fehlt) oder die eines Spielers (DM-Ansicht). */
@@ -142,7 +148,15 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
         </Accordion>
     );
 
-    const firstTab = hasOwnInventory ? 'main' : data.otherInventories[0]?.name ?? '';
+    const firstTab = hasOwnInventory ? 'main' : shownInventories[0]?.name ?? '';
+
+    if (view === 'crafting') {
+        return (
+            <div className="w-full mx-auto p-4">
+                <CraftingPanel grimoire={grimoire} inventory={data.playerInventory} groupInventories={groupInventories} onCraft={actions.craft} />
+            </div>
+        );
+    }
 
     return (
         <>
@@ -207,9 +221,9 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                 )}
 
                 <Tabs defaultValue={firstTab} className="w-full">
-                    <TabsList data-tour="inventory-tabs" className="grid w-full mb-6" style={{ gridTemplateColumns: `repeat(${data.otherInventories.length + 2}, minmax(0, 1fr))` }}>
+                    <TabsList data-tour="inventory-tabs" className="grid w-full mb-6" style={{ gridTemplateColumns: `repeat(${shownInventories.length + (hasOwnInventory ? 1 : 0)}, minmax(0, 1fr))` }}>
                         {hasOwnInventory && <TabsTrigger value="main"><Backpack className="w-4 h-4 mr-2" /> {t('Inventory')}</TabsTrigger>}
-                        {data.otherInventories.map(inv => {
+                        {shownInventories.map(inv => {
                             // Spielerinventar (DM-Ansicht): Charakterbild und -name dieser Kampagne
                             const player = inv.type === 'player' ? campaign.invitedUsernames.find(p => p.username === inv.name) : undefined;
                             return (
@@ -224,7 +238,6 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                 </TabsTrigger>
                             );
                         })}
-                        {hasOwnInventory && <TabsTrigger value="crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" /> {t('Crafting')}</TabsTrigger>}
                     </TabsList>
 
                     {hasOwnInventory && (
@@ -255,12 +268,12 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                             <hr className="my-8" />
                             {data.categorized.foodBagged && bag('food', data.categorized.food, <UtensilsCrossed size={14} />, t('Food'))}
                             {data.categorized.keysBagged && bag('key', data.categorized.keys, <KeySquare size={14} />, t('Key'))}
-                            <EquipmentPanel />
+                            <EquipmentPanel campaignId={campaign.id} username={username} />
                         </TabsContent>
                     )}
 
-                    {data.otherInventories.map(inv => (
-                        <TabsContent key={inv.name} value={inv.name} data-tour="inventory-grid">
+                    {shownInventories.map(inv => (
+                        <TabsContent key={inv.name} value={inv.name} data-tour="inventory-grid" className="space-y-6">
                             <InventoryGrid
                                 {...gridProps}
                                 capacity={inv.size}
@@ -274,14 +287,10 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                 hasDraggableItems
                                 ammo={inv.type === 'player' ? ammoFor(inv.ammo, inv.name) : undefined}
                             />
+                            {/* DM-Ansicht eines Spielers: dessen Ausrüstung */}
+                            {inv.type === 'player' && <EquipmentPanel campaignId={campaign.id} username={inv.name} />}
                         </TabsContent>
                     ))}
-
-                    {hasOwnInventory && (
-                        <TabsContent value="crafting">
-                            <CraftingPanel grimoire={grimoire} inventory={data.playerInventory} groupInventories={groupInventories} onCraft={actions.craft} />
-                        </TabsContent>
-                    )}
                 </Tabs>
             </div>
         </>

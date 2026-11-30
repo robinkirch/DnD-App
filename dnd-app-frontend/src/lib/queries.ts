@@ -6,6 +6,8 @@ import {
     fetchDamageTypes, getAllQuestBoards, getCampaignById, getCampaignGrimoire, getCampaignsForUser, getFullSessions,
     getGrimoireById, getGrimoiresByUsername, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery,
+    getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
+    getItemOverrides, getGrimoireTemplateData,
 } from './data-service';
 
 /**
@@ -34,6 +36,18 @@ export const queryKeys = {
     money: (campaignId: string) => ['campaign', campaignId, 'inventory', 'money'] as const,
 
     onboarding: ['me', 'onboarding'] as const,
+
+    templates: ['templates'] as const,
+    template: (templateId: string) => ['templates', templateId] as const,
+    campaignTemplate: (campaignId: string) => ['campaign', campaignId, 'template'] as const,
+    characters: (campaignId: string) => ['campaign', campaignId, 'characters'] as const,
+    character: (campaignId: string, username: string) => ['campaign', campaignId, 'characters', username] as const,
+    rolls: (campaignId: string) => ['campaign', campaignId, 'rolls'] as const,
+    spells: (campaignId: string) => ['campaign', campaignId, 'spells'] as const,
+    itemData: (campaignId: string) => ['campaign', campaignId, 'item-data'] as const,
+    itemOverrides: (campaignId: string) => ['campaign', campaignId, 'item-overrides'] as const,
+    progression: (campaignId: string) => ['campaign', campaignId, 'progression'] as const,
+    grimoireTemplateData: (grimoireId: string, templateId: string) => ['grimoire', grimoireId, 'template-data', templateId] as const,
 
     grimoires: ['grimoires'] as const,
     grimoire: (grimoireId: string) => ['grimoire', grimoireId] as const,
@@ -137,3 +151,42 @@ export const useGrimoires = (enabled = true) =>
 /** Vollständiges Grimoire (nur Editoren). */
 export const useGrimoire = (grimoireId: string | null | undefined, enabled = true) =>
     useQuery({ queryKey: queryKeys.grimoire(grimoireId ?? ''), queryFn: () => getGrimoireById(grimoireId!), enabled: enabled && !!grimoireId });
+
+// ============================================================================= Spielvorlagen & Charaktere
+
+export const useTemplates = (enabled = true) =>
+    useQuery({ queryKey: queryKeys.templates, queryFn: getTemplates, enabled });
+
+export const useTemplate = (templateId: string | undefined, enabled = true) =>
+    useQuery({ queryKey: queryKeys.template(templateId ?? ''), queryFn: () => getTemplate(templateId!), enabled: enabled && !!templateId });
+
+/** Vorlage der Kampagne (feste Version, ändert sich selten). */
+export const useCampaignTemplate = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.campaignTemplate(campaignId), queryFn: () => getCampaignTemplate(campaignId), enabled, staleTime: 10 * 60 * 1000 });
+
+/** DM: alle Charaktere, Spieler: der eigene. */
+export const useCharacters = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.characters(campaignId), queryFn: () => getCharacters(campaignId), enabled });
+
+export const useCharacter = (campaignId: string, username: string | undefined, enabled = true) =>
+    useQuery({ queryKey: queryKeys.character(campaignId, username ?? ''), queryFn: () => getCharacter(campaignId, username!), enabled: enabled && !!username });
+
+/** Letzte Würfe; alle 10 s neu laden, solange der Bogen offen ist (Live-Updates kommen später). */
+export const useRolls = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.rolls(campaignId), queryFn: () => getRolls(campaignId, 20), enabled, refetchInterval: 10_000, staleTime: 5_000 });
+
+export const useSpells = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.spells(campaignId), queryFn: () => getSpells(campaignId), enabled, staleTime: 30 * 60 * 1000 });
+
+export const useItemData = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.itemData(campaignId), queryFn: () => getItemData(campaignId), enabled });
+
+export const useItemOverrides = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.itemOverrides(campaignId), queryFn: () => getItemOverrides(campaignId), enabled });
+
+export const useProgression = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.progression(campaignId), queryFn: () => getProgression(campaignId), enabled, refetchInterval: 30_000 });
+
+/** Systemwerte aller Items eines Grimoires für eine Vorlage (Grimoire-Verwaltung). */
+export const useGrimoireTemplateData = (grimoireId: string, templateId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.grimoireTemplateData(grimoireId, templateId), queryFn: () => getGrimoireTemplateData(grimoireId, templateId), enabled: enabled && !!grimoireId && !!templateId });

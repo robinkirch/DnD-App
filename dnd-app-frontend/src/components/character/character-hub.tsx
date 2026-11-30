@@ -1,0 +1,138 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Backpack, Hammer, Package, ScrollText, UserIcon } from 'lucide-react';
+import { campaignDmUsername, isCampaignDm } from '@tavern/shared';
+import type { Campaign, Grimoire } from '@/lib/types';
+import { useAuth } from '@/context/auth-context';
+import { useI18n } from '@/context/i18n-context';
+import { thumbnailUrl } from '@/lib/image-url';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import PlayerDashboard from '@/components/inventory/player-dashboard';
+import { CharacterTab } from './character-tab';
+
+/** Auswahl „Gruppeninventare“ in der DM-Spielerauswahl. */
+const GROUPS = '__groups__';
+type Section = 'sheet' | 'inventory' | 'crafting';
+const SECTIONS: Section[] = ['sheet', 'inventory', 'crafting'];
+
+interface Stored { section?: Section; subject?: string }
+const storageKey = (campaignId: string) => `tavern-character-hub:${campaignId}`;
+function readStored(campaignId: string): Stored {
+    try { return JSON.parse(localStorage.getItem(storageKey(campaignId)) ?? '{}') as Stored; } catch { return {}; }
+}
+function writeStored(campaignId: string, value: Stored) {
+    try { localStorage.setItem(storageKey(campaignId), JSON.stringify(value)); } catch { /* nur Komfort */ }
+}
+
+/**
+ * Reiter „Charakter“ der Kampagnenseite mit den Unterreitern Bogen · Inventar · Werkbank.
+ * Spieler sehen ihren eigenen Charakter (Inventar inkl. Gruppeninventare). Der DM wählt oben einen Spieler oder
+ * „Gruppeninventare“; die Auswahl gilt für alle Unterreiter. Unterreiter und Auswahl werden je Kampagne gemerkt.
+ */
+export function CharacterHub({ campaign, grimoire }: { campaign: Campaign; grimoire: Grimoire | null }) {
+    const { user } = useAuth();
+    const { t } = useI18n();
+    const isDm = !!user && isCampaignDm(campaign, user.username);
+    const players = campaign.invitedUsernames.filter(u => u.username !== campaignDmUsername(campaign));
+    const hasGroups = (campaign.inventorySettings?.additionalInventories?.length ?? 0) > 0;
+
+    const [section, setSection] = useState<Section>('sheet');
+    const [subject, setSubject] = useState<string | undefined>(undefined);
+    // Gemerkte Auswahl erst im Browser lesen (kein localStorage beim Rendern)
+    useEffect(() => {
+        const stored = readStored(campaign.id);
+        if (stored.section && SECTIONS.includes(stored.section)) setSection(stored.section);
+        if (stored.subject) setSubject(stored.subject);
+    }, [campaign.id]);
+
+    const subjects = [...players.map(p => p.username), ...(hasGroups ? [GROUPS] : [])];
+    const current = isDm ? (subject && subjects.includes(subject) ? subject : subjects[0]) : user?.username;
+    const isGroups = current === GROUPS;
+    const available: Section[] = isDm ? (isGroups ? ['inventory'] : ['sheet', 'inventory']) : SECTIONS;
+    const active = available.includes(section) ? section : available[0];
+
+    const choose = (next: { section?: Section; subject?: string }) => {
+        if (next.section) setSection(next.section);
+        if (next.subject) setSubject(next.subject);
+        writeStored(campaign.id, { section: next.section ?? section, subject: next.subject ?? subject });
+    };
+
+    if (isDm && subjects.length === 0) {
+        return <div className="text-center py-10 border-2 border-dashed rounded-lg text-muted-foreground">{t('No players in this campaign yet.')}</div>;
+    }
+
+    const player = players.find(p => p.username === current);
+    const loadingInventory = <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>;
+
+    return (
+        <Tabs value={active} onValueChange={value => choose({ section: value as Section })} className="w-full" data-testid="character-hub">
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+                {isDm && (
+                    <Select value={current} onValueChange={value => choose({ subject: value })}>
+                        <SelectTrigger className="w-64" aria-label={t('Player or group')} data-testid="character-subject" data-tour="character-subject">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {players.map(p => (
+                                <SelectItem key={p.username} value={p.username}>
+                                    <span className="flex items-center gap-2">
+                                        <Avatar className="w-5 h-5">
+                                            <AvatarImage src={thumbnailUrl(p.characterImage || p.avatar) || undefined} alt={p.characterName || p.username} />
+                                            <AvatarFallback><UserIcon className="w-3 h-3" /></AvatarFallback>
+                                        </Avatar>
+                                        {p.characterName || p.username}
+                                    </span>
+                                </SelectItem>
+                            ))}
+                            {hasGroups && (
+                                <SelectItem value={GROUPS}>
+                                    <span className="flex items-center gap-2"><Package className="w-4 h-4" />{t('Group inventories')}</span>
+                                </SelectItem>
+                            )}
+                        </SelectContent>
+                    </Select>
+                )}
+                <TabsList data-tour="character-sections">
+                    {available.includes('sheet') && (
+                        <TabsTrigger value="sheet" data-testid="subtab-sheet"><ScrollText className="w-4 h-4 mr-2" />{t('Sheet')}</TabsTrigger>
+                    )}
+                    <TabsTrigger value="inventory" data-testid="subtab-inventory" data-tour="inventory-subtab"><Backpack className="w-4 h-4 mr-2" />{t('Inventory')}</TabsTrigger>
+                    {available.includes('crafting') && (
+                        <TabsTrigger value="crafting" data-testid="subtab-crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" />{t('Workbench')}</TabsTrigger>
+                    )}
+                </TabsList>
+            </div>
+
+            {available.includes('sheet') && (
+                <TabsContent value="sheet">
+                    <CharacterTab campaign={campaign} username={isDm ? current : undefined} />
+                </TabsContent>
+            )}
+
+            <TabsContent value="inventory">
+                {!grimoire ? loadingInventory : isDm ? (
+                    <PlayerDashboard
+                        key={current}
+                        grimoire={grimoire}
+                        campaign={campaign}
+                        hasOwnInventory={false}
+                        playerInventoryAccess={player ? [player] : []}
+                        showGroups={isGroups}
+                    />
+                ) : (
+                    <PlayerDashboard grimoire={grimoire} campaign={campaign} />
+                )}
+            </TabsContent>
+
+            {available.includes('crafting') && (
+                <TabsContent value="crafting">
+                    {grimoire ? <PlayerDashboard grimoire={grimoire} campaign={campaign} view="crafting" /> : loadingInventory}
+                </TabsContent>
+            )}
+        </Tabs>
+    );
+}

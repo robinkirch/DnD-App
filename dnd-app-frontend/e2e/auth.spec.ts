@@ -100,7 +100,7 @@ test.describe('Kampagnenseite', () => {
 
     test('zeigt alle Tabs für Spieler', async ({ page, seed }) => {
         await openCampaign(page, seed.campaignId);
-        for (const tab of ['Grimoires', 'Bestiary', 'Books & Notes', 'Questboards', "DM's Campaign Log", 'Inventories']) {
+        for (const tab of ['Grimoires', 'Bestiary', 'Books & Notes', 'Questboards', "DM's Campaign Log", 'Character']) {
             await expect(page.getByRole('tab', { name: T(tab) })).toBeVisible();
         }
     });

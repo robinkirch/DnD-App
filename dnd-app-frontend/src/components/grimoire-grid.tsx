@@ -75,10 +75,12 @@ export function GrimoireGrid() {
     );
   };
 
+  /** Fehler (ungültige oder nicht erreichbare Datenquelle) zeigt der Dialog an. */
   const handleSaveGrimoire = async (id: string, name: string) => {
     if (!user) return;
     const newGrimoire = await createGrimoire(id, name);
     setGrimoires(list => [...list, newGrimoire]);
+    toast({ title: t('Grimoire created') });
   };
 
   const handleOpenManageDialog = async (grimoireId: string) => {

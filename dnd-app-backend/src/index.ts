@@ -5,6 +5,7 @@ import { app } from './app';
 import { closeAllPools, mainPool } from './grimoirePoolManager';
 import { MAIN_MIGRATIONS, migrateDatabase } from './MigrationManager';
 import { migrateMainImages } from './services/imageMigration';
+import { seedBuiltinTemplates } from './services/templates';
 
 process.on('unhandledRejection', reason => {
     logger.error('Unhandled promise rejection', { error: reason instanceof Error ? reason : String(reason) });
@@ -38,6 +39,8 @@ async function start() {
         // Alte Base64-Bilder (Benutzer, Kampagnen ohne Grimoire) einmalig in Dateien umziehen
         await migrateMainImages(mainPool);
     }
+    // Mitgelieferte Spielvorlagen einspielen/aktualisieren (Fehler nur loggen: z. B. Migrationen lokal abgeschaltet)
+    await seedBuiltinTemplates().catch(error => logger.warn('Could not seed built-in templates', { error }));
 
     server = app.listen(config.port, () => {
         logger.info(`${config.appName} backend listening on port ${config.port}`, { env: config.nodeEnv });

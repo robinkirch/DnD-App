@@ -8,6 +8,7 @@ import type { Recipe, Grimoire } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { Button } from '@/components/ui/button';
 import { Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle } from '@/components/ui/dialog';
+import { ItemTemplateDataDialog } from './item-template-data-dialog';
 import {Form,FormControl,FormField,FormItem,FormLabel,FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -61,6 +62,8 @@ export function RecipeFormDialog({ isOpen, onOpenChange, onSave, recipe, grimoir
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  // Systemwerte je Spielvorlage (nur für gespeicherte Rezepte)
+  const [systemValuesOpen, setSystemValuesOpen] = useState(false);
 
   const form = useForm<FormInput, any, FormData>({
     resolver: zodResolver(formSchema),
@@ -454,11 +457,19 @@ export function RecipeFormDialog({ isOpen, onOpenChange, onSave, recipe, grimoir
                 </div>
                 
                 <DialogFooter className="pt-4">
+                    {recipe?.id && grimoire?.id && (
+                      <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => setSystemValuesOpen(true)} data-testid="recipe-system-values">
+                        {t('System values')}
+                      </Button>
+                    )}
                     <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
                     <Button type="submit">{t('Save Recipe')}</Button>
                 </DialogFooter>
               </form>
             </Form>
+            {recipe?.id && grimoire?.id && (
+              <ItemTemplateDataDialog open={systemValuesOpen} onOpenChange={setSystemValuesOpen} grimoireId={grimoire.id} recipe={{ id: recipe.id, name: recipe.name }} />
+            )}
       </DialogContent>
     </Dialog>
   );

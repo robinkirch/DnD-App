@@ -1,0 +1,1379 @@
+/**
+ * Engine der Spielvorlagen: Charakterbogen berechnen (inkl. Modifikatoren und Herleitung),
+ * Vorlage prüfen, Versionen vergleichen, Eingaben bereinigen, Proben/Fortschritt/Aufstieg.
+ * Reine Funktionen (kein I/O); Zufall wird übergeben (`DiceRng`).
+ */
+import { averageDice, isDiceNotation, rollDice, type DiceRng, type DiceRoll } from './dice';
+import {
+    BUILTIN_FUNCTIONS, evaluateFormula, FormulaError, formulaNumber, formulaReferences, formulaTruthy, lookupTable, parseFormula,
+    type FormulaScope, type FormulaValue,
+} from './formula';
+import {
+    BLOCK_TYPES, labelText, optionKey,
+    type AdvancementStep, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
+    type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
+    type TemplateList, type TemplateValue,
+} from './types';
+
+// ============================================================================= Hilfen
+
+export const TEMPLATE_KEY_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+export const RESERVED_NAMES = ['roll', 'natural', 'dice', 'successes', 'value', 'bonus', 'target', 'current', 'max', 'temp', 'level', 'true', 'false', 'null', 'and', 'or', 'not', 'in', 'always'];
+
+const num = (v: unknown, fallback = 0): number => {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
+    return fallback;
+};
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+export interface TemplateIndex {
+    values: Map<string, TemplateValue>;
+    lists: Map<string, TemplateList>;
+    resources: Map<string, NonNullable<GameTemplate['resources']>[number]>;
+    tables: Map<string, Record<string, number | string>>;
+    functions: Map<string, { params: string[]; formula: string }>;
+    checks: Map<string, TemplateCheck>;
+    tracks: Map<string, ProgressionTrack>;
+}
+
+const indexCache = new WeakMap<GameTemplate, TemplateIndex>();
+
+/** Schneller Zugriff nach `key` (Cache je Vorlagen-Objekt). */
+export function indexTemplate(template: GameTemplate): TemplateIndex {
+    const cached = indexCache.get(template);
+    if (cached) return cached;
+    const index: TemplateIndex = {
+        values: new Map((template.values ?? []).map(v => [v.key, v])),
+        lists: new Map((template.lists ?? []).map(l => [l.key, l])),
+        resources: new Map((template.resources ?? []).map(r => [r.key, r])),
+        tables: new Map((template.tables ?? []).map(t => [t.key, t.rows])),
+        functions: new Map((template.functions ?? []).map(f => [f.key.toLowerCase(), { params: f.params, formula: f.formula }])),
+        checks: new Map((template.checks ?? []).map(c => [c.key, c])),
+        tracks: new Map((template.progression ?? []).map(p => [p.key, p])),
+    };
+    indexCache.set(template, index);
+    return index;
+}
+
+/** Standardwert eines Eingabewerts. */
+export function defaultValueOf(def: TemplateValue): CharacterScalar {
+    if (def.default !== undefined) return def.default;
+    switch (def.type ?? 'number') {
+        case 'number': return def.min !== undefined ? Math.max(0, def.min) : 0;
+        case 'flag': return false;
+        case 'choice': return def.options?.length ? optionKey(def.options[0]) : '';
+        default: return '';
+    }
+}
+
+/** Neuer Charakter: Standardwerte aus der Vorlage. */
+export function defaultCharacterData(template: GameTemplate): CharacterData {
+    const values: Record<string, CharacterScalar> = {};
+    for (const def of template.values ?? []) if (def.kind === 'input') values[def.key] = defaultValueOf(def);
+    const lists: Record<string, unknown> = {};
+    for (const list of template.lists ?? []) {
+        if (list.type === 'pairs') {
+            lists[list.key] = Object.fromEntries((list.entries ?? []).map(e => [e.key, { left: num(e.default, Math.floor((list.sum ?? 20) / 2)) }]));
+        } else if (list.type === 'table' || list.type === 'chips') {
+            lists[list.key] = [];
+        } else {
+            lists[list.key] = {};
+        }
+    }
+    return { values, lists, resources: {}, bonuses: [], notes: {}, progression: {} };
+}
+
+// ============================================================================= Bogen berechnen
+
+export interface EquippedItem {
+    id: string;
+    name: string;
+    recipeId?: string | null;
+    slot: string;
+    data: ItemTemplateData;
+}
+
+export interface DerivationPart {
+    op: 'base' | ModifierOp;
+    value: CharacterScalar;
+    /** Quelle (Item-Name, Bonus-Grund, Chip) – bei `base` die Formel. */
+    source?: string;
+}
+
+export interface ComputedValue {
+    value: CharacterScalar;
+    parts: DerivationPart[];
+    error?: string;
+}
+
+export interface ComputedEntry extends ComputedValue {
+    key: string;
+    label: string;
+    custom: boolean;
+    check: boolean;
+    fields: Record<string, unknown>;
+}
+
+export interface ComputedPair {
+    key: string;
+    leftLabel: string;
+    rightLabel: string;
+    left: number;
+    right: number;
+    check: boolean;
+    checkRight: boolean;
+    parts: DerivationPart[];
+}
+
+export interface ComputedSheet {
+    values: Record<string, ComputedValue>;
+    entries: Record<string, ComputedEntry[]>;
+    pairs: Record<string, ComputedPair[]>;
+    tables: Record<string, Record<string, unknown>[]>;
+    chips: Record<string, { key: string; label: string; source?: string }[]>;
+    resources: Record<string, { current: number; max: number; temp: number; error?: string }>;
+    /** Ziel (Wert/Eintrag) → Variante der Probe aus Modifikatoren (z. B. Nachteil). */
+    variants: Record<string, string>;
+    errors: { path: string; message: string }[];
+}
+
+interface ActiveModifier extends Modifier { source: string }
+
+/** Einträge einer `entries`-Liste: Vorlage + eigene Einträge des Charakters. */
+function entriesOf(list: TemplateList, data: CharacterData): { key: string; templateEntry?: ListEntry; stored: Record<string, unknown> }[] {
+    const stored = isRecord(data.lists?.[list.key]) ? data.lists[list.key] as Record<string, unknown> : {};
+    const result: { key: string; templateEntry?: ListEntry; stored: Record<string, unknown> }[] = [];
+    const seen = new Set<string>();
+    for (const entry of list.entries ?? []) {
+        seen.add(entry.key);
+        result.push({ key: entry.key, templateEntry: entry, stored: isRecord(stored[entry.key]) ? stored[entry.key] as Record<string, unknown> : {} });
+    }
+    for (const [key, value] of Object.entries(stored)) {
+        if (seen.has(key) || !isRecord(value)) continue;
+        result.push({ key, stored: value });
+    }
+    return result;
+}
+
+/** Chips des Charakters (Schlüssel oder freie Texte). */
+function chipsOf(list: TemplateList, data: CharacterData): string[] {
+    const stored = data.lists?.[list.key];
+    return Array.isArray(stored) ? stored.filter((s): s is string => typeof s === 'string') : [];
+}
+
+/** Aktive Modifikatoren: ausgerüstete Items, sonstige Boni, gesetzte Chips mit Modifikatoren. */
+function activeModifiers(template: GameTemplate, data: CharacterData, equipped: EquippedItem[]): ActiveModifier[] {
+    const result: ActiveModifier[] = [];
+    for (const item of equipped) {
+        for (const mod of item.data?.modifiers ?? []) result.push({ ...mod, source: item.name });
+    }
+    for (const bonus of data.bonuses ?? []) {
+        result.push({ target: bonus.target, op: bonus.op, value: bonus.value, source: bonus.reason || '—' });
+    }
+    for (const list of template.lists ?? []) {
+        if (list.type !== 'chips') continue;
+        const active = new Set(chipsOf(list, data));
+        for (const entry of list.entries ?? []) {
+            if (!active.has(entry.key)) continue;
+            for (const mod of entry.modifiers ?? []) result.push({ ...mod, source: labelText(entry.label) || entry.key });
+        }
+    }
+    return result;
+}
+
+/**
+ * Berechnet alle Werte des Bogens. Fehler in einzelnen Formeln brechen nicht ab, sie stehen in `errors`
+ * und am Wert (`error`). Reihenfolge je Wert: Formel → `set` (höchster) → `add` → `min` → `max`.
+ */
+export function computeSheet(template: GameTemplate, data: CharacterData, equipped: EquippedItem[] = [], language = 'de'): ComputedSheet {
+    const idx = indexTemplate(template);
+    const mods = activeModifiers(template, data, equipped);
+    const modsByTarget = new Map<string, ActiveModifier[]>();
+    for (const mod of mods) modsByTarget.set(mod.target, [...(modsByTarget.get(mod.target) ?? []), mod]);
+
+    const errors: { path: string; message: string }[] = [];
+    const memo = new Map<string, ComputedValue>();
+    const visiting = new Set<string>();
+
+    const applyMods = (target: string, base: CharacterScalar, baseSource: string | undefined): ComputedValue => {
+        const parts: DerivationPart[] = [{ op: 'base', value: base, source: baseSource }];
+        const list = (modsByTarget.get(target) ?? []).filter(m => m.op !== 'append' && m.op !== 'variant');
+        if (list.length === 0) return { value: base, parts };
+        const evalMod = (mod: ActiveModifier): FormulaValue => {
+            try { return evaluateFormula(mod.value, scope); } catch (error) {
+                errors.push({ path: `modifier:${target}:${mod.source}`, message: (error as Error).message });
+                return null;
+            }
+        };
+        let value: CharacterScalar = base;
+        const numeric = typeof base === 'number' || base === null;
+        const sets = list.filter(m => m.op === 'set').map(m => ({ m, v: evalMod(m) }));
+        if (sets.length > 0) {
+            const best = numeric ? sets.reduce((a, b) => (formulaNumber(b.v) > formulaNumber(a.v) ? b : a)) : sets[sets.length - 1];
+            value = numeric ? formulaNumber(best.v) : (best.v as CharacterScalar);
+            parts.push({ op: 'set', value, source: best.m.source });
+        }
+        if (numeric) {
+            let n = num(value);
+            for (const mod of list.filter(m => m.op === 'add')) {
+                const v = formulaNumber(evalMod(mod));
+                n += v;
+                parts.push({ op: 'add', value: v, source: mod.source });
+            }
+            const mins = list.filter(m => m.op === 'min').map(m => ({ m, v: formulaNumber(evalMod(m)) }));
+            if (mins.length) {
+                const floor = mins.reduce((a, b) => (b.v > a.v ? b : a));
+                if (floor.v > n) { n = floor.v; parts.push({ op: 'min', value: floor.v, source: floor.m.source }); }
+            }
+            const maxes = list.filter(m => m.op === 'max').map(m => ({ m, v: formulaNumber(evalMod(m)) }));
+            if (maxes.length) {
+                const ceil = maxes.reduce((a, b) => (b.v < a.v ? b : a));
+                if (ceil.v < n) { n = ceil.v; parts.push({ op: 'max', value: ceil.v, source: ceil.m.source }); }
+            }
+            value = n;
+        }
+        return { value, parts };
+    };
+
+    const guarded = (memoKey: string, fn: () => ComputedValue): ComputedValue => {
+        const cached = memo.get(memoKey);
+        if (cached) return cached;
+        if (visiting.has(memoKey)) throw new FormulaError(`Circular reference via "${memoKey}"`);
+        visiting.add(memoKey);
+        try {
+            const result = fn();
+            memo.set(memoKey, result);
+            return result;
+        } finally {
+            visiting.delete(memoKey);
+        }
+    };
+
+    const valueOf = (key: string): ComputedValue => guarded(`v:${key}`, () => {
+        const def = idx.values.get(key)!;
+        let base: CharacterScalar;
+        let source: string | undefined;
+        if (def.kind === 'derived') {
+            source = def.formula;
+            try {
+                const result = evaluateFormula(def.formula ?? '0', scope);
+                base = Array.isArray(result) ? null : result;
+            } catch (error) {
+                if ((error as Error).message.startsWith('Circular')) throw error;
+                errors.push({ path: `values.${key}`, message: (error as Error).message });
+                return { value: null, parts: [{ op: 'base', value: null, source }], error: (error as Error).message };
+            }
+        } else {
+            const stored = data.values?.[key];
+            base = stored === undefined ? defaultValueOf(def) : stored;
+            if ((def.type ?? 'number') === 'number') base = num(base);
+        }
+        return applyMods(key, base, source);
+    });
+
+    const entryFieldsOf = (list: TemplateList, e: { templateEntry?: ListEntry; stored: Record<string, unknown> }) => {
+        const fields: Record<string, unknown> = {};
+        for (const field of list.fields ?? []) {
+            const fromTemplate = e.templateEntry?.[field.key];
+            const fromData = e.stored[field.key];
+            fields[field.key] = field.fixed && fromTemplate !== undefined ? fromTemplate : (fromData ?? fromTemplate ?? field.default ?? (field.type === 'number' ? (field.min ?? 0) : field.type === 'flag' ? false : field.type === 'choice' && field.options?.length ? (typeof field.options[0] === 'number' ? field.options[0] : optionKey(field.options[0])) : null));
+        }
+        return fields;
+    };
+
+    const entryOf = (list: TemplateList, entryKey: string): ComputedValue => guarded(`e:${list.key}.${entryKey}`, () => {
+        const e = entriesOf(list, data).find(x => x.key === entryKey);
+        if (!e) return { value: null, parts: [] };
+        const fields = entryFieldsOf(list, e);
+        let base: CharacterScalar = null;
+        if (list.entryFormula) {
+            const refFields = new Set((list.fields ?? []).filter(f => f.type === 'valueRef').map(f => f.key));
+            const entryScope: FormulaScope = {
+                ...scope,
+                resolve: name => {
+                    if (!Object.prototype.hasOwnProperty.call(fields, name)) return scope.resolve(name);
+                    // Wert-Verweis (z. B. Attribut einer Fertigkeit): Zahlenwert des referenzierten Werts
+                    if (refFields.has(name)) return fields[name] ? scope.resolve(String(fields[name])) ?? null : null;
+                    return fields[name] as FormulaValue;
+                },
+            };
+            try {
+                const r = evaluateFormula(list.entryFormula, entryScope);
+                base = Array.isArray(r) ? null : r;
+            } catch (error) {
+                if ((error as Error).message.startsWith('Circular')) throw error;
+                errors.push({ path: `lists.${list.key}.${entryKey}`, message: (error as Error).message });
+                return { value: null, parts: [], error: (error as Error).message };
+            }
+        } else {
+            const numberField = (list.fields ?? []).find(f => f.type === 'number');
+            base = numberField ? num(fields[numberField.key]) : null;
+        }
+        return applyMods(`${list.key}.${entryKey}`, base, list.entryFormula);
+    });
+
+    const pairOf = (list: TemplateList, pairKey: string): ComputedValue => guarded(`p:${list.key}.${pairKey}`, () => {
+        const def = (list.entries ?? []).find(e => e.key === pairKey);
+        const stored = isRecord(data.lists?.[list.key]) ? (data.lists[list.key] as Record<string, any>)[pairKey] : undefined;
+        const sum = list.sum ?? 20;
+        const left = Math.min(sum, Math.max(0, num(stored?.left, num(def?.default, Math.floor(sum / 2)))));
+        return applyMods(`${list.key}.${pairKey}`, left, undefined);
+    });
+
+    const resourceMax = (key: string): ComputedValue => guarded(`r:${key}`, () => {
+        const def = idx.resources.get(key)!;
+        try {
+            const base = formulaNumber(evaluateFormula(def.max, scope));
+            return applyMods(`${key}.max`, base, def.max);
+        } catch (error) {
+            if ((error as Error).message.startsWith('Circular')) throw error;
+            errors.push({ path: `resources.${key}`, message: (error as Error).message });
+            return { value: 0, parts: [], error: (error as Error).message };
+        }
+    });
+
+    const resourceCurrent = (key: string) => {
+        const max = num(resourceMax(key).value);
+        const stored = data.resources?.[key]?.current;
+        return stored === undefined || stored === null ? max : Math.max(0, num(stored));
+    };
+
+    const scope: FormulaScope = {
+        resolve(name) {
+            if (idx.values.has(name)) return valueOf(name).value;
+            if (idx.resources.has(name)) return resourceCurrent(name);
+            const dot = name.indexOf('.');
+            if (dot > 0) {
+                const head = name.slice(0, dot);
+                const tail = name.slice(dot + 1);
+                const list = idx.lists.get(head);
+                if (list) {
+                    if (list.type === 'pairs') {
+                        const right = tail.endsWith('.right');
+                        const pairKey = right ? tail.slice(0, -6) : tail;
+                        if (!(list.entries ?? []).some(e => e.key === pairKey)) return undefined;
+                        const left = num(pairOf(list, pairKey).value);
+                        return right ? (list.sum ?? 20) - left : left;
+                    }
+                    if (list.type === 'entries') {
+                        if (!entriesOf(list, data).some(e => e.key === tail)) return 0; // fehlender eigener Eintrag = 0
+                        return entryOf(list, tail).value;
+                    }
+                }
+                const resource = idx.resources.get(head);
+                if (resource) {
+                    if (tail === 'max') return num(resourceMax(head).value);
+                    if (tail === 'current') return resourceCurrent(head);
+                    if (tail === 'temp') return num(data.resources?.[head]?.temp);
+                }
+            }
+            return undefined;
+        },
+        func: name => idx.functions.get(name.toLowerCase()),
+        table: name => idx.tables.get(name),
+        collection: name => {
+            const list = idx.lists.get(name);
+            if (!list) return undefined;
+            if (list.type === 'chips') return chipsOf(list, data);
+            if (list.type === 'table') return Array.isArray(data.lists?.[name]) ? (data.lists[name] as unknown[]).map(() => 1) : [];
+            if (list.type === 'entries') return entriesOf(list, data).map(e => e.key);
+            return (list.entries ?? []).map(e => e.key);
+        },
+    };
+
+    const safe = <T>(path: string, fn: () => T, fallback: T): T => {
+        try { return fn(); } catch (error) {
+            errors.push({ path, message: (error as Error).message });
+            return fallback;
+        }
+    };
+
+    const values: Record<string, ComputedValue> = {};
+    for (const def of template.values ?? []) {
+        values[def.key] = safe(`values.${def.key}`, () => valueOf(def.key), { value: null, parts: [], error: 'circular' });
+    }
+
+    const entries: ComputedSheet['entries'] = {};
+    const pairs: ComputedSheet['pairs'] = {};
+    const tables: ComputedSheet['tables'] = {};
+    const chips: ComputedSheet['chips'] = {};
+    for (const list of template.lists ?? []) {
+        if (list.type === 'entries') {
+            entries[list.key] = entriesOf(list, data).map(e => {
+                const computed = safe(`lists.${list.key}.${e.key}`, () => entryOf(list, e.key), { value: null, parts: [] } as ComputedValue);
+                return {
+                    ...computed,
+                    key: e.key,
+                    label: labelText(e.templateEntry?.label, language) || String(e.stored.label ?? e.key),
+                    custom: !e.templateEntry,
+                    check: e.stored.check === true,
+                    fields: entryFieldsOf(list, e),
+                };
+            });
+        } else if (list.type === 'pairs') {
+            const stored = isRecord(data.lists?.[list.key]) ? data.lists[list.key] as Record<string, any> : {};
+            pairs[list.key] = (list.entries ?? []).map(e => {
+                const computed = safe(`lists.${list.key}.${e.key}`, () => pairOf(list, e.key), { value: 0, parts: [] } as ComputedValue);
+                const left = num(computed.value);
+                return {
+                    key: e.key,
+                    leftLabel: labelText(e.left, language) || e.key,
+                    rightLabel: labelText(e.right, language),
+                    left,
+                    right: (list.sum ?? 20) - left,
+                    check: stored[e.key]?.check === true,
+                    checkRight: stored[e.key]?.checkRight === true,
+                    parts: computed.parts,
+                };
+            });
+        } else if (list.type === 'table') {
+            const rows = data.lists?.[list.key];
+            tables[list.key] = Array.isArray(rows) ? rows.filter(isRecord) : [];
+        } else {
+            const labels = new Map((list.entries ?? []).map(e => [e.key, labelText(e.label, language) || e.key]));
+            chips[list.key] = chipsOf(list, data).map(key => ({ key, label: labels.get(key) ?? key }));
+        }
+    }
+    // Modifikatoren "append" hängen Chips an (mit Quelle)
+    for (const mod of mods.filter(m => m.op === 'append')) {
+        if (!chips[mod.target]) continue;
+        let text: string = mod.value;
+        try {
+            const parsed = evaluateFormula(mod.value, scope);
+            if (typeof parsed === 'string' || typeof parsed === 'number') text = String(parsed);
+        } catch { /* reiner Text */ }
+        chips[mod.target].push({ key: text, label: text, source: mod.source });
+    }
+
+    const variants: Record<string, string> = {};
+    for (const mod of mods.filter(m => m.op === 'variant')) variants[mod.target] = mod.value.replace(/^["']|["']$/g, '');
+
+    const resources: ComputedSheet['resources'] = {};
+    for (const def of template.resources ?? []) {
+        const maxValue = safe(`resources.${def.key}`, () => resourceMax(def.key), { value: 0, parts: [] } as ComputedValue);
+        const max = num(maxValue.value);
+        const stored = data.resources?.[def.key] ?? {};
+        const current = stored.current === undefined || stored.current === null ? max : Math.max(0, num(stored.current));
+        resources[def.key] = { current, max, temp: Math.max(0, num(stored.temp)), error: maxValue.error };
+    }
+
+    return { values, entries, pairs, tables, chips, resources, variants, errors };
+}
+
+/** Formel-Scope aus einem berechneten Bogen (für Proben, Aufstieg, Item-Aktionen). */
+export function scopeFromSheet(template: GameTemplate, sheet: ComputedSheet, extra: Record<string, FormulaValue> = {}): FormulaScope {
+    const idx = indexTemplate(template);
+    return {
+        resolve(name) {
+            if (Object.prototype.hasOwnProperty.call(extra, name)) return extra[name];
+            if (sheet.values[name]) return sheet.values[name].value;
+            if (sheet.resources[name]) return sheet.resources[name].current;
+            const dot = name.indexOf('.');
+            if (dot > 0) {
+                const head = name.slice(0, dot);
+                const tail = name.slice(dot + 1);
+                if (sheet.entries[head]) return sheet.entries[head].find(e => e.key === tail)?.value ?? 0;
+                if (sheet.pairs[head]) {
+                    const right = tail.endsWith('.right');
+                    const pair = sheet.pairs[head].find(p => p.key === (right ? tail.slice(0, -6) : tail));
+                    return pair ? (right ? pair.right : pair.left) : undefined;
+                }
+                const res = sheet.resources[head];
+                if (res && (tail === 'max' || tail === 'current' || tail === 'temp')) return res[tail];
+            }
+            return undefined;
+        },
+        func: name => idx.functions.get(name.toLowerCase()),
+        table: name => idx.tables.get(name),
+        collection: name => {
+            if (sheet.chips[name]) return sheet.chips[name].map(c => c.key);
+            if (sheet.entries[name]) return sheet.entries[name].map(e => e.key);
+            if (sheet.tables[name]) return sheet.tables[name].map(() => 1);
+            if (sheet.pairs[name]) return sheet.pairs[name].map(p => p.key);
+            return undefined;
+        },
+    };
+}
+
+// ============================================================================= Würfelausdrücke
+
+/** Ersetzt `{formel}` durch das Ergebnis und liefert gültige Würfelnotation (direkt oder als Formelergebnis). */
+export function resolveDiceText(expression: string, scope: FormulaScope): string {
+    const replaced = String(expression ?? '').replace(/\{([^{}]+)\}/g, (_m, inner: string) => {
+        const value = formulaNumber(evaluateFormula(inner, scope));
+        return String(Math.trunc(value));
+    }).replace(/\+-/g, '-').replace(/--/g, '+');
+    if (isDiceNotation(replaced)) return replaced;
+    const result = evaluateFormula(replaced, scope);
+    const text = String(result ?? '');
+    if (isDiceNotation(text)) return text;
+    throw new FormulaError(`"${expression}" is not a dice expression`);
+}
+
+// ============================================================================= Proben
+
+export interface CheckContext {
+    value: number;
+    bonus: number;
+    target?: number | null;
+}
+
+export interface CheckResult {
+    check: string;
+    variant: string | null;
+    dice: string;
+    roll: DiceRoll;
+    total: number;
+    outcome: { label: string; tone: 'great' | 'good' | 'bad' | 'neutral' } | null;
+}
+
+/** Würfelt eine Probe der Vorlage (Server). */
+export function rollCheck(template: GameTemplate, checkKey: string, ctx: CheckContext, rng: DiceRng, variant?: string | null, language = 'de', baseScope?: FormulaScope): CheckResult {
+    const check = indexTemplate(template).checks.get(checkKey);
+    if (!check) throw new FormulaError(`Unknown check "${checkKey}"`);
+    const variantDef = variant ? check.variants?.find(v => v.key === variant) : undefined;
+    const vars: Record<string, FormulaValue> = { value: ctx.value, bonus: ctx.bonus, target: ctx.target ?? null };
+    const scope: FormulaScope = {
+        ...(baseScope ?? {}),
+        resolve: name => (Object.prototype.hasOwnProperty.call(vars, name) ? vars[name] : baseScope?.resolve(name)),
+        func: baseScope?.func ?? (name => indexTemplate(template).functions.get(name)),
+        table: baseScope?.table ?? (name => indexTemplate(template).tables.get(name)),
+    };
+    const dice = resolveDiceText(variantDef?.dice ?? check.dice, scope);
+    const roll = rollDice(dice, rng);
+    Object.assign(vars, { roll: roll.total, natural: roll.natural, dice: roll.dice, successes: roll.successes ?? 0 });
+    const total = formulaNumber(evaluateFormula(check.total || 'roll + bonus', scope));
+    vars.total = total;
+    let outcome: CheckResult['outcome'] = null;
+    for (const candidate of check.outcomes ?? []) {
+        if (candidate.if && !formulaTruthy(evaluateFormula(candidate.if, scope))) continue;
+        const label = labelText(candidate.label, language);
+        outcome = label ? { label, tone: candidate.tone ?? 'neutral' } : null;
+        break;
+    }
+    return { check: checkKey, variant: variantDef?.key ?? null, dice, roll, total, outcome };
+}
+
+export type RollSource =
+    | { type: 'value'; key: string }
+    | { type: 'entry'; list: string; entry: string; side?: 'left' | 'right' }
+    | { type: 'action'; itemId: string; index: number; part: 'attack' | 'damage' }
+    | { type: 'dice'; dice: string; label?: string };
+
+export interface ResolvedRollSource {
+    label: string;
+    check?: string;
+    value?: number;
+    bonus?: number;
+    dice?: string;
+    /** Variante aus Modifikatoren (z. B. Nachteil durch Rüstung). */
+    variant?: string;
+}
+
+/** Was wird gewürfelt? Aus dem berechneten Bogen (Server rechnet selbst, nichts vom Client übernehmen). */
+export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, source: RollSource, equipped: EquippedItem[], language = 'de'): ResolvedRollSource {
+    const idx = indexTemplate(template);
+    const scope = scopeFromSheet(template, sheet);
+    switch (source.type) {
+        case 'value': {
+            const def = idx.values.get(source.key);
+            if (!def) throw new FormulaError(`Unknown value "${source.key}"`);
+            if (!def.check) throw new FormulaError(`Value "${source.key}" has no check`);
+            const value = num(sheet.values[source.key]?.value);
+            const bonus = def.checkBonus ? formulaNumber(evaluateFormula(def.checkBonus, scopeFromSheet(template, sheet, { value }))) : value;
+            return { label: labelText(def.label, language), check: def.check, value, bonus, variant: sheet.variants[source.key] };
+        }
+        case 'entry': {
+            const list = idx.lists.get(source.list);
+            if (!list?.check) throw new FormulaError(`List "${source.list}" has no check`);
+            if (list.type === 'pairs') {
+                const pair = sheet.pairs[list.key]?.find(p => p.key === source.entry);
+                if (!pair) throw new FormulaError('Unknown entry');
+                const value = source.side === 'right' ? pair.right : pair.left;
+                return { label: source.side === 'right' ? pair.rightLabel : pair.leftLabel, check: list.check, value, bonus: value, variant: sheet.variants[`${list.key}.${source.entry}`] };
+            }
+            const entry = sheet.entries[list.key]?.find(e => e.key === source.entry);
+            if (!entry) throw new FormulaError('Unknown entry');
+            const value = num(entry.value);
+            return { label: entry.label, check: list.check, value, bonus: value, variant: sheet.variants[`${list.key}.${source.entry}`] };
+        }
+        case 'action': {
+            const item = equipped.find(i => i.id === source.itemId);
+            const action = item?.data?.actions?.[source.index];
+            if (!item || !action) throw new FormulaError('Unknown item action');
+            const label = `${item.name}: ${labelText(action.label, language)}`;
+            if (source.part === 'damage') {
+                if (!action.damage) throw new FormulaError('Action has no damage');
+                return { label: `${label} (${action.damageType ?? 'damage'})`, dice: resolveDiceText(action.damage, scope) };
+            }
+            const bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, scope)) : 0;
+            return { label, check: action.check, value: bonus, bonus };
+        }
+        default:
+            return { label: source.label || source.dice, dice: resolveDiceText(source.dice, scope) };
+    }
+}
+
+// ============================================================================= Fortschritt
+
+export interface TrackStatus {
+    key: string;
+    mode: ProgressionTrack['mode'];
+    points: number | null;
+    level: number | null;
+    /** Schwelle der aktuellen Stufe / des letzten erreichten Schritts. */
+    prevThreshold: number | null;
+    nextThreshold: number | null;
+    /** Mögliche Aufstiege (ohne Freigabe-Regel). */
+    available: number;
+    /** Aufstieg jetzt möglich (mit Freigabe-Regel der Kampagne). */
+    canAdvance: boolean;
+    /** Wartet auf Freigabe durch den DM. */
+    awaitingApproval: boolean;
+    applied: number;
+}
+
+const sortedThresholds = (rows: Record<string, number | string>): { key: number; at: number }[] =>
+    Object.entries(rows).map(([k, v]) => ({ key: Number(k), at: num(v) })).filter(r => Number.isFinite(r.key)).sort((a, b) => a.key - b.key);
+
+export function trackStatus(template: GameTemplate, trackKey: string, data: CharacterData, settings: CampaignTemplateSettings = {}): TrackStatus {
+    const idx = indexTemplate(template);
+    const track = idx.tracks.get(trackKey);
+    if (!track) throw new FormulaError(`Unknown track "${trackKey}"`);
+    const state = data.progression?.[trackKey] ?? {};
+    const applied = num(state.applied);
+    const points = track.value ? num(data.values?.[track.value]) : null;
+    const level = track.level ? num(data.values?.[track.level], 1) : null;
+    const rows = track.table ? idx.tables.get(track.table) ?? {} : {};
+    let available = 0;
+    let prevThreshold: number | null = null;
+    let nextThreshold: number | null = null;
+
+    if (track.mode === 'xp' && points !== null && level !== null) {
+        const thresholds = sortedThresholds(rows);
+        const reachable = thresholds.filter(t => t.at <= points).reduce((max, t) => Math.max(max, t.key), level);
+        available = Math.max(0, reachable - level);
+        prevThreshold = thresholds.find(t => t.key === level)?.at ?? null;
+        nextThreshold = thresholds.find(t => t.key === level + 1)?.at ?? null;
+    } else if (track.mode === 'thresholds' && points !== null) {
+        const thresholds = sortedThresholds(rows).map(t => t.at).sort((a, b) => a - b);
+        const reached = thresholds.filter(at => at <= points).length;
+        available = Math.max(0, reached - applied);
+        prevThreshold = reached > 0 ? thresholds[reached - 1] : 0;
+        nextThreshold = thresholds[reached] ?? null;
+    } else if (track.mode === 'milestone') {
+        available = Math.max(0, num(state.granted) - applied);
+    }
+    const approved = num(state.approved);
+    const needsApproval = !!settings.requireApproval && track.mode !== 'milestone';
+    const canAdvance = available > 0 && (!needsApproval || approved > 0);
+    return {
+        key: trackKey, mode: track.mode, points, level, prevThreshold, nextThreshold, available, canAdvance,
+        awaitingApproval: available > 0 && needsApproval && approved <= 0, applied,
+    };
+}
+
+/** Aufstiegsschritte, die für die neue Stufe gelten. */
+export function advancementStepsFor(template: GameTemplate, trackKey: string, newLevel: number): { index: number; step: AdvancementStep }[] {
+    return (template.advancement ?? []).map((step, index) => ({ index, step })).filter(({ step }) => {
+        if (step.track !== trackKey) return false;
+        const when = (step.when ?? 'always').trim();
+        if (!when || when === 'always') return true;
+        try {
+            return formulaTruthy(evaluateFormula(when, { resolve: name => (name === 'level' ? newLevel : undefined) }));
+        } catch {
+            return false;
+        }
+    });
+}
+
+export type AdvancementChoice =
+    | { mode: 'roll' | 'average' }
+    | { alloc: Record<string, number> }
+    | { entries: string[] }
+    | { label: string }
+    | { text: string }
+    | Record<string, never>;
+
+export interface AdvancementResult {
+    data: CharacterData;
+    /** Protokollzeilen (ohne Spielername). */
+    log: string[];
+    newLevel: number;
+}
+
+/**
+ * Führt einen Aufstieg aus (Server, Zufall per `rng`). Prüft Auswahlen gegen die Vorlage.
+ * `hpMode` der Kampagne überschreibt die Wahl bei `rollOrAverage`.
+ */
+export function applyAdvancement(
+    template: GameTemplate, data: CharacterData, trackKey: string, choices: Record<string, AdvancementChoice>,
+    rng: DiceRng, settings: CampaignTemplateSettings = {}, equipped: EquippedItem[] = [], language = 'de',
+): AdvancementResult {
+    const idx = indexTemplate(template);
+    const track = idx.tracks.get(trackKey);
+    if (!track) throw new FormulaError(`Unknown track "${trackKey}"`);
+    const status = trackStatus(template, trackKey, data, settings);
+    if (!status.canAdvance) throw new FormulaError('No advancement available');
+
+    const next: CharacterData = JSON.parse(JSON.stringify(data));
+    next.values ??= {};
+    next.lists ??= {};
+    next.notes ??= {};
+    next.progression ??= {};
+    const state = { ...(next.progression[trackKey] ?? {}) };
+    const newLevel = track.level ? num(next.values[track.level], 1) + 1 : num(state.applied) + 1;
+    const log: string[] = [];
+    const sheet = computeSheet(template, next, equipped, language);
+    const scope = scopeFromSheet(template, sheet, { level: newLevel });
+
+    for (const { index, step } of advancementStepsFor(template, trackKey, newLevel)) {
+        const choice = (choices[String(index)] ?? {}) as any;
+        const label = labelText(step.label, language) || step.type;
+        switch (step.type) {
+            case 'rollOrAverage': {
+                const target = step.target && idx.values.get(step.target);
+                if (!target || target.kind !== 'input') throw new FormulaError(`Step ${index}: target must be an input value`);
+                const dice = resolveDiceText(step.dice ?? '1d6', scope);
+                const mode = settings.hpMode === 'average' ? 'average' : settings.hpMode === 'roll' ? 'roll' : (choice.mode === 'roll' ? 'roll' : 'average');
+                const base = mode === 'roll' ? rollDice(dice, rng).total : averageDice(dice);
+                const add = step.add ? formulaNumber(evaluateFormula(step.add, scope)) : 0;
+                const gain = Math.max(step.min ?? 1, base + add);
+                next.values[target.key] = num(next.values[target.key]) + gain;
+                log.push(`${label}: ${mode === 'roll' ? `${dice} = ${base}` : `Ø ${dice} = ${base}`}${add ? ` ${add >= 0 ? '+' : '−'} ${Math.abs(add)}` : ''} → +${gain}`);
+                break;
+            }
+            case 'points': {
+                const alloc = isRecord(choice.alloc) ? choice.alloc as Record<string, number> : {};
+                const allowed = new Set(step.targets ?? []);
+                const amount = step.amount ?? 0;
+                let total = 0;
+                const changes: string[] = [];
+                for (const [key, raw] of Object.entries(alloc)) {
+                    const n = Math.floor(num(raw));
+                    if (n <= 0) continue;
+                    if (!allowed.has(key)) throw new FormulaError(`Step ${index}: "${key}" is not allowed`);
+                    if (step.maxPer && n > step.maxPer) throw new FormulaError(`Step ${index}: at most ${step.maxPer} per value`);
+                    const current = num(next.values[key]);
+                    if (step.cap !== undefined && current + n > step.cap) throw new FormulaError(`Step ${index}: "${key}" would exceed ${step.cap}`);
+                    total += n;
+                    next.values[key] = current + n;
+                    changes.push(`${labelText(idx.values.get(key)?.label, language) || key} +${n}`);
+                }
+                if (total > amount) throw new FormulaError(`Step ${index}: at most ${amount} points`);
+                if (total < amount && !choice.skip) {
+                    // nicht alle Punkte verteilt: erlaubt (z. B. Talent statt Attribute), wird protokolliert
+                }
+                log.push(`${label}: ${changes.length ? changes.join(', ') : '—'}`);
+                break;
+            }
+            case 'choose': {
+                const list = step.list ? idx.lists.get(step.list) : undefined;
+                if (!list || list.type !== 'entries' || !step.field) throw new FormulaError(`Step ${index}: needs an entries list and a field`);
+                const picked: string[] = Array.isArray(choice.entries) ? choice.entries.map(String) : [];
+                if (picked.length > (step.count ?? 1)) throw new FormulaError(`Step ${index}: at most ${step.count ?? 1} entries`);
+                const stored = isRecord(next.lists[list.key]) ? { ...(next.lists[list.key] as Record<string, unknown>) } : {};
+                const known = new Set(entriesOf(list, next).map(e => e.key));
+                const names: string[] = [];
+                for (const key of picked) {
+                    if (!known.has(key)) throw new FormulaError(`Step ${index}: unknown entry "${key}"`);
+                    stored[key] = { ...(isRecord(stored[key]) ? stored[key] as object : {}), [step.field]: step.value ?? 1 };
+                    names.push(labelText((list.entries ?? []).find(e => e.key === key)?.label, language) || key);
+                }
+                next.lists[list.key] = stored;
+                log.push(`${label}: ${names.join(', ') || '—'}`);
+                break;
+            }
+            case 'addEntry': {
+                const list = step.list ? idx.lists.get(step.list) : undefined;
+                if (!list) throw new FormulaError(`Step ${index}: unknown list`);
+                const text = String(choice.label ?? '').trim().slice(0, 200);
+                if (!text) { log.push(`${label}: —`); break; }
+                if (list.type === 'chips') {
+                    const chips = Array.isArray(next.lists[list.key]) ? [...(next.lists[list.key] as string[])] : [];
+                    chips.push(text);
+                    next.lists[list.key] = chips;
+                } else if (list.type === 'entries') {
+                    const stored = isRecord(next.lists[list.key]) ? { ...(next.lists[list.key] as Record<string, unknown>) } : {};
+                    const key = `custom_${Object.keys(stored).length + 1}_${Math.floor(rng(1_000_000))}`;
+                    stored[key] = { label: text, custom: true, ...(step.field ? { [step.field]: step.value ?? 1 } : {}) };
+                    next.lists[list.key] = stored;
+                }
+                log.push(`${label}: ${text}`);
+                break;
+            }
+            case 'set': {
+                const target = step.target && idx.values.get(step.target);
+                if (!target || target.kind !== 'input') throw new FormulaError(`Step ${index}: target must be an input value`);
+                const value = evaluateFormula(step.formula ?? String(step.value ?? 0), scope);
+                next.values[target.key] = Array.isArray(value) ? null : value;
+                log.push(`${label}: ${labelText(target.label, language)} = ${String(next.values[target.key])}`);
+                break;
+            }
+            case 'note': {
+                const text = String(choice.text ?? '').trim().slice(0, 2000);
+                if (text) {
+                    const noteKey = `advancement_${trackKey}`;
+                    next.notes[noteKey] = [next.notes[noteKey], `${newLevel}: ${text}`].filter(Boolean).join('\n');
+                }
+                log.push(`${label}${text ? `: ${text}` : ''}`);
+                break;
+            }
+            default: break;
+        }
+    }
+
+    if (track.level) next.values[track.level] = newLevel;
+    state.applied = num(state.applied) + 1;
+    if (settings.requireApproval && track.mode !== 'milestone') state.approved = Math.max(0, num(state.approved) - 1);
+    state.requested = false;
+    next.progression[trackKey] = state;
+    return { data: next, log, newLevel };
+}
+
+// ============================================================================= Prüfphase (Erfahrungshäkchen)
+
+export interface PhaseResult {
+    list: string;
+    entry: string;
+    side?: 'left' | 'right';
+    label: string;
+    from: number;
+    roll: number;
+    success: boolean;
+    to: number;
+}
+
+/** Würfelt alle Häkchen eines Charakters für eine Spur `checkmarks` (Server). */
+export function rollCheckmarkPhase(template: GameTemplate, trackKey: string, data: CharacterData, rng: DiceRng, language = 'de'): PhaseResult[] {
+    const idx = indexTemplate(template);
+    const track = idx.tracks.get(trackKey);
+    if (!track || track.mode !== 'checkmarks') throw new FormulaError('Track is not a checkmark track');
+    const sheet = computeSheet(template, data, [], language);
+    const results: PhaseResult[] = [];
+    const run = (list: TemplateList, entry: string, side: 'left' | 'right' | undefined, label: string, from: number, max: number) => {
+        const roll = rollDice(track.dice || '1d20', rng);
+        const vars: Record<string, FormulaValue> = { natural: roll.natural, roll: roll.total, value: from };
+        const scope = scopeFromSheet(template, sheet, vars);
+        const success = formulaTruthy(evaluateFormula(track.success || 'roll > value', scope));
+        const gain = success ? formulaNumber(evaluateFormula(track.gain || '1', scope)) : 0;
+        results.push({ list: list.key, entry, side, label, from, roll: roll.total, success, to: Math.min(max, from + gain) });
+    };
+    for (const listKey of track.lists ?? []) {
+        const list = idx.lists.get(listKey);
+        if (!list?.checkmarks) continue;
+        if (list.type === 'pairs') {
+            for (const pair of sheet.pairs[list.key] ?? []) {
+                const sum = list.sum ?? 20;
+                if (pair.check) run(list, pair.key, 'left', pair.leftLabel, pair.left, sum);
+                if (pair.checkRight) run(list, pair.key, 'right', pair.rightLabel, pair.right, sum);
+            }
+        } else if (list.type === 'entries') {
+            const field = track.field ?? (list.fields ?? []).find(f => f.type === 'number')?.key;
+            const max = (list.fields ?? []).find(f => f.key === field)?.max ?? 1000;
+            for (const entry of sheet.entries[list.key] ?? []) {
+                if (!entry.check || !field) continue;
+                run(list, entry.key, undefined, entry.label, num(entry.fields[field]), max);
+            }
+        }
+    }
+    return results;
+}
+
+/** Übernimmt bestätigte Ergebnisse der Prüfphase und löscht alle Häkchen der Spur. */
+export function applyPhaseResults(template: GameTemplate, trackKey: string, data: CharacterData, results: PhaseResult[]): CharacterData {
+    const idx = indexTemplate(template);
+    const track = idx.tracks.get(trackKey);
+    if (!track) return data;
+    const next: CharacterData = JSON.parse(JSON.stringify(data));
+    next.lists ??= {};
+    for (const result of results) {
+        const list = idx.lists.get(result.list);
+        if (!list) continue;
+        const stored = isRecord(next.lists[list.key]) ? next.lists[list.key] as Record<string, any> : {};
+        if (list.type === 'pairs') {
+            const sum = list.sum ?? 20;
+            const entry = { ...(stored[result.entry] ?? {}) };
+            entry.left = result.side === 'right' ? sum - result.to : result.to;
+            stored[result.entry] = entry;
+        } else if (list.type === 'entries') {
+            const field = track.field ?? (list.fields ?? []).find(f => f.type === 'number')?.key;
+            if (field) stored[result.entry] = { ...(stored[result.entry] ?? {}), [field]: result.to };
+        }
+        next.lists[list.key] = stored;
+    }
+    for (const listKey of track.lists ?? []) {
+        const stored = next.lists[listKey];
+        if (!isRecord(stored)) continue;
+        for (const value of Object.values(stored)) {
+            if (isRecord(value)) { delete value.check; delete value.checkRight; }
+        }
+    }
+    return next;
+}
+
+// ============================================================================= Eingaben bereinigen
+
+const MAX_TEXT = 2000;
+const MAX_NOTE = 20000;
+
+function coerceField(field: ListField, value: unknown): unknown {
+    switch (field.type) {
+        case 'number': {
+            if (value === null || value === undefined || value === '') return field.default ?? null;
+            let n = num(value, NaN);
+            if (!Number.isFinite(n)) return field.default ?? null;
+            if (field.min !== undefined) n = Math.max(field.min, n);
+            if (field.max !== undefined) n = Math.min(field.max, n);
+            return n;
+        }
+        case 'flag': return value === true;
+        case 'choice': {
+            const options = (field.options ?? []).map(o => (typeof o === 'number' ? o : optionKey(o)));
+            const match = options.find(o => String(o) === String(value));
+            return match ?? field.default ?? options[0] ?? null;
+        }
+        case 'longText': return typeof value === 'string' ? value.slice(0, MAX_NOTE) : null;
+        default: return typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, MAX_TEXT) : null;
+    }
+}
+
+/** Werte, die nur über Fortschritt/Aufstieg geändert werden (Spieler dürfen sie nicht direkt setzen). */
+export function progressionControlledValues(template: GameTemplate): Set<string> {
+    const keys = new Set<string>();
+    for (const track of template.progression ?? []) {
+        if (track.value && track.mode !== 'none') keys.add(track.value);
+        if (track.level && track.mode !== 'none') keys.add(track.level);
+    }
+    return keys;
+}
+
+/**
+ * Bereinigt Charakterdaten gegen die Vorlage (Server, vor jedem Speichern).
+ * Nicht-DMs können DM-Werte, DM-Boni, Fortschritts-Werte und Fortschrittsstatus nicht ändern.
+ */
+export function sanitizeCharacterData(template: GameTemplate, input: unknown, previous: CharacterData, options: { isDm: boolean }): CharacterData {
+    const raw = isRecord(input) ? input : {};
+    const idx = indexTemplate(template);
+    const controlled = progressionControlledValues(template);
+    const result: CharacterData = { values: {}, lists: {}, resources: {}, bonuses: [], notes: {}, progression: previous.progression ?? {} };
+
+    const rawValues = isRecord(raw.values) ? raw.values : {};
+    for (const def of template.values ?? []) {
+        if (def.kind !== 'input') continue;
+        const locked = (def.editableBy === 'dm' && !options.isDm) || (controlled.has(def.key) && !options.isDm);
+        const incoming = locked ? previous.values?.[def.key] : rawValues[def.key];
+        const fallback = previous.values?.[def.key] ?? defaultValueOf(def);
+        if (incoming === undefined) { result.values[def.key] = fallback; continue; }
+        switch (def.type ?? 'number') {
+            case 'number': {
+                let n = num(incoming, NaN);
+                if (!Number.isFinite(n)) { result.values[def.key] = fallback; break; }
+                if (def.min !== undefined) n = Math.max(def.min, n);
+                if (def.max !== undefined) n = Math.min(def.max, n);
+                result.values[def.key] = n;
+                break;
+            }
+            case 'flag': result.values[def.key] = incoming === true; break;
+            case 'choice': {
+                const keys = (def.options ?? []).map(optionKey);
+                result.values[def.key] = keys.includes(String(incoming)) ? String(incoming) : fallback;
+                break;
+            }
+            default: result.values[def.key] = typeof incoming === 'string' || typeof incoming === 'number' ? String(incoming).slice(0, MAX_TEXT) : fallback;
+        }
+    }
+
+    const rawLists = isRecord(raw.lists) ? raw.lists : {};
+    for (const list of template.lists ?? []) {
+        const locked = list.editableBy === 'dm' && !options.isDm;
+        const incoming = locked ? previous.lists?.[list.key] : (rawLists[list.key] ?? previous.lists?.[list.key]);
+        if (list.type === 'pairs') {
+            const sum = list.sum ?? 20;
+            const src = isRecord(incoming) ? incoming : {};
+            const out: Record<string, unknown> = {};
+            for (const entry of list.entries ?? []) {
+                const e = isRecord(src[entry.key]) ? src[entry.key] as Record<string, unknown> : {};
+                out[entry.key] = {
+                    left: Math.min(sum, Math.max(0, Math.round(num(e.left, num(entry.default, Math.floor(sum / 2)))))),
+                    ...(list.checkmarks && e.check === true ? { check: true } : {}),
+                    ...(list.checkmarks && e.checkRight === true ? { checkRight: true } : {}),
+                };
+            }
+            result.lists[list.key] = out;
+        } else if (list.type === 'table') {
+            const rows = Array.isArray(incoming) ? incoming.filter(isRecord).slice(0, 100) : [];
+            result.lists[list.key] = rows.map(row => Object.fromEntries((list.columns ?? []).map(c => [c.key, coerceField(c, row[c.key])])));
+        } else if (list.type === 'chips') {
+            const chips = Array.isArray(incoming) ? incoming : [];
+            result.lists[list.key] = [...new Set(chips.filter((c): c is string => typeof c === 'string').map(c => c.trim().slice(0, 100)).filter(Boolean))].slice(0, 100);
+        } else {
+            const src = isRecord(incoming) ? incoming : {};
+            const out: Record<string, unknown> = {};
+            const templateKeys = new Set((list.entries ?? []).map(e => e.key));
+            const mayAdd = list.allowCustom || (list.fields ?? []).some(f => f.type === 'spellRef');
+            let count = 0;
+            for (const [key, value] of Object.entries(src)) {
+                if (!isRecord(value) || count >= 500) continue;
+                if (!templateKeys.has(key) && (!mayAdd || !TEMPLATE_KEY_PATTERN.test(key.replace(/[^a-z0-9_]/g, '_')))) continue;
+                if (!/^[A-Za-z0-9_-]{1,64}$/.test(key)) continue;
+                const entry: Record<string, unknown> = {};
+                for (const field of list.fields ?? []) {
+                    if (field.fixed && templateKeys.has(key)) continue;
+                    if (value[field.key] !== undefined) entry[field.key] = coerceField(field, value[field.key]);
+                }
+                if (list.checkmarks && value.check === true) entry.check = true;
+                if (!templateKeys.has(key)) {
+                    entry.custom = true;
+                    entry.label = typeof value.label === 'string' ? value.label.slice(0, 200) : key;
+                }
+                out[key] = entry;
+                count++;
+            }
+            result.lists[list.key] = out;
+        }
+    }
+
+    const rawResources = isRecord(raw.resources) ? raw.resources : {};
+    for (const def of template.resources ?? []) {
+        const src = isRecord(rawResources[def.key]) ? rawResources[def.key] as Record<string, unknown> : (previous.resources?.[def.key] ?? {});
+        const entry: { current?: number; temp?: number } = {};
+        if (src.current !== undefined && src.current !== null) entry.current = Math.min(1_000_000, Math.max(0, Math.round(num(src.current))));
+        if (def.temp && src.temp !== undefined) entry.temp = Math.min(1_000_000, Math.max(0, Math.round(num(src.temp))));
+        result.resources[def.key] = entry;
+    }
+
+    const sanitizeBonus = (b: Record<string, unknown>, by: 'dm' | 'player'): CharacterBonus | null => {
+        const op = String(b.op ?? 'add') as ModifierOp;
+        if (!['add', 'set', 'min', 'max', 'append', 'variant'].includes(op)) return null;
+        const target = String(b.target ?? '');
+        if (!target || target.length > 130) return null;
+        const value = String(b.value ?? '').slice(0, 200);
+        if (op !== 'append' && op !== 'variant') {
+            try { parseFormula(value); } catch { return null; }
+        }
+        return {
+            id: /^[A-Za-z0-9_-]{1,40}$/.test(String(b.id ?? '')) ? String(b.id) : `b${Math.random().toString(36).slice(2, 10)}`,
+            target, op, value,
+            reason: String(b.reason ?? '').slice(0, 200),
+            by,
+            until: b.until ? String(b.until).slice(0, 100) : null,
+        };
+    };
+    const rawBonuses = Array.isArray(raw.bonuses) ? raw.bonuses.filter(isRecord) : [];
+    if (options.isDm) {
+        result.bonuses = rawBonuses.map(b => sanitizeBonus(b, b.by === 'player' ? 'player' : 'dm')).filter((b): b is CharacterBonus => !!b).slice(0, 50);
+    } else {
+        const dmBonuses = (previous.bonuses ?? []).filter(b => b.by === 'dm');
+        const playerBonuses = rawBonuses.filter(b => b.by !== 'dm').map(b => sanitizeBonus(b, 'player')).filter((b): b is CharacterBonus => !!b);
+        result.bonuses = [...dmBonuses, ...playerBonuses].slice(0, 50);
+    }
+
+    const rawNotes = isRecord(raw.notes) ? raw.notes : previous.notes ?? {};
+    for (const [key, value] of Object.entries(rawNotes).slice(0, 50)) {
+        if (typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(key)) result.notes[key] = value.slice(0, MAX_NOTE);
+    }
+    void idx;
+    return result;
+}
+
+// ============================================================================= Vorlage prüfen
+
+export interface TemplateIssue {
+    level: 'error' | 'warning';
+    path: string;
+    message: string;
+}
+
+const CHECK_VARS = ['roll', 'natural', 'dice', 'successes', 'value', 'bonus', 'target', 'total'];
+
+/**
+ * Prüft eine Vorlage: Schlüssel, Formeln (unbekannte Namen, Syntax), Zirkelbezüge, Verweise, Layout.
+ * Fehler (`error`) verhindern das Veröffentlichen, Warnungen nicht.
+ */
+export function validateTemplate(template: GameTemplate): TemplateIssue[] {
+    const issues: TemplateIssue[] = [];
+    const error = (path: string, message: string) => issues.push({ level: 'error', path, message });
+    const warn = (path: string, message: string) => issues.push({ level: 'warning', path, message });
+
+    const idx = indexTemplate(template);
+    const identifiers = new Map<string, string>();
+    const claim = (key: string, path: string) => {
+        if (!TEMPLATE_KEY_PATTERN.test(key)) { error(path, `Invalid key "${key}" (a–z, 0–9, _; starts with a letter)`); return; }
+        if (RESERVED_NAMES.includes(key)) { error(path, `"${key}" is a reserved name`); return; }
+        const existing = identifiers.get(key);
+        if (existing) error(path, `Key "${key}" is already used in ${existing}`);
+        else identifiers.set(key, path);
+    };
+    (template.values ?? []).forEach((v, i) => claim(v.key, `values[${i}]`));
+    (template.lists ?? []).forEach((l, i) => claim(l.key, `lists[${i}]`));
+    (template.resources ?? []).forEach((r, i) => claim(r.key, `resources[${i}]`));
+    (template.tables ?? []).forEach((t, i) => claim(t.key, `tables[${i}]`));
+
+    const uniqueIn = (items: { key: string }[] | undefined, path: string) => {
+        const seen = new Set<string>();
+        (items ?? []).forEach((item, i) => {
+            if (!TEMPLATE_KEY_PATTERN.test(item.key)) error(`${path}[${i}]`, `Invalid key "${item.key}"`);
+            if (seen.has(item.key)) error(`${path}[${i}]`, `Duplicate key "${item.key}"`);
+            seen.add(item.key);
+        });
+    };
+    uniqueIn(template.functions, 'functions');
+    uniqueIn(template.checks, 'checks');
+    uniqueIn(template.slots, 'slots');
+    uniqueIn(template.events, 'events');
+    uniqueIn(template.progression, 'progression');
+    (template.functions ?? []).forEach((f, i) => {
+        if ((BUILTIN_FUNCTIONS as readonly string[]).includes(f.key.toLowerCase())) error(`functions[${i}]`, `"${f.key}" is a built-in function`);
+    });
+    for (const list of template.lists ?? []) uniqueIn(list.entries, `lists.${list.key}.entries`);
+
+    const knownVar = (name: string, extra: string[]): boolean => {
+        if (extra.includes(name)) return true;
+        if (idx.values.has(name) || idx.resources.has(name)) return true;
+        const dot = name.indexOf('.');
+        if (dot <= 0) return false;
+        const head = name.slice(0, dot);
+        const tail = name.slice(dot + 1);
+        const list = idx.lists.get(head);
+        if (list) {
+            if (list.type === 'pairs') {
+                const key = tail.endsWith('.right') ? tail.slice(0, -6) : tail;
+                return (list.entries ?? []).some(e => e.key === key);
+            }
+            if (list.type === 'entries') return true; // eigene Einträge sind erst im Charakter bekannt
+            return false;
+        }
+        if (idx.resources.has(head)) return ['max', 'current', 'temp'].includes(tail);
+        return false;
+    };
+
+    const checkFormula = (formula: string | undefined, path: string, extra: string[] = []) => {
+        if (formula === undefined || formula === null || formula === '') return;
+        let node;
+        try { node = parseFormula(formula); } catch (e) { error(path, `Syntax: ${(e as Error).message}`); return; }
+        const refs = formulaReferences(node);
+        for (const v of refs.vars) if (!knownVar(v.name, extra)) error(path, `Unknown name "${v.name}"`);
+        for (const call of refs.calls) {
+            if (['lookup', 'has', 'count', 'sum'].includes(call.name)) {
+                const first = call.args[0];
+                const name = first?.type === 'var' ? first.name : first?.type === 'string' ? first.value : null;
+                if (call.name === 'lookup') { if (!name || !idx.tables.has(name)) error(path, `lookup(): unknown table "${name ?? '?'}"`); }
+                else if (!name || !idx.lists.has(name)) error(path, `${call.name}(): unknown list "${name ?? '?'}"`);
+            } else if (!(BUILTIN_FUNCTIONS as readonly string[]).includes(call.name) && !idx.functions.has(call.name)) {
+                error(path, `Unknown function "${call.name}"`);
+            }
+        }
+    };
+
+    const checkDice = (expression: string | undefined, path: string, extra: string[] = []) => {
+        if (!expression) return;
+        const inner = [...expression.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
+        inner.forEach(f => checkFormula(f, path, extra));
+        const stripped = expression.replace(/\{([^{}]+)\}/g, '1');
+        if (!isDiceNotation(stripped)) checkFormula(stripped, path, extra);
+    };
+
+    (template.functions ?? []).forEach((f, i) => checkFormula(f.formula, `functions[${i}].formula`, f.params));
+    (template.values ?? []).forEach((v, i) => {
+        if (v.kind === 'derived') {
+            if (!v.formula) error(`values[${i}]`, `Derived value "${v.key}" needs a formula`);
+            checkFormula(v.formula, `values[${i}].formula`);
+        }
+        if (v.kind === 'input' && (v.type ?? 'number') === 'choice' && !v.options?.length) error(`values[${i}]`, `Choice "${v.key}" needs options`);
+        if (v.check && !idx.checks.has(v.check)) error(`values[${i}].check`, `Unknown check "${v.check}"`);
+        checkFormula(v.checkBonus, `values[${i}].checkBonus`, ['value']);
+    });
+    (template.checks ?? []).forEach((c, i) => {
+        checkDice(c.dice, `checks[${i}].dice`, ['value', 'bonus']);
+        checkFormula(c.total, `checks[${i}].total`, CHECK_VARS);
+        (c.outcomes ?? []).forEach((o, j) => checkFormula(o.if, `checks[${i}].outcomes[${j}]`, CHECK_VARS));
+        (c.variants ?? []).forEach((v, j) => checkDice(v.dice, `checks[${i}].variants[${j}]`, ['value', 'bonus']));
+    });
+    (template.lists ?? []).forEach((l, i) => {
+        if (l.check && !idx.checks.has(l.check)) error(`lists[${i}].check`, `Unknown check "${l.check}"`);
+        if (l.type === 'entries') {
+            const fieldKeys = (l.fields ?? []).map(f => f.key);
+            checkFormula(l.entryFormula, `lists[${i}].entryFormula`, fieldKeys);
+            (l.fields ?? []).forEach((f, j) => {
+                if (f.type === 'choice' && !f.options?.length) error(`lists[${i}].fields[${j}]`, `Choice field "${f.key}" needs options`);
+            });
+            for (const entry of l.entries ?? []) {
+                for (const f of l.fields ?? []) {
+                    if (f.type === 'valueRef' && entry[f.key] !== undefined && !idx.values.has(String(entry[f.key]))) {
+                        error(`lists.${l.key}.entries.${entry.key}`, `Unknown value "${String(entry[f.key])}" in field "${f.key}"`);
+                    }
+                }
+            }
+            if ((l.fields ?? []).some(f => f.type === 'spellRef') && !template.spells) warn(`lists[${i}]`, 'List uses spells, but the template has no spell list');
+        }
+        if (l.type === 'pairs' && !(l.sum && l.sum > 0)) error(`lists[${i}]`, 'Pairs need a positive sum');
+        if (l.type === 'table' && !l.columns?.length) error(`lists[${i}]`, 'Table needs columns');
+        if (l.type === 'chips') (l.entries ?? []).forEach(e => (e.modifiers ?? []).forEach((m, j) => {
+            if (m.op !== 'append' && m.op !== 'variant') checkFormula(m.value, `lists.${l.key}.entries.${e.key}.modifiers[${j}]`);
+        }));
+    });
+    const eventKeys = new Set((template.events ?? []).map(e => e.key));
+    (template.resources ?? []).forEach((r, i) => {
+        checkFormula(r.max, `resources[${i}].max`);
+        if (r.type === 'pool') checkDice(r.dice, `resources[${i}].dice`);
+        (r.markers ?? []).forEach((m, j) => checkFormula(m.at, `resources[${i}].markers[${j}]`));
+        for (const [event, formula] of Object.entries(r.on ?? {})) {
+            if (!eventKeys.has(event)) error(`resources[${i}].on.${event}`, `Unknown event "${event}"`);
+            checkFormula(formula, `resources[${i}].on.${event}`, ['current', 'max']);
+        }
+    });
+    (template.progression ?? []).forEach((p, i) => {
+        const inputNumber = (key: string | undefined, what: string) => {
+            if (!key) { error(`progression[${i}]`, `${what} is required`); return; }
+            const def = idx.values.get(key);
+            if (!def || def.kind !== 'input' || (def.type ?? 'number') !== 'number') error(`progression[${i}]`, `${what}: "${key}" must be an input number value`);
+        };
+        if (p.mode === 'xp') { inputNumber(p.value, 'Points value'); inputNumber(p.level, 'Level value'); }
+        if (p.mode === 'thresholds') inputNumber(p.value, 'Points value');
+        if (p.mode === 'milestone') inputNumber(p.level, 'Level value');
+        if ((p.mode === 'xp' || p.mode === 'thresholds') && (!p.table || !idx.tables.has(p.table))) error(`progression[${i}]`, `Unknown table "${p.table ?? ''}"`);
+        if (p.mode === 'checkmarks') {
+            if (!p.lists?.length) error(`progression[${i}]`, 'Checkmark track needs lists');
+            for (const key of p.lists ?? []) {
+                const list = idx.lists.get(key);
+                if (!list) error(`progression[${i}]`, `Unknown list "${key}"`);
+                else if (!list.checkmarks) warn(`progression[${i}]`, `List "${key}" has no checkmarks`);
+            }
+            checkDice(p.dice, `progression[${i}].dice`);
+            checkFormula(p.success, `progression[${i}].success`, ['roll', 'natural', 'value']);
+            checkFormula(p.gain, `progression[${i}].gain`, ['roll', 'natural', 'value']);
+        }
+    });
+    (template.advancement ?? []).forEach((s, i) => {
+        const path = `advancement[${i}]`;
+        if (!idx.tracks.has(s.track)) error(path, `Unknown track "${s.track}"`);
+        if (s.when && s.when !== 'always') checkFormula(s.when, `${path}.when`, ['level']);
+        if (s.type === 'rollOrAverage' || s.type === 'set') {
+            const def = s.target ? idx.values.get(s.target) : undefined;
+            if (!def || def.kind !== 'input') error(path, `Target "${s.target ?? ''}" must be an input value`);
+        }
+        if (s.type === 'rollOrAverage') { checkDice(s.dice, `${path}.dice`, ['level']); checkFormula(s.add, `${path}.add`, ['level']); }
+        if (s.type === 'set') checkFormula(s.formula, `${path}.formula`, ['level']);
+        if (s.type === 'points') {
+            if (!s.targets?.length) error(path, 'Points step needs targets');
+            for (const t of s.targets ?? []) if (!idx.values.has(t)) error(path, `Unknown value "${t}"`);
+        }
+        if ((s.type === 'choose' || s.type === 'addEntry') && (!s.list || !idx.lists.has(s.list))) error(path, `Unknown list "${s.list ?? ''}"`);
+        if (s.type === 'choose' && !s.field) error(path, 'Choose step needs a field');
+    });
+
+    // Zirkelbezüge zwischen abgeleiteten Werten (über eigene Funktionen hinweg)
+    const depsOf = (formula: string | undefined, params: string[] = [], seenFns = new Set<string>()): string[] => {
+        if (!formula) return [];
+        let node;
+        try { node = parseFormula(formula); } catch { return []; }
+        const refs = formulaReferences(node);
+        const deps = refs.vars.map(v => v.name.split('.')[0]).filter(n => !params.includes(n));
+        for (const call of refs.calls) {
+            const fn = idx.functions.get(call.name);
+            if (fn && !seenFns.has(call.name)) {
+                seenFns.add(call.name);
+                deps.push(...depsOf(fn.formula, fn.params, seenFns));
+            }
+        }
+        return deps;
+    };
+    const graph = new Map<string, string[]>();
+    for (const v of template.values ?? []) if (v.kind === 'derived') graph.set(v.key, depsOf(v.formula));
+    for (const r of template.resources ?? []) graph.set(r.key, depsOf(r.max));
+    const state = new Map<string, 1 | 2>();
+    const visit = (key: string, stack: string[]) => {
+        if (state.get(key) === 2) return;
+        if (state.get(key) === 1) { error(`values.${key}`, `Circular reference: ${[...stack, key].join(' → ')}`); return; }
+        state.set(key, 1);
+        for (const dep of graph.get(key) ?? []) if (graph.has(dep)) visit(dep, [...stack, key]);
+        state.set(key, 2);
+    };
+    for (const key of graph.keys()) visit(key, []);
+
+    // Layout
+    if (template.layout) {
+        const used = new Set<string>();
+        template.layout.columns.forEach((column, c) => column.forEach((block, b) => {
+            const path = `layout.columns[${c}][${b}]`;
+            if (!(BLOCK_TYPES as readonly string[]).includes(block.block)) { error(path, `Unknown block type "${block.block}"`); return; }
+            const sources = block.source === undefined ? [] : Array.isArray(block.source) ? block.source : [block.source];
+            for (const source of sources) {
+                used.add(source);
+                const ok = {
+                    grid: idx.values.has(source),
+                    valueList: idx.values.has(source),
+                    list: idx.lists.get(source)?.type === 'entries',
+                    pairs: idx.lists.get(source)?.type === 'pairs',
+                    table: idx.lists.get(source)?.type === 'table',
+                    chips: idx.lists.get(source)?.type === 'chips',
+                    counters: idx.resources.has(source),
+                    bar: idx.resources.has(source),
+                    progress: idx.tracks.has(source) || idx.values.has(source),
+                    equipment: true,
+                    text: true,
+                }[block.block];
+                if (!ok) error(path, `"${source}" does not fit block type "${block.block}"`);
+            }
+            for (const event of block.events ?? []) if (!eventKeys.has(event)) error(path, `Unknown event "${event}"`);
+        }));
+        for (const v of template.values ?? []) {
+            const isTrackValue = (template.progression ?? []).some(p => p.value === v.key || p.level === v.key);
+            if (!used.has(v.key) && !isTrackValue && !v.hidden) warn(`values.${v.key}`, `"${labelText(v.label) || v.key}" is not shown on the sheet`);
+        }
+        for (const l of template.lists ?? []) if (!used.has(l.key)) warn(`lists.${l.key}`, `"${labelText(l.label) || l.key}" is not shown on the sheet`);
+    }
+    return issues;
+}
+
+// ============================================================================= Versionen vergleichen
+
+export interface TemplateDiff { added: string[]; removed: string[]; changed: string[] }
+
+/** Unterschiede zwischen zwei Vorlagenversionen (für den Hinweis vor dem Update). */
+export function diffTemplates(before: GameTemplate, after: GameTemplate): TemplateDiff {
+    const diff: TemplateDiff = { added: [], removed: [], changed: [] };
+    const sections = ['values', 'functions', 'tables', 'checks', 'lists', 'resources', 'events', 'slots', 'progression'] as const;
+    for (const section of sections) {
+        const a = new Map(((before[section] ?? []) as { key: string }[]).map(x => [x.key, x]));
+        const b = new Map(((after[section] ?? []) as { key: string }[]).map(x => [x.key, x]));
+        for (const [key, value] of b) {
+            if (!a.has(key)) diff.added.push(`${section}.${key}`);
+            else if (JSON.stringify(a.get(key)) !== JSON.stringify(value)) diff.changed.push(`${section}.${key}`);
+        }
+        for (const key of a.keys()) if (!b.has(key)) diff.removed.push(`${section}.${key}`);
+    }
+    for (const section of ['advancement', 'layout', 'spells', 'ammo', 'meta'] as const) {
+        if (JSON.stringify(before[section] ?? null) !== JSON.stringify(after[section] ?? null)) diff.changed.push(section);
+    }
+    return diff;
+}
+
+/** Standard-Layout aus allen Werten, Listen und Ressourcen (Builder-Knopf „Standardbogen erzeugen“). */
+export function generateDefaultLayout(template: GameTemplate): NonNullable<GameTemplate['layout']> {
+    const inputs = (template.values ?? []).filter(v => v.kind === 'input' && (v.type ?? 'number') === 'number' && !(template.progression ?? []).some(p => p.value === v.key || p.level === v.key));
+    const texts = (template.values ?? []).filter(v => v.kind === 'input' && (v.type ?? 'number') !== 'number');
+    const derived = (template.values ?? []).filter(v => v.kind === 'derived');
+    const col1: NonNullable<GameTemplate['layout']>['columns'][number] = [];
+    const col2: NonNullable<GameTemplate['layout']>['columns'][number] = [];
+    const col3: NonNullable<GameTemplate['layout']>['columns'][number] = [];
+    if (texts.length) col1.push({ block: 'valueList', title: '', source: texts.map(v => v.key), style: 'rows' });
+    if (inputs.length) col1.push({ block: 'grid', title: '', source: inputs.map(v => v.key) });
+    for (const r of template.resources ?? []) (r.type === 'bar' ? col1 : col3).push({ block: r.type === 'bar' ? 'bar' : 'counters', source: r.key, events: r.type === 'bar' ? undefined : (template.events ?? []).map(e => e.key) });
+    for (const p of template.progression ?? []) if (p.mode === 'xp' || p.mode === 'thresholds') col1.push({ block: 'progress', source: p.key });
+    for (const l of template.lists ?? []) {
+        const block = l.type === 'entries' ? 'list' : l.type;
+        (l.type === 'table' || l.type === 'chips' ? col3 : col2).push({ block, source: l.key, title: l.label });
+    }
+    if (derived.length) col3.unshift({ block: 'valueList', source: derived.map(v => v.key), style: 'tiles' });
+    if ((template.slots ?? []).length) col3.push({ block: 'equipment' });
+    col3.push({ block: 'text', title: { de: 'Notizen', en: 'Notes' }, source: 'notes' });
+    return { columns: [col1, col2, col3] };
+}
+
+/** Tabellenwert (für Anzeige, z. B. nächste EP-Schwelle). */
+export { lookupTable };

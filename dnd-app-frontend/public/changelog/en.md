@@ -4,6 +4,26 @@
   Keep the same versions as de.md.
 -->
 
+## 1.10.0 – 2026-11-30
+
+### New
+- **Character tab:** New "Character" tab in every campaign with **sheet**, **inventory** and **workbench** in one place (the former "Inventories" tab is now part of it). The last part you opened is remembered. As DM you choose a player or the group inventories at the top – the choice applies to sheet and inventory.
+- **Character sheet:** New "Character" tab in every campaign. The sheet comes from the campaign's **game template** – existing campaigns use D&D 5e.
+  - Clicking a value, skill or trait **rolls** (on the server, with advantage/disadvantage and target number). The whole group sees the latest rolls, the DM can roll hidden.
+  - Hit points, spell slots and hit dice right on the sheet, **rests** with one click.
+  - **Equipment:** equip items from your inventory; armor, shields and rings change the values automatically. Hover an underlined value to see how it is made up. For everything else there are **other bonuses**.
+  - Add **spells** from the template's spell list and mark them as prepared. The D&D template contains all 339 SRD 5.2 spells (in German, distances in meters).
+  - Additional template **"Pendragon (German edition 1988)"** following the layout of the German 1988 character sheet.
+  - **Progression:** the DM awards XP or milestones; once the threshold is reached, **advancement** guides you through every step (roll or take the average for hit points, ability points …). The DM can require approval. For Pendragon: experience checks and the **winter phase**.
+- **Game templates** (for DMs, new tab on the start page): build your own systems step by step – values, formulas, checks, lists, resources, equipment slots, progression, advancement and sheet layout – with a test character, preview and validation. Export and import as JSON. Built in: D&D 5e, Pendragon and an empty template.
+- **System values in the grimoire:** in the recipe dialog you set per template which slot an item belongs to, what it changes and which actions (e.g. attack) it has. Campaigns can add exceptions.
+- When creating a campaign you choose its game template; the DM applies template updates with one click.
+- **Quiver:** name and number of slots come from the game template. In the campaign settings you only choose the allowed categories and, if needed, a different number per player.
+- New **tours** for the character sheet and the template builder.
+
+### Fixed
+- **Create campaign:** If the grimoire or description is missing, the hint now appears right in the form. **Add grimoire:** If the data source is invalid or unreachable, the message appears in the dialog instead of nothing.
+
 ## 1.9.2 – 2026-11-29
 
 ### Fixed

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, asUser, openCampaign } from './fixtures/test';
+import { test, expect, asUser, openCampaign, openCharacterSection, selectSubject } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api } from './fixtures/api';
 import { CAMPAIGN, RECIPES, USERS } from './fixtures/seed-data';
@@ -12,7 +12,7 @@ import { CAMPAIGN, RECIPES, USERS } from './fixtures/seed-data';
 
 async function openInventory(page: Page, campaignId: string) {
     await openCampaign(page, campaignId);
-    await page.getByRole('tab', { name: T('Inventories') }).click();
+    await openCharacterSection(page, 'inventory');
 }
 
 const item = (page: Page, name: string) => page.locator(`[data-testid="inventory-item"][data-item-name="${name}"]`);
@@ -199,8 +199,9 @@ test.describe('Gruppeninventar (DM)', () => {
 
     test('nach einem Eintrag im Gruppeninventar kann der DM auch in ein Spielerinventar einfügen', async ({ page, seed }) => {
         await openInventory(page, seed.campaignId);
-        const addVia = async (tab: string, name: string) => {
-            await page.getByRole('tab', { name: tab, exact: true }).click();
+        const addVia = async (subject: string, name: string) => {
+            await selectSubject(page, subject);
+            await expect(page.getByTestId('subtab-inventory')).toHaveAttribute('data-state', 'active');
             await expect(page.getByTestId('inventory-slot-0')).toBeVisible();
             await page.waitForLoadState('networkidle');
             await freeSlot(page).click();
@@ -209,7 +210,7 @@ test.describe('Gruppeninventar (DM)', () => {
             await dialog.getByRole('button', { name: T('Add to Inventory') }).click();
             await expect(item(page, name)).toBeVisible();
         };
-        await addVia(CAMPAIGN.groupInventory, 'E2E DM-Kiste');
+        await addVia(T('Group inventories'), 'E2E DM-Kiste');
         await addVia(USERS.anna.username, 'E2E DM-Geschenk');
 
         expect((await inventoryOf('anna', seed.campaignId)).some(i => i.name === 'E2E DM-Geschenk')).toBe(true);
@@ -229,6 +230,7 @@ test.describe('Gruppeninventar (DM)', () => {
         await dm.dispose();
 
         await openInventory(page, seed.campaignId);
+        await selectSubject(page, T('Group inventories'));
         await page.getByRole('tab', { name: 'E2E Lager' }).click();
         await expect(item(page, 'E2E Lager-Fass')).toBeVisible();
         await expect(page.getByTestId('inventory-slot-50')).toBeVisible();

@@ -13,11 +13,12 @@ import { useI18n } from '@/context/i18n-context';
 
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, PlusCircle, BookHeart, Shield, Users, Copy, CalendarIcon, Trash2 } from 'lucide-react';
+import { ArrowRight, PlusCircle, BookHeart, Shield, Users, Copy, CalendarIcon, Trash2, LayoutTemplate } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { CreateCampaignDialog } from './dialogs/create-campaign-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { GrimoireGrid } from './grimoire-grid';
+import { TemplatesTab } from './templates/templates-tab';
 import { Skeleton } from './ui/skeleton';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
@@ -41,20 +42,13 @@ export default function CampaignsDashboard() {
     const invalidate = useInvalidate();
     const reloadCampaigns = () => invalidate(queryKeys.campaigns);
 
+    /** Fehler gehen an den Dialog (Meldung im Formular, Dialog bleibt offen). */
     const handleCreateCampaign = async (formData: NewCampaignData) => {
         if (!user) return;
-        try {
-            await createCampaign(formData);
-            await reloadCampaigns();
-            setCreateDialogOpen(false);
-            toast({ title: t('Campaign Created'), description: t('The new campaign has been successfully created.') });
-        } catch (error) {
-            toast({ 
-                title: t('Error'), 
-                description: t('Failed to create the campaign.'), 
-                variant: 'destructive' 
-            });
-        }
+        await createCampaign(formData);
+        await reloadCampaigns();
+        setCreateDialogOpen(false);
+        toast({ title: t('Campaign Created'), description: t('The new campaign has been successfully created.') });
     };
   
   const handleCopyCampaign = async (campaignId: string) => {
@@ -137,7 +131,7 @@ export default function CampaignsDashboard() {
         </div>
         
         <Tabs defaultValue="campaigns" className="w-full">
-            <TabsList className={`grid w-full ${user.role === 'dm' ? 'grid-cols-2 md:w-[400px]' : 'grid-cols-1 md:w-[200px]'}`}>
+            <TabsList className={`grid w-full ${user.role === 'dm' ? 'grid-cols-3 md:w-[600px]' : 'grid-cols-1 md:w-[200px]'}`}>
                 <TabsTrigger value="campaigns">
                     <Shield className='mr-2 h-4 w-4' />
                     {t('Campaigns')}
@@ -146,6 +140,12 @@ export default function CampaignsDashboard() {
                     <TabsTrigger value="grimoires" data-tour="grimoires-tab">
                         <BookHeart className='mr-2 h-4 w-4'/>
                         {t('Grimoires')}
+                    </TabsTrigger>
+                )}
+                {user.role === 'dm' && (
+                    <TabsTrigger value="templates" data-testid="templates-tab" data-tour="templates-tab">
+                        <LayoutTemplate className='mr-2 h-4 w-4'/>
+                        {t('Game templates')}
                     </TabsTrigger>
                 )}
             </TabsList>
@@ -318,6 +318,11 @@ export default function CampaignsDashboard() {
             {user.role === 'dm' && (
                 <TabsContent value="grimoires" className='py-6'>
                     <GrimoireGrid />
+                </TabsContent>
+            )}
+            {user.role === 'dm' && (
+                <TabsContent value="templates" className='py-6'>
+                    <TemplatesTab />
                 </TabsContent>
             )}
         </Tabs>

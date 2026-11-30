@@ -121,7 +121,10 @@ test.describe('Grimoire-Verwaltung', () => {
         await dialog.getByLabel(T('Data Source ID')).fill('Server=evil.example.com;Port=3306;User Id=x;Password=x;Database=x');
         await dialog.getByRole('button', { name: T('Add Grimoire') }).click();
 
-        await expect(page.getByText(T('Error')).first()).toBeVisible();
+        // Meldung des Backends im Dialog, Dialog bleibt offen
+        await expect(dialog.getByTestId('grimoire-form-error')).toBeVisible({ timeout: 30_000 });
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole('button', { name: T('Cancel') }).click();
         await expect(page.getByText('E2E Falscher Host', { exact: true })).toHaveCount(0);
     });
 
