@@ -1353,5 +1353,12 @@
     "Clear all drawings": "Clear all drawings",
     "Clear all": "Clear all",
     "Really delete all drawings on the map \"{{name}}\"? This cannot be undone.": "Really delete all drawings on the map \"{{name}}\"? This cannot be undone.",
-    "Drawings deleted": "Drawings deleted"
+    "Drawings deleted": "Drawings deleted",
+    "Free roll": "Free roll",
+    "Roll dice": "Roll dice",
+    "Dice notation": "Dice notation",
+    "Examples: 1d20+5, 2d6, 4d6kh3": "Examples: 1d20+5, 2d6, 4d6kh3",
+    "Hidden roll (only you see it)": "Hidden roll (only you see it)",
+    "+{{count}} more dice": "+{{count}} more dice",
+    "Hidden roll": "Hidden roll"
 }

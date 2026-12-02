@@ -123,3 +123,6 @@ yarn-error.log*
 
 # Generator für die mitgelieferten Spielvorlagen (lokal only)
 dnd-app-backend/tools/template-generator/
+
+# Würfel-Assets aus @robinkirch/dice-box (werden bei install/dev/build kopiert)
+dnd-app-frontend/public/assets/dice-box/

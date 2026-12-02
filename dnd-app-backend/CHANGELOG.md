@@ -9,6 +9,14 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.27.0 – 2026-12-02 (Shared 0.24.0, Frontend 1.16.0)
+
+🟢 **Würfel-Warteschlange für alle** (Grimoire-Migration 015: `Rolls.seq` laufende Nummer, `Rolls.seed`).
+- Würfe (`Roll`, alle Endpunkte) haben zusätzlich `seq`, `seed` (Startwert für die Animation, `null` bei alten Würfen), `faces` (Einzelwürfel `{ sides, value, dropped }` in Wurfreihenfolge, inkl. Explosionen, `dropped` = weggelassen bei kh/kl) und `image` (Charakter- oder Benutzerbild).
+- Neu: `GET /rolls/feed?after=<seq>` → `{ cursor, rolls }`: neue Würfe in Wurfreihenfolge (höchstens 50, verdeckte nur DM und Würfelnder). Ohne `after` nur der aktuelle Stand (`cursor`, keine alten Würfe). `cursor` als nächstes `after` mitschicken; er wandert auch über für den Betrachter unsichtbare Würfe.
+- Neu: `PUT /rolls/:rollId/animation` `{ recording }` (nur der Würfelnde, einmalig, sonst 403/409; höchstens `MAX_ROLL_ANIMATION_LENGTH` Zeichen) und `GET /rolls/:rollId/animation` → `{ recording: string | null }` (Grimoire-Migration 016: `Rolls.animation`). Aufzeichnung der 3D-Würfel (`@robinkirch/dice-box`), damit alle denselben Wurf sehen; Clients prüfen sie gegen `faces`.
+- Erfolgreiche Feed- und Animations-Abfragen erscheinen im Request-Log nur noch auf `debug`.
+
 ## 2.26.0 – 2026-12-02 (Shared 0.23.0, Frontend 1.15.0)
 
 🟢 **Zeichnungen auf Karten** (Grimoire-Migration 014: Tabelle `MapStrokes`). Freihand-Striche, Punkte relativ zur Karte.

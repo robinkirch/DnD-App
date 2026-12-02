@@ -17,6 +17,8 @@ import {
     advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, saveCharacter,
     startPhase, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
+import { useDiceOverlay } from '@/components/dice/dice-overlay';
+import { RollBreakdown } from '@/components/dice/roll-breakdown';
 import {
     queryKeys, useCampaignTemplate, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories, useProgression, useRolls,
     useSpells,
@@ -155,6 +157,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     const [variant, setVariant] = useState('none');
     const [target, setTarget] = useState('');
     const [hidden, setHidden] = useState(false);
+    const diceOverlay = useDiceOverlay();
 
     const onRoll = async (source: RollSource) => {
         if (!selected) return;
@@ -163,7 +166,8 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                 source, username: selected, variant: variant === 'none' ? undefined : variant,
                 target: target.trim() ? Number(target) : undefined, hidden: isDm && hidden,
             });
-            toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
+            if (diceOverlay) diceOverlay.show(result);
+            else toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
             await invalidate(queryKeys.rolls(campaign.id));
         } catch (error) {
             toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });
@@ -293,8 +297,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                             <span className="text-xs text-muted-foreground tabular-nums">{new Date(r.createdAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</span>
                             <span className="font-medium">{r.characterName || r.username}</span>
                             <span>{r.label}</span>
-                            <span className="text-muted-foreground font-mono text-xs">{r.dice}</span>
-                            <span className="font-semibold tabular-nums">= {r.total}</span>
+                            <RollBreakdown roll={r} className="text-xs" />
                             {r.outcome && <span className={cn('text-xs', toneClass(r.outcome.tone))}>{r.outcome.label}</span>}
                             {r.hidden && <span className="text-xs rounded bg-muted px-1">{t('hidden')}</span>}
                         </li>

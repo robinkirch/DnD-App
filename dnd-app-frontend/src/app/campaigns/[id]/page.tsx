@@ -26,6 +26,8 @@ import { EditCampaignModernDialog } from '@/components/dialogs/edit-campaign-mod
 import { RefProvider } from '@/components/refs/ref-context';
 import { CharacterHub } from '@/components/character/character-hub';
 import { WorldTab, type WorldFocus, type WorldView } from '@/components/world/world-tab';
+import { DiceOverlayProvider } from '@/components/dice/dice-overlay';
+import { DiceButton } from '@/components/dice/dice-button';
 
 /** Reihenfolge der Reiter (Schlüssel wie in `tabSettings`). */
 const CAMPAIGN_TAB_ORDER: CampaignTab[] = ['recipes', 'character', 'world', 'bestiary', 'notes', 'log'];
@@ -140,6 +142,7 @@ export default function CampaignPage() {
 				onSave={handleSaveCampaignSettings}
 				campaign={campaign}
 			/>
+			<DiceOverlayProvider campaignId={campaign.id}>
 			<div className="min-h-screen flex flex-col">
 				<Header campaign={campaign} />
 				<main className="flex-grow">
@@ -268,6 +271,8 @@ export default function CampaignPage() {
 					</div>
 				</main>
 			</div>
+			{campaign.grimoireId && <DiceButton campaignId={campaign.id} username={user.username} isDm={isCreator} />}
+			</DiceOverlayProvider>
 		</>
 	);
 }

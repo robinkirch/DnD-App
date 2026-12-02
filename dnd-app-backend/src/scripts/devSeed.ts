@@ -76,7 +76,16 @@ async function mapImage(): Promise<string> {
 
 async function main() {
     if (config.mainDb.database !== 'dndtavern_main') throw new Error('Abbruch: .env zeigt nicht auf die Test-/Dev-DB dndtavern_main.');
-    await call('GET', 'health', null).catch(() => { throw new Error(`Backend unter ${API} nicht erreichbar – zuerst npm run dev starten.`); });
+    // Backend erreichbar? (tsx watch startet nach Code-Änderungen kurz neu → mehrmals versuchen)
+    for (let attempt = 1; ; attempt++) {
+        try { await call('GET', 'health', null); break; } catch (error) {
+            if (attempt >= 5) {
+                const reason = error instanceof Error ? `${error.message}${(error as any).cause?.code ? ` (${(error as any).cause.code})` : ''}` : String(error);
+                throw new Error(`Backend unter ${API} nicht erreichbar – zuerst npm run dev starten. Grund: ${reason}`);
+            }
+            await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+    }
 
     // --- Accounts
     const db = await mysql.createConnection({ host: config.mainDb.host, port: config.mainDb.port, user: config.mainDb.user, password: config.mainDb.password, database: config.mainDb.database });

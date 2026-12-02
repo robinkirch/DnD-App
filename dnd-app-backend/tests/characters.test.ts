@@ -137,6 +137,96 @@ describe('Würfe', () => {
         expect(hidden.status).toBe(201);
         expect(grimoire.callsMatching(/INSERT INTO Logs/).length).toBe(0);
     });
+
+    it('Wurf speichert einen Startwert für die Animation und liefert die Einzelwürfel', async () => {
+        await request(app).post('/api/campaigns/c1/rolls').set('Authorization', tokenFor('player')).send({ source: { type: 'dice', dice: '2d6+1' } });
+        const insert = grimoire.callsMatching(/INSERT INTO Rolls/)[0];
+        expect(Number.isInteger(insert.params[12])).toBe(true);
+        expect(insert.params[12]).toBeGreaterThanOrEqual(0);
+    });
+});
+
+describe('Würfel-Warteschlange (Feed)', () => {
+    const detail = JSON.stringify({ roll: { terms: [
+        { notation: '2d20kh1', sign: 1, rolls: [7, 15], kept: [15], subtotal: 15 },
+        { notation: '3', sign: 1, rolls: [], kept: [], subtotal: 3 },
+    ] } });
+    const withRolls = (...rules: [RegExp, unknown][]) => {
+        grimoire = fakeDb([...rules as any, [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]]]);
+        state.grimoire = grimoire;
+    };
+    const row = (seq: number, extra: Record<string, unknown> = {}) => ({
+        id: `r${seq}`, seq, seed: 42, userId: 'u-player', characterUserId: 'u-player', username: 'player', characterName: 'Held', label: 'Angriff',
+        dice: '2d20kh1+3', total: 18, outcome: null, tone: null, detail, hidden: 0, createdAt: seq, ...extra,
+    });
+
+    it('ohne after: nur der aktuelle Stand, keine alten Würfe', async () => {
+        withRolls([/SELECT COALESCE\(MAX\(seq\), 0\) AS seq FROM Rolls/, [{ seq: 7 }]]);
+        const res = await request(app).get('/api/campaigns/c1/rolls/feed').set('Authorization', tokenFor('other'));
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ cursor: 7, rolls: [] });
+    });
+
+    it('mit after: neuere Würfe in Reihenfolge, nur bis zum Höchststand, mit Einzelwürfeln; verdeckte gefiltert', async () => {
+        withRolls(
+            [/SELECT COALESCE\(MAX\(seq\), 0\) AS seq FROM Rolls/, [{ seq: 9 }]],
+            [/FROM Rolls r JOIN Users u.*r\.seq > \?/s, [row(8), row(9)]],
+        );
+        const res = await request(app).get('/api/campaigns/c1/rolls/feed?after=7').set('Authorization', tokenFor('other'));
+        expect(res.status).toBe(200);
+        expect(res.body.cursor).toBe(9);
+        expect(res.body.rolls.map((r: any) => r.seq)).toEqual([8, 9]);
+        expect(res.body.rolls[0].faces).toEqual([{ sides: 20, value: 7, dropped: true }, { sides: 20, value: 15, dropped: false }]);
+        expect(res.body.rolls[0].seed).toBe(42);
+        const query = grimoire.callsMatching(/FROM Rolls r JOIN Users u.*r\.seq > \?/s)[0];
+        expect(query.sql).toMatch(/r\.seq <= \?/);
+        expect(query.sql).toMatch(/ORDER BY r\.seq ASC/);
+        expect(query.sql).toMatch(/r\.hidden = 0 OR r\.userId = \?/);
+        expect(query.params).toEqual(['c1', 7, 9, 'u-other']);
+    });
+
+    it('Cursor wandert auch über verdeckte Würfe (leere Liste, Höchststand)', async () => {
+        withRolls(
+            [/SELECT COALESCE\(MAX\(seq\), 0\) AS seq FROM Rolls/, [{ seq: 12 }]],
+            [/FROM Rolls r JOIN Users u.*r\.seq > \?/s, []],
+        );
+        const res = await request(app).get('/api/campaigns/c1/rolls/feed?after=10').set('Authorization', tokenFor('other'));
+        expect(res.body).toEqual({ cursor: 12, rolls: [] });
+    });
+});
+
+describe('Würfel-Animation', () => {
+    const use = (row: Record<string, unknown> | null, animation: string | null = null) => {
+        grimoire = fakeDb([
+            [/SELECT id, userId, hidden, animation IS NOT NULL AS hasAnimation FROM Rolls/, row ? [row] : []],
+            [/SELECT animation FROM Rolls/, [{ animation }]],
+            [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
+        ]);
+        state.grimoire = grimoire;
+    };
+
+    it('nur der Würfelnde lädt hoch, einmalig', async () => {
+        use({ id: 'r1', userId: 'u-player', hidden: 0, hasAnimation: 0 });
+        const ok = await request(app).put('/api/campaigns/c1/rolls/r1/animation').set('Authorization', tokenFor('player')).send({ recording: '{"x":1}' });
+        expect(ok.status).toBe(204);
+        expect(grimoire.callsMatching(/UPDATE Rolls SET animation = \?/)[0].params).toEqual(['{"x":1}', 'r1', 'c1']);
+        const other = await request(app).put('/api/campaigns/c1/rolls/r1/animation').set('Authorization', tokenFor('other')).send({ recording: '{"x":1}' });
+        expect(other.status).toBe(403);
+        use({ id: 'r1', userId: 'u-player', hidden: 0, hasAnimation: 1 });
+        const again = await request(app).put('/api/campaigns/c1/rolls/r1/animation').set('Authorization', tokenFor('player')).send({ recording: '{"x":1}' });
+        expect(again.status).toBe(409);
+    });
+
+    it('abrufen: null solange keine da ist; verdeckte Würfe nur DM und Würfelnder', async () => {
+        use({ id: 'r1', userId: 'u-player', hidden: 0, hasAnimation: 0 });
+        expect((await request(app).get('/api/campaigns/c1/rolls/r1/animation').set('Authorization', tokenFor('other'))).body).toEqual({ recording: null });
+        use({ id: 'r1', userId: 'u-player', hidden: 0, hasAnimation: 1 }, '{"rec":true}');
+        const res = await request(app).get('/api/campaigns/c1/rolls/r1/animation').set('Authorization', tokenFor('other'));
+        expect(res.body).toEqual({ recording: '{"rec":true}' });
+        use({ id: 'r2', userId: 'u-dm', hidden: 1, hasAnimation: 1 }, '{"rec":true}');
+        expect((await request(app).get('/api/campaigns/c1/rolls/r2/animation').set('Authorization', tokenFor('other'))).status).toBe(404);
+        expect((await request(app).get('/api/campaigns/c1/rolls/r2/animation').set('Authorization', tokenFor('dm', 'dm'))).status).toBe(200);
+    });
 });
 
 describe('Ausrüsten', () => {

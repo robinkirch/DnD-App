@@ -73,6 +73,8 @@ export const schemas = {
     Character: named('Character', shared.characterResponseSchema),
     EquippedItem: named('EquippedItem', shared.equippedItemSchema),
     Roll: named('Roll', shared.rollResponseSchema),
+    RollFeed: named('RollFeed', shared.rollFeedResponseSchema),
+    RollAnimation: named('RollAnimation', shared.rollAnimationResponseSchema),
     ProgressionState: named('ProgressionState', shared.progressionStateSchema),
     Spell: named('Spell', shared.spellSchema),
     ItemTemplateData: named('ItemTemplateData', shared.itemTemplateDataSchema),

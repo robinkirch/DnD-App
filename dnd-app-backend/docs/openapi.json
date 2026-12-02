@@ -2799,6 +2799,43 @@
           },
           "createdAt": {
             "type": "number"
+          },
+          "seq": {
+            "type": "number"
+          },
+          "seed": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sides": {
+                  "type": "number"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "dropped": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "sides",
+                "value",
+                "dropped"
+              ]
+            }
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2810,7 +2847,141 @@
           "total",
           "outcome",
           "hidden",
-          "createdAt"
+          "createdAt",
+          "seq",
+          "seed",
+          "faces"
+        ]
+      },
+      "RollFeed": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "number"
+          },
+          "rolls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "characterName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "dice": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "number"
+                },
+                "outcome": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "tone"
+                  ]
+                },
+                "detail": {},
+                "hidden": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "number"
+                },
+                "seq": {
+                  "type": "number"
+                },
+                "seed": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "faces": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "sides": {
+                        "type": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      },
+                      "dropped": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "sides",
+                      "value",
+                      "dropped"
+                    ]
+                  }
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "username",
+                "characterName",
+                "label",
+                "dice",
+                "total",
+                "outcome",
+                "hidden",
+                "createdAt",
+                "seq",
+                "seed",
+                "faces"
+              ]
+            }
+          }
+        },
+        "required": [
+          "cursor",
+          "rolls"
+        ]
+      },
+      "RollAnimation": {
+        "type": "object",
+        "properties": {
+          "recording": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "recording"
         ]
       },
       "ProgressionState": {
@@ -10813,6 +10984,252 @@
           },
           "403": {
             "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/rolls/feed": {
+      "get": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Neue Würfe (Würfel-Warteschlange)",
+        "description": "Für die Würfel-Ebene aller Clients: Würfe mit laufender Nummer > `after` in Wurfreihenfolge (höchstens 50), verdeckte nur für DM und Würfelnden. Ohne `after` nur der aktuelle Stand (`cursor`, keine alten Würfe). `cursor` bei der nächsten Abfrage als `after` mitschicken.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "required": false,
+            "name": "after",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RollFeed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/rolls/{rollId}/animation": {
+      "put": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Würfel-Animation hochladen",
+        "description": "Nur der Würfelnde, einmalig (danach 409). Aufzeichnung von `@robinkirch/dice-box` (`encodeRecording`) mit den Server-Werten; andere Clients prüfen sie gegen `faces`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rollId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recording": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 600000
+                  }
+                },
+                "required": [
+                  "recording"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Würfel-Animation abrufen",
+        "description": "Aufzeichnung des Wurfs (`recording: null`, solange der Würfelnde sie nicht hochgeladen hat). Verdeckte Würfe nur DM und Würfelnder (sonst 404).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rollId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RollAnimation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
             "content": {
               "application/json": {
                 "schema": {

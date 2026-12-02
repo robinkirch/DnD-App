@@ -1353,5 +1353,12 @@
     "Clear all drawings": "Alle Zeichnungen löschen",
     "Clear all": "Alles löschen",
     "Really delete all drawings on the map \"{{name}}\"? This cannot be undone.": "Wirklich alle Zeichnungen auf der Karte „{{name}}“ löschen? Das lässt sich nicht rückgängig machen.",
-    "Drawings deleted": "Zeichnungen gelöscht"
+    "Drawings deleted": "Zeichnungen gelöscht",
+    "Free roll": "Freier Wurf",
+    "Roll dice": "Würfeln",
+    "Dice notation": "Würfelnotation",
+    "Examples: 1d20+5, 2d6, 4d6kh3": "Beispiele: 1d20+5, 2d6, 4d6kh3",
+    "Hidden roll (only you see it)": "Verdeckt würfeln (nur du siehst es)",
+    "+{{count}} more dice": "+{{count}} weitere Würfel",
+    "Hidden roll": "Verdeckt"
 }

@@ -199,6 +199,33 @@ export function rollDiceExpression(expression: DiceExpression, rng: DiceRng): Di
     return { expression: expression.text, terms, total, natural, successes, dice: allKept };
 }
 
+/** Ein einzelner Würfel eines Wurfs (für die Anzeige): Seiten, Augenzahl, ob er weggelassen wurde (kh/kl). */
+export interface RolledFace {
+    sides: number;
+    value: number;
+    dropped: boolean;
+}
+
+/** Höchstzahl Würfel, die die Würfel-Ebene einzeln zeigt (der Rest steht nur im Ergebnis). */
+export const MAX_SHOWN_DICE = 30;
+
+/** Einzelwürfel eines Wurfs in Wurfreihenfolge (inkl. Explosionen), Konstanten entfallen. */
+export function rollFaces(roll: Pick<DiceRoll, 'terms'> | null | undefined): RolledFace[] {
+    const faces: RolledFace[] = [];
+    for (const term of roll?.terms ?? []) {
+        const match = /d(\d+)/i.exec(term.notation);
+        if (!match || term.rolls.length === 0) continue;
+        const sides = Number(match[1]);
+        const remaining = [...term.kept];
+        for (const value of term.rolls) {
+            const index = remaining.indexOf(value);
+            if (index >= 0) remaining.splice(index, 1);
+            faces.push({ sides, value, dropped: index < 0 });
+        }
+    }
+    return faces;
+}
+
 /** Parst und würfelt. */
 export const rollDice = (input: string, rng: DiceRng): DiceRoll => rollDiceExpression(parseDice(input), rng);
 

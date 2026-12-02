@@ -18,6 +18,9 @@ const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
  * setzt sie als Response-Header und loggt nach Abschluss eine Zeile mit
  * Methode, Pfad, Status, Dauer und User. Header und Bodies werden bewusst NICHT geloggt.
  */
+/** Pfade, die Clients im Sekundentakt abfragen. */
+const QUIET_PATHS = /\/rolls\/(feed|[^/]+\/animation)$/;
+
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
     const incoming = req.get(REQUEST_ID_HEADER);
     req.requestId = incoming && ID_PATTERN.test(incoming) ? incoming : randomUUID();
@@ -28,7 +31,9 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
     res.on('finish', () => {
         const durationMs = Number(process.hrtime.bigint() - start) / 1e6;
         const status = res.statusCode;
-        const level = status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info';
+        // Regelmäßige Abfragen (Würfel-Feed) nur auf debug, sonst füllen sie das Log
+        const quiet = req.method === 'GET' && status < 400 && QUIET_PATHS.test(req.path);
+        const level = status >= 500 ? 'error' : status >= 400 ? 'warn' : quiet ? 'debug' : 'info';
 
         logger.log(level, `${req.method} ${req.originalUrl.split('?')[0]} ${status}`, {
             requestId: req.requestId,

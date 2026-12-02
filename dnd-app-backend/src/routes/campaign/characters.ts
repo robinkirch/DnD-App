@@ -1,16 +1,18 @@
 import {
     FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText,
-    resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, scopeFromSheet, trackStatus,
+    resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
     type AdvancementChoice, type CharacterData, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
     advanceSchema, approveAdvanceSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
-    requestAdvanceSchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startPhaseSchema,
+    requestAdvanceSchema, rollAnimationSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, requireCampaignDm, type CampaignContext } from '../../campaignAccess';
 import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
-import { customLogger, itemRef, userRef } from '../../logService';
+import { customLogger, itemRef, loadPeople, userRef } from '../../logService';
+import { baseUrlOf } from '../../services/images';
+import { randomInt } from 'node:crypto';
 import { generateId, getUserByName, getUsersByIds, parseJson, type User } from '../../util';
 import { mainPool } from '../../grimoirePoolManager';
 import { documentedRouter } from '../../http/documentedRouter';
@@ -491,14 +493,23 @@ r.post('/progression/phase/confirm', {
 
 // ============================================================================= Würfe
 
-async function rollsFor(ctx: CampaignContext, limit: number, id?: string) {
+/**
+ * Würfe der Kampagne für den Betrachter (verdeckte nur DM und Würfelnder). Standard: neueste zuerst;
+ * mit `after` (laufende Nummer) die neueren in Wurfreihenfolge (Würfel-Warteschlange).
+ */
+async function rollsFor(ctx: CampaignContext, limit: number, id?: string, opts: { after?: number; upTo?: number; baseUrl?: string } = {}) {
+    const after = opts.after;
+    const upTo = after !== undefined ? opts.upTo : undefined;
     const [rows]: any = await ctx.pool.execute(
         `SELECT r.*, u.username, COALESCE(cu.characterName, u.characterName) AS characterName
          FROM Rolls r JOIN Users u ON u.id = r.userId LEFT JOIN Users cu ON cu.id = r.characterUserId
-         WHERE r.campaignId = ? ${id ? 'AND r.id = ?' : ''} ${ctx.isDm ? '' : 'AND (r.hidden = 0 OR r.userId = ?)'}
-         ORDER BY r.createdAt DESC LIMIT ${Math.max(1, Math.min(100, Math.floor(limit)))}`,
-        [ctx.campaignId, ...(id ? [id] : []), ...(ctx.isDm ? [] : [ctx.user.id])],
+         WHERE r.campaignId = ? ${id ? 'AND r.id = ?' : ''} ${after !== undefined ? 'AND r.seq > ?' : ''} ${upTo !== undefined ? 'AND r.seq <= ?' : ''} ${ctx.isDm ? '' : 'AND (r.hidden = 0 OR r.userId = ?)'}
+         ORDER BY ${after !== undefined ? 'r.seq ASC' : 'r.createdAt DESC'} LIMIT ${Math.max(1, Math.min(100, Math.floor(limit)))}`,
+        [ctx.campaignId, ...(id ? [id] : []), ...(after !== undefined ? [after] : []), ...(upTo !== undefined ? [upTo] : []), ...(ctx.isDm ? [] : [ctx.user.id])],
     );
+    const people = opts.baseUrl
+        ? await loadPeople(ctx.pool, rows.map((row: any) => row.characterUserId ?? row.userId), opts.baseUrl)
+        : new Map<string, { image: string | null }>();
     return rows.map((row: any) => ({
         id: row.id,
         username: row.username,
@@ -510,6 +521,10 @@ async function rollsFor(ctx: CampaignContext, limit: number, id?: string) {
         detail: parseJson(row.detail, null),
         hidden: Boolean(row.hidden),
         createdAt: Number(row.createdAt),
+        seq: Number(row.seq ?? 0),
+        seed: row.seed === null || row.seed === undefined ? null : Number(row.seed),
+        faces: rollFaces(parseJson<{ roll?: { terms?: any[] } }>(row.detail, {})?.roll as any),
+        image: people.get(row.characterUserId ?? row.userId)?.image ?? null,
     }));
 }
 
@@ -520,7 +535,69 @@ r.get('/rolls', {
     response: { schema: schemas.Roll.array() },
 }, async (req, res) => {
     const { limit } = req.query as z.output<typeof rollsQuerySchema>;
-    res.json(await rollsFor(ctxOf(req), limit ?? 20));
+    res.json(await rollsFor(ctxOf(req), limit ?? 20, undefined, { baseUrl: baseUrlOf(req) }));
+});
+
+r.get('/rolls/feed', {
+    summary: 'Neue Würfe (Würfel-Warteschlange)',
+    description: [
+        'Für die Würfel-Ebene aller Clients: Würfe mit laufender Nummer > `after` in Wurfreihenfolge (höchstens 50), verdeckte nur für DM und Würfelnden.',
+        'Ohne `after` nur der aktuelle Stand (`cursor`, keine alten Würfe). `cursor` bei der nächsten Abfrage als `after` mitschicken.',
+    ].join(' '),
+    query: rollFeedQuerySchema,
+    response: { schema: schemas.RollFeed },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { after } = req.query as z.output<typeof rollFeedQuerySchema>;
+    if (after === undefined) {
+        const [rows]: any = await ctx.pool.execute('SELECT COALESCE(MAX(seq), 0) AS seq FROM Rolls WHERE campaignId = ?', [ctx.campaignId]);
+        res.json({ cursor: Number(rows[0]?.seq ?? 0), rolls: [] });
+        return;
+    }
+    // Erst den Höchststand, dann nur bis dorthin lesen – sonst könnte ein Wurf dazwischen übersprungen werden.
+    // Der Cursor wandert auch über verdeckte (für den Betrachter unsichtbare) Würfe.
+    const [rows]: any = await ctx.pool.execute('SELECT COALESCE(MAX(seq), 0) AS seq FROM Rolls WHERE campaignId = ?', [ctx.campaignId]);
+    const max = Math.max(after, Number(rows[0]?.seq ?? 0));
+    const rolls = await rollsFor(ctx, 50, undefined, { after, upTo: max, baseUrl: baseUrlOf(req) });
+    res.json({ cursor: rolls.length === 50 ? rolls[rolls.length - 1].seq : max, rolls });
+});
+
+/** Wurf dieser Kampagne für den Betrachter (verdeckte nur DM und Würfelnder), sonst 404. */
+async function visibleRoll(ctx: CampaignContext, rollId: string) {
+    const [rows]: any = await ctx.pool.execute('SELECT id, userId, hidden, animation IS NOT NULL AS hasAnimation FROM Rolls WHERE id = ? AND campaignId = ?', [rollId, ctx.campaignId]);
+    const row = rows[0];
+    if (!row || (row.hidden && !ctx.isDm && row.userId !== ctx.user.id)) throw notFound('Roll not found.');
+    return { userId: String(row.userId), hasAnimation: Boolean(row.hasAnimation) };
+}
+
+r.put('/rolls/:rollId/animation', {
+    summary: 'Würfel-Animation hochladen',
+    description: 'Nur der Würfelnde, einmalig (danach 409). Aufzeichnung von `@robinkirch/dice-box` (`encodeRecording`) mit den Server-Werten; andere Clients prüfen sie gegen `faces`.',
+    body: rollAnimationSchema,
+    response: { status: 204 },
+    errors: [403, 404, 409],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { rollId } = req.params as { rollId: string };
+    const roll = await visibleRoll(ctx, rollId);
+    if (roll.userId !== ctx.user.id) throw forbidden('Only the roller can upload the animation.');
+    if (roll.hasAnimation) throw new HttpError(409, 'Animation already uploaded.');
+    const { recording } = req.body as z.output<typeof rollAnimationSchema>;
+    await ctx.pool.execute('UPDATE Rolls SET animation = ? WHERE id = ? AND campaignId = ? AND animation IS NULL', [recording, rollId, ctx.campaignId]);
+    res.status(204).end();
+});
+
+r.get('/rolls/:rollId/animation', {
+    summary: 'Würfel-Animation abrufen',
+    description: 'Aufzeichnung des Wurfs (`recording: null`, solange der Würfelnde sie nicht hochgeladen hat). Verdeckte Würfe nur DM und Würfelnder (sonst 404).',
+    response: { schema: schemas.RollAnimation },
+    errors: [404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { rollId } = req.params as { rollId: string };
+    await visibleRoll(ctx, rollId);
+    const [rows]: any = await ctx.pool.execute('SELECT animation FROM Rolls WHERE id = ? AND campaignId = ?', [rollId, ctx.campaignId]);
+    res.json({ recording: rows[0]?.animation ? String(rows[0].animation) : null });
 });
 
 r.post('/rolls', {
@@ -566,10 +643,10 @@ r.post('/rolls', {
 
     const id = await generateId();
     await ctx.pool.execute(
-        `INSERT INTO Rolls (id, campaignId, userId, characterUserId, label, dice, total, outcome, tone, detail, hidden, createdAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO Rolls (id, campaignId, userId, characterUserId, label, dice, total, outcome, tone, detail, hidden, createdAt, seed)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [id, ctx.campaignId, ctx.user.id, character.id, resolved.label.slice(0, 255), dice.slice(0, 255), Math.round(total),
-            outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.hidden ? 1 : 0, Date.now()]);
+            outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.hidden ? 1 : 0, Date.now(), randomInt(0, 2 ** 31)]);
     if (!input.hidden) {
         const forOther = character.id !== ctx.user.id ? ` (${userRef(character.id)})` : '';
         await customLogger({
@@ -578,7 +655,7 @@ r.post('/rolls', {
             user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
         });
     }
-    res.status(201).json((await rollsFor(ctx, 1, id))[0]);
+    res.status(201).json((await rollsFor(ctx, 1, id, { baseUrl: baseUrlOf(req) }))[0]);
 });
 
 void assertCampaignDm;

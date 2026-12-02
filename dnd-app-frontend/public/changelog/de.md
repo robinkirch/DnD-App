@@ -4,6 +4,15 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.16.0 – 2026-12-02
+
+### Neu
+- **Würfeln für alle sichtbar:** Würfe rollen jetzt direkt über den Bildschirm – bei allen, die die Kampagne offen haben. Mehrere Würfe laufen nacheinander ab. Darunter steht, wer was gewürfelt hat, mit Ergebnis.
+- **Würfel-Knopf** unten links: Würfel antippen (W4 bis W100) oder frei eintippen, z. B. „2d6+3“ oder „4d6kh3“. Der DM kann verdeckt würfeln – dann sieht nur er den Wurf.
+- Würfe aus dem Charakterbogen und der Ausrüstung erscheinen ebenfalls auf dem Bildschirm.
+- **„Letzte Würfe“ mit Rechenweg:** z. B. „7 (1d12) + 6 (1d10) = 13“ oder „19 (2d20kh1: 19+11) + 5 = 24“ – weggelassene Würfel (Vorteil/Nachteil) sind durchgestrichen.
+- **3D-Würfel** in deiner Spielerfarbe: Sie kullern mit echter Physik über den Bildschirm, alle sehen denselben Wurf – und oben liegt immer das Ergebnis des Servers.
+
 ## 1.15.0 – 2026-12-02
 
 ### Neu

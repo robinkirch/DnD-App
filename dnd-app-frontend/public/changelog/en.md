@@ -4,6 +4,15 @@
   Keep the same versions as de.md.
 -->
 
+## 1.16.0 – 2026-12-02
+
+### New
+- **Rolls everyone can see:** Dice now roll right across the screen – for everyone who has the campaign open. Several rolls play one after another. Below the dice you see who rolled what, with the result.
+- **Dice button** at the bottom left: tap dice (d4 to d100) or type freely, e.g. "2d6+3" or "4d6kh3". The DM can roll hidden – then only the DM sees the roll.
+- Rolls from the character sheet and the equipment also appear on the screen.
+- **"Recent rolls" show the math:** e.g. "7 (1d12) + 6 (1d10) = 13" or "19 (2d20kh1: 19+11) + 5 = 24" – dropped dice (advantage/disadvantage) are struck through.
+- **3D dice** in your player color: they tumble across the screen with real physics, everyone sees the same roll – and the server's result always ends up on top.
+
 ## 1.15.0 – 2026-12-02
 
 ### New

@@ -6,6 +6,7 @@ import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
 import { equipItem, rollDice } from '@/lib/data-service';
+import { useDiceOverlay } from '@/components/dice/dice-overlay';
 import { queryKeys, useCampaignTemplate, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories } from '@/lib/queries';
 import { EquipmentSlots } from '@/components/character/character-dialogs';
 
@@ -18,6 +19,7 @@ export function EquipmentPanel({ campaignId, username }: { campaignId: string; u
     const { t } = useI18n();
     const { user } = useAuth();
     const invalidate = useInvalidate();
+    const diceOverlay = useDiceOverlay();
     const template = useCampaignTemplate(campaignId);
     const hasSlots = !!template.data?.template.slots?.length;
     const isOwn = username === user?.username;
@@ -50,7 +52,8 @@ export function EquipmentPanel({ campaignId, username }: { campaignId: string; u
                 onRoll={async source => {
                     try {
                         const result = await rollDice(campaignId, { source, username: isOwn ? undefined : username });
-                        toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
+                        if (diceOverlay) diceOverlay.show(result);
+                        else toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
                         await invalidate(queryKeys.rolls(campaignId));
                     } catch (error) {
                         toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });

@@ -505,6 +505,21 @@ export async function getRolls(campaignId: string, limit = 20): Promise<RollReco
     return (await api.get(campaignPath(campaignId, '/rolls'), { params: { limit } })).data;
 }
 
+/** Würfel-Warteschlange: neue Würfe seit `after` (ohne `after`: nur der aktuelle Stand). */
+export async function getRollFeed(campaignId: string, after?: number): Promise<{ cursor: number; rolls: RollRecord[] }> {
+    return (await api.get(campaignPath(campaignId, '/rolls/feed'), { params: after === undefined ? {} : { after } })).data;
+}
+
+/** Aufzeichnung der 3D-Würfel eines Wurfs hochladen (nur der Würfelnde, einmalig). */
+export async function uploadRollAnimation(campaignId: string, rollId: string, recording: string): Promise<void> {
+    await api.put(campaignPath(campaignId, `/rolls/${enc(rollId)}/animation`), { recording });
+}
+
+/** Aufzeichnung eines Wurfs (`null`, solange der Würfelnde sie nicht hochgeladen hat). */
+export async function getRollAnimation(campaignId: string, rollId: string): Promise<string | null> {
+    return (await api.get(campaignPath(campaignId, `/rolls/${enc(rollId)}/animation`))).data.recording;
+}
+
 export async function rollDice(campaignId: string, request: RollRequest): Promise<RollRecord> {
     return (await api.post(campaignPath(campaignId, '/rolls'), request)).data;
 }

@@ -318,6 +318,30 @@ export const rollResponseSchema = z.object({
     detail: z.unknown(),
     hidden: z.boolean(),
     createdAt: z.number(),
+    /** Laufende Nummer in der Kampagne (Reihenfolge der Würfel-Warteschlange). */
+    seq: z.number(),
+    /** Startwert für die Würfel-Animation (alle Clients zeigen damit denselben Wurf); null bei alten Würfen. */
+    seed: z.number().nullable(),
+    /** Einzelwürfel für die Anzeige (Seiten, Augenzahl, weggelassen). */
+    faces: z.array(z.object({ sides: z.number(), value: z.number(), dropped: z.boolean() })),
+    /** Charakterbild (signierte URL), sonst Benutzerbild. */
+    image: z.string().nullable().optional(),
+});
+
+/** Höchstlänge einer hochgeladenen Würfel-Aufzeichnung (Zeichen). */
+export const MAX_ROLL_ANIMATION_LENGTH = 600_000;
+
+/** PUT /campaigns/:id/rolls/:rollId/animation – Aufzeichnung der 3D-Würfel (nur der Würfelnde, einmalig). */
+export const rollAnimationSchema = z.object({ recording: z.string().min(2).max(MAX_ROLL_ANIMATION_LENGTH) });
+/** GET …/animation: `null`, solange der Würfelnde nichts hochgeladen hat. */
+export const rollAnimationResponseSchema = z.object({ recording: z.string().nullable() });
+
+/** GET /campaigns/:id/rolls/feed – neue Würfe seit `after` (ohne `after`: nur der aktuelle Stand, keine alten Würfe). */
+export const rollFeedQuerySchema = z.object({ after: z.coerce.number().int().min(0).optional() });
+export const rollFeedResponseSchema = z.object({
+    /** Für die nächste Abfrage als `after` mitschicken. */
+    cursor: z.number(),
+    rolls: z.array(rollResponseSchema),
 });
 
 export const phaseResultSchema = z.object({
