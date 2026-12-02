@@ -1,6 +1,6 @@
 {
   "name": "tavern-backend",
-  "version": "2.25.0",
+  "version": "2.26.1",
   "private": true,
   "description": "REST-API für die Pen-&-Paper-Kampagnen-App",
   "main": "dist/index.js",
@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "docs:export": "tsx src/scripts/exportOpenApi.ts",
     "mail:test": "tsx src/scripts/mailTest.ts",
+    "dev:seed": "npm run shared:build && tsx src/scripts/devSeed.ts",
     "probe:import": "npm run shared:build && tsx src/scripts/probe/probeImport.ts",
     "probe:migrate": "npm run shared:build && tsx src/scripts/probe/probeMigrate.ts",
     "probe:login": "tsx src/scripts/probe/probeLogin.ts",

@@ -1,10 +1,10 @@
 import type { Request } from 'express';
 import {
-    MAP_PRESENCE_TTL_SECONDS, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
+    MAP_PRESENCE_TTL_SECONDS, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
     type MapSettings, type RefTarget, type RefType,
 } from '@tavern/shared';
 import {
-    mapCreateSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapPresenceSchema, mapSettingsSchema, mapUpdateSchema, type z,
+    mapCreateSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapPresenceSchema, mapSettingsSchema, mapStrokeEraseSchema, mapStrokeSchema, mapUpdateSchema, type z,
 } from '@tavern/shared/schemas';
 import { generateId, parseJson } from '../../util';
 import { placeholders } from '../../db';
@@ -24,6 +24,8 @@ import { schemas } from '../../docs/openapi';
  * - Questbretter: eine Karte kann mehrere Bretter haben, ein Brett mehrere Karten (`MapQuestBoards`, setzt der DM).
  * - Protokoll: Änderungen an Karten und Markierungen, aber nichts von verborgenen Karten oder „nur DM“-Markierungen
  *   (das Protokoll sehen alle Mitglieder).
+ * - Zeichnungen: jedes Mitglied malt und entfernt beliebige Striche (Wunsch des Users), „Alles löschen“ nur der DM.
+ *   Einzelne Striche landen nicht im Protokoll (zu viele), nur „Alles löschen“.
  * - Präsenz: `PUT /maps/presence` als Lebenszeichen, `GET /maps/presence` liefert, wer gerade auf welcher Karte ist.
  */
 const r = documentedRouter('/campaigns/:campaignId', { tags: ['Maps'] });
@@ -351,7 +353,7 @@ r.patch('/maps/:mapId', {
 
 r.delete('/maps/:mapId', {
     summary: 'Karte löschen',
-    description: 'Nur der DM. Löscht auch alle Markierungen der Karte.',
+    description: 'Nur der DM. Löscht auch alle Markierungen und Zeichnungen der Karte.',
     response: { status: 204 },
     errors: [403, 404],
 }, async (req, res) => {
@@ -361,6 +363,7 @@ r.delete('/maps/:mapId', {
     const map = await getMap(ctx, mapId);
     const imageKey = await imageKeyOf(ctx.pool, 'Maps', mapId);
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE mapId = ?', [mapId]);
+    await ctx.pool.execute('DELETE FROM MapStrokes WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapPresence WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapQuestBoards WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
@@ -498,6 +501,102 @@ r.delete('/maps/:mapId/markers/:markerId', {
     assertMayEditMarker(ctx, marker);
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE id = ? AND mapId = ?', [markerId, mapId]);
     if (!map.hidden && marker.visibility === 'all') await mapLog(ctx, 'warn', `Marker ${markerName(marker)} removed from map "${map.name}" by ${userRef(ctx.user.id)}`);
+    res.status(204).end();
+});
+
+// ----------------------------------------------------------------------------- Zeichnungen
+
+/** Punkte aus der DB: gerade Anzahl Zahlen; kaputte Einträge werden leer geliefert. */
+function parsePoints(raw: unknown): number[] {
+    const value = parseJson<unknown>(raw, []);
+    if (!Array.isArray(value)) return [];
+    const numbers = value.map(Number).filter(n => Number.isFinite(n));
+    return numbers.length % 2 === 0 ? numbers : numbers.slice(0, -1);
+}
+
+async function loadStrokes(req: Request, ctx: CampaignContext, mapId: string, strokeId?: string) {
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT id, mapId, color, width, points, creatorId, createdAt FROM MapStrokes
+         WHERE mapId = ? AND campaignId = ? ${strokeId ? 'AND id = ?' : ''} ORDER BY createdAt, id`,
+        strokeId ? [mapId, ctx.campaignId, strokeId] : [mapId, ctx.campaignId],
+    );
+    const list = rows as any[];
+    const people = await loadPeople(ctx.pool, [...new Set(list.map(row => row.creatorId).filter(Boolean))], baseUrlOf(req));
+    return list.map(row => ({
+        id: row.id,
+        mapId: row.mapId,
+        color: row.color,
+        width: row.width,
+        points: parsePoints(row.points),
+        creatorName: people.get(row.creatorId)?.name ?? '',
+        mine: row.creatorId === ctx.user.id,
+        createdAt: Number(row.createdAt),
+    }));
+}
+
+r.get('/maps/:mapId/strokes', {
+    summary: 'Zeichnungen einer Karte',
+    description: 'Alle Freihand-Striche in Zeichenreihenfolge. Verborgene Karten nur für den DM.',
+    response: { schema: schemas.MapStroke.array() },
+    errors: [404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId } = req.params as { mapId: string };
+    await getMap(ctx, mapId);
+    res.json(await loadStrokes(req, ctx, mapId));
+});
+
+r.post('/maps/:mapId/strokes', {
+    summary: 'Strich zeichnen',
+    description: `Jedes Mitglied. Punkte relativ zur Karte (0–1), werden auf 4 Nachkommastellen gerundet. Höchstens ${MAX_STROKES_PER_MAP} Striche je Karte. Nicht im Protokoll.`,
+    body: mapStrokeSchema,
+    response: { status: 201, schema: schemas.MapStroke },
+    errors: [400, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId } = req.params as { mapId: string };
+    await getMap(ctx, mapId);
+    const input = req.body as z.output<typeof mapStrokeSchema>;
+    const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n FROM MapStrokes WHERE mapId = ?', [mapId]);
+    if (Number(countRows[0]?.n ?? 0) >= MAX_STROKES_PER_MAP) throw badRequest(`A map can have at most ${MAX_STROKES_PER_MAP} drawings. Erase some first.`);
+    const id = await generateId();
+    const points = input.points.map(n => Math.round(n * 10_000) / 10_000);
+    await ctx.pool.execute(
+        'INSERT INTO MapStrokes (id, mapId, campaignId, color, width, points, creatorId, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, mapId, ctx.campaignId, input.color.toLowerCase(), input.width, JSON.stringify(points), ctx.user.id, Date.now()],
+    );
+    res.status(201).json((await loadStrokes(req, ctx, mapId, id))[0]);
+});
+
+r.post('/maps/:mapId/strokes/erase', {
+    summary: 'Striche entfernen',
+    description: 'Jedes Mitglied, auch fremde Striche (Radierer, Rückgängig). Unbekannte IDs werden ignoriert. Nicht im Protokoll.',
+    body: mapStrokeEraseSchema,
+    response: { status: 204 },
+    errors: [404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId } = req.params as { mapId: string };
+    await getMap(ctx, mapId);
+    const { ids } = req.body as z.output<typeof mapStrokeEraseSchema>;
+    const unique = [...new Set(ids)];
+    await ctx.pool.execute(
+        `DELETE FROM MapStrokes WHERE mapId = ? AND campaignId = ? AND id IN (${placeholders(unique)})`, [mapId, ctx.campaignId, ...unique]);
+    res.status(204).end();
+});
+
+r.delete('/maps/:mapId/strokes', {
+    summary: 'Alle Zeichnungen einer Karte löschen',
+    description: 'Nur der DM. Landet im Protokoll (außer bei verborgenen Karten).',
+    response: { status: 204 },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const { mapId } = req.params as { mapId: string };
+    const map = await getMap(ctx, mapId);
+    const [result]: any = await ctx.pool.execute('DELETE FROM MapStrokes WHERE mapId = ? AND campaignId = ?', [mapId, ctx.campaignId]);
+    if (!map.hidden && Number(result?.affectedRows ?? 0) > 0) await mapLog(ctx, 'warn', `All drawings on map "${map.name}" cleared by ${userRef(ctx.user.id)}`);
     res.status(204).end();
 });
 

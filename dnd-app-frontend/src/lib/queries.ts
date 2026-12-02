@@ -7,7 +7,7 @@ import {
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
-    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getMapPresence,
+    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getMapPresence, getMapStrokes,
 } from './data-service';
 
 /**
@@ -57,6 +57,7 @@ export const queryKeys = {
     maps: (campaignId: string) => ['campaign', campaignId, 'maps'] as const,
     mapMarkers: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'markers', mapId] as const,
     mapPresence: (campaignId: string) => ['campaign', campaignId, 'maps', 'presence'] as const,
+    mapStrokes: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'strokes', mapId] as const,
 };
 
 /** Invalidiert einen oder mehrere Schlüssel (inkl. aller Unterschlüssel). */
@@ -213,6 +214,10 @@ export const useMaps = (campaignId: string, enabled = true, live = false) =>
 
 export const useMapMarkers = (campaignId: string, mapId: string | null, enabled = true) =>
     useQuery({ queryKey: queryKeys.mapMarkers(campaignId, mapId ?? ''), queryFn: () => getMapMarkers(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: 6_000, staleTime: 3_000 });
+
+/** Zeichnungen einer Karte (Polling wie die Markierungen). */
+export const useMapStrokes = (campaignId: string, mapId: string | null, enabled = true) =>
+    useQuery({ queryKey: queryKeys.mapStrokes(campaignId, mapId ?? ''), queryFn: () => getMapStrokes(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: 5_000, staleTime: 2_500 });
 
 export const useMapPresence = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.mapPresence(campaignId), queryFn: () => getMapPresence(campaignId), enabled, refetchInterval: 10_000, staleTime: 5_000 });

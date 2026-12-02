@@ -4,6 +4,13 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.15.0 – 2026-12-02
+
+### Neu
+- **Auf Karten malen:** Über der Karte gibt es jetzt Werkzeuge: **Malen** (Freihand, sieben Farben, drei Strichstärken), **Radierer** (wischt ganze Striche weg) und **Karte bewegen**. Alle in der Kampagne sehen die Zeichnungen, jeder darf malen und radieren.
+- **Rückgängig** nimmt deinen letzten Strich zurück. Der DM kann alle Zeichnungen einer Karte auf einmal löschen.
+- Mit zwei Fingern lässt sich auch beim Malen zoomen.
+
 ## 1.14.0 – 2026-12-02
 
 ### Neu

@@ -1339,5 +1339,19 @@
     "{{count}} exceptions": "{{count}} Ausnahmen",
     "Players, permissions, game template, inventory, calendar, weather and what players may see – including which sections each player sees.": "Spieler, Rechte, Spielvorlage, Inventar, Kalender, Wetter und was Spieler sehen dürfen – auch, welche Reiter jeder Spieler sieht.",
     "Quests & maps": "Quests & Karten",
-    "Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.": "Questbretter je Stadt und die Karten der Kampagne. Aufträge lassen sich auf einer Karte markieren; der DM kann eine Karte allen zeigen, und du siehst, wer welche Karte ansieht."
+    "Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.": "Questbretter je Stadt und die Karten der Kampagne. Aufträge lassen sich auf einer Karte markieren; der DM kann eine Karte allen zeigen, und du siehst, wer welche Karte ansieht.",
+    "Move map": "Karte bewegen",
+    "Draw": "Malen",
+    "Eraser": "Radierer",
+    "Drawing tools": "Zeichenwerkzeuge",
+    "Line width": "Strichstärke",
+    "Thin": "Dünn",
+    "Medium": "Mittel",
+    "Thick": "Dick",
+    "Undo my last line": "Meinen letzten Strich zurücknehmen",
+    "Undo": "Rückgängig",
+    "Clear all drawings": "Alle Zeichnungen löschen",
+    "Clear all": "Alles löschen",
+    "Really delete all drawings on the map \"{{name}}\"? This cannot be undone.": "Wirklich alle Zeichnungen auf der Karte „{{name}}“ löschen? Das lässt sich nicht rückgängig machen.",
+    "Drawings deleted": "Zeichnungen gelöscht"
 }

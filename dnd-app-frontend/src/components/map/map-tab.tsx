@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Eye, EyeOff, ImagePlus, Map as MapIcon, Pencil, ScrollText, Settings2, Star, StarOff, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_MARKER_COLOR, MAP_PRESENCE_HEARTBEAT_SECONDS, MAP_STAMPS, isCampaignDm, type Campaign, type MapStamp } from '@tavern/shared';
-import type { MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry } from '@tavern/shared/schemas';
+import { DEFAULT_MARKER_COLOR, DEFAULT_STROKE_COLOR, MAP_PRESENCE_HEARTBEAT_SECONDS, MAP_STAMPS, isCampaignDm, type Campaign, type MapStamp } from '@tavern/shared';
+import type { MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapStroke } from '@tavern/shared/schemas';
 import type { Quest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -13,9 +13,9 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { thumbnailUrl } from '@/lib/image-url';
 import { handleImageError } from '@/lib/image-expiry';
-import { queryKeys, useInvalidate, useMapMarkers, useMapPresence, useMaps, useQuestboards } from '@/lib/queries';
+import { queryKeys, useInvalidate, useMapMarkers, useMapPresence, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
 import {
-    createMap, createMapMarker, deleteMap, deleteMapMarker, reportMapPresence, updateMap, updateMapMarker, updateMapSettings,
+    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, eraseMapStrokes, reportMapPresence, updateMap, updateMapMarker, updateMapSettings,
 } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MapCanvas, type MapCanvasHandle } from './map-canvas';
 import { MapFormDialog, PlayerStampsDialog } from './map-dialogs';
 import { MarkerPanel } from './marker-panel';
+import { DrawToolbar } from './draw-toolbar';
+import type { MapTool, PenSettings } from './drawing';
 import { MapQuestList } from './quest-list';
 import { STAMP_LABELS, StampIcon } from './stamps';
 
@@ -161,6 +163,95 @@ export function MapTab({ campaign, onOpenQuestboard, focus }: {
             setMarkers(list => list.filter(m => m.id !== target.id));
             setSelectedMarker(null);
             invalidate(queryKeys.maps(campaignId));
+        },
+    );
+
+    // Zeichnungen: jeder malt und radiert (auch fremde Striche), „Alles löschen“ nur der DM.
+    // Eigene, noch nicht vom Server gelieferte Striche und lokal radierte IDs werden mit dem Serverstand verrechnet –
+    // so kann eine regelmäßige Abfrage einen gerade gemalten Strich nie wieder verschwinden lassen.
+    const [tool, setTool] = useState<MapTool>('move');
+    const [pen, setPen] = useState<PenSettings>({ color: DEFAULT_STROKE_COLOR, width: 'medium' });
+    // Eigene Striche dieser Sitzung (für „Rückgängig“); noch nicht gespeicherte mit vorläufiger ID `tmp-…`
+    const [myStrokes, setMyStrokes] = useState<string[]>([]);
+    const [localStrokes, setLocalStrokes] = useState<MapStroke[]>([]);
+    const [hiddenStrokes, setHiddenStrokes] = useState<Set<string>>(() => new Set());
+    const erasedTemps = useRef(new Set<string>());
+    useEffect(() => { setMyStrokes([]); setLocalStrokes([]); setHiddenStrokes(new Set()); erasedTemps.current.clear(); }, [currentId]);
+    const strokesQuery = useMapStrokes(campaignId, currentId);
+    // Gespeicherte Striche, die der Server schon liefert, braucht es lokal nicht mehr (sonst blieben sie sichtbar,
+    // wenn jemand anderes sie radiert)
+    useEffect(() => {
+        const server = strokesQuery.data;
+        if (!server) return;
+        const known = new Set(server.map(s => s.id));
+        setLocalStrokes(list => (list.some(s => known.has(s.id)) ? list.filter(s => !known.has(s.id)) : list));
+    }, [strokesQuery.data]);
+    const strokes = useMemo(() => {
+        const server = strokesQuery.data ?? [];
+        const known = new Set(server.map(s => s.id));
+        return [...server, ...localStrokes.filter(s => !known.has(s.id))].filter(s => !hiddenStrokes.has(s.id));
+    }, [strokesQuery.data, localStrokes, hiddenStrokes]);
+    const strokesKey = currentId ? queryKeys.mapStrokes(campaignId, currentId) : null;
+    const drawFailed = useCallback((error: unknown) => {
+        toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+        if (strokesKey) invalidate(strokesKey);
+    }, [invalidate, strokesKey, t]);
+    const hide = (ids: string[], hidden: boolean) => setHiddenStrokes(prev => {
+        const next = new Set(prev);
+        for (const id of ids) { if (hidden) next.add(id); else next.delete(id); }
+        return next;
+    });
+    const draw = async (points: number[]) => {
+        if (!currentId) return;
+        const mapId = currentId;
+        const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        setMyStrokes(ids => [...ids, tempId]);
+        setLocalStrokes(list => [...list, { id: tempId, mapId, color: pen.color, width: pen.width, points, creatorName: '', mine: true, createdAt: Date.now() }]);
+        try {
+            const saved = await createMapStroke(campaignId, mapId, { color: pen.color, width: pen.width, points });
+            setLocalStrokes(list => list.map(s => (s.id === tempId ? saved : s)));
+            if (erasedTemps.current.delete(tempId)) {
+                // Schon wieder radiert/zurückgenommen, bevor der Server geantwortet hat
+                hide([saved.id], true);
+                setMyStrokes(ids => ids.filter(id => id !== tempId));
+                await eraseMapStrokes(campaignId, mapId, [saved.id]).catch(drawFailed);
+                return;
+            }
+            setMyStrokes(ids => ids.map(id => (id === tempId ? saved.id : id)));
+        } catch (error) {
+            setMyStrokes(ids => ids.filter(id => id !== tempId));
+            setLocalStrokes(list => list.filter(s => s.id !== tempId));
+            drawFailed(error);
+        }
+    };
+    const erase = async (ids: string[]) => {
+        if (!currentId) return;
+        const real = ids.filter(id => !id.startsWith('tmp-'));
+        for (const id of ids) if (id.startsWith('tmp-')) erasedTemps.current.add(id);
+        hide(ids, true);
+        setMyStrokes(list => list.filter(id => !ids.includes(id)));
+        if (real.length === 0) return;
+        try {
+            await eraseMapStrokes(campaignId, currentId, real);
+        } catch (error) {
+            hide(real, false);
+            drawFailed(error);
+        }
+    };
+    const undo = () => {
+        const present = myStrokes.filter(id => strokes.some(s => s.id === id));
+        const lastId = present[present.length - 1];
+        if (lastId) void erase([lastId]);
+        else setMyStrokes([]);
+    };
+    const clearAll = () => current && showConfirm(
+        t('Clear all drawings'), t('Really delete all drawings on the map "{{name}}"? This cannot be undone.', { name: current.name }), t('Drawings deleted'),
+        async () => {
+            await clearMapStrokes(campaignId, current.id);
+            hide(strokes.map(s => s.id), true);
+            setMyStrokes([]);
+            setLocalStrokes([]);
+            if (strokesKey) await invalidate(strokesKey);
         },
     );
 
@@ -319,14 +410,32 @@ export function MapTab({ campaign, onOpenQuestboard, focus }: {
                                 ))}
                             {!isDm && allowedStamps.length > 0 && <p className="text-xs text-muted-foreground">{t('Drag a stamp onto the map.')}</p>}
                         </div>
-                        <MapCanvas
-                            ref={canvas}
-                            imageUrl={current.image}
-                            markers={markers}
-                            selectedId={selectedMarker}
-                            onSelect={setSelectedMarker}
-                            onMove={(id, x, y) => change(id, { x, y })}
-                        />
+                        <div className="min-w-0 space-y-2">
+                            <DrawToolbar
+                                tool={tool}
+                                onTool={setTool}
+                                pen={pen}
+                                onPen={setPen}
+                                canUndo={myStrokes.some(id => strokes.some(s => s.id === id))}
+                                onUndo={undo}
+                                isDm={isDm}
+                                hasStrokes={strokes.length > 0}
+                                onClear={clearAll}
+                            />
+                            <MapCanvas
+                                ref={canvas}
+                                imageUrl={current.image}
+                                markers={markers}
+                                selectedId={selectedMarker}
+                                onSelect={setSelectedMarker}
+                                onMove={(id, x, y) => change(id, { x, y })}
+                                strokes={strokes}
+                                tool={tool}
+                                pen={pen}
+                                onDraw={points => void draw(points)}
+                                onErase={ids => void erase(ids)}
+                            />
+                        </div>
                         <MarkerPanel
                             campaignId={campaignId}
                             marker={marker}

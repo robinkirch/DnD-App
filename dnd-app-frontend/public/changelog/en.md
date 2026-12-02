@@ -4,6 +4,13 @@
   Keep the same versions as de.md.
 -->
 
+## 1.15.0 – 2026-12-02
+
+### New
+- **Draw on maps:** Above the map you now find tools: **Draw** (freehand, seven colors, three line widths), **Eraser** (wipes away whole lines) and **Move map**. Everyone in the campaign sees the drawings, and everyone may draw and erase.
+- **Undo** takes back your last line. The DM can clear all drawings of a map at once.
+- You can still zoom with two fingers while drawing.
+
 ## 1.14.0 – 2026-12-02
 
 ### New

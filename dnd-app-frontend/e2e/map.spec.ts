@@ -30,6 +30,26 @@ async function dragStampToCanvas(page: Page, stamp: string) {
     await page.mouse.up();
 }
 
+/** Linie auf der Karte ziehen (Anteile der Kartengröße), z. B. mit Stift oder Radierer. */
+async function dragOnCanvas(page: Page, from: [number, number], to: [number, number]) {
+    await page.getByTestId('map-canvas').evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const box = await page.getByTestId('map-canvas').boundingBox();
+    if (!box) throw new Error('Karte nicht sichtbar');
+    await page.mouse.move(box.x + box.width * from[0], box.y + box.height * from[1]);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * to[0], box.y + box.height * to[1], { steps: 15 });
+    await page.mouse.up();
+}
+
+const strokesOf = async (campaignId: string) => {
+    const dm = await Api.as('dm');
+    const maps = await dm.get<any>(`campaigns/${campaignId}/maps`);
+    const map = maps.maps.find((m: any) => m.name === MAP_NAME);
+    const strokes = await dm.get<any[]>(`campaigns/${campaignId}/maps/${map.id}/strokes`);
+    await dm.dispose();
+    return strokes;
+};
+
 test.describe('Karte (DM)', () => {
     asUser('dm');
 
@@ -110,6 +130,26 @@ test.describe('Karte (DM)', () => {
         await expect(page.getByTestId('map-title')).toHaveText(MAP_NAME);
         await expect(page.getByTestId('marker-panel').getByTestId('marker-label')).toHaveValue(QUEST_NAME);
     });
+
+    test('DM malt auf der Karte und nimmt den letzten Strich zurück', async ({ page, seed }) => {
+        await openMapTab(page, seed.campaignId);
+        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await page.getByTestId('map-tool-pen').click();
+        await page.getByTestId('map-pen-color-2f6fb8').click();
+        await page.getByTestId('map-pen-width-thick').click();
+        await dragOnCanvas(page, [0.15, 0.2], [0.85, 0.22]);
+        await expect(page.getByTestId('map-stroke')).toHaveCount(1);
+        await dragOnCanvas(page, [0.2, 0.85], [0.4, 0.9]);
+        await expect(page.getByTestId('map-stroke')).toHaveCount(2);
+        await expect(page.getByTestId('map-draw-undo')).toBeEnabled();
+        await page.getByTestId('map-draw-undo').click();
+        await expect(page.getByTestId('map-stroke')).toHaveCount(1);
+
+        await expect.poll(async () => (await strokesOf(seed.campaignId)).map(s => [s.color, s.width])).toEqual([['#2f6fb8', 'thick']]);
+        // Bewegen-Werkzeug: Markierungen sind wieder anklickbar
+        await page.getByTestId('map-tool-move').click();
+        await expect(page.getByTestId('map-canvas')).toHaveAttribute('data-tool', 'move');
+    });
 });
 
 test.describe('Karte (Spielerin)', () => {
@@ -132,6 +172,19 @@ test.describe('Karte (Spielerin)', () => {
         await page.locator('[data-testid="map-marker"][data-marker-label="Velmar"]').click();
         await expect(page.getByTestId('marker-panel').getByTestId('marker-label')).toBeDisabled();
         await expect(page.getByTestId('marker-delete')).toHaveCount(0);
+
+        // Zeichnungen: Anna sieht den Strich des DM, malt selbst und radiert den fremden Strich weg
+        await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="false"]')).toHaveCount(1);
+        await page.getByTestId('map-tool-pen').click();
+        await dragOnCanvas(page, [0.15, 0.85], [0.45, 0.8]);
+        await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="true"]')).toHaveCount(1);
+        await expect(page.getByTestId('map-draw-clear')).toHaveCount(0);
+        await page.getByTestId('map-tool-eraser').click();
+        await dragOnCanvas(page, [0.5, 0.08], [0.5, 0.35]);
+        await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="false"]')).toHaveCount(0);
+        await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="true"]')).toHaveCount(1);
+        await expect.poll(async () => (await strokesOf(seed.campaignId)).length).toBe(1);
+        await page.getByTestId('map-tool-move').click();
 
         // Präsenz: Anna ist auf der Karte
         await expect(page.locator('[data-testid="map-presence-avatar"][data-username="e2e-anna"]').first()).toBeVisible({ timeout: 15_000 });

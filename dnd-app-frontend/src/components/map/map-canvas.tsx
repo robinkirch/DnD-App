@@ -1,12 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
-import type { MapMarker } from '@tavern/shared/schemas';
+import type { MapMarker, MapStroke } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
 import { cn } from '@/lib/utils';
 import { StampIcon } from './stamps';
+import { simplifyStroke, strokeBox, strokePath, strokePx, strokesHit, type MapTool, type PenSettings } from './drawing';
+
+/** Radierer: Radius in Bildschirm-Pixeln. */
+const ERASER_RADIUS = 10;
 
 /** Von außen (Stempelleiste): Position unter dem Zeiger bzw. in der Mitte der sichtbaren Karte (0–1). */
 export interface MapCanvasHandle {
@@ -22,13 +26,21 @@ const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
  * Karte mit Markierungen: Mausrad/Pinch/Knöpfe zoomen (um den Zeiger), Ziehen auf freier Fläche verschiebt,
  * Ziehen einer Markierung bewegt sie (nur `editable`), Klick wählt sie aus. Positionen sind relativ (0–1);
  * Markierungen bleiben beim Zoomen gleich groß.
+ * Zeichnen: Werkzeug `pen` malt mit einem Finger/der Maus Freihand-Striche, `eraser` entfernt berührte Striche ganz
+ * (lokal sofort ausgeblendet, gemeldet beim Loslassen). Zwei Finger zoomen weiterhin (ein angefangener Strich verfällt).
+ * Striche liegen unter den Markierungen und wachsen beim Zoomen mit.
  */
-export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref }: {
+export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, ref }: {
     imageUrl: string | null;
     markers: MapMarker[];
     selectedId: string | null;
     onSelect: (markerId: string | null) => void;
     onMove: (markerId: string, x: number, y: number) => void;
+    strokes?: MapStroke[];
+    tool?: MapTool;
+    pen?: PenSettings;
+    onDraw?: (points: number[]) => void;
+    onErase?: (ids: string[]) => void;
     ref?: Ref<MapCanvasHandle>;
 }) {
     const { t } = useI18n();
@@ -38,6 +50,9 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
     const [view, setView] = useState({ x: 0, y: 0, z: 1 });
     const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
     const pointers = useRef(new Map<number, { x: number; y: number }>());
+    // Laufender Strich (Punkte relativ zur Karte) und beim Radieren schon getroffene Striche
+    const [drawing, setDrawing] = useState<number[] | null>(null);
+    const [erased, setErased] = useState<Set<string>>(() => new Set());
 
     // Kartengröße bei Zoom 1: ganz sichtbar (contain)
     const world = (() => {
@@ -108,20 +123,51 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
         return () => el.removeEventListener('wheel', onWheel);
     }, [zoomAt]);
 
-    // Freie Fläche: verschieben (1 Finger/Maus) oder zoomen (2 Finger); Klick ohne Bewegung hebt die Auswahl auf
+    // Begrenzungsrahmen der Striche für den Radierer
+    const boxes = useMemo(() => strokes.map(s => strokeBox(s.id, s.points, s.width, world.w, world.h)), [strokes, world.w, world.h]);
+
+    // Freie Fläche: verschieben (1 Finger/Maus) oder zoomen (2 Finger); Klick ohne Bewegung hebt die Auswahl auf.
+    // Mit Stift/Radierer malt bzw. radiert der erste Finger; kommt ein zweiter dazu, wird gezoomt.
     const onBackgroundDown = (event: ReactPointerEvent<HTMLDivElement>) => {
         if ((event.target as HTMLElement).closest('[data-map-control],[data-marker]')) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
+        const isFirst = pointers.current.size === 0;
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         const start = { x: event.clientX, y: event.clientY, view };
+        const mode: MapTool = isFirst ? tool : 'move';
         let moved = false;
         let pinch: { dist: number; z: number } | null = null;
         const el = event.currentTarget;
+
+        // Zeichnen/Radieren in Pixeln der Karte bei Zoom 1
+        const rect0 = el.getBoundingClientRect();
+        const toWorld = (clientX: number, clientY: number) => ({ x: (clientX - rect0.left - view.x) / view.z, y: (clientY - rect0.top - view.y) / view.z });
+        let points: number[] | null = null;
+        let last = { x: event.clientX, y: event.clientY };
+        const hit = new Set<string>();
+        const addPoint = (clientX: number, clientY: number) => {
+            const p = toWorld(clientX, clientY);
+            points!.push(Math.min(1, Math.max(0, p.x / world.w)), Math.min(1, Math.max(0, p.y / world.h)));
+            setDrawing([...points!]);
+        };
+        const eraseAt = (clientX: number, clientY: number) => {
+            const p = toWorld(clientX, clientY);
+            const found = strokesHit(boxes.filter(b => !hit.has(b.id)), p.x, p.y, ERASER_RADIUS / view.z, world.w, world.h);
+            if (found.length === 0) return;
+            for (const id of found) hit.add(id);
+            setErased(new Set(hit));
+        };
+        if (mode === 'pen' && world.w > 0) { points = []; addPoint(event.clientX, event.clientY); }
+        if (mode === 'eraser' && world.w > 0) eraseAt(event.clientX, event.clientY);
+
         const move = (e: PointerEvent) => {
             if (!pointers.current.has(e.pointerId)) return;
             pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
             const pts = [...pointers.current.values()];
             if (pts.length >= 2) {
+                // Zweiter Finger: angefangener Strich verfällt, Radiertes bleibt stehen
+                if (points) { points = null; setDrawing(null); }
                 const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
                 if (!pinch) pinch = { dist, z: view.z };
                 const rect = el.getBoundingClientRect();
@@ -130,8 +176,14 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
                 moved = true;
                 return;
             }
+            if (pinch) return;
             if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) moved = true;
-            if (moved && !pinch) setView(clampView({ ...start.view, x: start.view.x + e.clientX - start.x, y: start.view.y + e.clientY - start.y }));
+            if (mode === 'pen') {
+                if (points && Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 2) { addPoint(e.clientX, e.clientY); last = { x: e.clientX, y: e.clientY }; }
+                return;
+            }
+            if (mode === 'eraser') { eraseAt(e.clientX, e.clientY); return; }
+            if (moved) setView(clampView({ ...start.view, x: start.view.x + e.clientX - start.x, y: start.view.y + e.clientY - start.y }));
         };
         const up = (e: PointerEvent) => {
             pointers.current.delete(e.pointerId);
@@ -139,6 +191,16 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
             el.removeEventListener('pointermove', move);
             el.removeEventListener('pointerup', up);
             el.removeEventListener('pointercancel', up);
+            if (mode === 'pen') {
+                if (points && points.length >= 2 && e.type === 'pointerup') onDraw?.(simplifyStroke(points, world.w, world.h, 0.75 / view.z));
+                setDrawing(null);
+                return;
+            }
+            if (mode === 'eraser') {
+                if (hit.size > 0) onErase?.([...hit]);
+                setErased(new Set());
+                return;
+            }
             if (!moved) onSelect(null);
         };
         el.addEventListener('pointermove', move);
@@ -178,9 +240,13 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
     return (
         <div
             ref={viewport}
-            className="relative h-[clamp(340px,68vh,820px)] w-full overflow-hidden rounded-lg border bg-[#2b2219] touch-none select-none cursor-grab active:cursor-grabbing"
+            className={cn(
+                'relative h-[clamp(340px,68vh,820px)] w-full overflow-hidden rounded-lg border bg-[#2b2219] touch-none select-none',
+                tool === 'move' ? 'cursor-grab active:cursor-grabbing' : tool === 'pen' ? 'cursor-crosshair' : 'cursor-cell',
+            )}
             onPointerDown={onBackgroundDown}
             data-testid="map-canvas"
+            data-tool={tool}
         >
             <div className="absolute left-0 top-0 origin-top-left" style={{ width: world.w, height: world.h, transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
                 {imageUrl && (
@@ -193,6 +259,19 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
                         onLoad={e => { const img = e.currentTarget; if (img.naturalWidth && img.naturalHeight) setAspect(img.naturalWidth / img.naturalHeight); }}
                         onError={handleImageError}
                     />
+                )}
+                {world.w > 0 && (
+                    <svg className="pointer-events-none absolute inset-0" width={world.w} height={world.h} viewBox={`0 0 ${world.w} ${world.h}`} style={{ zIndex: 1 }} data-testid="map-strokes">
+                        {strokes.map(s => (
+                            <path key={s.id} d={strokePath(s.points, world.w, world.h)} fill="none" stroke={s.color} strokeWidth={strokePx(s.width, world.w)}
+                                strokeLinecap="round" strokeLinejoin="round" opacity={erased.has(s.id) ? 0.25 : 1}
+                                data-testid="map-stroke" data-stroke-mine={s.mine} data-stroke-color={s.color} />
+                        ))}
+                        {drawing && pen && (
+                            <path d={strokePath(drawing, world.w, world.h)} fill="none" stroke={pen.color} strokeWidth={strokePx(pen.width, world.w)}
+                                strokeLinecap="round" strokeLinejoin="round" data-testid="map-stroke-drawing" />
+                        )}
+                    </svg>
                 )}
                 {markers.map(marker => {
                     const pos = dragPos?.id === marker.id ? dragPos : marker;
@@ -211,6 +290,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, ref
                                 className={cn(
                                     'absolute bottom-0 left-0 -translate-x-1/2 rounded-full p-0.5 drop-shadow-[1px_2px_1px_rgba(0,0,0,.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                                     marker.editable ? 'cursor-grab' : 'cursor-pointer',
+                                    tool !== 'move' && 'pointer-events-none',
                                     marker.id === selectedId && 'ring-2 ring-primary ring-offset-1 ring-offset-transparent',
                                     marker.visibility === 'dm' && 'opacity-80',
                                 )}

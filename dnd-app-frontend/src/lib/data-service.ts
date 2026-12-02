@@ -3,7 +3,7 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignRecoveryEntry, CapacityResponse, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse } from '@tavern/shared/schemas';
+import type { MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
@@ -605,6 +605,25 @@ export async function updateMapMarker(campaignId: string, mapId: string, markerI
 
 export async function deleteMapMarker(campaignId: string, mapId: string, markerId: string): Promise<void> {
     await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}`));
+}
+
+/** Zeichnungen (Freihand-Striche) einer Karte. */
+export async function getMapStrokes(campaignId: string, mapId: string): Promise<MapStroke[]> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/strokes`))).data;
+}
+
+export async function createMapStroke(campaignId: string, mapId: string, input: MapStrokeInput): Promise<MapStroke> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/strokes`), input)).data;
+}
+
+/** Striche entfernen (jedes Mitglied, auch fremde). */
+export async function eraseMapStrokes(campaignId: string, mapId: string, ids: string[]): Promise<void> {
+    await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/strokes/erase`), { ids });
+}
+
+/** Alle Zeichnungen der Karte löschen (nur DM). */
+export async function clearMapStrokes(campaignId: string, mapId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}/strokes`));
 }
 
 /** Lebenszeichen: welche Karte gerade offen ist (null = keine). */

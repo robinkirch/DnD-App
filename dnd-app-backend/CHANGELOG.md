@@ -9,6 +9,15 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.26.0 – 2026-12-02 (Shared 0.23.0, Frontend 1.15.0)
+
+🟢 **Zeichnungen auf Karten** (Grimoire-Migration 014: Tabelle `MapStrokes`). Freihand-Striche, Punkte relativ zur Karte.
+- `GET /maps/:mapId/strokes` → `MapStroke[]` (`id`, `color`, `width` = `thin|medium|thick`, `points` = `[x1, y1, x2, y2, …]` 0–1, `creatorName`, `mine`, `createdAt`), in Zeichenreihenfolge. Verborgene Karten nur für den DM.
+- `POST /maps/:mapId/strokes` (jedes Mitglied): `{ color, width, points }`, 2–`MAX_STROKE_POINTS` Punkte, höchstens `MAX_STROKES_PER_MAP` je Karte (sonst 400). Punkte werden auf 4 Nachkommastellen gerundet.
+- `POST /maps/:mapId/strokes/erase` (jedes Mitglied, **auch fremde Striche**): `{ ids }` → 204. Unbekannte IDs werden ignoriert.
+- `DELETE /maps/:mapId/strokes` (nur DM): alle Zeichnungen der Karte → 204, landet im Protokoll (außer bei verborgenen Karten). Einzelne Striche werden nicht protokolliert.
+- Karte löschen entfernt auch ihre Zeichnungen.
+
 ## 2.25.0 – 2026-12-02 (Shared 0.22.0, Frontend 1.14.0)
 
 🟢 **Reiter für Spieler aus-/einblenden** (Grimoire-Migration 013: Spalte `Campaigns.tabSettings`).

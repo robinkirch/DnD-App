@@ -34,6 +34,10 @@ const MARKERS = [
 
 const BOARDS = [{ id: 'qb1', cityName: 'Velmar' }, { id: 'qb2', cityName: 'Hafen' }];
 
+type StrokeRow = { id: string; mapId: string; color: string; width: string; points: string; creatorId: string; createdAt: number };
+let STROKES: StrokeRow[] = [];
+let strokeCount = 0;
+
 let main: FakeDb;
 let grimoire: FakeDb;
 let settings: string | null;
@@ -46,6 +50,11 @@ beforeAll(async () => {
 
 beforeEach(() => {
     settings = JSON.stringify({ highlightedMapId: 'm1', playerStamps: ['flag', 'question'] });
+    STROKES = [
+        { id: 's1', mapId: 'm1', color: '#8a1c2b', width: 'medium', points: '[0.1,0.1,0.2,0.2]', creatorId: 'u-dm', createdAt: 1 },
+        { id: 's2', mapId: 'm1', color: '#2f6fb8', width: 'thin', points: '[0.5,0.5,0.6,0.55,0.7]', creatorId: 'u-other', createdAt: 2 },
+    ];
+    strokeCount = 2;
     main = fakeDb([
         [/FROM Campaigns c\s+WHERE c\.id = \?/, (p: unknown[]) => (p[0] === 'c1' && ['dm', 'player', 'other'].includes(String(p[1])) ? [CAMPAIGN] : [])],
     ]);
@@ -67,6 +76,10 @@ beforeEach(() => {
         [/SELECT mapId, questBoardId FROM MapQuestBoards/, [{ mapId: 'm1', questBoardId: 'qb1' }, { mapId: 'm2', questBoardId: 'qb2' }]],
         [/SELECT DISTINCT mapId, refId FROM MapMarkers/, (p: unknown[]) => (p[1] ? [{ mapId: 'm1', refId: 'q1' }, { mapId: 'm1', refId: 'q-geheim' }] : [{ mapId: 'm1', refId: 'q1' }])],
         [/SELECT id, title AS name FROM Notes/, [{ id: 'n1', name: 'Der alte Turm' }]],
+        [/SELECT id, mapId, color, width, points, creatorId, createdAt FROM MapStrokes/, (p: unknown[]) => STROKES.filter(s => s.mapId === p[0] && (p[2] === undefined || s.id === p[2]))],
+        [/SELECT COUNT\(\*\) AS n FROM MapStrokes/, () => [{ n: strokeCount }]],
+        [/INSERT INTO MapStrokes/, (p: unknown[]) => { STROKES.push({ id: String(p[0]), mapId: String(p[1]), color: String(p[3]), width: String(p[4]), points: String(p[5]), creatorId: String(p[6]), createdAt: Number(p[7]) }); return { affectedRows: 1 }; }],
+        [/DELETE FROM MapStrokes WHERE mapId = \? AND campaignId = \?$/, () => ({ affectedRows: 2 })],
         [/FROM MapPresence p JOIN Maps m/, [{ userId: 'u-player', mapId: 'm1', hidden: 0 }, { userId: 'u-dm', mapId: 'm2', hidden: 1 }]],
     ]);
     state.main = main;
@@ -254,5 +267,65 @@ describe('Protokoll', () => {
             'Map "Nebelküste" hidden from players by {{user:u-dm}}',
             'Stamps for players set to flag by {{user:u-dm}}',
         ]);
+    });
+});
+
+describe('Zeichnungen', () => {
+    it('Spieler lesen Striche (eigene markiert, kaputte Punktliste gekürzt); verborgene Karte 404', async () => {
+        const res = await request(app).get('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('other'));
+        expect(res.status).toBe(200);
+        expect(res.body.map((s: any) => [s.id, s.mine, s.creatorName])).toEqual([['s1', false, 'dm'], ['s2', true, 'Kael']]);
+        expect(res.body[1].points).toEqual([0.5, 0.5, 0.6, 0.55]);
+        const hidden = await request(app).get('/api/campaigns/c1/maps/m2/strokes').set('Authorization', tokenFor('player'));
+        expect(hidden.status).toBe(404);
+    });
+
+    it('Jedes Mitglied malt: Punkte werden gerundet, nicht protokolliert; Prüfung von Farbe, Stärke, Punkten', async () => {
+        const res = await request(app).post('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('player'))
+            .send({ color: '#3F7D3A', width: 'thick', points: [0.123456, 0.5, 0.2, 0.654321] });
+        expect(res.status).toBe(201);
+        expect(res.body).toMatchObject({ color: '#3f7d3a', width: 'thick', points: [0.1235, 0.5, 0.2, 0.6543], mine: true });
+        expect(grimoire.callsMatching(/INSERT INTO Logs/)).toHaveLength(0);
+
+        const bad = [
+            { color: 'rot', width: 'thin', points: [0, 0, 1, 1] },
+            { color: '#000000', width: 'riesig', points: [0, 0, 1, 1] },
+            { color: '#000000', width: 'thin', points: [0, 0, 1] },
+            { color: '#000000', width: 'thin', points: [0, 0] },
+            { color: '#000000', width: 'thin', points: [0, 0, 1.5, 1] },
+        ];
+        for (const body of bad) {
+            const r = await request(app).post('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('player')).send(body);
+            expect(r.status).toBe(400);
+        }
+    });
+
+    it('Obergrenze je Karte', async () => {
+        strokeCount = 2000;
+        const res = await request(app).post('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('player'))
+            .send({ color: '#000000', width: 'thin', points: [0, 0, 1, 1] });
+        expect(res.status).toBe(400);
+    });
+
+    it('Radieren: Spieler entfernen auch fremde Striche, nur auf dieser Karte', async () => {
+        const res = await request(app).post('/api/campaigns/c1/maps/m1/strokes/erase').set('Authorization', tokenFor('player')).send({ ids: ['s1', 's2', 's1'] });
+        expect(res.status).toBe(204);
+        const call = grimoire.callsMatching(/DELETE FROM MapStrokes WHERE mapId = \? AND campaignId = \? AND id IN/)[0];
+        expect(call.params).toEqual(['m1', 'c1', 's1', 's2']);
+        expect(grimoire.callsMatching(/INSERT INTO Logs/)).toHaveLength(0);
+    });
+
+    it('Alles löschen: nur der DM, landet im Protokoll; auf verborgenen Karten nicht', async () => {
+        const denied = await request(app).delete('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('player'));
+        expect(denied.status).toBe(403);
+        const ok = await request(app).delete('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('dm', 'dm'));
+        expect(ok.status).toBe(204);
+        await request(app).delete('/api/campaigns/c1/maps/m2/strokes').set('Authorization', tokenFor('dm', 'dm'));
+        expect(grimoire.callsMatching(/INSERT INTO Logs/).map(c => String(c.params[6]))).toEqual(['All drawings on map "Nebelküste" cleared by {{user:u-dm}}']);
+    });
+
+    it('Karte löschen entfernt auch die Zeichnungen', async () => {
+        await request(app).delete('/api/campaigns/c1/maps/m1').set('Authorization', tokenFor('dm', 'dm'));
+        expect(grimoire.callsMatching(/DELETE FROM MapStrokes WHERE mapId = \?$/)).toHaveLength(1);
     });
 });

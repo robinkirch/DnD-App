@@ -16,7 +16,7 @@ A companion web app for pen & paper campaigns. A game master (DM) creates campai
 - **Workbench** – crafting from recipe ingredients
 - **Game templates & character sheets** – a template describes a system as data (values, formulas, checks, lists, resources, equipment slots, progression, advancement, sheet layout); step-by-step builder with test character, JSON import/export, fixed version per campaign with update hint; dice are rolled on the server; built-in templates: D&D 5e (SRD 5.2, all 339 spells translated to German), Pendragon, Pendragon (German edition 1988), empty
 - **Carrying capacity** – the game template decides whether inventories are limited by slots or weight; in weight mode the campaign sets a default carrying capacity and one per player, items beyond it are marked as too heavy
-- **Maps** – the DM uploads several maps per campaign, can show one to everyone or hide it; markers as stamps (flag, city, danger, treasure …) with text, color and links to questboards, quests, items, creatures, documents or players, placed by drag & drop; shows who is looking at which map; maps can be linked to questboards (mark their quests on the map, jump from board or notice to the map); questboards and maps share the tab "Quests & Maps"
+- **Maps** – the DM uploads several maps per campaign, can show one to everyone or hide it; markers as stamps (flag, city, danger, treasure …) with text, color and links to questboards, quests, items, creatures, documents or players, placed by drag & drop; freehand drawing with pen and eraser for everyone; shows who is looking at which map; maps can be linked to questboards (mark their quests on the map, jump from board or notice to the map); questboards and maps share the tab "Quests & Maps"
 - **Sections for players** – the DM chooses which tabs of the campaign page each player sees (for everyone or per player)
 - **Item packages** – import prepared items with system values into a grimoire (preview with counts per category, choose items by checkbox, rarity mapping, existing items are skipped) or upload your own JSON; map categories and rarities; built-in: weapons, armor & shields, adventuring gear, tools and all 278 magic items for D&D 5e (SRD 5.2, German, weight in kg)
 - **Quest board** – one tab per city, quests with type, reward, status and assignee
@@ -39,9 +39,9 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 | Package | Version | Main technologies |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.14.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 2.25.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.22.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.15.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 2.26.1 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.23.0 | TypeScript 6.0, zod 4.6 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
@@ -102,6 +102,7 @@ Database migrations for the main database run on backend start (`DB_MIGRATE_ON_S
 | Backend | `npm test` | unit and API tests (Vitest, no database needed) |
 | Backend | `npm run typecheck` | TypeScript check |
 | Backend | `npm run docs:export` | regenerate `docs/openapi.json` |
+| Backend | `npm run dev:seed` | local test data (backend must be running): a DM and a player account, a grimoire with item packages and a campaign with map and questboard – needed again after every E2E run |
 | Backend | `npm run probe:import` / `probe:migrate` / `probe:login` / `probe:start` | dry run of a deployment: import production dumps into the test databases, run all migrations, start the app against the copy (`--help` on each script) |
 | Frontend | `npm run dev` / `build` / `start` | development (port 9002) / production build / production server (`server.js`) |
 | Frontend | `npm run typecheck` | TypeScript check |
@@ -151,7 +152,7 @@ Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kam
 - **Werkbank** – Herstellen aus Rezeptzutaten
 - **Spielvorlagen & Charakterbögen** – eine Vorlage beschreibt ein System als Daten (Werte, Formeln, Proben, Listen, Ressourcen, Ausrüstungsplätze, Fortschritt, Aufstieg, Bogen-Layout); Builder Schritt für Schritt mit Testcharakter, JSON-Import/-Export, feste Version je Kampagne mit Update-Hinweis; gewürfelt wird auf dem Server; mitgeliefert: D&D 5e (SRD 5.2, alle 339 Zauber auf Deutsch), Pendragon, Pendragon (dt. Ausgabe 1988), leer
 - **Tragegewicht** – die Spielvorlage bestimmt, ob Inventare über Plätze oder Gewicht begrenzt werden; im Gewichtsmodus legt die Kampagne ein Standard-Tragegewicht und eines je Spieler fest, was darüber liegt, ist als zu schwer markiert
-- **Karten** – der DM lädt mehrere Karten je Kampagne hoch, kann eine allen zeigen oder verbergen; Markierungen als Stempel (Fahne, Stadt, Gefahr, Schatz …) mit Text, Farbe und Verweis auf Questbretter, Quests, Items, Kreaturen, Dokumente oder Spieler, gesetzt per Drag & Drop; zeigt, wer welche Karte ansieht; Karten lassen sich mit Questbrettern verknüpfen (Aufträge auf der Karte markieren, vom Brett oder Aushang zur Karte springen); Questbretter und Karten teilen sich den Reiter „Quests & Karten“
+- **Karten** – der DM lädt mehrere Karten je Kampagne hoch, kann eine allen zeigen oder verbergen; Markierungen als Stempel (Fahne, Stadt, Gefahr, Schatz …) mit Text, Farbe und Verweis auf Questbretter, Quests, Items, Kreaturen, Dokumente oder Spieler, gesetzt per Drag & Drop; Freihand-Zeichnen mit Stift und Radierer für alle; zeigt, wer welche Karte ansieht; Karten lassen sich mit Questbrettern verknüpfen (Aufträge auf der Karte markieren, vom Brett oder Aushang zur Karte springen); Questbretter und Karten teilen sich den Reiter „Quests & Karten“
 - **Reiter für Spieler** – der DM legt fest, welche Reiter der Kampagnenseite jeder Spieler sieht (für alle oder je Spieler)
 - **Item-Pakete** – vorgefertigte Items mit Systemwerten in ein Grimoire importieren (Vorschau mit Anzahl je Kategorie, Items per Haken auswählen, Zuordnung der Seltenheiten, vorhandene Items werden übersprungen) oder eigenes JSON hochladen; Kategorien und Seltenheiten zuordnen; mitgeliefert: Waffen, Rüstungen & Schilde, Ausrüstung, Werkzeuge und alle 278 magischen Gegenstände für D&D 5e (SRD 5.2, Deutsch, Gewicht in kg)
 - **Questbrett** – ein Reiter je Stadt, Quests mit Typ, Belohnung, Status und Annehmer
@@ -174,9 +175,9 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.14.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 2.25.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.22.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.15.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 2.26.1 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.23.0 | TypeScript 6.0, zod 4.6 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 
@@ -237,6 +238,7 @@ Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_S
 | Backend | `npm test` | Unit- und API-Tests (Vitest, ohne Datenbank) |
 | Backend | `npm run typecheck` | TypeScript-Prüfung |
 | Backend | `npm run docs:export` | `docs/openapi.json` neu erzeugen |
+| Backend | `npm run dev:seed` | lokale Testdaten (Backend muss laufen): ein DM- und ein Spieler-Account, ein Grimoire mit Item-Paketen und eine Kampagne mit Karte und Questbrett – nach jedem E2E-Lauf erneut nötig |
 | Backend | `npm run probe:import` / `probe:migrate` / `probe:login` / `probe:start` | Probelauf fürs Deployment: Produktions-Dumps in die Test-DBs einspielen, alle Migrationen ausführen, App gegen die Kopie starten (`--help` beim jeweiligen Skript) |
 | Frontend | `npm run dev` / `build` / `start` | Entwicklung (Port 9002) / Produktions-Build / Produktionsserver (`server.js`) |
 | Frontend | `npm run typecheck` | TypeScript-Prüfung |

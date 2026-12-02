@@ -1339,5 +1339,19 @@
     "{{count}} exceptions": "{{count}} exceptions",
     "Players, permissions, game template, inventory, calendar, weather and what players may see – including which sections each player sees.": "Players, permissions, game template, inventory, calendar, weather and what players may see – including which sections each player sees.",
     "Quests & maps": "Quests & maps",
-    "Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.": "Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map."
+    "Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.": "Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.",
+    "Move map": "Move map",
+    "Draw": "Draw",
+    "Eraser": "Eraser",
+    "Drawing tools": "Drawing tools",
+    "Line width": "Line width",
+    "Thin": "Thin",
+    "Medium": "Medium",
+    "Thick": "Thick",
+    "Undo my last line": "Undo my last line",
+    "Undo": "Undo",
+    "Clear all drawings": "Clear all drawings",
+    "Clear all": "Clear all",
+    "Really delete all drawings on the map \"{{name}}\"? This cannot be undone.": "Really delete all drawings on the map \"{{name}}\"? This cannot be undone.",
+    "Drawings deleted": "Drawings deleted"
 }
