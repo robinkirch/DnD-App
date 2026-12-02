@@ -1,6 +1,6 @@
 import React, { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
-import { Settings, CloudSun, Calendar, Box, Users, Info, AlertCircle, AlertTriangle, Save, X, PlusCircle, Trash2, Upload, ScrollText, Weight } from 'lucide-react';
+import { Settings, CloudSun, Calendar, Box, Users, Info, AlertCircle, AlertTriangle, Save, X, PlusCircle, Trash2, Upload, ScrollText, Weight, PanelsTopLeft } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Button } from "@/components/ui/button";
@@ -8,8 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlayerPasswordReset } from "@/components/account/player-password-reset";
 import { cn } from "@/lib/utils";
 import { Campaign, Grimoire, PredefinedWeatherCondition, TimeOfDay, User, UserCampaignInventory, PlayerPermissions as PlayerPermissionsData } from '@/lib/types';
-import { campaignDmUsername, emptyPlayerPermissions, inventoryRuleOf, labelText, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE } from '@tavern/shared';
+import { campaignDmUsername, sanitizeTabSettings, type TabSettings, emptyPlayerPermissions, inventoryRuleOf, labelText, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE } from '@tavern/shared';
 import { TemplateSettingsPanel } from '@/components/character/character-dialogs';
+import { TabVisibilitySettings } from './tab-visibility-settings';
 import { Checkbox } from '../ui/checkbox';
 import { useI18n } from '@/context/i18n-context';
 import { Input } from '@/components/ui/input';
@@ -100,6 +101,8 @@ const formSchema = z.object({
     // Wetter-Einstellungen
     predefinedConditions: z.array(predefinedWeatherConditionSchema),
     weatherRegions: z.array(weatherRegionSchema),
+    // Reiter für Spieler (TabSettings aus @tavern/shared, wird beim Speichern bereinigt)
+    tabSettings: z.custom<TabSettings>(v => !!v && typeof v === 'object').default({}),
     // Tracking-Sichtbarkeit
     visibility: z.object({
         showDate: z.boolean(),
@@ -171,6 +174,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             visibility: c.tracking?.visibility || {
                 showDate: true, showTimeOfDay: true, showWeather: true, showRegion: true
             },
+            tabSettings: c.tabSettings ?? {},
         };
     };
 
@@ -190,6 +194,15 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
     // Gewähltes Grimoire (für Kategorien in den Rechten); "null" = keins verknüpft
     const selectedGrimoireId = grimoireId && grimoireId !== 'null' ? grimoireId : null;
     const currentGrimoire: Grimoire | null = useGrimoire(selectedGrimoireId, isOpen).data ?? null;
+
+    // Spieler laut Formular (ohne DM) für die Reiter-Tabelle; Anzeige mit Charaktername, falls bekannt
+    const invitedText = watch('invitedUsernames') ?? '';
+    const formPlayers = invitedText.split(',').map(u => u.trim()).filter(Boolean)
+        .filter((name, index, all) => all.indexOf(name) === index && (!campaign || name !== campaignDmUsername(campaign)))
+        .map(username => {
+            const known = campaign?.invitedUsernames.find(u => u.username === username);
+            return { username, label: known?.characterName || username };
+        });
 
     // Hilfsfunktion zur Statuserkennung in der Sidebar
     const getTabStatus = (fields: string[]) => {
@@ -267,7 +280,9 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 currentRegionId: values.tracking.currentRegionId || null,
                 currentWeather: values.tracking.currentWeather || null,
                 visibility: values.visibility
-            }
+            },
+            // Reiter je Spieler (nur mit Grimoire gespeichert; nur aktuelle Spieler)
+            tabSettings: campaign.grimoireId ? sanitizeTabSettings(values.tabSettings, invitedUsernames.filter(name => name !== dm)) : undefined,
         };
 
         try {
@@ -336,6 +351,13 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   status={getTabStatus(['predefinedConditions', 'weatherRegions'])}
                 />
                 <NavTrigger
+                  value="tabs"
+                  icon={<PanelsTopLeft className="h-4 w-4" />}
+                  label={t("Sections for players")}
+                  status={getTabStatus(['tabSettings'])}
+                  testId="settings-tab-sections"
+                />
+                <NavTrigger
                   value="visibility"
                   icon={<Settings className="h-4 w-4" />}
                   label={t("DM Tracking Visibility")}
@@ -363,6 +385,14 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 </TabsContent>
                 <TabsContent value="weather" className="m-0 mt-0">
                   <WeatherSettings form={form} watch={watch} />
+                </TabsContent>
+                <TabsContent value="tabs" className="m-0 mt-0">
+                  <TabVisibilitySettings
+                    campaign={campaign}
+                    players={formPlayers}
+                    value={(watch('tabSettings') ?? {}) as TabSettings}
+                    onChange={next => setValue('tabSettings', next, { shouldDirty: true })}
+                  />
                 </TabsContent>
                 <TabsContent value="visibility" className="m-0 mt-0">
                   <VisibilitySettings control={control} />

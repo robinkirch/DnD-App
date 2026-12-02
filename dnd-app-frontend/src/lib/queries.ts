@@ -7,7 +7,7 @@ import {
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
-    getItemOverrides, getGrimoireTemplateData,
+    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getMapPresence,
 } from './data-service';
 
 /**
@@ -53,6 +53,10 @@ export const queryKeys = {
     grimoire: (grimoireId: string) => ['grimoire', grimoireId] as const,
     itemPackages: ['item-packages'] as const,
     itemPackage: (key: string) => ['item-packages', key] as const,
+
+    maps: (campaignId: string) => ['campaign', campaignId, 'maps'] as const,
+    mapMarkers: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'markers', mapId] as const,
+    mapPresence: (campaignId: string) => ['campaign', campaignId, 'maps', 'presence'] as const,
 };
 
 /** Invalidiert einen oder mehrere Schlüssel (inkl. aller Unterschlüssel). */
@@ -199,3 +203,16 @@ export const useProgression = (campaignId: string, enabled = true) =>
 /** Systemwerte aller Items eines Grimoires für eine Vorlage (Grimoire-Verwaltung). */
 export const useGrimoireTemplateData = (grimoireId: string, templateId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.grimoireTemplateData(grimoireId, templateId), queryFn: () => getGrimoireTemplateData(grimoireId, templateId), enabled: enabled && !!grimoireId && !!templateId });
+
+// ----------------------------------------------------------------------------- Karten
+// Bis die Live-Updates (Server-Sent Events) kommen, fragen die offenen Karten regelmäßig nach.
+
+/** Karten der Kampagne; `live` = Hervorhebung durch den DM schnell mitbekommen. */
+export const useMaps = (campaignId: string, enabled = true, live = false) =>
+    useQuery({ queryKey: queryKeys.maps(campaignId), queryFn: () => getMaps(campaignId), enabled, refetchInterval: live ? 8_000 : false, staleTime: 5_000 });
+
+export const useMapMarkers = (campaignId: string, mapId: string | null, enabled = true) =>
+    useQuery({ queryKey: queryKeys.mapMarkers(campaignId, mapId ?? ''), queryFn: () => getMapMarkers(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: 6_000, staleTime: 3_000 });
+
+export const useMapPresence = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.mapPresence(campaignId), queryFn: () => getMapPresence(campaignId), enabled, refetchInterval: 10_000, staleTime: 5_000 });

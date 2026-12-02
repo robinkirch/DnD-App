@@ -1,4 +1,5 @@
 import type { LogPart, ResolvedRef } from './refs';
+import type { TabSettings } from './tabs';
 import type { AmmoSettings, DbLogLevel, RecoveryMethod, UserRole } from './constants';
 
 export interface User {
@@ -198,6 +199,8 @@ export interface Campaign {
         showRegion: boolean;
     }
   };
+  /** Sichtbarkeit der Reiter für Spieler (der DM sieht immer alle), siehe tabs.ts. */
+  tabSettings?: TabSettings;
 }
 
 export interface CreateCampaign {
@@ -372,6 +375,8 @@ export interface CampaignUpdateData {
     calendarSettings: Campaign['calendarSettings'];
     weatherSettings: Campaign['weatherSettings'];
     tracking: Campaign['tracking'];
+    /** Fehlt = unverändert. */
+    tabSettings?: TabSettings;
 }
 
 /** Einheitliches Fehlerformat der API */

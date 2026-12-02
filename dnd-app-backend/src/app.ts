@@ -46,7 +46,7 @@ const IMAGE_UPLOAD_ROUTES = [
     /^\/api\/me\/?$/,
     /^\/api\/auth\/register$/,
     /^\/api\/campaigns(\/[^/]+)?\/?$/,
-    /^\/api\/campaigns\/[^/]+\/(notes|monsters)(\/[^/]+)?\/?$/,
+    /^\/api\/campaigns\/[^/]+\/(notes|monsters|maps)(\/[^/]+)?\/?$/,
     /^\/api\/grimoires\/[^/]+\/recipes(\/[^/]+)?\/?$/,
     // Spielvorlagen (JSON-Import mit Zauberlisten)
     /^\/api\/templates(\/[^/]+(\/draft)?)?\/?$/,

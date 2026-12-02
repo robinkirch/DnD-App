@@ -562,6 +562,120 @@
               "number",
               "null"
             ]
+          },
+          "tabSettings": {
+            "type": "object",
+            "properties": {
+              "recipes": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "character": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "world": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "bestiary": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "notes": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "log": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              }
+            },
+            "description": "Fehlt ein Reiter, ist er für alle sichtbar. Reiter: recipes, character, world, bestiary, notes, log"
           }
         },
         "required": [
@@ -3482,6 +3596,298 @@
           "raritiesCreated",
           "systemValues"
         ]
+      },
+      "MapInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "markerCount": {
+            "type": "number"
+          },
+          "questBoardIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "questIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "hidden",
+          "sortOrder",
+          "markerCount",
+          "questBoardIds",
+          "questIds"
+        ]
+      },
+      "MapsResponse": {
+        "type": "object",
+        "properties": {
+          "maps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "sortOrder": {
+                  "type": "number"
+                },
+                "markerCount": {
+                  "type": "number"
+                },
+                "questBoardIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "questIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "image",
+                "hidden",
+                "sortOrder",
+                "markerCount",
+                "questBoardIds",
+                "questIds"
+              ]
+            }
+          },
+          "highlightedMapId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "playerStamps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "flag",
+                "city",
+                "castle",
+                "camp",
+                "danger",
+                "battle",
+                "treasure",
+                "question",
+                "cave",
+                "ship",
+                "tower",
+                "star"
+              ]
+            }
+          }
+        },
+        "required": [
+          "maps",
+          "highlightedMapId",
+          "playerStamps"
+        ]
+      },
+      "MapMarker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mapId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "flag",
+              "city",
+              "castle",
+              "camp",
+              "danger",
+              "battle",
+              "treasure",
+              "question",
+              "cave",
+              "ship",
+              "tower",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "all",
+              "dm"
+            ]
+          },
+          "creatorName": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "ref": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "recipe",
+                  "monster",
+                  "note",
+                  "quest",
+                  "user",
+                  "questboard"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "exists": {
+                "type": "boolean"
+              },
+              "access": {
+                "type": "boolean"
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "name",
+              "exists",
+              "access"
+            ]
+          },
+          "updatedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "mapId",
+          "type",
+          "x",
+          "y",
+          "label",
+          "color",
+          "visibility",
+          "creatorName",
+          "mine",
+          "editable",
+          "ref",
+          "updatedAt"
+        ]
+      },
+      "MapPresence": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "username": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "image": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mapId": {
+              "type": "string"
+            },
+            "isDm": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "username",
+            "name",
+            "image",
+            "mapId",
+            "isDm"
+          ]
+        }
       }
     },
     "parameters": {}
@@ -10381,6 +10787,1098 @@
         }
       }
     },
+    "/campaigns/{campaignId}/maps": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Karten der Kampagne",
+        "description": "Mit hervorgehobener Karte und den Stempeln, die Spieler setzen dürfen. Verborgene Karten nur für den DM.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Karte anlegen",
+        "description": "Nur der DM. Bild als Data-URI (Pflicht), gespeichert als WebP bis 4096 px. Optional verknüpfte Questbretter (`questBoardIds`).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "questBoardIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "name",
+                  "image"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/settings": {
+      "patch": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Karten-Einstellungen ändern",
+        "description": "Nur der DM. `highlightedMapId`: Karte für alle hervorheben (null = keine; verborgene Karten → 400). `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "highlightedMapId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  },
+                  "playerStamps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "flag",
+                        "city",
+                        "castle",
+                        "camp",
+                        "danger",
+                        "battle",
+                        "treasure",
+                        "question",
+                        "cave",
+                        "ship",
+                        "tower",
+                        "star"
+                      ]
+                    },
+                    "maxItems": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}": {
+      "patch": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Karte ändern",
+        "description": "Nur der DM. Name, Bild (Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle). Verbergen hebt eine Hervorhebung auf.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "questBoardIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "maxItems": 50
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Karte löschen",
+        "description": "Nur der DM. Löscht auch alle Markierungen der Karte.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/presence": {
+      "put": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Aktuelle Karte melden (Lebenszeichen)",
+        "description": "Alle Mitglieder, etwa alle 25 s solange eine Karte offen ist. `mapId: null` = keine Karte. Gilt 75 s.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mapId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "mapId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Wer ist auf welcher Karte?",
+        "description": "Alle, die sich in den letzten 75 s gemeldet haben. Spieler sehen niemanden auf verborgenen Karten.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapPresence"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/markers": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Markierungen einer Karte",
+        "description": "Mit aufgelöstem Verweis (Rechte je Betrachter) und `editable`. „Nur DM“-Markierungen nur für den DM.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapMarker"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Markierung setzen",
+        "description": "DM: alle Stempel. Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "flag",
+                      "city",
+                      "castle",
+                      "camp",
+                      "danger",
+                      "battle",
+                      "treasure",
+                      "question",
+                      "cave",
+                      "ship",
+                      "tower",
+                      "star"
+                    ]
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ref": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "recipe",
+                          "monster",
+                          "note",
+                          "quest",
+                          "user",
+                          "questboard"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id"
+                    ]
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "dm"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapMarker"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/markers/{markerId}": {
+      "patch": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Markierung ändern oder verschieben",
+        "description": "DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "markerId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "flag",
+                      "city",
+                      "castle",
+                      "camp",
+                      "danger",
+                      "battle",
+                      "treasure",
+                      "question",
+                      "cave",
+                      "ship",
+                      "tower",
+                      "star"
+                    ]
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "ref": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "recipe",
+                          "monster",
+                          "note",
+                          "quest",
+                          "user",
+                          "questboard"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id"
+                    ]
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "dm"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapMarker"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Markierung löschen",
+        "description": "DM oder Ersteller.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "markerId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns": {
       "get": {
         "tags": [
@@ -10758,6 +12256,123 @@
                       "null"
                     ],
                     "additionalProperties": {}
+                  },
+                  "tabSettings": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "recipes": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "character": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "world": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "bestiary": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "notes": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "log": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      }
+                    },
+                    "description": "Fehlt ein Reiter, ist er für alle sichtbar. Reiter: recipes, character, world, bestiary, notes, log"
                   }
                 },
                 "required": [

@@ -1,0 +1,504 @@
+import type { Request } from 'express';
+import {
+    MAP_PRESENCE_TTL_SECONDS, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
+    type MapSettings, type RefTarget, type RefType,
+} from '@tavern/shared';
+import {
+    mapCreateSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapPresenceSchema, mapSettingsSchema, mapUpdateSchema, type z,
+} from '@tavern/shared/schemas';
+import { generateId, parseJson } from '../../util';
+import { placeholders } from '../../db';
+import { customLogger, loadPeople, userRef } from '../../logService';
+import { badRequest, forbidden, notFound } from '../../httpError';
+import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
+import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFactory, processImageField, removeImage } from '../../services/images';
+import { resolveRefs } from '../../services/refs';
+import { documentedRouter } from '../../http/documentedRouter';
+import { schemas } from '../../docs/openapi';
+
+/**
+ * Karten einer Kampagne (Regeln: `@tavern/shared` → `maps.ts`).
+ * - Karten anlegen, ändern, verbergen, löschen, hervorheben und Spieler-Stempel festlegen: nur der DM.
+ * - Markierungen: DM immer; Spieler mit erlaubtem Stempel, ändern nur eigene, nie „nur DM“-Sichtbarkeit.
+ * - Verborgene Karten und „nur DM“-Markierungen gibt es für Spieler nicht (404 bzw. nicht in der Liste).
+ * - Questbretter: eine Karte kann mehrere Bretter haben, ein Brett mehrere Karten (`MapQuestBoards`, setzt der DM).
+ * - Protokoll: Änderungen an Karten und Markierungen, aber nichts von verborgenen Karten oder „nur DM“-Markierungen
+ *   (das Protokoll sehen alle Mitglieder).
+ * - Präsenz: `PUT /maps/presence` als Lebenszeichen, `GET /maps/presence` liefert, wer gerade auf welcher Karte ist.
+ */
+const r = documentedRouter('/campaigns/:campaignId', { tags: ['Maps'] });
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+async function loadSettings(ctx: CampaignContext): Promise<MapSettings> {
+    const [rows]: any = await ctx.pool.execute('SELECT mapSettings FROM Campaigns WHERE id = ?', [ctx.campaignId]);
+    return normalizeMapSettings(parseJson(rows[0]?.mapSettings, {}));
+}
+
+async function saveSettings(ctx: CampaignContext, settings: MapSettings) {
+    await ctx.pool.execute('UPDATE Campaigns SET mapSettings = ? WHERE id = ?', [JSON.stringify(settings), ctx.campaignId]);
+}
+
+interface MapRow { id: string; name: string; imageKey: string | null; hidden: number; sortOrder: number }
+
+/** Karte dieser Kampagne; verborgene nur für den DM (sonst 404). */
+async function getMap(ctx: CampaignContext, mapId: string): Promise<MapRow> {
+    const [rows]: any = await ctx.pool.execute('SELECT id, name, imageKey, hidden, sortOrder FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
+    const map = rows[0] as MapRow | undefined;
+    if (!map || (map.hidden && !ctx.isDm)) throw notFound('Map not found.');
+    return map;
+}
+
+async function listMaps(req: Request, ctx: CampaignContext) {
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT m.id, m.name, m.imageKey, m.hidden, m.sortOrder,
+                (SELECT COUNT(*) FROM MapMarkers k WHERE k.mapId = m.id AND (k.visibility = 'all' OR ?)) AS markerCount
+         FROM Maps m WHERE m.campaignId = ? ORDER BY m.sortOrder, m.createdAt`,
+        [ctx.isDm ? 1 : 0, ctx.campaignId],
+    );
+    const visible = (rows as any[]).filter(row => ctx.isDm || !row.hidden);
+    const boards = new Map<string, string[]>();
+    const quests = new Map<string, Set<string>>();
+    if (visible.length > 0) {
+        const ids = visible.map(row => row.id);
+        const [linkRows]: any = await ctx.pool.execute(
+            `SELECT mapId, questBoardId FROM MapQuestBoards WHERE mapId IN (${placeholders(ids)})`, ids);
+        for (const row of linkRows as any[]) boards.set(row.mapId, [...(boards.get(row.mapId) ?? []), String(row.questBoardId)]);
+        const [questRows]: any = await ctx.pool.execute(
+            `SELECT DISTINCT mapId, refId FROM MapMarkers WHERE campaignId = ? AND refType = 'quest' AND (visibility = 'all' OR ?)`,
+            [ctx.campaignId, ctx.isDm ? 1 : 0]);
+        for (const row of questRows as any[]) {
+            if (!quests.has(row.mapId)) quests.set(row.mapId, new Set());
+            quests.get(row.mapId)!.add(String(row.refId));
+        }
+    }
+    const toUrl = imageUrlFactory(baseUrlOf(req));
+    return visible.map(row => ({
+        id: row.id, name: row.name, image: toUrl(row.imageKey), hidden: !!row.hidden, sortOrder: Number(row.sortOrder), markerCount: Number(row.markerCount),
+        questBoardIds: boards.get(row.id) ?? [], questIds: [...(quests.get(row.id) ?? [])],
+    }));
+}
+
+/** Verknüpfte Questbretter ersetzen; nur Bretter dieser Kampagne (sonst 400). Liefert die Namen hinzugefügter/entfernter Bretter. */
+async function setQuestBoards(ctx: CampaignContext, mapId: string, boardIds: string[]) {
+    const ids = [...new Set(boardIds)];
+    const [oldRows]: any = await ctx.pool.execute('SELECT questBoardId FROM MapQuestBoards WHERE mapId = ?', [mapId]);
+    const before = new Set((oldRows as any[]).map(row => String(row.questBoardId)));
+    const touched = [...new Set([...ids, ...before])];
+    const names = new Map<string, string>();
+    if (touched.length > 0) {
+        const [rows]: any = await ctx.pool.execute(
+            `SELECT id, cityName FROM QuestBoards WHERE campaignId = ? AND id IN (${placeholders(touched)})`, [ctx.campaignId, ...touched]);
+        for (const row of rows as any[]) names.set(String(row.id), String(row.cityName));
+        if (ids.some(id => !names.has(id))) throw badRequest('Unknown questboard.');
+    }
+    await ctx.pool.execute('DELETE FROM MapQuestBoards WHERE mapId = ?', [mapId]);
+    for (const boardId of ids) await ctx.pool.execute('INSERT INTO MapQuestBoards (mapId, questBoardId) VALUES (?, ?)', [mapId, boardId]);
+    const nameOf = (id: string) => names.get(id) ?? id;
+    return {
+        added: ids.filter(id => !before.has(id)).map(nameOf),
+        removed: [...before].filter(id => !ids.includes(id) && names.has(id)).map(nameOf),
+    };
+}
+
+// ----------------------------------------------------------------------------- Protokoll
+
+const mapLog = (ctx: CampaignContext, level: 'info' | 'warn', message: string) =>
+    customLogger({ level, message, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
+
+const quoted = (names: string[]) => names.map(name => `"${name}"`).join(', ');
+
+/** Markierung im Protokoll: Text (sonst Stempel) und Stempel. */
+const markerName = (marker: { label?: string | null; type: string }) => `"${marker.label || marker.type}" (${marker.type})`;
+
+/** Verweis einer Markierung als Protokoll-Platzhalter (Rechte prüft der Abruf je Betrachter); Questbretter als Name. */
+async function refLogText(ctx: CampaignContext, refType: string | null | undefined, refId: string | null | undefined): Promise<string | null> {
+    if (!refType || !refId) return null;
+    if (refType === 'questboard') {
+        const [rows]: any = await ctx.pool.execute('SELECT cityName FROM QuestBoards WHERE id = ? AND campaignId = ?', [refId, ctx.campaignId]);
+        return rows[0] ? `questboard "${rows[0].cityName}"` : null;
+    }
+    if (refType === 'user') {
+        // Karten verweisen per Username, das Protokoll per Users.id
+        const [rows]: any = await ctx.pool.execute('SELECT id FROM Users WHERE username = ? AND campaignId = ?', [refId, ctx.campaignId]);
+        return rows[0] ? userRef(String(rows[0].id)) : null;
+    }
+    return logRef(refType as RefType, refId);
+}
+
+async function mapsResponse(req: Request, ctx: CampaignContext) {
+    const [maps, settings] = await Promise.all([listMaps(req, ctx), loadSettings(ctx)]);
+    const highlighted = maps.some(m => m.id === settings.highlightedMapId) ? settings.highlightedMapId : null;
+    return { maps, highlightedMapId: highlighted, playerStamps: settings.playerStamps };
+}
+
+// ----------------------------------------------------------------------------- Markierungen lesen
+
+async function loadMarkers(req: Request, ctx: CampaignContext, mapId: string, markerId?: string) {
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT id, mapId, type, x, y, label, color, refType, refId, visibility, creatorId, updatedAt
+         FROM MapMarkers WHERE mapId = ? AND campaignId = ? ${markerId ? 'AND id = ?' : ''} ${ctx.isDm ? '' : "AND visibility = 'all'"}
+         ORDER BY updatedAt`,
+        markerId ? [mapId, ctx.campaignId, markerId] : [mapId, ctx.campaignId],
+    );
+    const list = rows as any[];
+    const baseUrl = baseUrlOf(req);
+    const people = await loadPeople(ctx.pool, list.map(row => row.creatorId).filter(Boolean), baseUrl);
+
+    // Verweise: Kampagnen-Inhalte wie im Protokoll (Rechte je Betrachter), Questbretter separat
+    const targets: RefTarget[] = list.filter(row => row.refType && row.refType !== 'questboard').map(row => ({ type: row.refType as RefType, id: row.refId }));
+    const resolved = await resolveRefs({ pool: ctx.pool, grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, baseUrl }, targets, 'username');
+    const boardIds = [...new Set(list.filter(row => row.refType === 'questboard').map(row => String(row.refId)))];
+    const boards = new Map<string, string>();
+    if (boardIds.length > 0) {
+        const [boardRows]: any = await ctx.pool.execute(
+            `SELECT id, cityName FROM QuestBoards WHERE campaignId = ? AND id IN (${placeholders(boardIds)})`, [ctx.campaignId, ...boardIds]);
+        for (const row of boardRows as any[]) boards.set(String(row.id), String(row.cityName));
+    }
+    const refOf = (row: any) => {
+        if (!row.refType || !row.refId) return null;
+        if (row.refType === 'questboard') {
+            const name = boards.get(String(row.refId));
+            return { type: 'questboard' as const, id: String(row.refId), name: name ?? '', exists: name !== undefined, access: name !== undefined };
+        }
+        return resolved.get(refKey({ type: row.refType, id: row.refId })) ?? null;
+    };
+
+    return list.map(row => ({
+        id: row.id,
+        mapId: row.mapId,
+        type: row.type,
+        x: Number(row.x),
+        y: Number(row.y),
+        label: row.label ?? null,
+        color: row.color ?? null,
+        visibility: row.visibility,
+        creatorName: people.get(row.creatorId)?.name ?? '',
+        mine: row.creatorId === ctx.user.id,
+        editable: ctx.isDm || row.creatorId === ctx.user.id,
+        ref: refOf(row),
+        updatedAt: Number(row.updatedAt),
+    }));
+}
+
+async function findMarker(ctx: CampaignContext, mapId: string, markerId: string) {
+    const [rows]: any = await ctx.pool.execute(
+        'SELECT id, type, x, y, label, color, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = ? AND mapId = ? AND campaignId = ?', [markerId, mapId, ctx.campaignId]);
+    const marker = rows[0] as {
+        id: string; type: string; x: number; y: number; label: string | null; color: string | null;
+        refType: string | null; refId: string | null; visibility: string; creatorId: string | null;
+    } | undefined;
+    // „Nur DM“-Markierungen gibt es für Spieler nicht
+    if (!marker || (marker.visibility === 'dm' && !ctx.isDm)) throw notFound('Marker not found.');
+    return marker;
+}
+
+function assertMayEditMarker(ctx: CampaignContext, marker: { creatorId: string | null }) {
+    if (!ctx.isDm && marker.creatorId !== ctx.user.id) throw forbidden('Only the DM or the creator can change this marker.');
+}
+
+/**
+ * Änderung einer Markierung protokollieren – nur, was Spieler vorher oder nachher sehen.
+ * „nur DM“ → alle = aufgedeckt, alle → „nur DM“ = verborgen, sonst die geänderten Angaben (Text, Stempel, Farbe, Verweis). Verschieben wird nicht protokolliert.
+ */
+async function logMarkerChange(
+    ctx: CampaignContext,
+    map: MapRow,
+    before: { type: string; label: string | null; color: string | null; refType: string | null; refId: string | null; visibility: string },
+    input: z.output<typeof mapMarkerUpdateSchema>,
+) {
+    if (map.hidden) return;
+    const after = {
+        type: input.type ?? before.type,
+        label: input.label !== undefined ? input.label || null : before.label,
+        visibility: input.visibility !== undefined && ctx.isDm ? input.visibility : before.visibility,
+    };
+    const by = userRef(ctx.user.id);
+    const where = `on map "${map.name}"`;
+    if (before.visibility !== 'all' && after.visibility !== 'all') return;
+    if (before.visibility !== 'all') {
+        const ref = await refLogText(ctx, input.ref !== undefined ? input.ref?.type : before.refType, input.ref !== undefined ? input.ref?.id : before.refId);
+        await mapLog(ctx, 'info', `Marker ${markerName(after)} ${where} revealed to players by ${by}${ref ? `, linked to ${ref}` : ''}`);
+        return;
+    }
+    if (after.visibility !== 'all') {
+        await mapLog(ctx, 'info', `Marker ${markerName(before)} ${where} hidden from players by ${by}`);
+        return;
+    }
+    const changes: string[] = [];
+    if ((after.label ?? '') !== (before.label ?? '')) changes.push(`text "${before.label ?? ''}" → "${after.label ?? ''}"`);
+    if (after.type !== before.type) changes.push(`stamp ${before.type} → ${after.type}`);
+    if (input.color !== undefined && (input.color || null) !== before.color) changes.push(`color ${input.color || 'default'}`);
+    if (input.ref !== undefined && (input.ref?.type ?? null) + ':' + (input.ref?.id ?? null) !== before.refType + ':' + before.refId) {
+        const ref = await refLogText(ctx, input.ref?.type, input.ref?.id);
+        changes.push(ref ? `linked to ${ref}` : 'link removed');
+    }
+    if (changes.length === 0) return;
+    await mapLog(ctx, 'info', `Marker ${markerName(after)} ${where} changed by ${by}: ${changes.join(', ')}`);
+}
+
+// ----------------------------------------------------------------------------- Karten
+
+r.get('/maps', {
+    summary: 'Karten der Kampagne',
+    description: 'Mit hervorgehobener Karte und den Stempeln, die Spieler setzen dürfen. Verborgene Karten nur für den DM.',
+    response: { schema: schemas.MapsResponse },
+}, async (req, res) => {
+    res.json(await mapsResponse(req, ctxOf(req)));
+});
+
+r.patch('/maps/settings', {
+    summary: 'Karten-Einstellungen ändern',
+    description: 'Nur der DM. `highlightedMapId`: Karte für alle hervorheben (null = keine; verborgene Karten → 400). `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).',
+    body: mapSettingsSchema,
+    response: { schema: schemas.MapsResponse },
+    errors: [400, 403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const input = req.body as z.output<typeof mapSettingsSchema>;
+    const settings = await loadSettings(ctx);
+    if (input.highlightedMapId !== undefined && input.highlightedMapId !== settings.highlightedMapId) {
+        if (input.highlightedMapId) {
+            const map = await getMap(ctx, input.highlightedMapId);
+            if (map.hidden) throw badRequest('Hidden maps cannot be highlighted.');
+            await mapLog(ctx, 'info', `Map "${map.name}" highlighted for everyone by ${userRef(ctx.user.id)}`);
+        } else if (settings.highlightedMapId) {
+            const [rows]: any = await ctx.pool.execute('SELECT name, hidden FROM Maps WHERE id = ? AND campaignId = ?', [settings.highlightedMapId, ctx.campaignId]);
+            if (rows[0] && !rows[0].hidden) await mapLog(ctx, 'info', `Map "${rows[0].name}" is no longer highlighted (${userRef(ctx.user.id)})`);
+        }
+        settings.highlightedMapId = input.highlightedMapId;
+    }
+    if (input.playerStamps) {
+        const stamps = [...new Set(input.playerStamps)];
+        if (stamps.join() !== settings.playerStamps.join()) {
+            await mapLog(ctx, 'info', `Stamps for players set to ${stamps.length ? stamps.join(', ') : 'none'} by ${userRef(ctx.user.id)}`);
+        }
+        settings.playerStamps = stamps;
+    }
+    await saveSettings(ctx, settings);
+    res.json(await mapsResponse(req, ctx));
+});
+
+r.post('/maps', {
+    summary: 'Karte anlegen',
+    description: 'Nur der DM. Bild als Data-URI (Pflicht), gespeichert als WebP bis 4096 px. Optional verknüpfte Questbretter (`questBoardIds`).',
+    body: mapCreateSchema,
+    response: { status: 201, schema: schemas.MapInfo },
+    errors: [400, 403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const input = req.body as z.output<typeof mapCreateSchema>;
+    const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n, COALESCE(MAX(sortOrder), -1) AS maxOrder FROM Maps WHERE campaignId = ?', [ctx.campaignId]);
+    if (Number(countRows[0]?.n ?? 0) >= MAX_MAPS_PER_CAMPAIGN) throw badRequest(`A campaign can have at most ${MAX_MAPS_PER_CAMPAIGN} maps.`);
+    const id = await generateId();
+    const image = await processImageField(input.image, imageKeyPrefix.map(ctx.grimoireId, id), 'map');
+    if (image.action !== 'set' || !image.key) throw badRequest('Upload an image.');
+    await ctx.pool.execute(
+        'INSERT INTO Maps (id, campaignId, name, imageKey, hidden, sortOrder, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, ctx.campaignId, input.name, image.key, input.hidden ? 1 : 0, Number(countRows[0]?.maxOrder ?? -1) + 1, Date.now()],
+    );
+    const links = input.questBoardIds?.length ? await setQuestBoards(ctx, id, input.questBoardIds) : null;
+    if (!input.hidden) await mapLog(ctx, 'info', `Map "${input.name}" added by ${userRef(ctx.user.id)}`);
+    if (!input.hidden && links?.added.length) await mapLog(ctx, 'info', `Map "${input.name}" linked to questboard ${quoted(links.added)} by ${userRef(ctx.user.id)}`);
+    res.status(201).json((await listMaps(req, ctx)).find(m => m.id === id));
+});
+
+r.patch('/maps/:mapId', {
+    summary: 'Karte ändern',
+    description: 'Nur der DM. Name, Bild (Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle). Verbergen hebt eine Hervorhebung auf.',
+    body: mapUpdateSchema,
+    response: { schema: schemas.MapInfo },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const { mapId } = req.params as { mapId: string };
+    const map = await getMap(ctx, mapId);
+    const input = req.body as z.output<typeof mapUpdateSchema>;
+    const sets: string[] = [];
+    const params: any[] = [];
+    if (input.name !== undefined) { sets.push('name = ?'); params.push(input.name); }
+    if (input.hidden !== undefined) { sets.push('hidden = ?'); params.push(input.hidden ? 1 : 0); }
+    if (input.sortOrder !== undefined) { sets.push('sortOrder = ?'); params.push(input.sortOrder); }
+    const links = input.questBoardIds ? await setQuestBoards(ctx, mapId, input.questBoardIds) : null;
+    const image = input.image ? await processImageField(input.image, imageKeyPrefix.map(ctx.grimoireId, mapId), 'map') : { action: 'keep' as const };
+    if (image.action === 'set' && image.key) { sets.push('imageKey = ?'); params.push(image.key); }
+    if (sets.length > 0) await ctx.pool.execute(`UPDATE Maps SET ${sets.join(', ')} WHERE id = ? AND campaignId = ?`, [...params, mapId, ctx.campaignId]);
+    if (image.action === 'set' && image.key) await cleanupReplacedImage(map.imageKey, image);
+    if (input.hidden) {
+        const settings = await loadSettings(ctx);
+        if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
+        await ctx.pool.execute('DELETE FROM MapPresence WHERE mapId = ?', [mapId]);
+    }
+
+    // Protokoll: nur was Spieler sehen (verborgene Karten nicht; Verbergen/Aufdecken selbst schon)
+    const name = input.name ?? map.name;
+    const by = userRef(ctx.user.id);
+    const wasHidden = !!map.hidden;
+    const isHidden = input.hidden ?? wasHidden;
+    if (wasHidden && !isHidden) await mapLog(ctx, 'info', `Map "${name}" revealed to players by ${by}`);
+    if (!isHidden) {
+        if (!wasHidden && input.name !== undefined && input.name !== map.name) await mapLog(ctx, 'info', `Map "${map.name}" renamed to "${input.name}" by ${by}`);
+        if (!wasHidden && image.action === 'set' && image.key) await mapLog(ctx, 'info', `Map "${name}": image replaced by ${by}`);
+        if (links?.added.length) await mapLog(ctx, 'info', `Map "${name}" linked to questboard ${quoted(links.added)} by ${by}`);
+        if (links?.removed.length) await mapLog(ctx, 'info', `Map "${name}" unlinked from questboard ${quoted(links.removed)} by ${by}`);
+    }
+    if (!wasHidden && isHidden) await mapLog(ctx, 'info', `Map "${map.name}" hidden from players by ${by}`);
+    res.json((await listMaps(req, ctx)).find(m => m.id === mapId));
+});
+
+r.delete('/maps/:mapId', {
+    summary: 'Karte löschen',
+    description: 'Nur der DM. Löscht auch alle Markierungen der Karte.',
+    response: { status: 204 },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const { mapId } = req.params as { mapId: string };
+    const map = await getMap(ctx, mapId);
+    const imageKey = await imageKeyOf(ctx.pool, 'Maps', mapId);
+    await ctx.pool.execute('DELETE FROM MapMarkers WHERE mapId = ?', [mapId]);
+    await ctx.pool.execute('DELETE FROM MapPresence WHERE mapId = ?', [mapId]);
+    await ctx.pool.execute('DELETE FROM MapQuestBoards WHERE mapId = ?', [mapId]);
+    await ctx.pool.execute('DELETE FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
+    await removeImage(imageKey);
+    const settings = await loadSettings(ctx);
+    if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
+    if (!map.hidden) await mapLog(ctx, 'warn', `Map "${map.name}" deleted by ${userRef(ctx.user.id)}`);
+    res.status(204).end();
+});
+
+// ----------------------------------------------------------------------------- Präsenz
+
+r.put('/maps/presence', {
+    summary: 'Aktuelle Karte melden (Lebenszeichen)',
+    description: `Alle Mitglieder, etwa alle 25 s solange eine Karte offen ist. \`mapId: null\` = keine Karte. Gilt ${MAP_PRESENCE_TTL_SECONDS} s.`,
+    body: mapPresenceSchema,
+    response: { status: 204 },
+    errors: [404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId } = req.body as z.output<typeof mapPresenceSchema>;
+    if (!mapId) {
+        await ctx.pool.execute('DELETE FROM MapPresence WHERE userId = ?', [ctx.user.id]);
+    } else {
+        await getMap(ctx, mapId);
+        await ctx.pool.execute(
+            'INSERT INTO MapPresence (userId, campaignId, mapId, seenAt) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE campaignId = VALUES(campaignId), mapId = VALUES(mapId), seenAt = VALUES(seenAt)',
+            [ctx.user.id, ctx.campaignId, mapId, nowSeconds()],
+        );
+    }
+    res.status(204).end();
+});
+
+r.get('/maps/presence', {
+    summary: 'Wer ist auf welcher Karte?',
+    description: `Alle, die sich in den letzten ${MAP_PRESENCE_TTL_SECONDS} s gemeldet haben. Spieler sehen niemanden auf verborgenen Karten.`,
+    response: { schema: schemas.MapPresence },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT p.userId, p.mapId, m.hidden FROM MapPresence p JOIN Maps m ON m.id = p.mapId
+         WHERE p.campaignId = ? AND p.seenAt >= ?`,
+        [ctx.campaignId, nowSeconds() - MAP_PRESENCE_TTL_SECONDS],
+    );
+    const visible = (rows as any[]).filter(row => ctx.isDm || !row.hidden);
+    const people = await loadPeople(ctx.pool, visible.map(row => row.userId), baseUrlOf(req));
+    res.json(visible.flatMap(row => {
+        const person = people.get(row.userId);
+        return person ? [{ username: person.username, name: person.name, image: person.image, mapId: row.mapId, isDm: isCampaignDm(ctx.campaign, person.username) }] : [];
+    }));
+});
+
+// ----------------------------------------------------------------------------- Markierungen
+
+r.get('/maps/:mapId/markers', {
+    summary: 'Markierungen einer Karte',
+    description: 'Mit aufgelöstem Verweis (Rechte je Betrachter) und `editable`. „Nur DM“-Markierungen nur für den DM.',
+    response: { schema: schemas.MapMarker.array() },
+    errors: [404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId } = req.params as { mapId: string };
+    await getMap(ctx, mapId);
+    res.json(await loadMarkers(req, ctx, mapId));
+});
+
+r.post('/maps/:mapId/markers', {
+    summary: 'Markierung setzen',
+    description: 'DM: alle Stempel. Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.',
+    body: mapMarkerSchema,
+    response: { status: 201, schema: schemas.MapMarker },
+    errors: [400, 403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId } = req.params as { mapId: string };
+    const map = await getMap(ctx, mapId);
+    const input = req.body as z.output<typeof mapMarkerSchema>;
+    if (!canPlaceStamp(await loadSettings(ctx), input.type, ctx.isDm)) throw forbidden('You may not place this stamp.');
+    const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n FROM MapMarkers WHERE mapId = ?', [mapId]);
+    if (Number(countRows[0]?.n ?? 0) >= MAX_MARKERS_PER_MAP) throw badRequest(`A map can have at most ${MAX_MARKERS_PER_MAP} markers.`);
+    const id = await generateId();
+    await ctx.pool.execute(
+        `INSERT INTO MapMarkers (id, mapId, campaignId, type, x, y, label, color, refType, refId, visibility, creatorId, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, mapId, ctx.campaignId, input.type, input.x, input.y, input.label || null, input.color || null,
+            input.ref?.type ?? null, input.ref?.id ?? null, ctx.isDm ? input.visibility ?? 'all' : 'all', ctx.user.id, Date.now()],
+    );
+    if (!map.hidden && (!ctx.isDm || (input.visibility ?? 'all') === 'all')) {
+        const ref = await refLogText(ctx, input.ref?.type, input.ref?.id);
+        await mapLog(ctx, 'info', `Marker ${markerName(input)} placed on map "${map.name}" by ${userRef(ctx.user.id)}${ref ? `, linked to ${ref}` : ''}`);
+    }
+    res.status(201).json((await loadMarkers(req, ctx, mapId, id))[0]);
+});
+
+r.patch('/maps/:mapId/markers/:markerId', {
+    summary: 'Markierung ändern oder verschieben',
+    description: 'DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit.',
+    body: mapMarkerUpdateSchema,
+    response: { schema: schemas.MapMarker },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId, markerId } = req.params as { mapId: string; markerId: string };
+    const map = await getMap(ctx, mapId);
+    const marker = await findMarker(ctx, mapId, markerId);
+    assertMayEditMarker(ctx, marker);
+    const input = req.body as z.output<typeof mapMarkerUpdateSchema>;
+    if (input.type && input.type !== marker.type && !canPlaceStamp(await loadSettings(ctx), input.type, ctx.isDm)) throw forbidden('You may not place this stamp.');
+    const sets: string[] = [];
+    const params: any[] = [];
+    const set = (column: string, value: unknown) => { sets.push(`${column} = ?`); params.push(value); };
+    if (input.type !== undefined) set('type', input.type);
+    if (input.x !== undefined) set('x', input.x);
+    if (input.y !== undefined) set('y', input.y);
+    if (input.label !== undefined) set('label', input.label || null);
+    if (input.color !== undefined) set('color', input.color || null);
+    if (input.ref !== undefined) { set('refType', input.ref?.type ?? null); set('refId', input.ref?.id ?? null); }
+    if (input.visibility !== undefined && ctx.isDm) set('visibility', input.visibility);
+    set('updatedAt', Date.now());
+    await ctx.pool.execute(`UPDATE MapMarkers SET ${sets.join(', ')} WHERE id = ? AND mapId = ?`, [...params, markerId, mapId]);
+    await logMarkerChange(ctx, map, marker, input);
+    res.json((await loadMarkers(req, ctx, mapId, markerId))[0]);
+});
+
+r.delete('/maps/:mapId/markers/:markerId', {
+    summary: 'Markierung löschen',
+    description: 'DM oder Ersteller.',
+    response: { status: 204 },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId, markerId } = req.params as { mapId: string; markerId: string };
+    const map = await getMap(ctx, mapId);
+    const marker = await findMarker(ctx, mapId, markerId);
+    assertMayEditMarker(ctx, marker);
+    await ctx.pool.execute('DELETE FROM MapMarkers WHERE id = ? AND mapId = ?', [markerId, mapId]);
+    if (!map.hidden && marker.visibility === 'all') await mapLog(ctx, 'warn', `Marker ${markerName(marker)} removed from map "${map.name}" by ${userRef(ctx.user.id)}`);
+    res.status(204).end();
+});
+
+export default r.router;

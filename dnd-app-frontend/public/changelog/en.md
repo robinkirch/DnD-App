@@ -4,6 +4,34 @@
   Keep the same versions as de.md.
 -->
 
+## 1.14.0 – 2026-12-02
+
+### New
+- **Tidier navigation:** Questboards and maps now share one tab, **"Quests & Maps"** (with sub-tabs).
+- **Sections for players:** In the campaign settings under "Sections for players" the DM chooses which tabs each player sees – for everyone at once or for single players. The DM always sees all tabs; a crossed-out eye shows which tabs are hidden.
+
+## 1.13.1 – 2026-12-01
+
+### Fixed
+- DM view in the character tab: after switching to another player the inventory sometimes stayed empty.
+
+## 1.13.0 – 2026-12-01
+
+### New
+- **Connect maps and questboards:** The DM links a map to one or more questboards (when adding/editing the map or directly on the board via "Link maps"). A board can be on several maps.
+- Below a linked map you find the **quests of its boards**. Drag a quest onto the map to mark where it takes place – the marker then links to the quest. Marked quests jump to their marker with a click.
+- **Log:** Changes to maps and markers appear in the campaign log (not for hidden maps and "DM only" markers).
+- **From the board to the map:** The questboard lists its linked maps, and a notice shows "Show on map" when the quest is marked. The other way round, a quest marker opens the notice on the questboard.
+
+## 1.12.0 – 2026-12-01
+
+### New
+- **Maps:** New "Map" tab in the campaign. The DM uploads as many maps as needed (e.g. world map, city map) and everyone chooses which one to look at. Zoom with the mouse wheel, two fingers or the buttons, drag to move.
+- **Show to everyone:** The DM can highlight a map for everyone – whoever has the tab open jumps there. Maps can also be hidden from players for now.
+- **Stamps:** Mark places by dragging a stamp (flag, city, castle, camp, danger, battle, treasure, mystery, cave, ship, tower, important) onto the map. Every marker has a text, a color and optionally a link to a questboard, quest, item, creature, document or player. Markers can be moved.
+- **Who is where?** Every map shows who is looking at it right now.
+- The DM decides which stamps players may place (flag and mystery to start with). Players only change their own markers; the DM can make markers visible to themselves only.
+
 ## 1.11.0 – 2026-11-30
 
 ### New

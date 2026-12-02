@@ -80,6 +80,10 @@ export const schemas = {
     ItemPackageSummary: named('ItemPackageSummary', shared.itemPackageSummarySchema),
     ItemPackage: named('ItemPackage', shared.itemPackageSchema),
     ItemPackageImportResult: named('ItemPackageImportResult', shared.itemPackageImportResultSchema),
+    MapInfo: named('MapInfo', shared.mapResponseSchema),
+    MapsResponse: named('MapsResponse', shared.mapsResponseSchema),
+    MapMarker: named('MapMarker', shared.mapMarkerResponseSchema),
+    MapPresence: named('MapPresence', shared.mapPresenceResponseSchema),
 };
 
 /** Erzeugt das OpenAPI-Dokument (3.1). */

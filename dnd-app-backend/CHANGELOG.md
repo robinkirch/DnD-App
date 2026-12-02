@@ -9,6 +9,44 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 2.25.0 – 2026-12-02 (Shared 0.22.0, Frontend 1.14.0)
+
+🟢 **Reiter für Spieler aus-/einblenden** (Grimoire-Migration 013: Spalte `Campaigns.tabSettings`).
+- `GET /campaigns/:id` liefert zusätzlich `tabSettings` (`TabSettings` aus `@tavern/shared`): je Reiter (`recipes`, `character`, `world`, `bestiary`, `notes`, `log`) `{ all: boolean, players?: { <username>: boolean } }`. Fehlt ein Reiter, ist er für alle sichtbar. Prüfen mit `isTabVisible(settings, tab, username)`; der DM sieht immer alle.
+- `PUT /campaigns/:id`: optional `tabSettings` (fehlt = unverändert). Wird bereinigt: nur aktuelle Spieler ohne DM, Abweichungen nur, wenn sie vom Wert für alle abweichen. Unbekannter Reiter → 400.
+- Username-Änderung schlüsselt die Abweichungen um; „Kampagne kopieren“ übernimmt nur die Werte für alle.
+- Nur Anzeige: Die Daten der Reiter bleiben über die API für alle Mitglieder lesbar (wie bisher).
+
+## 2.24.1 – 2026-12-01 (Shared 0.21.0, Frontend 1.13.0)
+
+🟡 Verschieben einer Markierung wird **nicht** mehr protokolliert (Wunsch des Users: zu viele Einträge). Ändert sich beim Verschieben nichts anderes, entsteht kein Eintrag.
+
+## 2.24.0 – 2026-12-01 (Shared 0.21.0, Frontend 1.13.0)
+
+🟢 **Karten im Kampagnenprotokoll.** Neu protokolliert (zusätzlich zu Karte angelegt/gelöscht/hervorgehoben):
+- Karten: umbenannt, Bild ersetzt, verborgen, aufgedeckt, mit Questbrett verknüpft/gelöst, Hervorhebung aufgehoben, Spieler-Stempel geändert.
+- Markierungen: gesetzt, geändert (Text, Stempel, Farbe, Verweis), gelöscht, für Spieler aufgedeckt bzw. verborgen. Verweise als Platzhalter wie im übrigen Protokoll (`{{quest:<id>}}` usw., Spieler als `{{user:<id>}}`), Questbretter als Name.
+- **Nicht** protokolliert (das Protokoll sehen alle Mitglieder): alles auf verborgenen Karten und alles an „nur DM“-Markierungen.
+- Keine API-Änderung; neue Einträge erscheinen über die bestehenden Log-Endpunkte.
+
+## 2.23.0 – 2026-12-01 (Shared 0.21.0, Frontend 1.13.0)
+
+🟢 **Karten ↔ Questbretter** (Grimoire-Migration 012: Tabelle `MapQuestBoards`). Eine Karte kann mehrere Questbretter haben, ein Brett mehrere Karten.
+- `POST /maps` und `PATCH /maps/:mapId` (DM): optional `questBoardIds: string[]` – ersetzt alle Verknüpfungen (leer = keine). Bretter anderer Kampagnen → 400.
+- `GET /maps` (und die Antworten von POST/PATCH): je Karte zusätzlich `questBoardIds` und `questIds` (Quests, die auf der Karte per Markierung mit `ref.type = 'quest'` markiert sind; für Spieler ohne „nur DM“-Markierungen). Damit kann das Questbrett „Auf Karte zeigen“ anbieten.
+- Löschen eines Bretts oder einer Karte entfernt die Verknüpfung automatisch.
+
+## 2.22.0 – 2026-12-01 (Shared 0.20.0, Frontend 1.12.0)
+
+🟢 **Karten** (Grimoire-Migration 011: Tabellen `Maps`, `MapMarkers`, `MapPresence`, Spalte `Campaigns.mapSettings`). Alle Routen unter `/campaigns/:campaignId`:
+- `GET /maps` → `{ maps, highlightedMapId, playerStamps }`. Verborgene Karten nur für den DM. `image` = signierte URL (Vorschau `size=thumb`).
+- `POST /maps` (DM, `{ name, image: Data-URI, hidden? }`, WebP bis 4096 px, max. 50 Karten), `PATCH /maps/:mapId` (DM; Name, Bild, `hidden`, `sortOrder`; Verbergen hebt eine Hervorhebung auf), `DELETE /maps/:mapId` (DM, inkl. Markierungen).
+- `PATCH /maps/settings` (DM): `highlightedMapId` (verborgene Karte → 400), `playerStamps` (Stempel, die Spieler setzen dürfen; Standard Fahne + Rätsel).
+- `GET|POST /maps/:mapId/markers`, `PATCH|DELETE /maps/:mapId/markers/:markerId`: Stempel aus `MAP_STAMPS`, Position `x`/`y` 0–1, `label`, `color` (#RRGGBB), `ref` (`recipe|monster|note|quest|user|questboard`, Spieler per Username), `visibility` `all|dm` (nur DM setzt `dm`). Antwort mit aufgelöstem `ref` (Rechte je Betrachter), `creatorName`, `mine`, `editable`. Spieler: nur erlaubte Stempel (sonst 403), nur eigene Markierungen ändern (403), „nur DM“-Markierungen gibt es für sie nicht (404). Max. 300 Markierungen je Karte.
+- `PUT /maps/presence` (`{ mapId | null }`, Lebenszeichen alle 25 s), `GET /maps/presence` → `[{ username, name, image, mapId, isDm }]` (gemeldet in den letzten 75 s; Spieler sehen niemanden auf verborgenen Karten).
+- Großes Body-Limit auch für `/campaigns/:id/maps[/:mapId]` (Bild-Upload).
+- Live-Updates gibt es noch nicht: Das Frontend fragt regelmäßig nach (später Server-Sent Events).
+
 ## 2.21.0 – 2026-11-30 (Shared 0.19.0, Frontend 1.11.0)
 
 ### 🟡 Tragegewicht statt Plätzen (Inventar-Regel der Spielvorlage)

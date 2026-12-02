@@ -58,7 +58,7 @@ test.describe('Questboards (jedes Mitglied darf bearbeiten)', () => {
     asUser('ben');
 
     test('Spieler legt ein Board und eine Quest an', async ({ page, seed }) => {
-        await openTab(page, seed.campaignId, 'Questboards');
+        await openTab(page, seed.campaignId, 'Quests & Maps');
         await page.getByRole('button', { name: T('New Board') }).click();
         await page.getByPlaceholder(T('Name of the city or region (e.g. Waterdeep)...')).fill('E2E Tiefwasser');
         await page.getByRole('button', { name: T('Create') }).click();

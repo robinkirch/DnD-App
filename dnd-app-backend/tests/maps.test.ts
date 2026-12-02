@@ -1,0 +1,258 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+import sharp from 'sharp';
+import { normalizeMapSettings } from '@tavern/shared';
+import { fakeDb, type FakeDb } from './fakeDb';
+
+/**
+ * Karten-API ohne echte DB. Kampagne c1 (Grimoire g1), DM = "dm", Spieler = "player" und "other".
+ * Karten: m1 (sichtbar), m2 (verborgen). Markierungen auf m1: k1 (DM, alle), k2 (DM, nur DM), k3 (von "other").
+ */
+const state = vi.hoisted(() => ({ main: null as any, grimoire: null as any }));
+
+vi.mock('../src/grimoirePoolManager', () => ({
+    get mainPool() { return state.main; },
+    getGrimoirePoolUnchecked: vi.fn(async () => state.grimoire),
+    invalidateGrimoirePool: vi.fn(async () => undefined),
+    closeAllPools: vi.fn(async () => undefined),
+}));
+
+const { app } = await import('../src/app');
+const { signToken } = await import('../src/middleware/auth');
+
+const tokenFor = (username: string, role: 'dm' | 'player' = 'player') => `Bearer ${signToken({ username, role })}`;
+const CAMPAIGN = { id: 'c1', name: 'Kampagne', description: '', creatorUsername: 'dm', imageKey: null, grimoireId: 'g1' };
+const MAPS = [
+    { id: 'm1', name: 'Nebelküste', imageKey: 'grimoires/g1/maps/m1-abc', hidden: 0, sortOrder: 0, markerCount: 2 },
+    { id: 'm2', name: 'Geheimes Versteck', imageKey: 'grimoires/g1/maps/m2-abc', hidden: 1, sortOrder: 1, markerCount: 0 },
+];
+const MARKERS = [
+    { id: 'k1', mapId: 'm1', type: 'city', x: 0.2, y: 0.6, label: 'Velmar', color: '#8a1c2b', refType: 'questboard', refId: 'qb1', visibility: 'all', creatorId: 'u-dm', updatedAt: 1 },
+    { id: 'k2', mapId: 'm1', type: 'battle', x: 0.4, y: 0.7, label: 'Kultisten', color: null, refType: null, refId: null, visibility: 'dm', creatorId: 'u-dm', updatedAt: 2 },
+    { id: 'k3', mapId: 'm1', type: 'question', x: 0.8, y: 0.4, label: 'Turm?', color: null, refType: 'note', refId: 'n1', visibility: 'all', creatorId: 'u-other', updatedAt: 3 },
+];
+
+const BOARDS = [{ id: 'qb1', cityName: 'Velmar' }, { id: 'qb2', cityName: 'Hafen' }];
+
+let main: FakeDb;
+let grimoire: FakeDb;
+let settings: string | null;
+let dataUri = '';
+
+beforeAll(async () => {
+    const png = await sharp({ create: { width: 300, height: 200, channels: 3, background: { r: 30, g: 90, b: 70 } } }).png().toBuffer();
+    dataUri = `data:image/png;base64,${png.toString('base64')}`;
+});
+
+beforeEach(() => {
+    settings = JSON.stringify({ highlightedMapId: 'm1', playerStamps: ['flag', 'question'] });
+    main = fakeDb([
+        [/FROM Campaigns c\s+WHERE c\.id = \?/, (p: unknown[]) => (p[0] === 'c1' && ['dm', 'player', 'other'].includes(String(p[1])) ? [CAMPAIGN] : [])],
+    ]);
+    grimoire = fakeDb([
+        [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
+        [/SELECT id, username, characterName, characterImageKey FROM Users WHERE id IN/, (p: unknown[]) => (p as string[]).map(id => ({ id, username: id.slice(2), characterName: id === 'u-other' ? 'Kael' : null, characterImageKey: null }))],
+        [/SELECT mapSettings FROM Campaigns/, () => [{ mapSettings: settings }]],
+        [/UPDATE Campaigns SET mapSettings/, (p: unknown[]) => { settings = String(p[0]); return { affectedRows: 1 }; }],
+        [/FROM Maps m WHERE m\.campaignId = \?/, MAPS],
+        [/SELECT id, name, imageKey, hidden, sortOrder FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
+        [/SELECT COUNT\(\*\) AS n, COALESCE\(MAX\(sortOrder\), -1\) AS maxOrder FROM Maps/, [{ n: 2, maxOrder: 1 }]],
+        [/FROM MapMarkers WHERE mapId = \? AND campaignId = \?/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && (p[2] === undefined || k.id === p[2]))],
+        [/SELECT id, type, x, y, label, color, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
+        [/SELECT name, hidden FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
+        [/SELECT COUNT\(\*\) AS n FROM MapMarkers/, [{ n: 3 }]],
+        [/SELECT id, cityName FROM QuestBoards WHERE campaignId = \? AND id IN/, (p: unknown[]) => BOARDS.filter(b => p.slice(1).includes(b.id))],
+        [/SELECT cityName FROM QuestBoards WHERE id = \?/, (p: unknown[]) => BOARDS.filter(b => b.id === p[0])],
+        [/SELECT questBoardId FROM MapQuestBoards WHERE mapId = \?/, (p: unknown[]) => (p[0] === 'm1' ? [{ questBoardId: 'qb1' }] : [])],
+        [/SELECT mapId, questBoardId FROM MapQuestBoards/, [{ mapId: 'm1', questBoardId: 'qb1' }, { mapId: 'm2', questBoardId: 'qb2' }]],
+        [/SELECT DISTINCT mapId, refId FROM MapMarkers/, (p: unknown[]) => (p[1] ? [{ mapId: 'm1', refId: 'q1' }, { mapId: 'm1', refId: 'q-geheim' }] : [{ mapId: 'm1', refId: 'q1' }])],
+        [/SELECT id, title AS name FROM Notes/, [{ id: 'n1', name: 'Der alte Turm' }]],
+        [/FROM MapPresence p JOIN Maps m/, [{ userId: 'u-player', mapId: 'm1', hidden: 0 }, { userId: 'u-dm', mapId: 'm2', hidden: 1 }]],
+    ]);
+    state.main = main;
+    state.grimoire = grimoire;
+});
+
+describe('Karten-Einstellungen', () => {
+    it('Standard: keine Hervorhebung, Spieler dürfen Fahne und Fragezeichen', () => {
+        expect(normalizeMapSettings(null)).toEqual({ highlightedMapId: null, playerStamps: ['flag', 'question'] });
+        expect(normalizeMapSettings({ playerStamps: ['flag', 'gibtsnicht', 'flag'] }).playerStamps).toEqual(['flag']);
+    });
+});
+
+describe('Karten', () => {
+    it('Spieler sehen keine verborgenen Karten, der DM schon', async () => {
+        const player = await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('player'));
+        expect(player.status).toBe(200);
+        expect(player.body.maps.map((m: any) => m.id)).toEqual(['m1']);
+        expect(player.body.highlightedMapId).toBe('m1');
+        expect(player.body.maps[0].image).toMatch(/\/api\/images\/f\/grimoires\/g1\/maps\/m1-abc\.webp\?exp=/);
+        const dm = await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('dm', 'dm'));
+        expect(dm.body.maps.map((m: any) => m.id)).toEqual(['m1', 'm2']);
+    });
+
+    it('anlegen, ändern, löschen und Einstellungen nur für den DM', async () => {
+        const auth = tokenFor('player');
+        expect((await request(app).post('/api/campaigns/c1/maps').set('Authorization', auth).send({ name: 'X', image: dataUri })).status).toBe(403);
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', auth).send({ name: 'X' })).status).toBe(403);
+        expect((await request(app).delete('/api/campaigns/c1/maps/m1').set('Authorization', auth)).status).toBe(403);
+        expect((await request(app).patch('/api/campaigns/c1/maps/settings').set('Authorization', auth).send({ highlightedMapId: null })).status).toBe(403);
+    });
+
+    it('DM legt eine Karte mit Bild an (ohne Bild → 400)', async () => {
+        const dm = tokenFor('dm', 'dm');
+        expect((await request(app).post('/api/campaigns/c1/maps').set('Authorization', dm).send({ name: 'Ohne Bild', image: 'keins' })).status).toBe(400);
+        const res = await request(app).post('/api/campaigns/c1/maps').set('Authorization', dm).send({ name: 'Weltkarte', image: dataUri });
+        expect(res.status).toBe(201);
+        const insert = grimoire.callsMatching(/INSERT INTO Maps/)[0];
+        expect(insert.params[2]).toBe('Weltkarte');
+        expect(String(insert.params[3])).toMatch(/^grimoires\/g1\/maps\/[0-9a-f]+-[0-9a-f]{16}$/);
+        expect(insert.params[5]).toBe(2); // ans Ende
+    });
+
+    it('verborgene Karte lässt sich nicht hervorheben; Verbergen hebt die Hervorhebung auf', async () => {
+        const dm = tokenFor('dm', 'dm');
+        expect((await request(app).patch('/api/campaigns/c1/maps/settings').set('Authorization', dm).send({ highlightedMapId: 'm2' })).status).toBe(400);
+        const res = await request(app).patch('/api/campaigns/c1/maps/settings').set('Authorization', dm).send({ playerStamps: ['flag'] });
+        expect(res.status).toBe(200);
+        expect(JSON.parse(settings!)).toEqual({ highlightedMapId: 'm1', playerStamps: ['flag'] });
+        await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ hidden: true });
+        expect(JSON.parse(settings!).highlightedMapId).toBeNull();
+    });
+
+    it('verborgene Karte gibt es für Spieler nicht (404)', async () => {
+        const res = await request(app).get('/api/campaigns/c1/maps/m2/markers').set('Authorization', tokenFor('player'));
+        expect(res.status).toBe(404);
+    });
+});
+
+describe('Karten ↔ Questbretter', () => {
+    it('Karten liefern verknüpfte Bretter und markierte Quests (Spieler ohne „nur DM“)', async () => {
+        const player = await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('player'));
+        expect(player.body.maps[0]).toMatchObject({ id: 'm1', questBoardIds: ['qb1'], questIds: ['q1'] });
+        const dm = await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('dm', 'dm'));
+        expect(dm.body.maps[0].questIds).toEqual(['q1', 'q-geheim']);
+        expect(dm.body.maps[1].questBoardIds).toEqual(['qb2']);
+    });
+
+    it('DM verknüpft Bretter (ersetzt alle); fremde Bretter → 400, Spieler → 403', async () => {
+        const dm = tokenFor('dm', 'dm');
+        const res = await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ questBoardIds: ['qb1', 'qb2', 'qb2'] });
+        expect(res.status).toBe(200);
+        expect(grimoire.callsMatching(/DELETE FROM MapQuestBoards WHERE mapId/)[0].params).toEqual(['m1']);
+        expect(grimoire.callsMatching(/INSERT INTO MapQuestBoards/).map(c => c.params)).toEqual([['m1', 'qb1'], ['m1', 'qb2']]);
+
+        const foreign = await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ questBoardIds: ['qb-fremd'] });
+        expect(foreign.status).toBe(400);
+        const player = await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', tokenFor('player')).send({ questBoardIds: [] });
+        expect(player.status).toBe(403);
+    });
+
+    it('neue Karte mit Brettern', async () => {
+        const res = await request(app).post('/api/campaigns/c1/maps').set('Authorization', tokenFor('dm', 'dm')).send({ name: 'Stadtplan', image: dataUri, questBoardIds: ['qb1'] });
+        expect(res.status).toBe(201);
+        expect(grimoire.callsMatching(/INSERT INTO MapQuestBoards/).map(c => c.params[1])).toEqual(['qb1']);
+    });
+});
+
+describe('Markierungen', () => {
+    it('Spieler bekommen keine „nur DM“-Markierungen; Verweise werden aufgelöst', async () => {
+        const res = await request(app).get('/api/campaigns/c1/maps/m1/markers').set('Authorization', tokenFor('player'));
+        expect(res.status).toBe(200);
+        expect(grimoire.callsMatching(/FROM MapMarkers WHERE mapId = \?/)[0].sql).toContain("visibility = 'all'");
+        const k1 = res.body.find((k: any) => k.id === 'k1');
+        expect(k1.ref).toEqual({ type: 'questboard', id: 'qb1', name: 'Velmar', exists: true, access: true });
+        expect(k1.editable).toBe(false);
+        const k3 = res.body.find((k: any) => k.id === 'k3');
+        expect(k3).toMatchObject({ creatorName: 'Kael', mine: false, ref: { type: 'note', name: 'Der alte Turm', exists: true, access: true } });
+    });
+
+    it('Spieler setzen nur erlaubte Stempel, Sichtbarkeit immer „alle“', async () => {
+        const auth = tokenFor('player');
+        const denied = await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'battle', x: 0.5, y: 0.5 });
+        expect(denied.status).toBe(403);
+        const ok = await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'flag', x: 0.5, y: 0.5, label: 'Lager', visibility: 'dm' });
+        expect(ok.status).toBe(201);
+        const insert = grimoire.callsMatching(/INSERT INTO MapMarkers/)[0];
+        expect(insert.params[10]).toBe('all');
+        expect(insert.params[11]).toBe('u-player');
+    });
+
+    it('Position außerhalb der Karte → 400', async () => {
+        const res = await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', tokenFor('dm', 'dm')).send({ type: 'flag', x: 1.5, y: 0.5 });
+        expect(res.status).toBe(400);
+    });
+
+    it('fremde Markierungen ändern nur der DM; „nur DM“-Markierung für Spieler 404', async () => {
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', tokenFor('player')).send({ x: 0.1 })).status).toBe(403);
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', tokenFor('other')).send({ x: 0.1, y: 0.2 })).status).toBe(200);
+        expect((await request(app).delete('/api/campaigns/c1/maps/m1/markers/k2').set('Authorization', tokenFor('player'))).status).toBe(404);
+        const dm = await request(app).patch('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', tokenFor('dm', 'dm')).send({ visibility: 'dm', ref: null });
+        expect(dm.status).toBe(200);
+        const update = grimoire.callsMatching(/UPDATE MapMarkers SET/).at(-1)!;
+        expect(update.sql).toContain('visibility = ?');
+        expect(update.sql).toContain('refType = ?');
+    });
+});
+
+describe('Präsenz', () => {
+    it('Lebenszeichen speichern; Spieler sehen niemanden auf verborgenen Karten', async () => {
+        const put = await request(app).put('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('player')).send({ mapId: 'm1' });
+        expect(put.status).toBe(204);
+        expect(grimoire.callsMatching(/INSERT INTO MapPresence/)[0].params.slice(0, 3)).toEqual(['u-player', 'c1', 'm1']);
+        expect((await request(app).put('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('player')).send({ mapId: 'm2' })).status).toBe(404);
+
+        const player = await request(app).get('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('player'));
+        expect(player.body).toEqual([{ username: 'player', name: 'player', image: null, mapId: 'm1', isDm: false }]);
+        const dm = await request(app).get('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('dm', 'dm'));
+        expect(dm.body.map((p: any) => [p.username, p.mapId, p.isDm])).toEqual([['player', 'm1', false], ['dm', 'm2', true]]);
+    });
+});
+
+describe('Protokoll', () => {
+    const logs = () => grimoire.callsMatching(/INSERT INTO Logs/).map(c => String(c.params[6]));
+
+    it('Markierung setzen, ändern, löschen landet im Protokoll; Verschieben nicht', async () => {
+        const auth = tokenFor('other');
+        await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth)
+            .send({ type: 'flag', x: 0.5, y: 0.5, label: 'Lager', ref: { type: 'questboard', id: 'qb1' } });
+        await request(app).patch('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', auth).send({ label: 'Alter Turm', ref: { type: 'quest', id: 'q1' } });
+        await request(app).patch('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', auth).send({ x: 0.1, y: 0.2 }); // Verschieben: kein Eintrag
+        await request(app).delete('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', auth);
+        expect(logs()).toEqual([
+            'Marker "Lager" (flag) placed on map "Nebelküste" by {{user:u-other}}, linked to questboard "Velmar"',
+            'Marker "Alter Turm" (question) on map "Nebelküste" changed by {{user:u-other}}: text "Turm?" → "Alter Turm", linked to {{quest:q1}}',
+            'Marker "Turm?" (question) removed from map "Nebelküste" by {{user:u-other}}',
+        ]);
+    });
+
+    it('„nur DM“-Markierungen bleiben aus dem Protokoll, Aufdecken wird protokolliert', async () => {
+        const dm = tokenFor('dm', 'dm');
+        await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', dm).send({ type: 'battle', x: 0.5, y: 0.5, label: 'Hinterhalt', visibility: 'dm' });
+        await request(app).patch('/api/campaigns/c1/maps/m1/markers/k2').set('Authorization', dm).send({ label: 'Geheim' });
+        await request(app).delete('/api/campaigns/c1/maps/m1/markers/k2').set('Authorization', dm);
+        expect(logs()).toEqual([]);
+        await request(app).patch('/api/campaigns/c1/maps/m1/markers/k2').set('Authorization', dm).send({ visibility: 'all' });
+        await request(app).patch('/api/campaigns/c1/maps/m1/markers/k1').set('Authorization', dm).send({ visibility: 'dm' });
+        expect(logs()).toEqual([
+            'Marker "Kultisten" (battle) on map "Nebelküste" revealed to players by {{user:u-dm}}',
+            'Marker "Velmar" (city) on map "Nebelküste" hidden from players by {{user:u-dm}}',
+        ]);
+    });
+
+    it('Änderungen an Karten: umbenennen, Bretter, verbergen; verborgene Karten nicht', async () => {
+        const dm = tokenFor('dm', 'dm');
+        await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ name: 'Küste', questBoardIds: ['qb2'] });
+        await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ hidden: true });
+        await request(app).patch('/api/campaigns/c1/maps/m2').set('Authorization', dm).send({ name: 'Geheim 2' });
+        // Verbergen hat die Hervorhebung schon aufgehoben → kein eigener Eintrag
+        await request(app).patch('/api/campaigns/c1/maps/settings').set('Authorization', dm).send({ highlightedMapId: null, playerStamps: ['flag'] });
+        expect(logs()).toEqual([
+            'Map "Nebelküste" renamed to "Küste" by {{user:u-dm}}',
+            'Map "Küste" linked to questboard "Hafen" by {{user:u-dm}}',
+            'Map "Küste" unlinked from questboard "Velmar" by {{user:u-dm}}',
+            'Map "Nebelküste" hidden from players by {{user:u-dm}}',
+            'Stamps for players set to flag by {{user:u-dm}}',
+        ]);
+    });
+});

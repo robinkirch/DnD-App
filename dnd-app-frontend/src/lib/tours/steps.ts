@@ -29,13 +29,13 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
     ],
     campaign: [
         { anchor: 'campaign-title', title: 'Your campaign', description: 'Name and description of the campaign. The top bar shows your character name and image for this campaign.', side: 'bottom' },
-        { anchor: 'campaign-settings', title: 'Campaign settings', description: 'Players, permissions, game template, inventory, calendar, weather and what players may see.', dmOnly: true },
+        { anchor: 'campaign-settings', title: 'Campaign settings', description: 'Players, permissions, game template, inventory, calendar, weather and what players may see – including which sections each player sees.', dmOnly: true },
         { anchor: 'campaign-tracker', title: 'Campaign tracker', description: 'In-game date, time of day, weather and region. The DM (or players with permission) advance the time here.', side: 'bottom' },
         { anchor: 'tab-recipes', title: 'Grimoire', description: 'Recipes of this campaign. Search by name, ingredient or category. What you see depends on your permissions.' },
         { anchor: 'tab-character', title: 'Character', description: 'Everything about your character: sheet, inventory (with group inventories) and workbench. Each part starts its own tour the first time.' },
+        { anchor: 'tab-world', title: 'Quests & maps', description: 'Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.' },
         { anchor: 'tab-bestiary', title: 'Bestiary', description: 'Monsters and NPCs with hit points, resistances and notes.' },
         { anchor: 'tab-notes', title: 'Books & notes', description: 'Shared notes, letters and books with tags, location and image.' },
-        { anchor: 'tab-quest', title: 'Questboards', description: 'Quest boards per town. Every member can add and update quests.' },
         { anchor: 'tab-log', title: 'Campaign log', description: 'Sessions with automatic action logs and session notes.' },
     ],
     inventory: [

@@ -159,7 +159,7 @@ test.describe('Questboards', () => {
 
     const quest = (page: Page, name: string) => page.locator(`[data-testid="quest-note"][data-quest-name="${name}"]`);
     const openBoard = async (page: Page, seed: { campaignId: string }) => {
-        await openTab(page, seed.campaignId, 'Questboards');
+        await openTab(page, seed.campaignId, 'Quests & Maps');
         await page.getByRole('tab', { name: /E2E Tiefwasser/ }).click();
     };
 

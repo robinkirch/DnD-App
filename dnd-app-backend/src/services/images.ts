@@ -17,7 +17,7 @@ import { assertValidKey, keySegment, storage, type ImageSize } from './storage';
  *   `size=thumb` braucht keine eigene Signatur (gleiche Berechtigung).
  */
 
-export type ImageKind = 'recipe' | 'monster' | 'note' | 'character' | 'campaign' | 'avatar';
+export type ImageKind = 'recipe' | 'monster' | 'note' | 'character' | 'campaign' | 'avatar' | 'map';
 
 /** Maximale Kantenlänge je Bildart (Seitenverhältnis bleibt, nie vergrößert). */
 export const IMAGE_PRESETS: Record<ImageKind, { full: number; thumb: number }> = {
@@ -27,6 +27,8 @@ export const IMAGE_PRESETS: Record<ImageKind, { full: number; thumb: number }> =
     campaign: { full: 1600, thumb: 480 },
     character: { full: 512, thumb: 128 },
     avatar: { full: 512, thumb: 128 },
+    /** Karten brauchen Details beim Zoomen. */
+    map: { full: 4096, thumb: 480 },
 };
 
 /** Schlüssel-Präfix (ohne Hash) je Bildart. */
@@ -36,6 +38,7 @@ export const imageKeyPrefix = {
     note: (grimoireId: string, noteId: string) => `grimoires/${keySegment(grimoireId)}/notes/${keySegment(noteId)}`,
     character: (grimoireId: string, userId: string) => `grimoires/${keySegment(grimoireId)}/characters/${keySegment(userId)}`,
     campaign: (campaignId: string) => `campaigns/${keySegment(campaignId)}/cover`,
+    map: (grimoireId: string, mapId: string) => `grimoires/${keySegment(grimoireId)}/maps/${keySegment(mapId)}`,
     /** Benutzerbilder: zufällige ID statt Username (keine personenbezogenen Daten im Dateinamen). */
     avatar: (randomId: string) => `users/${keySegment(randomId)}`,
 };
@@ -109,7 +112,7 @@ export async function processImageField(image: unknown, prefix: string, kind: Im
 /** Aktueller Bildschlüssel eines Eintrags (für Ersetzen/Löschen). */
 export async function imageKeyOf(
     db: { execute: (sql: string, params?: any[]) => Promise<any> },
-    table: 'Recipes' | 'Monsters' | 'Notes',
+    table: 'Recipes' | 'Monsters' | 'Notes' | 'Maps',
     id: string,
 ): Promise<string | null> {
     const [rows]: any = await db.execute(`SELECT imageKey FROM ${table} WHERE id = ?`, [id]);

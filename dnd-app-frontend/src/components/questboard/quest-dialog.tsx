@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type CSSProperties, type FormEvent } from 'react';
-import { Ban, CircleCheck, Coins, Hand, Pencil, Pin, Trash2, Undo2 } from 'lucide-react';
+import { Ban, CircleCheck, Coins, Hand, MapPin, Pencil, Pin, Trash2, Undo2 } from 'lucide-react';
 import type { Quest } from '@/lib/types';
 import { QUEST_TYPES } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
@@ -23,12 +23,15 @@ interface Props {
     onSave: (draft: QuestDraft) => Promise<boolean>;
     onStatus: (status: QuestStatus) => Promise<void>;
     onDelete: () => Promise<void>;
+    /** Karten, auf denen der Aushang markiert ist. */
+    maps?: { id: string; name: string }[];
+    onOpenMap?: (mapId: string) => void;
 }
 
 const BTN = 'inline-flex items-center gap-1.5 rounded px-3.5 py-2 text-sm font-bold text-white transition-opacity disabled:opacity-50';
 
 /** Großer Pergament-Dialog: kompletter Aushang mit allen Aktionen (auch auf Touch-Geräten) bzw. Formular. */
-export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onSave, onStatus, onDelete }: Props) {
+export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onSave, onStatus, onDelete, maps = [], onOpenMap }: Props) {
     const { t } = useI18n();
     const labels = useQuestLabels();
     const [mode, setMode] = useState<'view' | 'edit'>(editing || !quest ? 'edit' : 'view');
@@ -83,6 +86,17 @@ export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onS
                                 <span className="inline-flex items-center gap-1.5">· <TakerAvatar person={quest.acceptedBy} /> {quest.acceptedBy.name}</span>
                             )}
                         </div>
+
+                        {onOpenMap && maps.length > 0 && (
+                            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm" data-testid="quest-maps">
+                                {maps.map(m => (
+                                    <button key={m.id} type="button" onClick={() => onOpenMap(m.id)} data-testid="quest-show-on-map"
+                                        className="inline-flex items-center gap-1.5 rounded-full border border-current px-3 py-0.5 font-bold hover:bg-[hsl(25_30%_40%/.12)]">
+                                        <MapPin className="h-4 w-4" />{t('Show on map: {{name}}', { name: m.name })}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
                         <div className="mt-5 flex flex-wrap gap-2">
                             {status === 'none' && <>

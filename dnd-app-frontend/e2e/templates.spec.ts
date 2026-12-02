@@ -32,7 +32,8 @@ test.describe('Spielvorlagen', () => {
         await openTemplatesTab(page);
         const cards = page.getByTestId('template-card');
         await expect(cards.filter({ hasText: 'D&D 5e' }).first()).toBeVisible();
-        await expect(cards.filter({ hasText: 'Pendragon' })).toHaveCount(1);
+        // Pendragon (neuere Ausgaben) und Pendragon (dt. Ausgabe 1988)
+        await expect(cards.filter({ hasText: 'Pendragon' })).toHaveCount(2);
     });
 
     test('Mitgelieferte Vorlage ist schreibgeschützt', async ({ page }) => {

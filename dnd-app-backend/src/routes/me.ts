@@ -1,7 +1,7 @@
 import { baseUrlOf, cleanupReplacedImage, imageKeyPrefix, imageUrlFactory, processImageField } from '../services/images';
 import { generateId, parseJson } from '../util';
 import bcrypt from 'bcryptjs';
-import { moneyItemId, normalizeRole } from '@tavern/shared';
+import { moneyItemId, normalizeRole, renameTabSettingsUser, sanitizeTabSettings } from '@tavern/shared';
 import { changePasswordSchema, resendVerificationSchema, updateOnboardingSchema, updateProfileSchema, updateRecoverySchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
 import { renamePlayerInventoryKeys } from '../services/inventory';
@@ -98,6 +98,10 @@ r.patch('/', {
                 await pool.execute('UPDATE Users SET username = ? WHERE username = ? AND campaignId = ?', [newUsername, oldUsername, campaign.id]);
                 // Munitionsplätze und Inventargröße je Spieler hängen am Username
                 await renamePlayerInventoryKeys(pool, campaign.id, oldUsername, newUsername);
+                // Abweichungen bei den sichtbaren Reitern ebenso
+                const [tabRows]: any = await pool.execute('SELECT tabSettings FROM Campaigns WHERE id = ?', [campaign.id]);
+                const renamedTabs = renameTabSettingsUser(sanitizeTabSettings(parseJson(tabRows[0]?.tabSettings, {})), oldUsername, newUsername);
+                if (renamedTabs) await pool.execute('UPDATE Campaigns SET tabSettings = ? WHERE id = ?', [JSON.stringify(renamedTabs), campaign.id]);
             }
             const characterName = input.characterNames?.[campaign.id];
             if (typeof characterName === 'string') {

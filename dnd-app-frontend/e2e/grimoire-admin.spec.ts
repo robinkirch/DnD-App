@@ -44,8 +44,8 @@ test.describe('Grimoire-Verwaltung', () => {
         await expect(dialog.getByRole('row').filter({ hasText: 'E2E Kräuter' })).toHaveCount(0);
 
         const dm = await Api.as('dm');
-        const grimoire = await dm.get(`grimoires/${seed.grimoireId}`);
-        expect(grimoire.categories.some((c: any) => c.name === 'E2E Kräuter')).toBe(false);
+        // Die Zeile verschwindet sofort, der DELETE kann noch unterwegs sein
+        await expect.poll(async () => (await dm.get(`grimoires/${seed.grimoireId}`)).categories.some((c: any) => c.name === 'E2E Kräuter')).toBe(false);
         await dm.dispose();
     });
 

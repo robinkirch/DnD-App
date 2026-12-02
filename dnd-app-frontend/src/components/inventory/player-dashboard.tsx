@@ -78,6 +78,8 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
     const groupInventories = data.otherInventories.filter(inv => inv.type === 'group');
     /** Als Reiter gezeigte Inventare (Ziele für „senden an“ bleiben alle Gruppeninventare). */
     const shownInventories = data.otherInventories.filter(inv => inv.type === 'player' || showGroups);
+    // Gewählter Reiter; fehlt er (anderer Spieler oben gewählt, Daten noch nicht da), gilt der erste vorhandene
+    const [tab, setTab] = useState<string | null>(null);
     const addTarget = dialog?.kind === 'add' ? dialog : null;
 
     /** Munitionsplätze für ein Raster: eigene (`owner` fehlt) oder die eines Spielers (DM-Ansicht). */
@@ -149,6 +151,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
     );
 
     const firstTab = hasOwnInventory ? 'main' : shownInventories[0]?.name ?? '';
+    const activeTab = tab && (tab === 'main' ? hasOwnInventory : shownInventories.some(inv => inv.name === tab)) ? tab : firstTab;
 
     if (view === 'crafting') {
         return (
@@ -220,7 +223,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                     </div>
                 )}
 
-                <Tabs defaultValue={firstTab} className="w-full">
+                <Tabs value={activeTab} onValueChange={setTab} className="w-full">
                     <TabsList data-tour="inventory-tabs" className="grid w-full mb-6" style={{ gridTemplateColumns: `repeat(${shownInventories.length + (hasOwnInventory ? 1 : 0)}, minmax(0, 1fr))` }}>
                         {hasOwnInventory && <TabsTrigger value="main"><Backpack className="w-4 h-4 mr-2" /> {t('Inventory')}</TabsTrigger>}
                         {shownInventories.map(inv => {

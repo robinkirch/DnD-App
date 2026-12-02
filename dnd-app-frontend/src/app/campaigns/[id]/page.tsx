@@ -8,24 +8,27 @@ import { updateCampaignSettings } from '@/lib/data-service';
 import { queryKeys, useCampaign, useCampaignGrimoire, useInvalidate } from '@/lib/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CampaignUpdateData } from '@/lib/types';
-import { isCampaignDm } from '@tavern/shared';
+import { isCampaignDm, isTabVisible, type CampaignTab } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 
 import { Header } from '@/components/header';
 import { RecipeGrid } from '@/components/recipe-grid';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Pencil, BookHeart, ScrollText, Swords, ClipboardCheck, BookMarked, UserRound } from 'lucide-react';
+import { Pencil, BookHeart, ScrollText, Swords, BookMarked, UserRound, Map as MapIcon, EyeOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CampaignTracker } from '@/components/campaign-tracker';
 import { Bestiary } from '@/components/bestiary';
 import { NotesSection } from '@/components/notes-section';
 import { useTourPage } from '@/components/tour/tour-provider';
-import QuestBoard from '@/components/questboard';
 import SessionNoteBoard from '@/components/SessionNoteBoard';
 import { EditCampaignModernDialog } from '@/components/dialogs/edit-campaign-modern-dialog';
 import { RefProvider } from '@/components/refs/ref-context';
 import { CharacterHub } from '@/components/character/character-hub';
+import { WorldTab, type WorldFocus, type WorldView } from '@/components/world/world-tab';
+
+/** Reihenfolge der Reiter (Schlüssel wie in `tabSettings`). */
+const CAMPAIGN_TAB_ORDER: CampaignTab[] = ['recipes', 'character', 'world', 'bestiary', 'notes', 'log'];
 
 export default function CampaignPage() {
 	const params = useParams();
@@ -37,6 +40,15 @@ export default function CampaignPage() {
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidate();
 	const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+	const [tab, setTab] = useState<CampaignTab>('recipes');
+	// Reiter „Quests & Karten“: Unterreiter Questbretter/Karten
+	const [worldView, setWorldView] = useState<WorldView>('quests');
+	// Karte ↔ Questbrett: Unterreiter wechseln und Brett/Aushang bzw. Karte/Markierung öffnen (`at` erlaubt dasselbe Ziel erneut)
+	const [focusBoard, setFocusBoard] = useState<WorldFocus | null>(null);
+	const [focusMap, setFocusMap] = useState<WorldFocus | null>(null);
+	const openQuestboard = (boardId: string, questId?: string) => { setFocusBoard({ id: boardId, questId, at: Date.now() }); setTab('world'); setWorldView('quests'); };
+	const openMap = (mapId: string, questId?: string) => { setFocusMap({ id: mapId, questId, at: Date.now() }); setTab('world'); setWorldView('maps'); };
+	const clearFocus = () => { setFocusBoard(null); setFocusMap(null); };
 
 	// Ohne Login zur Anmeldung. Abgelaufene Tokens fängt der 401-Interceptor in lib/api.ts ab.
 	useEffect(() => {
@@ -95,6 +107,23 @@ export default function CampaignPage() {
 	// DM der Kampagne (nicht die globale Rolle), siehe isCampaignDm in @tavern/shared
 	const isCreator = isCampaignDm(campaign, user.username);
 
+	// Reiter: Charakter braucht ein Grimoire; Spieler sehen nur, was der DM freigibt (der DM sieht immer alle)
+	const tabSettings = campaign.tabSettings;
+	const players = campaign.invitedUsernames.map(u => u.username).filter(name => !isCampaignDm(campaign, name));
+	const availableTabs = CAMPAIGN_TAB_ORDER.filter(key => key !== 'character' || !!campaign.grimoireId);
+	const shownTabs = isCreator ? availableTabs : availableTabs.filter(key => isTabVisible(tabSettings, key, user.username));
+	const activeTab: CampaignTab | undefined = shownTabs.includes(tab) ? tab : shownTabs[0];
+	// DM: Hinweis am Reiter, wenn er für mindestens einen Spieler ausgeblendet ist
+	const hiddenFor = (key: CampaignTab) => players.filter(name => !isTabVisible(tabSettings, key, name)).length;
+	const tabMeta: Record<CampaignTab, { icon: React.ReactNode; label: string }> = {
+		recipes: { icon: <BookHeart className="mr-2 h-4 w-4 shrink-0" />, label: t('Grimoires') },
+		character: { icon: <UserRound className="mr-2 h-4 w-4 shrink-0" />, label: t('Character') },
+		world: { icon: <MapIcon className="mr-2 h-4 w-4 shrink-0" />, label: t('Quests & Maps') },
+		bestiary: { icon: <Swords className="mr-2 h-4 w-4 shrink-0" />, label: t('Bestiary') },
+		notes: { icon: <BookMarked className="mr-2 h-4 w-4 shrink-0" />, label: t('Books & Notes') },
+		log: { icon: <ScrollText className="mr-2 h-4 w-4 shrink-0" />, label: t("DM's Campaign Log") },
+	};
+
 	const handleSaveCampaignSettings = async (id: string, data: CampaignUpdateData) => {
 		const updatedCampaign = await updateCampaignSettings(id, data);
 		queryClient.setQueryData(queryKeys.campaign(id), updatedCampaign);
@@ -150,34 +179,28 @@ export default function CampaignPage() {
 						</div>
 
 						<RefProvider campaign={campaign} grimoire={grimoire}>
-						<Tabs defaultValue="recipes" className="w-full mt-8">
+						{!activeTab ? (
+							<div className="mt-8 text-center py-16 border-2 border-dashed rounded-lg text-muted-foreground" data-testid="no-tabs">
+								{t('The DM has not shared any sections with you yet.')}
+							</div>
+						) : (
+						<Tabs value={activeTab} onValueChange={v => { setTab(v as CampaignTab); clearFocus(); }} className="w-full mt-8">
 							<TabsList className='w-full'>
-								<TabsTrigger value="recipes" className="flex-1" data-tour="tab-recipes">
-									<BookHeart className="mr-2 h-4 w-4 shrink-0" />
-									<span className="truncate">{t('Grimoires')}</span>
-								</TabsTrigger>
-								{campaign.grimoireId && (
-									<TabsTrigger value="character" className="flex-1" data-tour="tab-character" data-testid="tab-character">
-										<UserRound className="mr-2 h-4 w-4 shrink-0" />
-										<span className="truncate">{t('Character')}</span>
-									</TabsTrigger>
-								)}
-								<TabsTrigger value="bestiary" className="flex-1" data-tour="tab-bestiary">
-									<Swords className="mr-2 h-4 w-4 shrink-0" />
-									<span className="truncate">{t('Bestiary')}</span>
-								</TabsTrigger>
-								<TabsTrigger value="notes" className="flex-1" data-tour="tab-notes">
-									<BookMarked className="mr-2 h-4 w-4 shrink-0" />
-									<span className="truncate">{t('Books & Notes')}</span>
-								</TabsTrigger>
-								<TabsTrigger value="quest" className="flex-1" data-tour="tab-quest">
-									<ClipboardCheck className="mr-2 h-4 w-4 shrink-0" />
-									<span className="truncate">{t('Questboards')}</span>
-								</TabsTrigger>
-								<TabsTrigger value="dm-log" className="flex-1" data-tour="tab-log">
-									<ScrollText className="mr-2 h-4 w-4 shrink-0" />
-									<span className="truncate">{t("DM's Campaign Log")}</span>
-								</TabsTrigger>
+								{shownTabs.map(key => {
+									const hidden = isCreator ? hiddenFor(key) : 0;
+									const hint = hidden === players.length ? t('Hidden for all players') : t('Hidden for some players');
+									return (
+										<TabsTrigger key={key} value={key} className="flex-1" data-tour={`tab-${key}`} data-testid={`tab-${key}`}>
+											{tabMeta[key].icon}
+											<span className="truncate">{tabMeta[key].label}</span>
+											{hidden > 0 && (
+												<span title={hint} aria-label={hint} data-testid="tab-hidden-indicator" className="ml-2 shrink-0 text-muted-foreground">
+													<EyeOff className="h-3.5 w-3.5" />
+												</span>
+											)}
+										</TabsTrigger>
+									);
+								})}
 							</TabsList>
 
 							<TabsContent value="recipes" className="mt-6">
@@ -215,6 +238,19 @@ export default function CampaignPage() {
 								</TabsContent>
 							)}
 
+							<TabsContent value="world" className="mt-6">
+								<WorldTab
+									campaign={campaign}
+									isDm={isCreator}
+									view={worldView}
+									onViewChange={view => { setWorldView(view); clearFocus(); }}
+									focusBoard={focusBoard}
+									focusMap={focusMap}
+									onOpenQuestboard={openQuestboard}
+									onOpenMap={openMap}
+								/>
+							</TabsContent>
+
 							<TabsContent value="bestiary" className="mt-6">
 								<Bestiary campaign={campaign} />
 							</TabsContent>
@@ -223,16 +259,11 @@ export default function CampaignPage() {
 								<NotesSection campaign={campaign} />
 							</TabsContent>
 
-							<TabsContent value="quest" className="mt-6">
-								<QuestBoard campaignId={campaign.id} hasGrimoire={!!campaign.grimoireId} />
-							</TabsContent>
-
-							<TabsContent value="dm-log" className="mt-6">
+							<TabsContent value="log" className="mt-6">
 								<SessionNoteBoard campaignId={campaign.id} hasGrimoire={!!campaign.grimoireId} isDm={isCreator} />
 							</TabsContent>
-
-
 						</Tabs>
+						)}
 						</RefProvider>
 					</div>
 				</main>

@@ -3,7 +3,8 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignRecoveryEntry, CapacityResponse, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import type { MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse } from '@tavern/shared/schemas';
+import { SPECIAL_ITEM_IDS, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
@@ -562,4 +563,55 @@ export async function importItemPackage(
     input: { packageKey?: string; package?: unknown; rarityMap: Record<string, string | null>; categoryMap: Record<string, string | null>; itemKeys?: string[] },
 ): Promise<ItemPackageImportResult> {
     return (await api.post(grimoirePath(grimoireId, '/item-packages/import'), input)).data;
+}
+
+// ============================================================================= Karten
+
+/** Karten der Kampagne inkl. hervorgehobener Karte und erlaubter Spieler-Stempel. */
+export async function getMaps(campaignId: string): Promise<MapsResponse> {
+    return (await api.get(campaignPath(campaignId, '/maps'))).data;
+}
+
+/** Karte anlegen (nur DM, Bild als Data-URI). */
+export async function createMap(campaignId: string, input: { name: string; image: string; hidden?: boolean; questBoardIds?: string[] }): Promise<MapInfo> {
+    return (await api.post(campaignPath(campaignId, '/maps'), input)).data;
+}
+
+/** Karte ändern (nur DM): Name, Bild (Data-URI), verborgen, Reihenfolge, verknüpfte Questbretter (ersetzt alle). */
+export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; hidden?: boolean; sortOrder?: number; questBoardIds?: string[] }): Promise<MapInfo> {
+    return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}`), input)).data;
+}
+
+export async function deleteMap(campaignId: string, mapId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}`));
+}
+
+/** Hervorgehobene Karte und Spieler-Stempel (nur DM). */
+export async function updateMapSettings(campaignId: string, input: { highlightedMapId?: string | null; playerStamps?: MapStamp[] }): Promise<MapsResponse> {
+    return (await api.patch(campaignPath(campaignId, '/maps/settings'), input)).data;
+}
+
+export async function getMapMarkers(campaignId: string, mapId: string): Promise<MapMarker[]> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/markers`))).data;
+}
+
+export async function createMapMarker(campaignId: string, mapId: string, input: MapMarkerInput): Promise<MapMarker> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/markers`), input)).data;
+}
+
+export async function updateMapMarker(campaignId: string, mapId: string, markerId: string, input: MapMarkerUpdate): Promise<MapMarker> {
+    return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}`), input)).data;
+}
+
+export async function deleteMapMarker(campaignId: string, mapId: string, markerId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}`));
+}
+
+/** Lebenszeichen: welche Karte gerade offen ist (null = keine). */
+export async function reportMapPresence(campaignId: string, mapId: string | null): Promise<void> {
+    await api.put(campaignPath(campaignId, '/maps/presence'), { mapId });
+}
+
+export async function getMapPresence(campaignId: string): Promise<MapPresenceEntry[]> {
+    return (await api.get(campaignPath(campaignId, '/maps/presence'))).data;
 }

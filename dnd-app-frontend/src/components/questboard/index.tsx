@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Plus, ScrollText, Trash2 } from 'lucide-react';
+import { Link2, Map as MapIcon, Plus, ScrollText, Trash2 } from 'lucide-react';
 import type { Quest, Questboard } from '@/lib/types';
-import { queryKeys, useInvalidate, useQuestboards } from '@/lib/queries';
-import { addQuest, addQuestBoard, deleteQuest, deleteQuestboard, updateQuest } from '@/lib/data-service';
+import { queryKeys, useInvalidate, useMaps, useQuestboards } from '@/lib/queries';
+import { addQuest, addQuestBoard, deleteQuest, deleteQuestboard, updateMap, updateQuest } from '@/lib/data-service';
 import { errorText } from '@/lib/api-error';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -13,6 +13,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { QuestNote } from './quest-note';
 import { QuestDialog, type QuestDraft } from './quest-dialog';
 import { byBoardOrder, type QuestStatus } from './visuals';
@@ -22,6 +23,12 @@ interface QuestboardProps {
     campaignId: string;
     /** Kampagne hat ein Grimoire (ohne Grimoire gibt es keine Inhalte-DB). */
     hasGrimoire: boolean;
+    /** DM der Kampagne (verknüpft Karten mit Brettern). */
+    isDm?: boolean;
+    /** Brett (optional Aushang), das geöffnet werden soll (`at` erlaubt dasselbe Ziel erneut). */
+    focusBoard?: { id: string; questId?: string; at: number } | null;
+    /** Zur Karte springen (optional zur Markierung eines Aushangs). */
+    onOpenMap?: (mapId: string, questId?: string) => void;
 }
 
 type Filter = 'all' | 'none' | 'accepted' | 'done';
@@ -37,7 +44,7 @@ const questPayload = (quest: Quest): Quest => {
  * Questbrett: ein Brett je Stadt (Reiter), Aushänge als Pergament-Zettel mit Siegel (Typ) und Stempel (Status).
  * Ein Klick öffnet den Aushang groß mit allen Aktionen. Jedes Mitglied darf bearbeiten (gewollt).
  */
-export default function QuestBoard({ campaignId, hasGrimoire }: QuestboardProps) {
+export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focusBoard, onOpenMap }: QuestboardProps) {
     const { t } = useI18n();
     const { user } = useAuth();
     const { showConfirm, confirmDialog } = useConfirmDialog();
@@ -51,6 +58,28 @@ export default function QuestBoard({ campaignId, hasGrimoire }: QuestboardProps)
     const [dialog, setDialog] = useState<DialogState>(null);
     const [newBoardOpen, setNewBoardOpen] = useState(false);
     const [newBoardName, setNewBoardName] = useState('');
+
+    // Von außen gewähltes Brett/Aushang (z. B. Klick in der Karte)
+    useEffect(() => {
+        if (!focusBoard) return;
+        setBoardId(focusBoard.id);
+        if (focusBoard.questId) setDialog({ questId: focusBoard.questId, editing: false });
+    }, [focusBoard]);
+
+    // Karten: verknüpfte Karten je Brett, Karten mit Markierung je Aushang (Spieler sehen keine verborgenen Karten)
+    const mapsQuery = useMaps(campaignId, hasGrimoire && !!campaignId);
+    const maps = useMemo(() => mapsQuery.data?.maps ?? [], [mapsQuery.data]);
+    const toggleMapLink = async (mapId: string, linkBoardId: string, on: boolean) => {
+        const map = maps.find(m => m.id === mapId);
+        if (!map) return;
+        const ids = on ? [...map.questBoardIds, linkBoardId] : map.questBoardIds.filter(id => id !== linkBoardId);
+        try {
+            await updateMap(campaignId, mapId, { questBoardIds: ids });
+            await invalidate(queryKeys.maps(campaignId));
+        } catch (error) {
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+        }
+    };
 
     const board = boards.find(b => b.id === boardId) ?? boards[0];
     const openQuest = dialog?.questId ? boards.flatMap(b => b.quests).find(q => q.id === dialog.questId) ?? null : null;
@@ -136,6 +165,7 @@ export default function QuestBoard({ campaignId, hasGrimoire }: QuestboardProps)
         return <div className="p-20 text-center text-amber-500">{t('Load Quest information')}…</div>;
     }
 
+    const linkedMaps = board ? maps.filter(m => m.questBoardIds.includes(board.id)) : [];
     const quests = (board?.quests ?? []).filter(q => filter === 'all' || (q.status ?? 'none') === filter).sort(byBoardOrder);
     const count = (f: Filter) => (board?.quests ?? []).filter(q => f === 'all' || (q.status ?? 'none') === f).length;
     const openCount = (b: Questboard) => b.quests.filter(q => q.status === 'none' || q.status === 'accepted' || !q.status).length;
@@ -204,6 +234,36 @@ export default function QuestBoard({ campaignId, hasGrimoire }: QuestboardProps)
                 )}
             </div>
 
+            {board && maps.length > 0 && (linkedMaps.length > 0 || isDm) && (
+                <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="qb-maps">
+                    <span className="inline-flex items-center gap-1 text-slate-400"><MapIcon className="h-4 w-4" />{t('Maps')}:</span>
+                    {linkedMaps.length === 0 && <span className="text-slate-500">{t('No map linked yet.')}</span>}
+                    {linkedMaps.map(m => (
+                        <button key={m.id} type="button" onClick={() => onOpenMap?.(m.id)} data-testid="qb-map-link" data-map-name={m.name}
+                            className="rounded-full border border-slate-700 bg-slate-800 px-3 py-0.5 hover:border-amber-500">
+                            {m.name}
+                        </button>
+                    ))}
+                    {isDm && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-7 text-slate-400" data-testid="qb-link-maps"><Link2 className="mr-1 h-4 w-4" />{t('Link maps')}</Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuLabel>{t('Maps for {{name}}', { name: board.cityName })}</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {maps.map(m => (
+                                    <DropdownMenuCheckboxItem key={m.id} checked={m.questBoardIds.includes(board.id)} data-testid="qb-link-map-option" data-map-name={m.name}
+                                        onSelect={e => e.preventDefault()} onCheckedChange={on => void toggleMapLink(m.id, board.id, on === true)}>
+                                        {m.name}
+                                    </DropdownMenuCheckboxItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
+            )}
+
             {board ? (
                 <section className="qb-board" aria-label={board.cityName}>
                     <h3 className="qb-plate">{board.cityName}</h3>
@@ -235,6 +295,8 @@ export default function QuestBoard({ campaignId, hasGrimoire }: QuestboardProps)
                     onSave={saveQuest}
                     onStatus={setStatus}
                     onDelete={removeQuest}
+                    maps={openQuest ? maps.filter(m => m.questIds.includes(openQuest.id)).map(m => ({ id: m.id, name: m.name })) : []}
+                    onOpenMap={onOpenMap ? mapId => { const questId = openQuest?.id; setDialog(null); onOpenMap(mapId, questId); } : undefined}
                 />
             )}
         </div>

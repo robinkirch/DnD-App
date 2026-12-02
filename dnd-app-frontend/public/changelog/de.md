@@ -4,6 +4,34 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.14.0 – 2026-12-02
+
+### Neu
+- **Aufgeräumte Navigation:** Questbretter und Karten liegen jetzt zusammen im Reiter **„Quests & Karten“** (mit Unterreitern).
+- **Reiter für Spieler:** Der DM legt in den Kampagnen-Einstellungen unter „Reiter für Spieler“ fest, welche Reiter jeder Spieler sieht – für alle auf einmal oder für einzelne Spieler. Der DM selbst sieht immer alle Reiter; ein durchgestrichenes Auge zeigt ihm, welche Reiter ausgeblendet sind.
+
+## 1.13.1 – 2026-12-01
+
+### Behoben
+- DM-Ansicht im Charakter-Reiter: Nach dem Wechsel auf einen anderen Spieler blieb das Inventar manchmal leer.
+
+## 1.13.0 – 2026-12-01
+
+### Neu
+- **Karten und Questbretter verbinden:** Der DM verknüpft eine Karte mit einem oder mehreren Questbrettern (beim Anlegen/Bearbeiten der Karte oder direkt am Brett über „Karten verknüpfen“). Ein Brett kann auf mehreren Karten liegen.
+- Unter einer verknüpften Karte stehen die **Aufträge der Bretter**. Zieh einen Auftrag auf die Karte, um zu markieren, wo er spielt – die Markierung verweist dann auf den Auftrag. Markierte Aufträge springen per Klick zu ihrer Markierung.
+- **Protokoll:** Änderungen an Karten und Markierungen erscheinen im Kampagnenprotokoll (nicht bei verborgenen Karten und „nur DM“-Markierungen).
+- **Vom Brett zur Karte:** Am Questbrett stehen die verknüpften Karten, im Aushang „Auf Karte zeigen“, wenn der Auftrag markiert ist. Umgekehrt öffnet eine Auftrags-Markierung den Aushang im Questbrett.
+
+## 1.12.0 – 2026-12-01
+
+### Neu
+- **Karten:** Neuer Reiter „Karte“ in der Kampagne. Der DM lädt beliebig viele Karten hoch (z. B. Weltkarte, Stadtplan) und jeder wählt selbst, welche er ansieht. Zoomen per Mausrad, zwei Fingern oder Knöpfen, verschieben per Ziehen.
+- **Allen zeigen:** Der DM kann eine Karte für alle hervorheben – wer den Reiter offen hat, springt dorthin. Karten lassen sich auch vorerst vor Spielern verbergen.
+- **Stempel:** Orte markierst du, indem du einen Stempel (Fahne, Stadt, Burg, Lager, Gefahr, Kampf, Schatz, Rätsel, Höhle, Schiff, Turm, Wichtig) auf die Karte ziehst. Jede Markierung hat Text, Farbe und optional einen Verweis auf ein Questbrett, eine Quest, ein Item, eine Kreatur, ein Dokument oder einen Spieler. Markierungen lassen sich verschieben.
+- **Wer ist wo?** An jeder Karte siehst du, wer sie gerade ansieht.
+- Der DM legt fest, welche Stempel Spieler setzen dürfen (anfangs Fahne und Rätsel). Spieler ändern nur ihre eigenen Markierungen; der DM kann Markierungen nur für sich sichtbar machen.
+
 ## 1.11.0 – 2026-11-30
 
 ### Neu

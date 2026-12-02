@@ -1,0 +1,157 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Link2, Link2Off, ScrollText, Trash2 } from 'lucide-react';
+import { MAP_MARKER_COLORS, MAP_STAMPS, type MapStamp } from '@tavern/shared';
+import type { MapMarker, MapMarkerUpdate } from '@tavern/shared/schemas';
+import type { ResolvedRef } from '@tavern/shared';
+import { useI18n } from '@/context/i18n-context';
+import { useQuestboards } from '@/lib/queries';
+import type { Questboard } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RefChip } from '@/components/refs/ref-chip';
+import { RefPickerDialog } from '@/components/refs/ref-picker-dialog';
+import { STAMP_LABELS, StampIcon } from './stamps';
+
+/**
+ * Details der ausgewählten Markierung: Text, Stempel, Farbe, Verweis (Kampagnen-Inhalt oder Questbrett), Sichtbarkeit.
+ * Wer nicht ändern darf, sieht nur die Angaben. Änderungen gehen sofort an den Server (Text beim Verlassen des Feldes).
+ */
+export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange, onDelete, onOpenQuestboard, linkedBoards = [] }: {
+    campaignId: string;
+    marker: MapMarker | null;
+    isDm: boolean;
+    /** Stempel, die der Betrachter wählen darf (DM: alle). */
+    allowedStamps: MapStamp[];
+    onChange: (markerId: string, patch: MapMarkerUpdate) => void;
+    onDelete: (marker: MapMarker) => void;
+    onOpenQuestboard: (boardId: string, questId?: string) => void;
+    /** Mit der Karte verknüpfte Questbretter (ihre Aufträge lassen sich direkt verknüpfen). */
+    linkedBoards?: Questboard[];
+}) {
+    const { t } = useI18n();
+    const [label, setLabel] = useState(marker?.label ?? '');
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const boards = useQuestboards(campaignId, !!marker);
+    useEffect(() => { setLabel(marker?.label ?? ''); }, [marker?.id, marker?.label]);
+
+    if (!marker) {
+        return (
+            <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground" data-testid="marker-panel">
+                <p className="font-headline text-lg text-foreground">{t('Marker')}</p>
+                <p className="mt-1">{t('Drag a stamp onto the map or click a marker.')}</p>
+            </div>
+        );
+    }
+    const edit = marker.editable;
+    const stamps = MAP_STAMPS.filter(s => allowedStamps.includes(s) || s === marker.type);
+    const questBoard = marker.ref?.type === 'quest' ? (boards.data ?? []).find(b => b.quests.some(q => q.id === marker.ref!.id)) : undefined;
+    const linkedQuests = linkedBoards.flatMap(b => b.quests.map(q => ({ id: q.id, name: q.name, board: b.cityName })));
+    const saveLabel = () => { if ((marker.label ?? '') !== label.trim()) onChange(marker.id, { label: label.trim() || null }); };
+
+    return (
+        <div className="space-y-3 rounded-lg border bg-card p-4" data-testid="marker-panel">
+            <div className="flex items-center gap-2">
+                <StampIcon stamp={marker.type} color={marker.color} size={32} />
+                <div className="min-w-0">
+                    <p className="font-headline text-lg leading-tight">{t(STAMP_LABELS[marker.type])}</p>
+                    <p className="text-xs text-muted-foreground">{t('Placed by {{name}}', { name: marker.creatorName || '–' })}</p>
+                </div>
+            </div>
+
+            <div className="space-y-1">
+                <Label htmlFor="marker-label">{t('Text')}</Label>
+                <Input id="marker-label" value={label} maxLength={60} disabled={!edit} data-testid="marker-label"
+                    onChange={e => setLabel(e.target.value)} onBlur={saveLabel} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+            </div>
+
+            {edit && (
+                <div className="space-y-1">
+                    <Label>{t('Stamp')}</Label>
+                    <div className="flex flex-wrap gap-1">
+                        {stamps.map(s => (
+                            <button key={s} type="button" title={t(STAMP_LABELS[s])} aria-label={t(STAMP_LABELS[s])} aria-pressed={s === marker.type}
+                                onClick={() => s !== marker.type && onChange(marker.id, { type: s })}
+                                className={`rounded-md border p-0.5 ${s === marker.type ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border'}`}>
+                                <StampIcon stamp={s} color={marker.color} size={26} />
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {edit && (
+                <div className="space-y-1">
+                    <Label>{t('Color')}</Label>
+                    <div className="flex flex-wrap gap-1.5">
+                        {MAP_MARKER_COLORS.map(c => (
+                            <button key={c} type="button" aria-label={c} aria-pressed={c === marker.color} onClick={() => onChange(marker.id, { color: c })}
+                                className={`h-7 w-7 rounded-full border-2 ${c === marker.color ? 'border-foreground' : 'border-transparent'}`} style={{ background: c }} />
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            <div className="space-y-1">
+                <Label>{t('Link')}</Label>
+                {marker.ref ? (
+                    <div className="flex items-center gap-2">
+                        {marker.ref.type === 'questboard' ? (
+                            marker.ref.exists
+                                ? <Button size="sm" variant="secondary" onClick={() => onOpenQuestboard(marker.ref!.id)} data-testid="marker-open-questboard">{t('Questboard')}: {marker.ref.name}</Button>
+                                : <span className="text-sm text-muted-foreground">{t('This entry no longer exists.')}</span>
+                        ) : <RefChip refData={marker.ref as ResolvedRef} />}
+                        {edit && <Button size="icon" variant="ghost" aria-label={t('Remove link')} onClick={() => onChange(marker.id, { ref: null })}><Link2Off className="h-4 w-4" /></Button>}
+                    </div>
+                ) : null}
+                {marker.ref && questBoard ? (
+                    <Button size="sm" variant="secondary" className="w-full" onClick={() => onOpenQuestboard(questBoard.id, marker.ref!.id)} data-testid="marker-open-quest">
+                        <ScrollText className="mr-2 h-4 w-4" />{t('Open in questboard')}
+                    </Button>
+                ) : !marker.ref && !edit && <p className="text-sm text-muted-foreground">{t('No link')}</p>}
+                {edit && (
+                    <div className="flex flex-col gap-2">
+                        {linkedQuests.length > 0 && (
+                            <Select value="" onValueChange={id => {
+                                const quest = linkedQuests.find(q => q.id === id);
+                                onChange(marker.id, { ref: { type: 'quest', id }, ...(quest && !label.trim() ? { label: quest.name.slice(0, 60) } : {}) });
+                            }}>
+                                <SelectTrigger aria-label={t('Link a quest of this map')} data-testid="marker-quest"><SelectValue placeholder={t('Link a quest of this map')} /></SelectTrigger>
+                                <SelectContent>{linkedQuests.map(q => <SelectItem key={q.id} value={q.id}>{q.name} · {q.board}</SelectItem>)}</SelectContent>
+                            </Select>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)} data-testid="marker-link"><Link2 className="mr-2 h-4 w-4" />{t('Link an entry')}</Button>
+                        {(boards.data ?? []).length > 0 && (
+                            <Select value="" onValueChange={id => onChange(marker.id, { ref: { type: 'questboard', id } })}>
+                                <SelectTrigger aria-label={t('Link a questboard')} data-testid="marker-questboard"><SelectValue placeholder={t('Link a questboard')} /></SelectTrigger>
+                                <SelectContent>{(boards.data ?? []).map(b => <SelectItem key={b.id} value={b.id}>{b.cityName}</SelectItem>)}</SelectContent>
+                            </Select>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {isDm && (
+                <div className="space-y-1">
+                    <Label htmlFor="marker-visibility">{t('Visible to')}</Label>
+                    <Select value={marker.visibility} onValueChange={v => onChange(marker.id, { visibility: v as 'all' | 'dm' })}>
+                        <SelectTrigger id="marker-visibility" data-testid="marker-visibility"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">{t('All players')}</SelectItem>
+                            <SelectItem value="dm">{t('DM only')}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            )}
+
+            {edit
+                ? <Button variant="outline" className="w-full text-destructive" onClick={() => onDelete(marker)} data-testid="marker-delete"><Trash2 className="mr-2 h-4 w-4" />{t('Delete marker')}</Button>
+                : <p className="text-xs text-muted-foreground">{t('Only the DM or the creator can change this marker.')}</p>}
+
+            <RefPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} onPick={entry => { onChange(marker.id, { ref: { type: entry.type, id: entry.id } }); setPickerOpen(false); }} />
+        </div>
+    );
+}

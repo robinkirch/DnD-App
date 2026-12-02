@@ -212,6 +212,34 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
         await ctx.close();
     });
 
+    test('Reiter für Spieler: Bestiarium für alle aus, für Ben wieder ein', async ({ page, browser, seed }) => {
+        const dialog = await openSettings(page, seed.campaignId, 'Sections for players');
+        await dialog.getByTestId('tab-visibility-bestiary-all').click();
+        await expect(dialog.getByTestId(`tab-visibility-bestiary-${USERS.anna.username}`)).not.toBeChecked();
+        await dialog.getByTestId(`tab-visibility-bestiary-${USERS.ben.username}`).click();
+        await save(page);
+
+        const campaign = await campaignAs('dm', seed.campaignId);
+        expect(campaign.tabSettings.bestiary).toEqual({ all: false, players: { [USERS.ben.username]: true } });
+        // DM sieht den Reiter weiter, mit Hinweis
+        await expect(page.getByTestId('tab-bestiary').getByTestId('tab-hidden-indicator')).toBeVisible();
+
+        for (const [user, visible] of [['anna', false], ['ben', true]] as const) {
+            const ctx = await browser.newContext({ storageState: storageStateFor(user) });
+            const playerPage = await ctx.newPage();
+            await openCampaign(playerPage, seed.campaignId);
+            await expect(playerPage.getByTestId('tab-world')).toBeVisible();
+            await expect(playerPage.getByTestId('tab-bestiary')).toHaveCount(visible ? 1 : 0);
+            await ctx.close();
+        }
+
+        // Zurücksetzen
+        const again = await openSettings(page, seed.campaignId, 'Sections for players');
+        await again.getByTestId('tabs-show-all').click();
+        await save(page);
+        expect((await campaignAs('dm', seed.campaignId)).tabSettings).toEqual({});
+    });
+
     test('Spieler: weiteren Spieler einladen', async ({ page, seed }) => {
         const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
         const invited = dialog.getByLabel(T('Invited Players (Usernames, comma-separated)'));

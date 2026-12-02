@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
 import { REF_TYPES } from './refs';
+import { CAMPAIGN_TABS } from './tabs';
 
 /**
  * API-Vertrag (zod): Request-Schemas (Validierung im Backend) und Antwort-Schemas (OpenAPI-Doku,
@@ -158,6 +159,14 @@ export const createCampaignSchema = z.object({
     templateId: z.string().max(64).optional(),
 }).loose();
 
+/** Sichtbarkeit der Kampagnen-Reiter für Spieler (siehe `TabSettings` in tabs.ts). */
+export const tabVisibilitySchema = z.object({
+    all: z.boolean(),
+    players: z.record(z.string(), z.boolean()).optional().describe('Abweichung je Spieler (Key = Username)'),
+});
+export const tabSettingsSchema = z.partialRecord(z.enum(CAMPAIGN_TABS), tabVisibilitySchema)
+    .describe(`Fehlt ein Reiter, ist er für alle sichtbar. Reiter: ${CAMPAIGN_TABS.join(', ')}`);
+
 /** PUT /campaigns/:id – alle Einstellungen (Allgemein, Spieler, Rechte, Inventar, Kalender, Wetter, Tracking). */
 export const updateCampaignSchema = z.object({
     name: requiredText(),
@@ -171,6 +180,8 @@ export const updateCampaignSchema = z.object({
     calendarSettings: z.record(z.string(), z.unknown()).nullish(),
     weatherSettings: z.record(z.string(), z.unknown()).nullish(),
     tracking: z.record(z.string(), z.unknown()).nullish(),
+    /** Reiter für Spieler ein-/ausblenden. Fehlt das Feld, bleibt es unverändert (nur mit Grimoire). */
+    tabSettings: tabSettingsSchema.nullish(),
 }).loose();
 
 export const trackingSchema = z.object({
@@ -461,6 +472,8 @@ export const campaignSchema = z.object({
     /** Spielvorlage der Kampagne (feste Version). */
     templateId: z.string().nullable().optional(),
     templateVersion: z.number().nullable().optional(),
+    /** Sichtbarkeit der Reiter für Spieler (der DM sieht immer alle). */
+    tabSettings: tabSettingsSchema.optional(),
 }).loose();
 
 export const categoryResponseSchema = z.object({ id: z.string(), name: z.string(), order: z.number() });
@@ -657,3 +670,8 @@ export type CampaignRecoveryEntry = z.output<typeof campaignRecoveryListSchema>[
 // Spielvorlagen, Charaktere, Würfe (siehe templates/schema.ts)
 // =============================================================================
 export * from './templates/schema';
+
+// =============================================================================
+// Karten (siehe maps.ts)
+// =============================================================================
+export * from './mapSchemas';
