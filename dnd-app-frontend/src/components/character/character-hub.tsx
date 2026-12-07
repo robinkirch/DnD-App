@@ -1,17 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Backpack, Hammer, Package, ScrollText, UserIcon } from 'lucide-react';
-import { campaignDmUsername, isCampaignDm } from '@tavern/shared';
+import { Backpack, Hammer, Package, ScrollText, UserIcon, UserX } from 'lucide-react';
+import { campaignDmUsername, isCampaignDm, type TabSection } from '@tavern/shared';
 import type { Campaign, Grimoire } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { thumbnailUrl } from '@/lib/image-url';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PlayerDashboard from '@/components/inventory/player-dashboard';
+import { FormerInventory } from '@/components/inventory/former-inventory';
+import { useFormerPlayers } from '@/lib/queries';
 import { CharacterTab } from './character-tab';
 
 /** Auswahl „Gruppeninventare“ in der DM-Spielerauswahl. */
@@ -31,9 +33,10 @@ function writeStored(campaignId: string, value: Stored) {
 /**
  * Reiter „Charakter“ der Kampagnenseite mit den Unterreitern Bogen · Inventar · Werkbank.
  * Spieler sehen ihren eigenen Charakter (Inventar inkl. Gruppeninventare). Der DM wählt oben einen Spieler oder
- * „Gruppeninventare“; die Auswahl gilt für alle Unterreiter. Unterreiter und Auswahl werden je Kampagne gemerkt.
+ * „Gruppeninventare“ (bei entfernten Spielern mit Inhalt nur das Inventar); die Auswahl gilt für alle Unterreiter. Unterreiter und Auswahl werden je Kampagne gemerkt.
+ * `sections`: Bereiche, die der DM für diesen Spieler freigibt (DM: alle).
  */
-export function CharacterHub({ campaign, grimoire }: { campaign: Campaign; grimoire: Grimoire | null }) {
+export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campaign; grimoire: Grimoire | null; sections: readonly TabSection[] }) {
     const { user } = useAuth();
     const { t } = useI18n();
     const isDm = !!user && isCampaignDm(campaign, user.username);
@@ -49,10 +52,13 @@ export function CharacterHub({ campaign, grimoire }: { campaign: Campaign; grimo
         if (stored.subject) setSubject(stored.subject);
     }, [campaign.id]);
 
-    const subjects = [...players.map(p => p.username), ...(hasGroups ? [GROUPS] : [])];
+    const formerQuery = useFormerPlayers(campaign.id, isDm);
+    const formerPlayers = formerQuery.data ?? [];
+    const subjects = [...players.map(p => p.username), ...(hasGroups ? [GROUPS] : []), ...formerPlayers.map(p => p.username)];
     const current = isDm ? (subject && subjects.includes(subject) ? subject : subjects[0]) : user?.username;
     const isGroups = current === GROUPS;
-    const available: Section[] = isDm ? (isGroups ? ['inventory'] : ['sheet', 'inventory']) : SECTIONS;
+    const former = isDm ? formerPlayers.find(p => p.username === current) : undefined;
+    const available: Section[] = isDm ? (isGroups || former ? ['inventory'] : ['sheet', 'inventory']) : SECTIONS.filter(s => sections.includes(s));
     const active = available.includes(section) ? section : available[0];
 
     const choose = (next: { section?: Section; subject?: string }) => {
@@ -93,6 +99,16 @@ export function CharacterHub({ campaign, grimoire }: { campaign: Campaign; grimo
                                     <span className="flex items-center gap-2"><Package className="w-4 h-4" />{t('Group inventories')}</span>
                                 </SelectItem>
                             )}
+                            {formerPlayers.length > 0 && (
+                                <SelectGroup>
+                                    <SelectLabel>{t('Former players')}</SelectLabel>
+                                    {formerPlayers.map(p => (
+                                        <SelectItem key={p.username} value={p.username}>
+                                            <span className="flex items-center gap-2"><UserX className="w-4 h-4" />{p.characterName || p.username}</span>
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            )}
                         </SelectContent>
                     </Select>
                 )}
@@ -100,7 +116,9 @@ export function CharacterHub({ campaign, grimoire }: { campaign: Campaign; grimo
                     {available.includes('sheet') && (
                         <TabsTrigger value="sheet" data-testid="subtab-sheet"><ScrollText className="w-4 h-4 mr-2" />{t('Sheet')}</TabsTrigger>
                     )}
-                    <TabsTrigger value="inventory" data-testid="subtab-inventory" data-tour="inventory-subtab"><Backpack className="w-4 h-4 mr-2" />{t('Inventory')}</TabsTrigger>
+                    {available.includes('inventory') && (
+                        <TabsTrigger value="inventory" data-testid="subtab-inventory" data-tour="inventory-subtab"><Backpack className="w-4 h-4 mr-2" />{t('Inventory')}</TabsTrigger>
+                    )}
                     {available.includes('crafting') && (
                         <TabsTrigger value="crafting" data-testid="subtab-crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" />{t('Workbench')}</TabsTrigger>
                     )}
@@ -114,7 +132,15 @@ export function CharacterHub({ campaign, grimoire }: { campaign: Campaign; grimo
             )}
 
             <TabsContent value="inventory">
-                {!grimoire ? loadingInventory : isDm ? (
+                {former ? (
+                    <FormerInventory
+                        key={former.username}
+                        campaignId={campaign.id}
+                        former={former}
+                        players={players}
+                        groupNames={(campaign.inventorySettings?.additionalInventories ?? []).map(g => g.name)}
+                    />
+                ) : !grimoire ? loadingInventory : isDm ? (
                     <PlayerDashboard
                         key={current}
                         grimoire={grimoire}

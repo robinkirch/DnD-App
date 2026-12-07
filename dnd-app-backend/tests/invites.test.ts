@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { moneyItemId } from '@tavern/shared';
 import { fakeDb, type FakeDb } from './fakeDb';
 
 const state = vi.hoisted(() => ({ main: null as any, grimoire: null as any }));
@@ -84,6 +85,26 @@ describe('Einladungslinks', () => {
         expect(main.callsMatching(/^DELETE/)).toHaveLength(0);
         expect((await request(app).delete('/api/campaigns/c1/players/anna').set('Authorization', dm)).status).toBe(204);
         expect(main.callsMatching(/^DELETE/).map(c => [/FROM (\w+)/.exec(c.sql)![1], c.params])).toEqual([['CampaignInvites', ['c1']], ['CampaignPlayers', ['c1', 'anna']]]);
+    });
+
+    it('Entfernte Spieler mit Inventar: nur DM, ohne Mitglieder und ohne leere Inventare', async () => {
+        state.grimoire = fakeDb([
+            [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
+            [/JOIN InventoryItems i/, [
+                { username: 'Anna', characterName: null, id: 'i0', value: '' },
+                { username: 'ben', characterName: 'Borin', id: 'i1', value: '' },
+                { username: 'ben', characterName: 'Borin', id: moneyItemId('ben', 'c1'), value: '3,0,5' },
+                { username: 'leer', characterName: null, id: moneyItemId('leer', 'c1'), value: '0,0,0' },
+            ]],
+        ]);
+        state.main = fakeDb([
+            [/FROM Campaigns c\s+WHERE c\.id = \?/, [CAMPAIGN]],
+            [/SELECT username FROM CampaignPlayers/, [{ username: 'dm' }, { username: 'anna' }]],
+        ]);
+        const url = '/api/campaigns/c1/inventory/former-players';
+        expect((await request(app).get(url).set('Authorization', tokenFor('anna'))).status).toBe(403);
+        const res = await request(app).get(url).set('Authorization', tokenFor('dm', 'dm'));
+        expect(res.body).toEqual([{ username: 'ben', characterName: 'Borin', items: 1, money: '3,0,5' }]);
     });
 
     it('PUT /campaigns/:id trägt niemanden mehr per Username ein und wirft niemanden hinaus', async () => {

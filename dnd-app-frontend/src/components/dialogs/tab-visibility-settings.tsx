@@ -1,7 +1,7 @@
 'use client';
 
-import { BookHeart, BookMarked, Map as MapIcon, ScrollText, Swords, UserRound } from 'lucide-react';
-import { CAMPAIGN_TABS, isTabVisible, setTabForAll, setTabForPlayer, type CampaignTab, type TabSettings } from '@tavern/shared';
+import { Backpack, BookHeart, BookMarked, ClipboardCheck, Hammer, Map as MapIcon, ScrollText, Swords, UserRound } from 'lucide-react';
+import { CAMPAIGN_TABS, isSectionVisible, SECTIONS_OF_TAB, setSectionForAll, setSectionForPlayer, TAB_SECTIONS, type CampaignTab, type TabSection, type TabSettings } from '@tavern/shared';
 import type { Campaign } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,6 +24,19 @@ const TAB_LABELS = {
     log: "DM's Campaign Log",
 } as const satisfies Record<CampaignTab, string>;
 
+/** Unterreiter (gleiche Symbole und Namen wie auf der Kampagnenseite). */
+const SUB_ICONS: Partial<Record<TabSection, React.ReactNode>> = {
+    sheet: <ScrollText className="h-4 w-4 shrink-0" />,
+    inventory: <Backpack className="h-4 w-4 shrink-0" />,
+    crafting: <Hammer className="h-4 w-4 shrink-0" />,
+    quests: <ClipboardCheck className="h-4 w-4 shrink-0" />,
+    maps: <MapIcon className="h-4 w-4 shrink-0" />,
+};
+const SUB_LABELS = { sheet: 'Sheet', inventory: 'Inventory', crafting: 'Workbench', quests: 'Questboards', maps: 'Maps' } as const;
+
+/** Alle sichtbar → an, keiner → aus, sonst teilweise. */
+const combined = (flags: boolean[]): boolean | 'indeterminate' => (flags.every(Boolean) ? true : flags.some(Boolean) ? 'indeterminate' : false);
+
 interface TabVisibilitySettingsProps {
     campaign: Campaign | null;
     /** Aktuelle Spieler laut Formular (ohne DM), Username + Anzeigename */
@@ -35,6 +48,7 @@ interface TabVisibilitySettingsProps {
 /**
  * Einstellungen → „Reiter für Spieler“: Tabelle Reiter × Spieler. Spalte „Alle Spieler“ blendet einen Reiter für alle
  * ein/aus (Abweichungen entfallen), die Spalten je Spieler setzen Abweichungen. Der DM sieht immer alle Reiter.
+ * Unterreiter haben eigene Zeilen; die Zeile des Reiters schaltet alle seine Unterreiter gemeinsam.
  * Gespeichert in der Grimoire-DB, daher nur mit verknüpftem Grimoire.
  */
 export function TabVisibilitySettings({ campaign, players, value, onChange }: TabVisibilitySettingsProps) {
@@ -44,8 +58,14 @@ export function TabVisibilitySettings({ campaign, players, value, onChange }: Ta
         return <p className="text-sm text-muted-foreground">{t('Showing and hiding sections needs a linked grimoire.')}</p>;
     }
 
-    const tabs = CAMPAIGN_TABS.filter(tab => tab !== 'character' || !!campaign.grimoireId);
-    const shownFor = (tab: CampaignTab) => players.filter(p => isTabVisible(value, tab, p.username)).length;
+    const rows: { key: string; icon: React.ReactNode; label: string; sections: readonly TabSection[]; sub?: boolean }[] = CAMPAIGN_TABS.flatMap(tab => {
+        const sections = SECTIONS_OF_TAB[tab];
+        return [
+            { key: tab, icon: TAB_ICONS[tab], label: t(TAB_LABELS[tab]), sections },
+            ...(sections.length > 1 ? sections.map(s => ({ key: s, icon: SUB_ICONS[s], label: t(SUB_LABELS[s as keyof typeof SUB_LABELS]), sections: [s], sub: true })) : []),
+        ];
+    });
+    const apply = (sections: readonly TabSection[], set: (acc: TabSettings, section: TabSection) => TabSettings) => onChange(sections.reduce(set, value));
 
     return (
         <div className="space-y-4" data-testid="tab-visibility-settings">
@@ -58,7 +78,7 @@ export function TabVisibilitySettings({ campaign, players, value, onChange }: Ta
 
             <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" data-testid="tabs-show-all"
-                    onClick={() => onChange(tabs.reduce<TabSettings>((acc, tab) => setTabForAll(acc, tab, true), value))}>
+                    onClick={() => apply(TAB_SECTIONS, (acc, section) => setSectionForAll(acc, section, true))}>
                     {t('Show all sections to everyone')}
                 </Button>
             </div>
@@ -75,38 +95,39 @@ export function TabVisibilitySettings({ campaign, players, value, onChange }: Ta
                         </tr>
                     </thead>
                     <tbody>
-                        {tabs.map(tab => {
-                            const count = shownFor(tab);
-                            const allShown = value[tab]?.all !== false;
-                            const exceptions = Object.keys(value[tab]?.players ?? {}).filter(name => players.some(p => p.username === name)).length;
+                        {rows.map(({ key, icon, label, sections, sub }) => {
+                            const group = sections.length > 1;
+                            const [single] = sections;
+                            const count = players.filter(p => isSectionVisible(value, single, p.username)).length;
+                            const exceptions = Object.keys(value[single]?.players ?? {}).filter(name => players.some(p => p.username === name)).length;
                             return (
-                                <tr key={tab} className="border-t" data-testid={`tab-visibility-row-${tab}`}>
-                                    <td className="p-3">
-                                        <span className="flex items-center gap-2">{TAB_ICONS[tab]}{t(TAB_LABELS[tab])}</span>
-                                        {players.length > 0 && count < players.length && (
+                                <tr key={key} className={sub ? '' : 'border-t'} data-testid={`tab-visibility-row-${key}`}>
+                                    <td className={sub ? 'py-2 pl-9 pr-3' : 'p-3'}>
+                                        <span className={`flex items-center gap-2 ${sub ? 'text-muted-foreground' : ''}`}>{icon}{label}</span>
+                                        {!group && players.length > 0 && count < players.length && (
                                             <span className="block text-xs text-muted-foreground mt-0.5">
                                                 {t('Visible for {{count}} of {{total}} players', { count, total: players.length })}
                                             </span>
                                         )}
                                     </td>
-                                    <td className="p-3 text-center">
+                                    <td className={`${sub ? 'py-2 px-3' : 'p-3'} text-center`}>
                                         <Checkbox
-                                            checked={allShown}
-                                            onCheckedChange={checked => onChange(setTabForAll(value, tab, checked === true))}
-                                            aria-label={`${t(TAB_LABELS[tab])}: ${t('All players')}`}
-                                            data-testid={`tab-visibility-${tab}-all`}
+                                            checked={combined(sections.map(s => value[s]?.all !== false))}
+                                            onCheckedChange={checked => apply(sections, (acc, s) => setSectionForAll(acc, s, checked === true))}
+                                            aria-label={`${label}: ${t('All players')}`}
+                                            data-testid={`tab-visibility-${key}-all`}
                                         />
-                                        {exceptions > 0 && (
+                                        {!group && exceptions > 0 && (
                                             <span className="block text-xs text-muted-foreground mt-0.5">{t('{{count}} exceptions', { count: exceptions })}</span>
                                         )}
                                     </td>
                                     {players.map(p => (
-                                        <td key={p.username} className="p-3 text-center">
+                                        <td key={p.username} className={`${sub ? 'py-2 px-3' : 'p-3'} text-center`}>
                                             <Checkbox
-                                                checked={isTabVisible(value, tab, p.username)}
-                                                onCheckedChange={checked => onChange(setTabForPlayer(value, tab, p.username, checked === true))}
-                                                aria-label={`${t(TAB_LABELS[tab])}: ${p.label}`}
-                                                data-testid={`tab-visibility-${tab}-${p.username}`}
+                                                checked={combined(sections.map(s => isSectionVisible(value, s, p.username)))}
+                                                onCheckedChange={checked => apply(sections, (acc, s) => setSectionForPlayer(acc, s, p.username, checked === true))}
+                                                aria-label={`${label}: ${p.label}`}
+                                                data-testid={`tab-visibility-${key}-${p.username}`}
                                             />
                                         </td>
                                     ))}

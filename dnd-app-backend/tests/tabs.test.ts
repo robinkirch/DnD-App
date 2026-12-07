@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { isTabVisible, renameTabSettingsUser, sanitizeTabSettings, setTabForAll, setTabForPlayer } from '@tavern/shared';
+import { isSectionVisible, isTabVisible, renameTabSettingsUser, sanitizeTabSettings, setSectionForAll, setSectionForPlayer } from '@tavern/shared';
 import { fakeDb, type FakeDb } from './fakeDb';
 
 const state = vi.hoisted(() => ({ main: null as any, grimoire: null as any }));
@@ -17,27 +17,42 @@ const CAMPAIGN = { id: 'c1', name: 'Kampagne', description: '', creatorUsername:
 
 describe('Reiter-Sichtbarkeit (Hilfsfunktionen)', () => {
     it('Standard sichtbar, „für alle“ und Abweichung je Spieler', () => {
-        expect(isTabVisible(undefined, 'world', 'anna')).toBe(true);
-        let s = setTabForAll({}, 'world', false);
-        expect(isTabVisible(s, 'world', 'anna')).toBe(false);
-        s = setTabForPlayer(s, 'world', 'anna', true);
-        expect(s.world).toEqual({ all: false, players: { anna: true } });
-        expect(isTabVisible(s, 'world', 'anna')).toBe(true);
-        expect(isTabVisible(s, 'world', 'bert')).toBe(false);
+        expect(isSectionVisible(undefined, 'maps', 'anna')).toBe(true);
+        let s = setSectionForAll({}, 'maps', false);
+        expect(isSectionVisible(s, 'maps', 'anna')).toBe(false);
+        s = setSectionForPlayer(s, 'maps', 'anna', true);
+        expect(s.maps).toEqual({ all: false, players: { anna: true } });
+        expect(isSectionVisible(s, 'maps', 'anna')).toBe(true);
+        expect(isSectionVisible(s, 'maps', 'bert')).toBe(false);
         // gleich dem Wert für alle → Abweichung entfällt
-        expect(setTabForPlayer(s, 'world', 'anna', false).world).toEqual({ all: false });
+        expect(setSectionForPlayer(s, 'maps', 'anna', false).maps).toEqual({ all: false });
         // „für alle“ setzt Abweichungen zurück
-        expect(setTabForAll(s, 'world', true).world).toEqual({ all: true });
+        expect(setSectionForAll(s, 'maps', true).maps).toEqual({ all: true });
     });
 
     it('sanitize: unbekannte Reiter, falsche Werte, fremde Spieler und Standard entfallen', () => {
         expect(sanitizeTabSettings({
-            world: { all: false, players: { anna: true, bert: false, alt: true, kaputt: 'x' } },
+            maps: { all: false, players: { anna: true, bert: false, alt: true, kaputt: 'x' } },
             notes: { all: true },
             log: { all: true, players: { anna: false } },
             unbekannt: { all: false },
-        }, ['anna', 'bert'])).toEqual({ world: { all: false, players: { anna: true } }, log: { all: true, players: { anna: false } } });
+        }, ['anna', 'bert'])).toEqual({ maps: { all: false, players: { anna: true } }, log: { all: true, players: { anna: false } } });
         expect(sanitizeTabSettings('kaputt')).toEqual({});
+    });
+
+    it('Reiter mit Unterreitern: sichtbar, solange ein Bereich sichtbar ist', () => {
+        let s = setSectionForAll({}, 'sheet', false);
+        expect(isTabVisible(s, 'character', 'anna')).toBe(true);
+        s = setSectionForAll(setSectionForAll(s, 'inventory', false), 'crafting', false);
+        expect(isTabVisible(s, 'character', 'anna')).toBe(false);
+        expect(isTabVisible(setSectionForPlayer(s, 'inventory', 'anna', true), 'character', 'anna')).toBe(true);
+    });
+
+    it('alte Schlüssel: „character“ blendet nur den Bogen aus, „world“ Questbretter und Karten; neue haben Vorrang', () => {
+        expect(sanitizeTabSettings({ character: { all: false, players: { anna: true } }, world: { all: false } })).toEqual({
+            sheet: { all: false, players: { anna: true } }, quests: { all: false }, maps: { all: false },
+        });
+        expect(sanitizeTabSettings({ world: { all: false }, maps: { all: true } })).toEqual({ quests: { all: false } });
     });
 
     it('Username-Änderung schlüsselt Abweichungen um', () => {
@@ -75,11 +90,11 @@ describe('Reiter-Sichtbarkeit (API)', () => {
         expect(grimoire.callsMatching(/SET tabSettings/)).toHaveLength(0);
 
         const res = await request(app).put('/api/campaigns/c1').set('Authorization', tokenFor('dm', 'dm')).send({
-            ...body, tabSettings: { world: { all: false, players: { player: true, dm: true, weg: true } }, notes: { all: true } },
+            ...body, tabSettings: { maps: { all: false, players: { player: true, dm: true, weg: true } }, notes: { all: true } },
         });
         expect(res.status).toBe(200);
         const update = grimoire.callsMatching(/SET tabSettings/)[0];
-        expect(JSON.parse(String(update.params[0]))).toEqual({ world: { all: false, players: { player: true } } });
+        expect(JSON.parse(String(update.params[0]))).toEqual({ maps: { all: false, players: { player: true } } });
     });
 
     it('PUT mit unbekanntem Reiter → 400', async () => {

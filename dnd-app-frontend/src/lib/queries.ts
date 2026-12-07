@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import {
     fetchDamageTypes, getAllQuestBoards, getCampaignById, getCampaignGrimoire, getCampaignsForUser, getFullSessions,
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
-    getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
+    getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
     getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getMapPresence, getMapStrokes,
 } from './data-service';
@@ -32,6 +32,7 @@ export const queryKeys = {
     inventory: (campaignId: string) => ['campaign', campaignId, 'inventory'] as const,
     ownInventory: (campaignId: string) => ['campaign', campaignId, 'inventory', 'own'] as const,
     groupInventory: (campaignId: string, name: string) => ['campaign', campaignId, 'inventory', 'group', name] as const,
+    formerPlayers: (campaignId: string) => ['campaign', campaignId, 'inventory', 'former'] as const,
     playerInventory: (campaignId: string, username: string) => ['campaign', campaignId, 'inventory', 'player', username] as const,
     playerCapacity: (campaignId: string, username: string) => ['campaign', campaignId, 'inventory', 'capacity', username] as const,
     money: (campaignId: string) => ['campaign', campaignId, 'inventory', 'money'] as const,
@@ -130,6 +131,10 @@ export const useMoney = (campaignId: string, enabled = true) =>
 
 export const usePlayerCapacity = (campaignId: string, username: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.playerCapacity(campaignId, username), queryFn: () => getPlayerInventoryCapacity(campaignId, username), enabled });
+
+/** DM: entfernte Spieler, die noch Items oder Geld haben. */
+export const useFormerPlayers = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.formerPlayers(campaignId), queryFn: () => getFormerPlayers(campaignId), enabled });
 
 /** Mehrere Gruppeninventare parallel. */
 export const useGroupInventories = (campaignId: string, names: string[]) =>

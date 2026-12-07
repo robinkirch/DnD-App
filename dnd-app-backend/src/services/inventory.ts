@@ -5,7 +5,7 @@ import { generateId, parseJson } from '../util';
 import type { CampaignContext } from '../campaignAccess';
 import {
     AMMO_SLOT_BASE, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, ammoSlotsFor, inventoryRuleOf, isAmmoRecipe,
-    overweightItems, playerBaseSize, playerWeightLimit, type AmmoSettings, type TemplateInventory,
+    overweightItems, playerBaseSize, playerUsesWeight, playerWeightLimit, type AmmoSettings, type TemplateInventory,
 } from '@tavern/shared';
 import { effectiveItemData, getCampaignTemplateInfo, loadTemplateVersion } from './templates';
 
@@ -29,6 +29,8 @@ export interface InventorySettings {
     weightDefault?: number;
     /** Gewichtsmodus: Tragegewicht je Spieler (Key = Username). */
     playerWeights?: Record<string, number>;
+    /** Inventargröße je Spieler (Key = Username). */
+    playerSizes?: Record<string, number>;
     additionalInventories?: { name: string; size?: number; [key: string]: unknown }[];
     [key: string]: unknown;
 }
@@ -113,42 +115,45 @@ export interface WeightStatus {
 }
 
 /**
- * Gewicht des Hauptinventars eines Spielers (nur Gewichtsmodus, sonst null). Stückgewicht aus den Systemwerten
+ * Gewicht des Hauptinventars eines Spielers (null, wenn für ihn Plätze gelten, siehe `playerUsesWeight`). Stückgewicht aus den Systemwerten
  * (`weightField` der Vorlage, inkl. Kampagnen-Ausnahmen) × Menge; Items ohne Grimoire-Rezept wiegen nichts.
  */
 export async function getWeightStatus(db: Queryable, campaignId: string, userId: string, settings?: InventorySettings): Promise<WeightStatus | null> {
     const { rule, templateId } = await campaignInventoryRule(db, campaignId);
     if (rule.mode !== 'weight' || !templateId || !rule.weightField) return null;
     const s = settings ?? await loadInventorySettings(db, campaignId);
+    const username = await usernameForSettings(db, userId, s);
+    if (!playerUsesWeight(rule.mode, s, username)) return null;
     const [rows]: any = await db.execute(
         'SELECT id, recipeId, slotNumber, quantity FROM InventoryItems WHERE campaignId = ? AND userId = ? AND inventoryName IS NULL',
         [campaignId, userId]);
     const recipeIds = [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))];
     const data = await effectiveItemData(db, campaignId, templateId, recipeIds);
-    const [users]: any = await db.execute('SELECT username FROM Users WHERE id = ?', [userId]);
-    const limit = playerWeightLimit(s, users[0]?.username ?? null);
+    const limit = playerWeightLimit(s, username);
     const field = rule.weightField;
     const { ids, total } = overweightItems(rows as { id: string; recipeId: string | null; slotNumber: number; quantity: number }[],
         item => (item.recipeId ? Number(data.get(item.recipeId)?.fields?.[field]) || 0 : 0), limit);
     return { total, limit, unit: rule.unit ?? 'kg', overweight: ids };
 }
 
+/** Username für `playerSizes`/`playerWeights`; ohne Einzelwerte keine Abfrage (null). */
+async function usernameForSettings(db: Queryable, userId: string, settings: InventorySettings): Promise<string | null> {
+    if (Object.keys({ ...settings.playerSizes, ...settings.playerWeights }).length === 0) return null;
+    const [rows]: any = await db.execute('SELECT username FROM Users WHERE id = ?', [userId]);
+    return rows[0]?.username ?? null;
+}
+
 /**
- * Kapazität eines Containers (Infinity im Modus "free" und im Gewichtsmodus für Spielerinventare).
+ * Kapazität eines Containers (Infinity im Modus "free" und für Spieler, bei denen das Gewicht gilt).
  * Spieler: eigene Größe (`inventorySettings.playerSizes`, Key = Username) oder Standardgröße, plus Rucksack.
  */
 export async function getCapacity(db: Queryable, campaignId: string, container: Container, settings?: InventorySettings): Promise<number> {
     const s = settings ?? await loadInventorySettings(db, campaignId);
     if (container.kind === 'player') {
         if (isFreeInventory(s)) return Number.POSITIVE_INFINITY;
-        if ((await campaignInventoryRule(db, campaignId)).rule.mode === 'weight') return Number.POSITIVE_INFINITY;
-        const sizes = s.playerSizes as Record<string, number> | undefined;
-        let username: string | null = null;
-        if (sizes && Object.keys(sizes).length > 0) {
-            const [rows]: any = await db.execute('SELECT username FROM Users WHERE id = ?', [container.userId]);
-            username = rows[0]?.username ?? null;
-        }
-        return playerBaseSize(s as any, username) + await backpackSlots(db, campaignId, container.userId);
+        const username = await usernameForSettings(db, container.userId, s);
+        if (playerUsesWeight((await campaignInventoryRule(db, campaignId)).rule.mode, s, username)) return Number.POSITIVE_INFINITY;
+        return playerBaseSize(s, username) + await backpackSlots(db, campaignId, container.userId);
     }
     const group = s.additionalInventories?.find(inv => inv.name === container.name);
     return Number(group?.size ?? s.defaultSize) || 0;

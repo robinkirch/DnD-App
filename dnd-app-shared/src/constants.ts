@@ -151,6 +151,19 @@ export function playerWeightLimit(settings: { weightDefault?: number | null; pla
 }
 
 /**
+ * Gilt für diesen Spieler das Gewicht? Nur wenn die Spielvorlage nach Gewicht begrenzt. Ist kein Tragegewicht gesetzt,
+ * die Kampagne aber auf Plätze begrenzt, gelten die Plätze; ohne beides zählt das Gewicht ohne Limit.
+ */
+export function playerUsesWeight(
+    ruleMode: 'slots' | 'weight',
+    settings: (NonNullable<Parameters<typeof playerBaseSize>[0]> & NonNullable<Parameters<typeof playerWeightLimit>[0]> & { type?: string }) | null | undefined,
+    username: string | null | undefined,
+): boolean {
+    if (ruleMode !== 'weight') return false;
+    return playerWeightLimit(settings, username) !== null || settings?.type !== 'limited' || playerBaseSize(settings, username) <= 0;
+}
+
+/**
  * Markiert im Gewichtsmodus die Items, die über das Limit gehen: Reihenfolge nach Slot (Köcher und Sonder-Slots zuerst),
  * Gewicht = Stückgewicht × Menge. Items ohne Gewicht sind nie über dem Limit.
  * @returns IDs der Items über dem Limit und das Gesamtgewicht

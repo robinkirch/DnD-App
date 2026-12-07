@@ -16,7 +16,7 @@ import { CreateCampaignDialog } from './dialogs/create-campaign-dialog';
 import { GrimoireGrid } from './grimoire-grid';
 import { TemplatesTab } from './templates/templates-tab';
 import { InviteDialog } from './campaign/invite-panel';
-import { CampaignTable } from './tavern/campaign-table';
+import { CampaignTable, EmptyTable } from './tavern/campaign-table';
 import { TavernFloor, TavernWall } from './tavern/tavern-room';
 import { Skeleton } from './ui/skeleton';
 import { TooltipProvider } from './ui/tooltip';
@@ -174,6 +174,7 @@ export default function CampaignsDashboard() {
                                     </>
                                 )}
                             </div>
+                            <EmptyTable />
                         </div>
                     )}
                 </TabsPrimitive.Content>

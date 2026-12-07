@@ -65,6 +65,7 @@ export const schemas = {
     InventoryItem: named('InventoryItem', shared.inventoryItemResponseSchema),
     Money: named('Money', shared.moneyResponseSchema),
     Capacity: named('Capacity', shared.capacityResponseSchema),
+    FormerPlayer: named('FormerPlayer', shared.formerPlayerSchema),
     ItemId: named('ItemId', shared.itemIdResponseSchema),
     MoveResult: named('MoveResult', shared.moveResultSchema),
     SplitResult: named('SplitResult', shared.splitResultSchema),

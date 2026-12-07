@@ -3,7 +3,7 @@ import type { PoolConnection } from 'mysql2/promise';
 import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, ingredientTotal, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
 import {
     ammoMoveSchema, backpackSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
-    splitItemSchema, updateInventoryItemSchema, type InventoryTarget, type z,
+    splitItemSchema, updateInventoryItemSchema, type FormerPlayer, type InventoryTarget, type z,
 } from '@tavern/shared/schemas';
 import { getUserByName } from '../../util';
 import { withTransaction, type Queryable } from '../../db';
@@ -11,6 +11,7 @@ import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
 import { customLogger, itemRef, userRef } from '../../logService';
 import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { baseUrlOf, imageUrlFactory } from '../../services/images';
+import { campaignMemberNames } from '../../services/campaignMembers';
 import { loadPlayerPermissions } from '../../services/permissions';
 import {
     ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackSlots, containerWhere, findSlot, firstFreeSlot,
@@ -81,6 +82,32 @@ r.get('/inventory/groups/:groupName', {
     const ctx = ctxOf(req);
     const { groupName } = req.params as { groupName: string };
     res.json(await listItems(req, ctx, { kind: 'group', name: groupName }));
+});
+
+r.get('/inventory/former-players', {
+    summary: 'Entfernte Spieler mit Items oder Geld (nur DM)',
+    description: 'Ihre Items liefert `GET …/inventory/players/:username`, verschieben wie gewohnt mit `POST …/inventory/items/:itemId/move`.',
+    response: { schema: schemas.FormerPlayer.array() },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    // Usernames sind in der DB unabhängig von Groß-/Kleinschreibung
+    const members = new Set([ctx.username, ...await campaignMemberNames(ctx.campaignId)].map(name => name.toLowerCase()));
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT u.username, u.characterName, i.id, i.value FROM Users u
+         JOIN InventoryItems i ON i.userId = u.id AND i.campaignId = u.campaignId AND i.inventoryName IS NULL
+         WHERE u.campaignId = ? ORDER BY u.username`,
+        [ctx.campaignId]);
+    const former = new Map<string, FormerPlayer>();
+    for (const row of rows) {
+        if (members.has(row.username.toLowerCase())) continue;
+        const entry = former.get(row.username) ?? { username: row.username, characterName: row.characterName ?? null, items: 0, money: '0,0,0' };
+        if (isMoneyItemId(row.id)) entry.money = row.value || '0,0,0';
+        else entry.items++;
+        former.set(row.username, entry);
+    }
+    res.json([...former.values()].filter(p => p.items > 0 || /[1-9]/.test(p.money)));
 });
 
 r.get('/inventory/players/:username', {

@@ -64,6 +64,9 @@ const additionalInventorySchema = z.object({
     // items: z.array().optional(), //inventoryitemsschema
 });
 
+/** Tragegewicht: leer oder 0 = keins (dann gelten die Plätze). */
+const carryWeightField = z.preprocess(v => (v === undefined || v === null || v === '' || Number(v) === 0 ? undefined : v), z.coerce.number().positive().max(MAX_CARRY_WEIGHT).optional());
+
 const formSchema = z.object({
     name: z.string().min(1, 'Campaign name is required.'),
     description: z.string().optional(),
@@ -82,8 +85,8 @@ const formSchema = z.object({
     ammoSlots: z.record(z.string(), z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().int().min(0).max(MAX_AMMO_SLOTS).optional())).default({}),
     // Gewichtsmodus (Spielvorlage): Standard-Tragegewicht und Abweichungen je Spieler (leer = Standard)
     weightMode: z.boolean().default(false),
-    weightDefault: z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().positive().max(MAX_CARRY_WEIGHT).optional()),
-    playerWeights: z.record(z.string(), z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().positive().max(MAX_CARRY_WEIGHT).optional())).default({}),
+    weightDefault: carryWeightField,
+    playerWeights: z.record(z.string(), carryWeightField).default({}),
     // Kalender-Einstellungen
     daysPerMonth: z.coerce.number().min(1),
     monthsPerYear: z.coerce.number().min(1),
@@ -548,11 +551,12 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
   const templateAmmo = campaignTemplate.data?.template.ammo ?? null;
   const ammoDefault = Math.max(0, Number(templateAmmo?.defaultSlots ?? 0));
   const inventoryType = watch("inventoryType");
-  // Gewichtsmodus aus der Vorlage: Platz-Felder ausblenden, Tragegewicht zeigen
+  // Gewichtsmodus aus der Vorlage: Tragegewicht zeigen; Platz-Felder nur, solange kein Standard-Tragegewicht gesetzt ist
   const inventoryRule = inventoryRuleOf(campaignTemplate.data?.template);
   const weightMode = inventoryRule.mode === 'weight';
   const unit = inventoryRule.unit ?? 'kg';
   const weightDefault = watch('weightDefault');
+  const showSlots = !weightMode || !(Number(weightDefault) > 0);
   const ammoCategoryIds: string[] = watch('ammoCategoryIds') ?? [];
 
     const { fields: additionalInvFields, append: appendAdditionalInv, remove: removeAdditionalInv } = useFieldArray({
@@ -573,10 +577,10 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
             <FormItem>
               <FormLabel>{t('Default carrying capacity ({{unit}})', { unit })}</FormLabel>
               <FormControl>
-                <Input type="number" min={0} step="0.1" placeholder={t('Unlimited')} data-testid="weight-default"
+                <Input type="number" min={0} step="0.1" placeholder="0" data-testid="weight-default"
                   {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
               </FormControl>
-              <FormDescription>{t('Items beyond this weight become temporary. Empty = unlimited.')}</FormDescription>
+              <FormDescription>{t('Items beyond this weight become temporary. Empty or 0 = no weight limit, the inventory slots below apply.')}</FormDescription>
               <FormMessage />
             </FormItem>
           )} />
@@ -589,7 +593,7 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
                   <FormItem className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 space-y-0">
                     <FormLabel className="text-sm font-normal truncate">{player}</FormLabel>
                     <FormControl>
-                      <Input type="number" min={0} step="0.1" className="w-24" data-testid={`weight-player-${player}`} placeholder={weightDefault ? String(weightDefault) : '\u221e'}
+                      <Input type="number" min={0} step="0.1" className="w-24" data-testid={`weight-player-${player}`} placeholder={weightDefault ? String(weightDefault) : '0'}
                         {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
                     </FormControl>
                   </FormItem>
@@ -598,7 +602,8 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
             </div>
           </div>
         </div>
-      ) : (<>
+      ) : null}
+      {showSlots && (<>
       <FormField
         control={control}
         name="inventoryType"

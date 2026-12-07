@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
-import { overweightItems, playerWeightLimit } from '@tavern/shared';
+import { overweightItems, playerUsesWeight, playerWeightLimit } from '@tavern/shared';
 import { fakeDb, type FakeDb } from './fakeDb';
 
 /**
@@ -77,7 +77,19 @@ describe('Gewichtsmodus', () => {
         expect(res.body).toMatchObject({ capacity: null, mode: 'weight', weight: { total: 36.5, limit: 40, unit: 'kg', overweight: 0 } });
     });
 
-    it('ohne Standard und Spielerwert: unbegrenzt', async () => {
+    it('kein Tragegewicht, aber Plätze begrenzt: es gelten die Plätze, ein eigener Wert je Spieler bleibt Gewicht', async () => {
+        const capacity = async () => (await request(app).get('/api/campaigns/c1/inventory/players/player/capacity').set('Authorization', tokenFor('player'))).body;
+        settings = { type: 'limited', defaultSize: 10 };
+        const slots = await capacity();
+        expect(slots).toMatchObject({ capacity: 10, usedSlots: 4, mode: 'slots' });
+        expect(slots.weight).toBeUndefined();
+        settings = { ...settings, playerWeights: { player: 40 } };
+        expect(await capacity()).toMatchObject({ capacity: null, mode: 'weight', weight: { limit: 40 } });
+        settings = { type: 'free' };
+        expect(await capacity()).toMatchObject({ capacity: null, mode: 'weight', weight: { limit: null } });
+    });
+
+    it('ohne Standard, Spielerwert und Plätze: unbegrenzt', async () => {
         settings = { type: 'limited' };
         const res = await request(app).get('/api/campaigns/c1/inventory').set('Authorization', tokenFor('player'));
         expect(res.body.every((i: any) => i.isTemporary === false)).toBe(true);
@@ -89,6 +101,12 @@ describe('Gewicht: Hilfsfunktionen', () => {
         expect(playerWeightLimit({ weightDefault: 30, playerWeights: { a: 45 } }, 'a')).toBe(45);
         expect(playerWeightLimit({ weightDefault: 30, playerWeights: { a: 45 } }, 'b')).toBe(30);
         expect(playerWeightLimit({}, 'a')).toBeNull();
+    });
+
+    it('playerUsesWeight: Plätze je Spieler reichen aus, Vorlage mit Plätzen nie Gewicht', () => {
+        expect(playerUsesWeight('weight', { type: 'limited', playerSizes: { a: 5 } }, 'a')).toBe(false);
+        expect(playerUsesWeight('weight', { type: 'limited', playerSizes: { a: 5 } }, 'b')).toBe(true);
+        expect(playerUsesWeight('slots', { type: 'limited', weightDefault: 30 }, 'a')).toBe(false);
     });
 
     it('overweightItems zählt Menge mit und rundet die Summe', () => {

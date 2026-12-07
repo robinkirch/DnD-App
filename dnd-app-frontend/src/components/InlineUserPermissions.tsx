@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, KeyRound, Package, Shield, Trash2, Wrench, ScrollText } from 'lucide-react';
 import { Control, useController, useWatch } from 'react-hook-form';
-import { emptyPlayerPermissions, recipePermission } from '@tavern/shared';
+import { emptyPlayerPermissions, playerWeightLimit, recipePermission } from '@tavern/shared';
 import type { Campaign, Grimoire, PermissionLevel, PlayerPermissions } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -35,8 +35,9 @@ interface InlineUserPermissionsProps {
 export const InlineUserPermissions = ({ username, displayName, control, campaign, grimoire }: InlineUserPermissionsProps) => {
     const { t } = useI18n();
     const inventoryType = useWatch({ control, name: 'inventoryType' });
-    // Im Gewichtsmodus (Spielvorlage) gibt es keine Platzgrenze je Spieler
-    const weightMode = useWatch({ control, name: 'weightMode' });
+    // Vorlage mit Gewicht: Plätze gelten nur für Spieler ohne Tragegewicht (wie `playerUsesWeight`)
+    const [weightMode, weightDefault, playerWeights] = useWatch({ control, name: ['weightMode', 'weightDefault', 'playerWeights'] });
+    const showSlots = inventoryType === 'limited' && !(weightMode && playerWeightLimit({ weightDefault, playerWeights }, username) !== null);
     const { field } = useController({ control, name: 'userPermissions' });
     const [isOpen, setIsOpen] = useState(false);
 
@@ -82,7 +83,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
                 <Separator />
 
                 {/* Inventargröße */}
-                {inventoryType === 'limited' && !weightMode && (
+                {showSlots && (
                     <div className="space-y-2">
                         <h3 className="text-md font-medium flex items-center gap-2"><Package className="h-4 w-4 text-muted-foreground" /> {t('Inventory Slot Limit')}</h3>
                         <FormDescription>{t("Override campaign's default inventory size for this player.")}</FormDescription>
@@ -108,7 +109,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
                     </div>
                 )}
 
-                {inventoryType === 'limited' && !weightMode && <Separator />}
+                {showSlots && <Separator />}
 
                 {grimoire ? (
                     <>

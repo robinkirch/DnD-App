@@ -15,11 +15,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 /**
  * Eine Kampagne als Tisch von oben: am Tisch sitzen SL (oben bzw. am Kopfende, mit Schirm) und Spieler mit ihren
- * Charakterbögen, in der Mitte liegt das Kampagnenbild als Karte. Bis 8 Spieler rund, darüber breiter Rechtecktisch.
+ * Charakterbögen, in der Mitte liegt das Kampagnenbild als Karte. Bis 8 Personen (mit SL) rund, darüber breiter Rechtecktisch.
  */
 
-/** Mehr Spieler (ohne SL) als hier → breiter Tisch über zwei Spalten. */
-const ROUND_TABLE_PLAYERS = 8;
+/** Mehr Personen (mit SL) als hier → breiter Tisch über zwei Spalten. */
+const ROUND_TABLE_SEATS = 8;
+/** Rand um die Szene (in SVG-Einheiten), damit die Spielerbilder hinter den Figuren Platz haben. */
+const MARGIN = 20;
+/** Abstand Figur → Spielerbild: direkt hinter der Stuhllehne. */
+const PICTURE_OFFSET = 48;
 
 const n1 = (value: number) => Math.round(value * 10) / 10;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -172,6 +176,42 @@ function wideSeats(count: number): Seat[] {
     ];
 }
 
+/** Spinnennetz, befestigt auf dem Kreis `radius` um die Tischmitte, gespannt zur Mitte hin; Fäden hängen durch. */
+function Cobweb({ angle, radius, size, spread = 58 }: { angle: number; radius: number; size: number; spread?: number }) {
+    const spokes = [-1, -0.6, -0.2, 0.2, 0.6, 1].map(f => f * spread);
+    // Äußere Speichen kürzer, damit das Netz auf der runden Platte bleibt
+    const point = (a: number, r: number) => { const len = r * (1 - 0.3 * Math.abs(a / spread)); return `${n1(len * Math.cos(rad(a)))},${n1(len * Math.sin(rad(a)))}`; };
+    const rings = [0.24, 0.42, 0.6, 0.78, 0.94].map(f => `M${point(spokes[0], size * f)} ${spokes.slice(1).map((a, k) => `Q${point((a + spokes[k]) / 2, size * f * 0.82)} ${point(a, size * f)}`).join(' ')}`);
+    return <path transform={at(...polar(angle, radius), angle + 180)} d={`${spokes.map(a => `M0,0 L${point(a, size)}`).join(' ')} ${rings.join(' ')}`} stroke="#fff6e4" strokeOpacity=".85" strokeWidth="1.3" fill="none" strokeLinecap="round" />;
+}
+
+/** Verlassener Tisch, wenn es noch keine Kampagne gibt: freie Hocker (einer umgekippt), Staub, Spinnweben und ein paar Würfel. */
+export function EmptyTable() {
+    return (
+        <svg className="tv-empty-table" viewBox="25 25 310 310" aria-hidden="true" data-testid="empty-table">
+            {[-90, -18, 54, 198].map(angle => { const [x, y] = polar(angle, 128); return <Stool key={angle} x={x} y={y} />; })}
+            <g transform="translate(96,300) rotate(-38)">
+                <ellipse cx="4" cy="8" rx="27" ry="15" fill="#3c1c0c" opacity=".3" />
+                <path d="M4,-11 L30,-15 M4,0 L34,0 M4,11 L30,15" stroke="#6b3f22" strokeWidth="5" strokeLinecap="round" />
+                <ellipse rx="8" ry="19" fill="#6b3f22" /><ellipse cx="-2" rx="6" ry="16" fill="#94603a" />
+            </g>
+            <circle cx="180" cy="190" r="99" fill="#3c1c0c" opacity=".35" /><circle cx="180" cy="180" r="98" fill="#6b3f22" /><circle cx="180" cy="180" r="91" fill="#a97a50" />
+            <path d={ROUND_PLANKS} stroke="#805535" strokeWidth="2" />
+            <g fill="#e8d9bd" opacity=".22"><ellipse cx="150" cy="150" rx="46" ry="24" /><ellipse cx="214" cy="206" rx="40" ry="26" /><ellipse cx="140" cy="222" rx="26" ry="14" /></g>
+            <circle cx="222" cy="150" r="10" fill="none" stroke="#6b3f22" strokeOpacity=".45" strokeWidth="2.5" />
+            <g transform="translate(232,172) rotate(30)"><Mug /></g>
+            <Dice seed={7} points={[[158, 200], [184, 214], [196, 188], [132, 214]]} />
+            <Cobweb angle={-140} radius={97} size={84} />
+            <Cobweb angle={52} radius={97} size={62} />
+            <Cobweb angle={-18} radius={132} size={58} spread={40} />
+            <path d="M166,142 L181,148" stroke="#fff6e4" strokeOpacity=".85" />
+            <g transform="translate(186,150) rotate(110)" stroke="#2c1a14" fill="#2c1a14" strokeLinecap="round">
+                <path d="M-3,-1 L-9,-6 M-3,0 L-10,0 M-3,2 L-9,6 M3,-1 L9,-6 M3,0 L10,0 M3,2 L9,6" strokeWidth="1.4" fill="none" /><circle r="4" /><circle cy="-4" r="2.2" />
+            </g>
+        </svg>
+    );
+}
+
 export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDelete }: {
     campaign: Campaign;
     username: string;
@@ -187,8 +227,10 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
     // SL immer auf den ersten Platz
     const people = [invited.find(p => p.username === dmName) ?? { username: dmName, avatar: undefined, characterName: undefined, characterImage: undefined }, ...invited.filter(p => p.username !== dmName)]
         .map(p => ({ ...p, isDm: p.username === dmName, figure: figureFor(p.username), label: `${p.characterName ? `${p.characterName} (${p.username})` : p.username}${p.username === dmName ? ` - ${t('DM')}` : ''}` }));
-    const wide = people.length - 1 > ROUND_TABLE_PLAYERS;
-    const width = wide ? 780 : 360;
+    const wide = people.length > ROUND_TABLE_SEATS;
+    // Breiter Tisch: links und rechts ist schon Platz
+    const [left, width] = wide ? [0, 780] : [-MARGIN, 360 + 2 * MARGIN];
+    const height = 360 + 2 * MARGIN;
     const seed = stableHash(campaign.id);
     const round = wide ? null : roundSeats(people.length);
     const seats = round ? round.seats : wideSeats(people.length);
@@ -199,7 +241,7 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
     return (
         <article className={`tv-table${wide ? ' tv-wide' : ''}`} data-testid="campaign-table" data-campaign-id={campaign.id} data-wide={wide}>
             <Link href={href} className="tv-ring" aria-label={`${t('Open Campaign')}: ${campaign.name}`}>
-                <svg viewBox={`0 0 ${width} 360`} aria-hidden="true">
+                <svg viewBox={`${left} ${-MARGIN} ${width} ${height}`} aria-hidden="true">
                     {round ? round.stools.map(([x, y], i) => <Stool key={i} x={x} y={y} />) : <Stool x={700} y={180} />}
                     {seats.map((s, i) => <ellipse key={i} cx={n1(s.x)} cy={n1(s.y + 6)} rx={28 * s.scale} ry={25 * s.scale} fill="#3c1c0c" opacity=".28" />)}
                     {round ? (
@@ -241,8 +283,8 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
                                 <span
                                     className="tv-who" data-dm={person.isDm}
                                     style={{
-                                        left: `${n1(((x + (29 * ux - 46 * uy) * scale) / width) * 100)}%`, top: `${n1(((y + (29 * uy + 46 * ux) * scale) / 360) * 100)}%`,
-                                        ...(scale < 1 ? { width: `${n1(5.7 * scale)}%` } : {}),
+                                        left: `${n1(((x + PICTURE_OFFSET * ux * scale - left) / width) * 100)}%`, top: `${n1(((y + PICTURE_OFFSET * uy * scale + MARGIN) / height) * 100)}%`,
+                                        ...(scale < 1 ? { width: `${n1(5.4 * scale)}%` } : {}),
                                     }}
                                 >
                                     <Avatar className="h-full w-full">

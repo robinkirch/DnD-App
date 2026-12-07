@@ -2,7 +2,7 @@ import type {
     Campaign, CampaignUpdateData, Category, CreateCampaign, DamageType, Grimoire, InventoryItem, Monster, Note, Quest,
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
-import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
+import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
 import type { MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
@@ -273,6 +273,11 @@ export async function getInventory(campaignId: string, inventoryName: string = '
 /** Hauptinventar eines Spielers (selbst oder als DM). */
 export async function getPlayerInventory(campaignId: string, username: string): Promise<InventoryItem[]> {
     return mapInventoryData((await api.get(campaignPath(campaignId, `/inventory/players/${enc(username)}`))).data);
+}
+
+/** DM: entfernte Spieler, die noch Items oder Geld haben. */
+export async function getFormerPlayers(campaignId: string): Promise<FormerPlayer[]> {
+    return (await api.get(campaignPath(campaignId, '/inventory/former-players'))).data;
 }
 
 /** Kapazität des Hauptinventars eines Spielers. `capacity` null = unbegrenzt (Modus "free"). */

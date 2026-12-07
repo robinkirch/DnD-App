@@ -28,7 +28,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
     allowedStamps: MapStamp[];
     onChange: (markerId: string, patch: MapMarkerUpdate) => void;
     onDelete: (marker: MapMarker) => void;
-    onOpenQuestboard: (boardId: string, questId?: string) => void;
+    onOpenQuestboard?: (boardId: string, questId?: string) => void;
     /** Mit der Karte verknüpfte Questbretter (ihre Aufträge lassen sich direkt verknüpfen). */
     linkedBoards?: Questboard[];
 }) {
@@ -101,14 +101,14 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                     <div className="flex items-center gap-2">
                         {marker.ref.type === 'questboard' ? (
                             marker.ref.exists
-                                ? <Button size="sm" variant="secondary" onClick={() => onOpenQuestboard(marker.ref!.id)} data-testid="marker-open-questboard">{t('Questboard')}: {marker.ref.name}</Button>
+                                ? !onOpenQuestboard ? <span className="text-sm">{t('Questboard')}: {marker.ref.name}</span> : <Button size="sm" variant="secondary" onClick={() => onOpenQuestboard(marker.ref!.id)} data-testid="marker-open-questboard">{t('Questboard')}: {marker.ref.name}</Button>
                                 : <span className="text-sm text-muted-foreground">{t('This entry no longer exists.')}</span>
                         ) : <RefChip refData={marker.ref as ResolvedRef} />}
                         {edit && <Button size="icon" variant="ghost" aria-label={t('Remove link')} onClick={() => onChange(marker.id, { ref: null })}><Link2Off className="h-4 w-4" /></Button>}
                     </div>
                 ) : null}
-                {marker.ref && questBoard ? (
-                    <Button size="sm" variant="secondary" className="w-full" onClick={() => onOpenQuestboard(questBoard.id, marker.ref!.id)} data-testid="marker-open-quest">
+                {marker.ref && questBoard && onOpenQuestboard ? (
+                    <Button size="sm" variant="secondary" className="w-full" onClick={() => onOpenQuestboard?.(questBoard.id, marker.ref!.id)} data-testid="marker-open-quest">
                         <ScrollText className="mr-2 h-4 w-4" />{t('Open in questboard')}
                     </Button>
                 ) : !marker.ref && !edit && <p className="text-sm text-muted-foreground">{t('No link')}</p>}

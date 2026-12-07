@@ -5,12 +5,13 @@
   Keep the same versions as de.md.
 -->
 
-## 1.25.1 – 2026-12-07
+## 1.27.0 – 2026-12-07
 
 ### New
 - **Invite by link (Dungeon Masters):** Instead of typing usernames, you send your group a link. You decide how many days it is valid and can deactivate it at any time. Find it in the "…" menu at the table and in the campaign settings.
 - **Join a campaign:** Open the link, sign in or create an account, and you have a seat at the table.
 - **Remove players (Dungeon Masters):** In the campaign settings under "Grimoire & Players". Character and inventory are kept in case they return.
+- **Items of former players (Dungeon Masters):** If a removed player still has something in their inventory, you find them in the "Character" tab in the selection under "Former players" and can hand their items to others.
 - **The home page is now a tavern:** The innkeeper greets you, and every campaign is a table with your group sitting around it. Each player has a fixed figure. Large groups get a long table.
 - **Light or dark:** The home page and the template builder follow your device. Click the sun or moon in the top bar to switch.
 - **Library (Dungeon Masters):** Grimoires are books on a shelf, and the one you pick lies open below. You choose the colour, symbol and text of the cover.
@@ -23,12 +24,17 @@
 - Copying and deleting a campaign is now in the "…" menu at the table.
 - The light when you enter the tavern is darker and no longer dazzling.
 - Unsaved changes in the campaign settings are no longer lost when you briefly switch tabs.
+- **Sections for players (Dungeon Masters):** Sub-tabs can now be hidden one by one: sheet, inventory, workbench, questboards and maps. If "Character" was hidden before, only the sheet is hidden now.
 
 ### Safer
 - Nobody can add you to a campaign without your consent any more.
 
 ### Fixed
 - Recipes with quantities like "1/2" or "Some" can be saved again. The workbench now counts them: whole pieces are used up, so two potions with "1/2" herb each need one herb. "Some" counts as one piece.
+- If no carrying capacity is set, the inventory slots of the campaign apply again, and the inventory shows the slots in use.
+- Groups of nine or more (including the Dungeon Master) now sit at the long table.
+- Player pictures at the tables now sit right behind the figures.
+- If you have no campaign yet, you find an abandoned table, cobwebs included.
 
 ## 1.21.0 – 2026-12-06
 

@@ -584,7 +584,7 @@
                   "all"
                 ]
               },
-              "character": {
+              "sheet": {
                 "type": "object",
                 "properties": {
                   "all": {
@@ -602,7 +602,61 @@
                   "all"
                 ]
               },
-              "world": {
+              "inventory": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "crafting": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "quests": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "maps": {
                 "type": "object",
                 "properties": {
                   "all": {
@@ -673,9 +727,45 @@
                 "required": [
                   "all"
                 ]
+              },
+              "character": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
+              },
+              "world": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "players": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "description": "Abweichung je Spieler (Key = Username)"
+                  }
+                },
+                "required": [
+                  "all"
+                ]
               }
             },
-            "description": "Fehlt ein Reiter, ist er für alle sichtbar. Reiter: recipes, character, world, bestiary, notes, log"
+            "description": "Fehlt ein Bereich, ist er für alle sichtbar. Bereiche: recipes, sheet, inventory, crafting, quests, maps, bestiary, notes, log. Veraltet, nur beim Schreiben: character, world"
           }
         },
         "required": [
@@ -2226,6 +2316,34 @@
           "freeMode",
           "usedSlots",
           "backpackSlots"
+        ]
+      },
+      "FormerPlayer": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "characterName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "number",
+            "description": "Anzahl Item-Stapel"
+          },
+          "money": {
+            "type": "string",
+            "description": "\"gold,silver,copper\""
+          }
+        },
+        "required": [
+          "username",
+          "characterName",
+          "items",
+          "money"
         ]
       },
       "ItemId": {
@@ -7631,6 +7749,75 @@
           },
           "401": {
             "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/inventory/former-players": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Entfernte Spieler mit Items oder Geld (nur DM)",
+        "description": "Ihre Items liefert `GET …/inventory/players/:username`, verschieben wie gewohnt mit `POST …/inventory/items/:itemId/move`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormerPlayer"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
             "content": {
               "application/json": {
                 "schema": {
@@ -13141,7 +13328,7 @@
                           "all"
                         ]
                       },
-                      "character": {
+                      "sheet": {
                         "type": "object",
                         "properties": {
                           "all": {
@@ -13159,7 +13346,61 @@
                           "all"
                         ]
                       },
-                      "world": {
+                      "inventory": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "crafting": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "quests": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "maps": {
                         "type": "object",
                         "properties": {
                           "all": {
@@ -13230,9 +13471,45 @@
                         "required": [
                           "all"
                         ]
+                      },
+                      "character": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
+                      },
+                      "world": {
+                        "type": "object",
+                        "properties": {
+                          "all": {
+                            "type": "boolean"
+                          },
+                          "players": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "Abweichung je Spieler (Key = Username)"
+                          }
+                        },
+                        "required": [
+                          "all"
+                        ]
                       }
                     },
-                    "description": "Fehlt ein Reiter, ist er für alle sichtbar. Reiter: recipes, character, world, bestiary, notes, log"
+                    "description": "Fehlt ein Bereich, ist er für alle sichtbar. Bereiche: recipes, sheet, inventory, crafting, quests, maps, bestiary, notes, log. Veraltet, nur beim Schreiben: character, world"
                   }
                 },
                 "required": [

@@ -8,7 +8,7 @@ import { updateCampaignSettings } from '@/lib/data-service';
 import { queryKeys, useCampaign, useCampaignGrimoire, useInvalidate } from '@/lib/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CampaignUpdateData } from '@/lib/types';
-import { isCampaignDm, isTabVisible, type CampaignTab } from '@tavern/shared';
+import { isCampaignDm, isSectionVisible, isTabVisible, SECTIONS_OF_TAB, TAB_SECTIONS, type CampaignTab } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 
 import { Header } from '@/components/header';
@@ -29,7 +29,7 @@ import { WorldTab, type WorldFocus, type WorldView } from '@/components/world/wo
 import { DiceOverlayProvider } from '@/components/dice/dice-overlay';
 import { DiceButton } from '@/components/dice/dice-button';
 
-/** Reihenfolge der Reiter (Schlüssel wie in `tabSettings`). */
+/** Reihenfolge der Reiter. */
 const CAMPAIGN_TAB_ORDER: CampaignTab[] = ['recipes', 'character', 'world', 'bestiary', 'notes', 'log'];
 
 export default function CampaignPage() {
@@ -115,8 +115,14 @@ export default function CampaignPage() {
 	const availableTabs = CAMPAIGN_TAB_ORDER.filter(key => key !== 'character' || !!campaign.grimoireId);
 	const shownTabs = isCreator ? availableTabs : availableTabs.filter(key => isTabVisible(tabSettings, key, user.username));
 	const activeTab: CampaignTab | undefined = shownTabs.includes(tab) ? tab : shownTabs[0];
-	// DM: Hinweis am Reiter, wenn er für mindestens einen Spieler ausgeblendet ist
-	const hiddenFor = (key: CampaignTab) => players.filter(name => !isTabVisible(tabSettings, key, name)).length;
+	// Unterreiter (Charakter, Quests & Karten) blendet der DM einzeln aus
+	const sections = TAB_SECTIONS.filter(key => isCreator || isSectionVisible(tabSettings, key, user.username));
+	// DM: Hinweis am Reiter, wenn er oder einer seiner Unterreiter für mindestens einen Spieler ausgeblendet ist
+	const hiddenHint = (key: CampaignTab): string | null => {
+		if (!isCreator || !players.some(name => SECTIONS_OF_TAB[key].some(section => !isSectionVisible(tabSettings, section, name)))) return null;
+		if (players.every(name => !isTabVisible(tabSettings, key, name))) return t('Hidden for all players');
+		return SECTIONS_OF_TAB[key].length > 1 ? t('Partly hidden for players') : t('Hidden for some players');
+	};
 	const tabMeta: Record<CampaignTab, { icon: React.ReactNode; label: string }> = {
 		recipes: { icon: <BookHeart className="mr-2 h-4 w-4 shrink-0" />, label: t('Grimoires') },
 		character: { icon: <UserRound className="mr-2 h-4 w-4 shrink-0" />, label: t('Character') },
@@ -190,13 +196,12 @@ export default function CampaignPage() {
 						<Tabs value={activeTab} onValueChange={v => { setTab(v as CampaignTab); clearFocus(); }} className="w-full mt-8">
 							<TabsList className='w-full'>
 								{shownTabs.map(key => {
-									const hidden = isCreator ? hiddenFor(key) : 0;
-									const hint = hidden === players.length ? t('Hidden for all players') : t('Hidden for some players');
+									const hint = hiddenHint(key);
 									return (
 										<TabsTrigger key={key} value={key} className="flex-1" data-tour={`tab-${key}`} data-testid={`tab-${key}`}>
 											{tabMeta[key].icon}
 											<span className="truncate">{tabMeta[key].label}</span>
-											{hidden > 0 && (
+											{hint && (
 												<span title={hint} aria-label={hint} data-testid="tab-hidden-indicator" className="ml-2 shrink-0 text-muted-foreground">
 													<EyeOff className="h-3.5 w-3.5" />
 												</span>
@@ -237,7 +242,7 @@ export default function CampaignPage() {
 
 							{campaign.grimoireId && (
 								<TabsContent value="character" className="mt-6">
-									<CharacterHub campaign={campaign} grimoire={grimoire} />
+									<CharacterHub campaign={campaign} grimoire={grimoire} sections={sections} />
 								</TabsContent>
 							)}
 
@@ -245,6 +250,7 @@ export default function CampaignPage() {
 								<WorldTab
 									campaign={campaign}
 									isDm={isCreator}
+									sections={sections}
 									view={worldView}
 									onViewChange={view => { setWorldView(view); clearFocus(); }}
 									focusBoard={focusBoard}

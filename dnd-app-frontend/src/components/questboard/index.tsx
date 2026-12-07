@@ -165,7 +165,7 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
         return <div className="p-20 text-center text-amber-500">{t('Load Quest information')}…</div>;
     }
 
-    const linkedMaps = board ? maps.filter(m => m.questBoardIds.includes(board.id)) : [];
+    const linkedMaps = board && onOpenMap ? maps.filter(m => m.questBoardIds.includes(board.id)) : [];
     const quests = (board?.quests ?? []).filter(q => filter === 'all' || (q.status ?? 'none') === filter).sort(byBoardOrder);
     const count = (f: Filter) => (board?.quests ?? []).filter(q => f === 'all' || (q.status ?? 'none') === f).length;
     const openCount = (b: Questboard) => b.quests.filter(q => q.status === 'none' || q.status === 'accepted' || !q.status).length;

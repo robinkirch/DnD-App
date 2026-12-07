@@ -240,10 +240,45 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
         expect((await campaignAs('dm', seed.campaignId)).tabSettings).toEqual({});
     });
 
+    test('Unterreiter für Spieler: Bogen und Questbretter aus, Inventar, Werkbank und Karten bleiben', async ({ page, browser, seed }) => {
+        const dialog = await openSettings(page, seed.campaignId, 'Sections for players');
+        // Reiter „Charakter“ schaltet alle Unterreiter, danach Inventar und Werkbank wieder ein
+        await dialog.getByTestId('tab-visibility-character-all').click();
+        await expect(dialog.getByTestId('tab-visibility-crafting-all')).not.toBeChecked();
+        await dialog.getByTestId('tab-visibility-inventory-all').click();
+        await dialog.getByTestId('tab-visibility-crafting-all').click();
+        await expect(dialog.getByTestId('tab-visibility-character-all')).toHaveAttribute('data-state', 'indeterminate');
+        await dialog.getByTestId('tab-visibility-quests-all').click();
+        await save(page);
+        expect((await campaignAs('dm', seed.campaignId)).tabSettings).toEqual({ sheet: { all: false }, quests: { all: false } });
+        await expect(page.getByTestId('tab-character').getByTestId('tab-hidden-indicator')).toBeVisible();
+
+        const ctx = await browser.newContext({ storageState: storageStateFor('anna') });
+        const annaPage = await ctx.newPage();
+        await openCampaign(annaPage, seed.campaignId);
+        await annaPage.getByTestId('tab-character').click();
+        await expect(annaPage.getByTestId('subtab-inventory')).toHaveAttribute('data-state', 'active');
+        await expect(annaPage.getByTestId('inventory-capacity')).toBeVisible();
+        await expect(annaPage.getByTestId('subtab-crafting')).toBeVisible();
+        await expect(annaPage.getByTestId('subtab-sheet')).toHaveCount(0);
+        await annaPage.getByTestId('tab-world').click();
+        await expect(annaPage.getByTestId('tab-map')).toHaveAttribute('data-state', 'active');
+        await expect(annaPage.getByTestId('tab-quest')).toHaveCount(0);
+        await ctx.close();
+
+        const again = await openSettings(page, seed.campaignId, 'Sections for players');
+        await again.getByTestId('tabs-show-all').click();
+        await save(page);
+        expect((await campaignAs('dm', seed.campaignId)).tabSettings).toEqual({});
+    });
+
     test('Spieler entfernen: Zugriff weg, Link ungültig, Eingaben bleiben, erneuter Beitritt möglich', async ({ page, seed }) => {
         const dm = await Api.as('dm');
         const carl = await Api.as('carl');
         await joinCampaign(dm, seed.campaignId, 'carl');
+        for (const [item, quantity] of [['E2E Erbstück', 2], ['E2E Andenken', 1]] as const) {
+            await dm.post(`campaigns/${seed.campaignId}/inventory/items`, { name: item, quantity, owner: USERS.carl.username });
+        }
         const { token } = await dm.post<{ token: string }>(`campaigns/${seed.campaignId}/invite`, { days: 1 });
 
         const dialog = await openSettings(page, seed.campaignId, 'General & Appearance');
@@ -262,6 +297,22 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
 
         expect((await carl.raw('get', `campaigns/${seed.campaignId}`)).status()).toBe(404);
         expect((await carl.raw('post', 'invites/accept', { token })).status()).toBe(404);
+
+        // Der DM sieht das Inventar weiter und gibt die Items weiter
+        await openCampaign(page, seed.campaignId);
+        await page.getByTestId('tab-character').click();
+        await page.getByTestId('character-subject').click();
+        await page.getByRole('option', { name: USERS.carl.username }).click();
+        await expect(page.getByTestId('former-item')).toHaveCount(2);
+        await expect(page.getByTestId('subtab-sheet')).toHaveCount(0);
+        await page.locator('[data-testid="former-item"][data-item-name="E2E Erbstück"]').getByTestId('former-move').click();
+        const groupName = (await campaignAs('dm', seed.campaignId)).inventorySettings.additionalInventories[0].name;
+        await page.getByRole('menuitem', { name: groupName, exact: true }).click();
+        await expect(page.getByTestId('former-item')).toHaveCount(1);
+        const group = await dm.get<{ id: string; name: string; quantity: number }[]>(`campaigns/${seed.campaignId}/inventory/groups/${encodeURIComponent(groupName)}`);
+        const heirloom = group.find(i => i.name === 'E2E Erbstück');
+        expect(Number(heirloom?.quantity)).toBe(2);
+        await dm.delete(`campaigns/${seed.campaignId}/inventory/items/${heirloom!.id}`);
         await joinCampaign(dm, seed.campaignId, 'carl');
         expect((await carl.raw('get', `campaigns/${seed.campaignId}`)).status()).toBe(200);
         await carl.dispose();

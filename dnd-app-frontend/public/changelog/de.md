@@ -5,12 +5,13 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.25.1 – 2026-12-07
+## 1.27.0 – 2026-12-07
 
 ### Neu
 - **Einladung per Link (Spielleiter):** Statt Benutzernamen einzutippen, schickst du deiner Runde einen Link. Du bestimmst, wie viele Tage er gilt, und kannst ihn jederzeit deaktivieren. Du findest ihn im Menü „…“ am Tisch und in den Kampagnen-Einstellungen.
 - **Einer Kampagne beitreten:** Öffne den Link, melde dich an oder leg ein Konto an, und schon sitzt du mit am Tisch.
 - **Spieler entfernen (Spielleiter):** In den Kampagnen-Einstellungen unter „Grimoire & Spieler“. Charakter und Inventar bleiben für eine Rückkehr erhalten.
+- **Items ehemaliger Spieler (Spielleiter):** Hat ein entfernter Spieler noch etwas im Inventar, findest du ihn im Reiter „Charakter“ in der Auswahl unter „Ehemalige Spieler“ und kannst seine Items weitergeben.
 - **Die Startseite ist jetzt eine Taverne:** Der Wirt begrüßt dich, und jede Kampagne ist ein Tisch, an dem deine Runde sitzt. Jeder Spieler hat eine feste Figur. Große Runden bekommen einen langen Tisch.
 - **Hell oder dunkel:** Startseite und Vorlagen-Builder richten sich nach deinem Gerät. Ein Klick auf Sonne oder Mond in der Kopfzeile schaltet um.
 - **Bibliothek (Spielleiter):** Grimoires stehen als Bücher im Regal, das gewählte liegt aufgeschlagen darunter. Farbe, Symbol und Text des Einbands suchst du selbst aus.
@@ -23,12 +24,17 @@
 - Kampagne kopieren und löschen findest du jetzt im Menü „…“ am Tisch.
 - Das Licht beim Betreten der Taverne ist dunkler und blendet nicht mehr.
 - Ungespeicherte Änderungen in den Kampagnen-Einstellungen gehen nicht mehr verloren, wenn du kurz den Tab wechselst.
+- **Reiter für Spieler (Spielleiter):** Auch die Unterreiter lassen sich einzeln ausblenden, also Bogen, Inventar, Werkbank, Questbretter und Karten. War bisher „Charakter“ ausgeblendet, fehlt jetzt nur noch der Bogen.
 
 ### Sicherer
 - Niemand kann dich mehr ohne deine Zustimmung in eine Kampagne eintragen.
 
 ### Behoben
 - Rezepte mit Mengen wie „1/2“ oder „Etwas“ lassen sich wieder speichern. Die Werkbank rechnet jetzt damit: Verbraucht werden ganze Stücke, zwei Tränke mit je „1/2“ Kraut brauchen also ein Kraut. „Etwas“ zählt als ein Stück.
+- Ist kein Tragegewicht eingestellt, gelten wieder die Inventarplätze der Kampagne, und das Inventar zeigt die belegten Plätze.
+- Ab neun Personen (mit Spielleiter) sitzt die Runde am langen Tisch.
+- Die Spielerbilder sitzen an den Tischen jetzt direkt hinter den Figuren.
+- Wer noch keine Kampagne hat, findet einen verlassenen Tisch vor, samt Spinnweben.
 
 ## 1.21.0 – 2026-12-06
 

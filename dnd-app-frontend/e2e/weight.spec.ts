@@ -47,6 +47,21 @@ test.describe('Tragegewicht (Spielvorlage D&D 5e)', () => {
             await expect(anna.locator(`[data-testid="inventory-item"][data-item-name="${RECIPES.steinhaut.name}"]`)).toBeVisible();
             await expect(anna.locator('[data-overweight="true"]')).toHaveCount(1);
             await expect(anna.locator('[data-tour="inventory-backpack"]')).toHaveCount(0);
+
+            // Tragegewicht 0 und begrenzte Plätze: wieder belegte Plätze statt Gewicht
+            await page.getByRole('button', { name: T('Edit Campaign') }).click();
+            await page.getByRole('tab', { name: T('Inventory Settings') }).click();
+            await page.getByTestId('weight-default').fill('0');
+            await page.getByRole('combobox', { name: T('Inventory Type') }).click();
+            await page.getByRole('option', { name: T('Limited (Fixed Slots)') }).click();
+            await page.getByLabel(T('Default Player Inventory Slots')).fill('10');
+            await page.getByRole('button', { name: T('Save Changes') }).click();
+            await expect.poll(async () => (await dm.get(`campaigns/${created.id}`)).inventorySettings.defaultSize).toBe(10);
+            await anna.reload();
+            await openCharacterSection(anna, 'inventory');
+            await expect(anna.getByTestId('inventory-capacity')).toHaveText('2 / 10', { timeout: 20_000 });
+            await expect(anna.getByTestId('inventory-weight')).toHaveCount(0);
+            await expect(anna.locator('[data-overweight="true"]')).toHaveCount(0);
             await ctx.close();
         } finally {
             await dm.delete(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/builtin-dnd5e`);

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
 import { isValidIngredientQuantity } from './ingredients';
 import { REF_TYPES } from './refs';
-import { CAMPAIGN_TABS } from './tabs';
+import { LEGACY_TAB_KEYS, TAB_SECTIONS } from './tabs';
 import { GRIMOIRE_COLOR_KEYS, GRIMOIRE_SYMBOLS } from './grimoireLook';
 
 /**
@@ -159,8 +159,8 @@ export const tabVisibilitySchema = z.object({
     all: z.boolean(),
     players: z.record(z.string(), z.boolean()).optional().describe('Abweichung je Spieler (Key = Username)'),
 });
-export const tabSettingsSchema = z.partialRecord(z.enum(CAMPAIGN_TABS), tabVisibilitySchema)
-    .describe(`Fehlt ein Reiter, ist er für alle sichtbar. Reiter: ${CAMPAIGN_TABS.join(', ')}`);
+export const tabSettingsSchema = z.partialRecord(z.enum([...TAB_SECTIONS, ...LEGACY_TAB_KEYS]), tabVisibilitySchema)
+    .describe(`Fehlt ein Bereich, ist er für alle sichtbar. Bereiche: ${TAB_SECTIONS.join(', ')}. Veraltet, nur beim Schreiben: ${LEGACY_TAB_KEYS.join(', ')}`);
 
 /** POST /campaigns/:id/invite – neuer Einladungslink (ersetzt den bisherigen). */
 export const createInviteSchema = z.object({
@@ -670,10 +670,18 @@ export const capacityResponseSchema = z.object({
     freeMode: z.boolean(),
     usedSlots: z.number(),
     backpackSlots: z.number(),
-    /** Inventar-Regel der Spielvorlage: Plätze oder Tragegewicht. */
+    /** Was für diesen Spieler gilt: Plätze oder Tragegewicht (siehe `playerUsesWeight`). */
     mode: z.enum(['slots', 'weight']).optional(),
     /** Nur im Gewichtsmodus: Gesamtgewicht, Limit (null = unbegrenzt), Einheit, Anzahl Items über dem Limit. */
     weight: z.object({ total: z.number(), limit: z.number().nullable(), unit: z.string(), overweight: z.number() }).optional(),
+});
+
+/** Entfernter Spieler, der noch Items oder Geld hat (`GET /campaigns/:id/inventory/former-players`). */
+export const formerPlayerSchema = z.object({
+    username: z.string(),
+    characterName: z.string().nullable(),
+    items: z.number().describe('Anzahl Item-Stapel'),
+    money: z.string().describe('"gold,silver,copper"'),
 });
 
 export const itemIdResponseSchema = z.object({ itemId: z.string() });
@@ -686,6 +694,7 @@ export const splitResultSchema = z.object({ newItemId: z.string(), slot: z.numbe
 export type RecipeInput = z.output<typeof recipeSchema>;
 export type InventoryTarget = z.output<typeof inventoryTargetSchema>;
 export type MoveResult = z.output<typeof moveResultSchema>;
+export type FormerPlayer = z.output<typeof formerPlayerSchema>;
 export type CapacityResponse = z.output<typeof capacityResponseSchema>;
 export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
 export type UpdateProfileResponse = z.output<typeof updateProfileResponseSchema>;

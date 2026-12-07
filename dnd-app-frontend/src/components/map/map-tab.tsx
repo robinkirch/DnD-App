@@ -39,7 +39,8 @@ const writeStored = (campaignId: string, mapId: string) => { try { localStorage.
  */
 export function MapTab({ campaign, onOpenQuestboard, focus }: {
     campaign: Campaign;
-    onOpenQuestboard: (boardId: string, questId?: string) => void;
+    /** Fehlt, wenn der DM die Questbretter für diesen Spieler ausblendet. */
+    onOpenQuestboard?: (boardId: string, questId?: string) => void;
     /** Von außen gewählte Karte, optional mit der Markierung eines Auftrags (`at` erlaubt dasselbe Ziel erneut). */
     focus?: { id: string; questId?: string; at: number } | null;
 }) {
@@ -126,9 +127,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus }: {
 
     // Verknüpfte Questbretter und ihre Aufträge
     const questboards = useQuestboards(campaignId, true);
+    const hasQuestboards = !!onOpenQuestboard;
     const linkedBoards = useMemo(
-        () => (questboards.data ?? []).filter(b => current?.questBoardIds.includes(b.id)),
-        [questboards.data, current?.questBoardIds],
+        () => (hasQuestboards ? questboards.data ?? [] : []).filter(b => current?.questBoardIds.includes(b.id)),
+        [questboards.data, current?.questBoardIds, hasQuestboards],
     );
     const markersKey = currentId ? queryKeys.mapMarkers(campaignId, currentId) : null;
     const setMarkers = useCallback((update: (list: MapMarker[]) => MapMarker[]) => {
@@ -368,7 +370,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus }: {
                         <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-headline text-2xl" data-testid="map-title">{current.name}</h3>
                             {linkedBoards.map(b => (
-                                <button key={b.id} type="button" onClick={() => onOpenQuestboard(b.id)} data-testid="map-board-link"
+                                <button key={b.id} type="button" onClick={() => onOpenQuestboard?.(b.id)} data-testid="map-board-link"
                                     className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold hover:border-primary">
                                     <ScrollText className="h-3.5 w-3.5" />{b.cityName}
                                 </button>
@@ -448,7 +450,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus }: {
                         />
                     </div>
 
-                    {linkedBoards.length > 0 && (
+                    {linkedBoards.length > 0 && onOpenQuestboard && (
                         <MapQuestList
                             boards={linkedBoards}
                             markers={markers}

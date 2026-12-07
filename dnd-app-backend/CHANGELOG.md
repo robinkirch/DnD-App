@@ -9,6 +9,16 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.2.0 – 2026-12-07 (Shared 0.29.0, Frontend 1.27.0)
+
+🟢 **Inventare entfernter Spieler:** `GET /campaigns/:id/inventory/former-players` (nur DM) → `[{ username, characterName, items, money }]`, nur Spieler mit Items oder Geld. Items lesen und verschieben über die vorhandenen Routen; ein getragener Rucksack muss vorher abgelegt werden (`PUT …/players/:username/backpack` mit `itemId: null`).
+
+## 3.1.0 – 2026-12-07 (Shared 0.28.0, Frontend 1.26.0)
+
+🟡 **`tabSettings` je Unterreiter** (keine Migration): Schlüssel sind jetzt `recipes`, `sheet`, `inventory`, `crafting`, `quests`, `maps`, `bestiary`, `notes`, `log` (`TAB_SECTIONS`). Antworten enthalten `character` und `world` nicht mehr; beim Schreiben werden sie noch angenommen. Gespeicherte Altwerte werden beim Lesen übersetzt: `character` blendet nur noch den Bogen aus (Inventar und Werkbank sind wieder sichtbar), `world` Questbretter und Karten.
+
+🟡 **Plätze statt Gewicht, wenn kein Tragegewicht gesetzt ist:** Begrenzt die Spielvorlage nach Gewicht, hat ein Spieler aber weder Standard- noch eigenes Tragegewicht und ist das Inventar auf Plätze begrenzt (`type: 'limited'`, Größe > 0), gelten die Plätze. `GET …/capacity` liefert dann `mode: 'slots'` ohne `weight`. Ohne beides weiter Gewicht ohne Limit.
+
 ## 3.0.0 – 2026-12-07 (Shared 0.27.0, Frontend 1.25.1)
 
 🔴 **Einladungslink statt Usernames** (Main-Migration 007: `CampaignInvites`). Vor dem Deployment die Main-DB sichern, Frontend und Backend zusammen ausliefern.
