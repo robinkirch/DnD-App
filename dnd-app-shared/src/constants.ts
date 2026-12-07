@@ -22,6 +22,11 @@ export type RecoveryMethod = (typeof RECOVERY_METHODS)[number];
 /** Mindestlänge für neue Passwörter (Registrierung, Reset, Änderung). */
 export const PASSWORD_MIN_LENGTH = 8;
 
+/** Gültigkeit eines Einladungslinks in Tagen (Auswahl im Frontend, die API nimmt 1 bis MAX_INVITE_DAYS). */
+export const INVITE_DAYS = [1, 3, 7, 14, 30] as const;
+export const DEFAULT_INVITE_DAYS = 7;
+export const MAX_INVITE_DAYS = 30;
+
 /** Sprachen für E-Mails (sonst Deutsch). */
 export const MAIL_LANGUAGES = ['de', 'en'] as const;
 export type MailLanguage = (typeof MAIL_LANGUAGES)[number];

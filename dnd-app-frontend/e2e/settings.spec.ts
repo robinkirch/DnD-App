@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, asUser, openCampaign, openCharacterSection, selectSubject } from './fixtures/test';
 import { T } from './fixtures/i18n';
-import { Api, storageStateFor } from './fixtures/api';
+import { Api, joinCampaign, storageStateFor } from './fixtures/api';
 import { CATEGORIES, RECIPES, USERS } from './fixtures/seed-data';
 
 /**
@@ -43,7 +43,7 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
     test('Rechte: Kategorie für einen Spieler sperren und wieder freigeben', async ({ page, seed }) => {
         const setTrankFor = async (level: 'No Access' | 'Partial Access') => {
             const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-            await dialog.getByRole('button', { name: new RegExp(USERS.ben.username) }).click();
+            await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
             const row = dialog.getByRole('row').filter({ has: page.getByRole('cell', { name: CATEGORIES.trank.name, exact: true }) });
             await row.getByRole('combobox').click();
             await page.getByRole('option', { name: T(level) }).click();
@@ -63,7 +63,7 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
 
     test('Rechte: der DM wird nicht aufgeführt', async ({ page, seed }) => {
         const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-        await expect(dialog.getByRole('button', { name: new RegExp(USERS.ben.username) })).toBeVisible();
+        await expect(dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false })).toBeVisible();
         await expect(dialog.getByRole('button', { name: new RegExp(USERS.dm.username + '\b') })).toHaveCount(0);
     });
 
@@ -78,7 +78,7 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
         expect((await benRecipes()).some(r => r.id === RECIPES.explosion.id)).toBe(false);
 
         let dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-        await dialog.getByRole('button', { name: new RegExp(USERS.ben.username) }).click();
+        await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
         const exceptions = dialog.getByTestId('recipe-exceptions');
         await exceptions.getByLabel(T('Search recipe to add an exception...')).fill('Explosion');
         await exceptions.getByRole('button', { name: RECIPES.explosion.name }).click();
@@ -90,7 +90,7 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
 
         // Ausnahme wieder entfernen
         dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-        await dialog.getByRole('button', { name: new RegExp(USERS.ben.username) }).click();
+        await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
         await dialog.getByRole('button', { name: new RegExp(`${T('Remove exception')}: ${RECIPES.explosion.name}`) }).click();
         await save(page);
         expect((await benRecipes()).some(r => r.id === RECIPES.explosion.id)).toBe(false);
@@ -99,7 +99,7 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
     test('Rechte: Tracking bearbeiten erlaubt dem Spieler, die Zeit weiterzuschalten', async ({ page, browser, seed }) => {
         const toggle = async () => {
             const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-            await dialog.getByRole('button', { name: new RegExp(USERS.ben.username) }).click();
+            await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
             await dialog.getByRole('checkbox', { name: T('Can Edit Campaign Tracking (Date/Weather)') }).click();
             await save(page);
         };
@@ -136,7 +136,7 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
 
         const toggle = async () => {
             const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-            await dialog.getByRole('button', { name: new RegExp(USERS.ben.username) }).click();
+            await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
             await dialog.getByRole('checkbox', { name: T('Can Edit Bestiary & NPCs') }).click();
             await save(page);
         };
@@ -240,17 +240,32 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
         expect((await campaignAs('dm', seed.campaignId)).tabSettings).toEqual({});
     });
 
-    test('Spieler: weiteren Spieler einladen', async ({ page, seed }) => {
-        const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-        const invited = dialog.getByLabel(T('Invited Players (Usernames, comma-separated)'));
-        const current = await invited.inputValue();
-        await invited.fill(`${current}, ${USERS.carl.username}`);
-        await save(page);
-
+    test('Spieler entfernen: Zugriff weg, Link ungültig, Eingaben bleiben, erneuter Beitritt möglich', async ({ page, seed }) => {
+        const dm = await Api.as('dm');
         const carl = await Api.as('carl');
-        const campaigns = await carl.get<any[]>('campaigns');
-        expect(campaigns.some(c => c.id === seed.campaignId)).toBe(true);
+        await joinCampaign(dm, seed.campaignId, 'carl');
+        const { token } = await dm.post<{ token: string }>(`campaigns/${seed.campaignId}/invite`, { days: 1 });
+
+        const dialog = await openSettings(page, seed.campaignId, 'General & Appearance');
+        const name = dialog.getByLabel(T('Campaign Name'));
+        const original = await name.inputValue();
+        await name.fill('E2E ungespeichert');
+        await dialog.getByRole('tab', { name: T('Grimoire & Players') }).click();
+        const row = dialog.locator(`[data-testid="campaign-player"][data-username="${USERS.carl.username}"]`);
+        await row.getByRole('button').click();
+        await page.getByRole('button', { name: T('Confirm') }).click();
+        await expect(row).toHaveCount(0);
+        await expect(dialog.getByTestId('invite-link')).toHaveCount(0);
+        await dialog.getByRole('tab', { name: T('General & Appearance') }).click();
+        await expect(name).toHaveValue('E2E ungespeichert');
+        await name.fill(original);
+
+        expect((await carl.raw('get', `campaigns/${seed.campaignId}`)).status()).toBe(404);
+        expect((await carl.raw('post', 'invites/accept', { token })).status()).toBe(404);
+        await joinCampaign(dm, seed.campaignId, 'carl');
+        expect((await carl.raw('get', `campaigns/${seed.campaignId}`)).status()).toBe(200);
         await carl.dispose();
+        await dm.dispose();
     });
 });
 

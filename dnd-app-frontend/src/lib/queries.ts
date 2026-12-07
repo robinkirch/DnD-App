@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import {
     fetchDamageTypes, getAllQuestBoards, getCampaignById, getCampaignGrimoire, getCampaignsForUser, getFullSessions,
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
-    getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery,
+    getPlayerInventoryCapacity, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
     getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getMapPresence, getMapStrokes,
 } from './data-service';
@@ -26,6 +26,7 @@ export const queryKeys = {
     notes: (campaignId: string) => ['campaign', campaignId, 'notes'] as const,
     questboards: (campaignId: string) => ['campaign', campaignId, 'questboards'] as const,
     sessions: (campaignId: string) => ['campaign', campaignId, 'sessions'] as const,
+    campaignInvite: (campaignId: string) => ['campaign', campaignId, 'invite'] as const,
     accountRecovery: (campaignId: string) => ['campaign', campaignId, 'account-recovery'] as const,
 
     inventory: (campaignId: string) => ['campaign', campaignId, 'inventory'] as const,
@@ -74,6 +75,10 @@ export function useInvalidate() {
 /** Gesehene Touren und gelesener Changelog (selten geändert, daher lange frisch). */
 export const useOnboarding = (enabled = true) =>
     useQuery({ queryKey: queryKeys.onboarding, queryFn: getOnboarding, enabled, staleTime: 30 * 60 * 1000 });
+
+/** DM: aktiver Einladungslink der Kampagne. */
+export const useCampaignInvite = (campaignId: string) =>
+    useQuery({ queryKey: queryKeys.campaignInvite(campaignId), queryFn: () => getCampaignInvite(campaignId), staleTime: 0 });
 
 /** DM: Passwort-Wiederherstellung der Spieler einer Kampagne. */
 export const useAccountRecovery = (campaignId: string, enabled = true) =>

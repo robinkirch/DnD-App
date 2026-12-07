@@ -15,6 +15,7 @@ import { baseUrlOf } from '../../services/images';
 import { randomInt } from 'node:crypto';
 import { generateId, getUserByName, getUsersByIds, parseJson, type User } from '../../util';
 import { mainPool } from '../../grimoirePoolManager';
+import { campaignMemberNames } from '../../services/campaignMembers';
 import { documentedRouter } from '../../http/documentedRouter';
 import { schemas } from '../../docs/openapi';
 import { loadItem } from '../../services/inventory';
@@ -228,8 +229,10 @@ r.get('/characters', {
     const t = await loadCampaignTemplate(ctx);
     if (!ctx.isDm) return res.json([await characterResponse(ctx, ctx.user, t)]);
     const [rows]: any = await ctx.pool.execute('SELECT id, username, campaignId FROM Users WHERE campaignId = ? AND id <> ? ORDER BY username', [ctx.campaignId, ctx.user.id]);
+    // Entfernte Spieler behalten ihren Eintrag in der Grimoire-DB, gehören aber nicht mehr zur Runde
+    const members = new Set(await campaignMemberNames(ctx.campaignId));
     const result = [];
-    for (const row of rows) result.push(await characterResponse(ctx, { id: row.id, name: row.username, campaign: row.campaignId }, t));
+    for (const row of rows) if (members.has(row.username)) result.push(await characterResponse(ctx, { id: row.id, name: row.username, campaign: row.campaignId }, t));
     res.json(result);
 });
 
@@ -448,8 +451,10 @@ r.post('/progression/phase', {
     const t = await loadCampaignTemplate(ctx);
     if (t.settings.pendingPhase) throw new HttpError(409, 'A phase is already running.');
     const [rows]: any = await ctx.pool.execute('SELECT userId FROM Characters WHERE campaignId = ?', [ctx.campaignId]);
+    const [members, users] = await Promise.all([campaignMemberNames(ctx.campaignId), getUsersByIds(ctx.pool, rows.map((row: any) => row.userId))]);
     const results: Record<string, any[]> = {};
     for (const row of rows) {
+        if (!members.includes(users.get(row.userId)?.name ?? '')) continue; // entfernte Spieler
         const { data } = await characterDataOf(ctx.pool, row.userId, t.template);
         const rolled = engine(() => rollCheckmarkPhase(t.template, track, data, serverRng, languageOf(t.template)));
         if (rolled.length) results[row.userId] = rolled;

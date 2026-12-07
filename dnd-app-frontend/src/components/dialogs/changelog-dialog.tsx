@@ -96,7 +96,7 @@ export function ChangelogButton() {
                                         {entry.label && <span className="text-sm font-normal text-muted-foreground">{entry.label}</span>}
                                         {isNew && <Badge data-testid="changelog-new" className="bg-amber-500 text-black hover:bg-amber-500">{t('New')}</Badge>}
                                     </h3>
-                                    <div className="prose prose-invert prose-sm max-w-none mt-2">
+                                    <div className="prose dark:prose-invert prose-sm max-w-none mt-2">
                                         <ReactMarkdown remarkPlugins={[remarkGfm]}>{entry.body}</ReactMarkdown>
                                     </div>
                                 </section>

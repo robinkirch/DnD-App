@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { MailWarning } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { PUBLIC_PATHS, useAuth } from '@/context/auth-context';
+import { isPublicPath, useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
 import { resendVerification, updateRecovery } from '@/lib/authService';
 import { PASSWORD_MIN_LENGTH } from '@tavern/shared';
+import { AppFooter } from '@/components/legal/app-footer';
 import { AuthShell } from './auth-shell';
 
 /**
@@ -25,7 +26,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
     const { user, mustChangePassword } = useAuth();
     const pathname = usePathname();
     // Öffentliche Seiten (z. B. E-Mail bestätigen) bleiben erreichbar
-    if (!user || PUBLIC_PATHS.includes(pathname)) return <>{children}</>;
+    if (!user || isPublicPath(pathname)) return <>{children}</>;
     if (mustChangePassword) return <ForcedPasswordChange />;
 
     const recovery = user.recovery;
@@ -36,6 +37,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
         <>
             {recovery?.pendingEmail && <PendingEmailBanner email={recovery.pendingEmail} />}
             {children}
+            {/* Die Einladungsseite bringt den Footer der Anmeldeseite mit */}
+            {pathname !== '/join' && <AppFooter />}
         </>
     );
 }

@@ -9,6 +9,25 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.0.0 – 2026-12-07 (Shared 0.27.0, Frontend 1.25.1)
+
+🔴 **Einladungslink statt Usernames** (Main-Migration 007: `CampaignInvites`). Vor dem Deployment die Main-DB sichern, Frontend und Backend zusammen ausliefern.
+- `POST /campaigns` und `PUT /campaigns/:id` ignorieren `invitedUsernames`: Spieler kommen nur noch per Einladung dazu, `PUT` ändert die Spielerliste nicht mehr. In Antworten bleibt das Feld. Grund: Ein DM konnte fremde Spieler ungefragt eintragen und ihnen danach ein Einmal-Passwort erzeugen.
+- Nur DM: `GET /campaigns/:id/invite` → `{ invite: { token, expiresAt } | null }`, `POST …/invite` `{ days }` (1–30, Standard 7; ersetzt den bisherigen Link), `DELETE …/invite`. Ein Link je Kampagne, mehrfach nutzbar.
+- Angemeldet: `POST /invites/lookup` und `POST /invites/accept`, jeweils `{ token }` im Body (nicht in der URL, damit er nicht im Log steht). Ungültig/abgelaufen → 404, höchstens 60 Aufrufe je Account und Stunde.
+- Nur DM: `DELETE /campaigns/:id/players/:username` entfernt einen Spieler und macht den aktiven Link ungültig. Daten in der Grimoire-DB bleiben und gelten nach erneutem Beitritt wieder.
+- 🟡 `GET /characters` (DM) und neue Prüfphasen enthalten entfernte Spieler nicht mehr.
+
+🟡 **Zutatenmengen als Text:** `components[].quantity` nimmt Zahlen, Brüche („1/2“, „1 1/2“) und Text („Etwas“) an und wird als Text gespeichert; leer, 0, negativ oder „/0“ → 400. `POST /inventory/craft` rechnet mit `ingredientTotal()` aus `@tavern/shared`: erst mal Anzahl, dann auf ganze Stücke aufrunden, Text ohne Zahl = 1 Stück. Vorher ließen sich solche Rezepte ohne Zutat herstellen.
+
+🟡 **Routen nur für den DM** (`PUT`/`DELETE /campaigns/:id`, Kopieren, Einladung, Passwort-Hilfe): Mitglieder ohne DM-Rolle bekommen 403 statt 404, Fremde weiter 404.
+
+## 2.28.0 – 2026-12-07 (Shared 0.25.0, Frontend 1.23.0)
+
+🟢 **Aussehen eines Grimoires** (Main-Migration 006: `Grimoires.color`, `Grimoires.symbol`). Vor dem Deployment die Main-DB sichern.
+- `POST /grimoires` und `PUT /grimoires/:id` nehmen optional `color` (Schlüssel aus `GRIMOIRE_COLORS`) und `symbol` (`GRIMOIRE_SYMBOLS`) an. Bei `PUT`: fehlt = unverändert, `null` = automatisch. Unbekannte Werte → 400.
+- Alle Grimoire-Antworten (Liste, Einzelansicht, Kampagnensicht) enthalten `color` und `symbol` (`null` = nicht gewählt). `grimoireLook()` aus `@tavern/shared` leitet dann eine feste Kombination aus der ID ab.
+
 ## 2.27.0 – 2026-12-02 (Shared 0.24.0, Frontend 1.16.0)
 
 🟢 **Würfel-Warteschlange für alle** (Grimoire-Migration 015: `Rolls.seq` laufende Nummer, `Rolls.seed`).

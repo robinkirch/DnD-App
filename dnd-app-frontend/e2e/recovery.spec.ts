@@ -41,7 +41,7 @@ test.describe('Registrierung und Reset per E-Mail', () => {
         await choice.getByLabel(T('Via email')).check();
         await choice.locator('input[type="email"]').fill(NEW_EMAIL);
         await page.getByRole('button', { name: T('Join the Journey') }).click();
-        await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+        await expect(page.getByTestId('dashboard-title')).toBeVisible();
         await expect(page.getByTestId('pending-email-banner')).toContainText(NEW_EMAIL);
         // Einführungstour für den neuen Account überspringen (würde Klicks abfangen)
         const erik = await Api.login(NEW_USER, 'Erik-Passwort-1');
@@ -55,7 +55,7 @@ test.describe('Registrierung und Reset per E-Mail', () => {
         await page.goto(verify.link.replace(/^https?:\/\/[^/]+/, ''));
         await expect(page.getByTestId('email-verified')).toContainText(NEW_EMAIL);
         await page.getByRole('link', { name: T('Back to the tavern') }).click();
-        await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+        await expect(page.getByTestId('dashboard-title')).toBeVisible();
         await expect(page.getByTestId('pending-email-banner')).toHaveCount(0);
 
         // Derselbe Link funktioniert kein zweites Mal
@@ -80,13 +80,14 @@ test.describe('Registrierung und Reset per E-Mail', () => {
         await page.getByLabel(T('Confirm New Password')).fill('Erik-Neu-2');
         await page.getByRole('button', { name: T('Save password') }).click();
         await page.getByTestId('reset-done').click();
+        await expect(page).toHaveURL(/\/login/);
 
         // Altes Passwort gilt nicht mehr, neues schon
         await login(page, NEW_USER, 'Erik-Passwort-1');
         await expect(page.getByText(T('Failed to log in or create account. Please try a different username or check your credentials.'))).toBeVisible();
         await page.getByLabel(T('Password'), { exact: true }).fill('Erik-Neu-2');
         await page.getByRole('button', { name: T('Enter the Tavern') }).click();
-        await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+        await expect(page.getByTestId('dashboard-title')).toBeVisible();
     });
 
     test('Passwort vergessen für unbekannte Accounts und DM-Methode: gleiche Antwort, keine Mail', async ({ page }) => {
@@ -130,7 +131,7 @@ test.describe('Einmal-Passwort vom DM', () => {
         await forced.getByLabel(T('New Password'), { exact: true }).fill('Ben-Neu-123');
         await forced.getByLabel(T('Confirm New Password')).fill('Ben-Neu-123');
         await forced.getByRole('button', { name: T('Save password') }).click();
-        await expect(player.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+        await expect(player.getByTestId('dashboard-title')).toBeVisible();
 
         // Einmal-Passwort ist verbraucht
         const anon = await Api.anonymous();

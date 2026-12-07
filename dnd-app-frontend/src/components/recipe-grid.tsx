@@ -7,10 +7,7 @@ import { CardSelection } from './recipe-card';
 import { Input } from './ui/input';
 import { PlusCircle, Search } from 'lucide-react';
 import { Button } from './ui/button';
-import { RecipeFormDialog } from './dialogs/recipe-form-dialog';
-import { saveRecipe, deleteRecipe } from '@/lib/data-service';
-import { queryKeys, useGrimoire, useInvalidate } from '@/lib/queries';
-import { useQueryClient } from '@tanstack/react-query';
+import { useGrimoire } from '@/lib/queries';
 import { Skeleton } from './ui/skeleton';
 import {
   Select,
@@ -19,12 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
-import { toast } from '@/hooks/use-toast';
+import { recipeMatcher, useRecipeEditor } from '@/hooks/use-recipe-editor';
 import { recipePermission } from '@tavern/shared';
-import { logger } from '@/lib/logger';
-
-const log = logger.scope('grimoire');
 
 interface RecipeGridProps {
   /**
@@ -44,31 +37,12 @@ export function RecipeGrid({ canEdit, grimoire, grimoireId, userPermissions }: R
   const selfLoading = grimoire === undefined;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [isFormOpen, setFormOpen] = useState(false);
-  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   // Ohne übergebenes Grimoire das vollständige selbst laden (Grimoire-Verwaltung, nur Editoren)
   const grimoireQuery = useGrimoire(grimoireId, selfLoading);
   const grim: Grimoire | null = selfLoading ? grimoireQuery.data ?? null : grimoire;
-  const isLoading = isSaving || (selfLoading && grimoireQuery.isPending);
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidate();
-
-  /** Rezeptliste im Cache aktualisieren (Grimoire-Verwaltung bzw. Kampagnensicht). */
-  const updateRecipes = (update: (recipes: Recipe[]) => Recipe[]) => {
-    const apply = (g: Grimoire | undefined) => g && { ...g, recipes: update(g.recipes) };
-    queryClient.setQueryData<Grimoire>(queryKeys.grimoire(grimoireId), apply);
-    queryClient.setQueriesData<Grimoire>({ predicate: q => q.queryKey[0] === 'campaign' && q.queryKey[2] === 'grimoire' }, g => g?.id === grimoireId ? apply(g) : g);
-  };
-
-  const getRecipeName = (recipeId: string) => {
-    return grim?.recipes.find(r => r.id === recipeId)?.name.toLowerCase() || '';
-  };
-
-  const getCategoryName = (categoryId: string) => {
-    return grim?.categories.find(c => c.id === categoryId)?.name.toLowerCase() || '';
-  }
+  const editor = useRecipeEditor(grim);
+  const isLoading = editor.isSaving || (selfLoading && grimoireQuery.isPending);
 
   // Spieler bekommen vom Backend bereits gefilterte Rezepte mit `permissionLevel`.
   // Fehlt das Feld (ältere Antworten), gilt dieselbe Regel aus @tavern/shared.
@@ -80,74 +54,10 @@ export function RecipeGrid({ canEdit, grimoire, grimoireId, userPermissions }: R
   const filteredRecipes = useMemo(() => {
      if (!grim) return [];
 
-     return grim.recipes.filter(recipe => {
-        const term = searchTerm.toLowerCase();
-        const permission = getPermissionForRecipe(recipe);
-
-        if (permission === 'none') return false;
-
-        const categoryFilter = selectedCategory === 'all' || recipe.categoryIds.includes(selectedCategory);
-        
-        const searchFilter = (
-          recipe.name.toLowerCase().includes(term) ||
-          (recipe.aliases ?? '').toLowerCase().includes(term) ||
-          (recipe.description ?? '').toLowerCase().includes(term) ||
-          recipe.components.some(c => getRecipeName(c.recipeId).includes(term)) ||
-          recipe.categoryIds.some(c => getCategoryName(c).includes(term))
-        );
-        
-        return categoryFilter && searchFilter;
-      });
+     const matches = recipeMatcher(grim, searchTerm);
+     return grim.recipes.filter(recipe => getPermissionForRecipe(recipe) !== 'none'
+        && (selectedCategory === 'all' || recipe.categoryIds.includes(selectedCategory)) && matches(recipe));
   }, [grim, searchTerm, selectedCategory, canEdit, user, userPermissions]);
-
-  
-  const handleAddRecipe = () => {
-    setEditingRecipe(null);
-    setFormOpen(true);
-  };
-
-  const handleEditRecipe = (id: string) => {
-    const recipeToEdit = grim?.recipes.find(r => r.id === id);
-    if(recipeToEdit) {
-        setEditingRecipe(recipeToEdit);
-        setFormOpen(true);
-    }
-  };
-
-  const { showConfirm, confirmDialog } = useConfirmDialog();
-
-  const handleDeleteRecipe = async (id: string) => {
-    showConfirm(
-          t('Delete Recipe'),
-          t('Are you sure you want to delete this recipe? This cannot be undone.'),
-          t('Success'),
-          async () => {
-              await deleteRecipe(grim!.id, id);
-              updateRecipes(recipes => recipes.filter(r => r.id !== id));
-          }
-      );
-  };
-
-  const handleSaveRecipe = async (savedRecipe: Recipe) => {
-    try {
-      setIsSaving(true);
-      const stored = await saveRecipe(grim!.id, savedRecipe);
-      updateRecipes(recipes => recipes.some(r => r.id === stored.id)
-        ? recipes.map(r => r.id === stored.id ? stored : r)
-        : [...recipes, stored]);
-      // Komponenten/Kategorien können serverseitig ergänzt sein → im Hintergrund neu laden
-      invalidate(queryKeys.grimoire(grimoireId));
-
-      setFormOpen(false);
-      setEditingRecipe(null);
-
-    } catch (error) {
-      log.error('Failed to save recipe', { grimoireId, error });
-      toast({ title: t('Error'), description: t("Failed to save recipe."), variant: 'destructive' });
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   if (isLoading) {
     return (
@@ -170,14 +80,7 @@ export function RecipeGrid({ canEdit, grimoire, grimoireId, userPermissions }: R
 
   return (
     <>
-      {confirmDialog}
-      <RecipeFormDialog
-        isOpen={isFormOpen}
-        onOpenChange={setFormOpen}
-        onSave={handleSaveRecipe}
-        recipe={editingRecipe}
-        grimoire={grim}
-      />
+      {editor.dialogs}
       <div>
         <div className="flex flex-col md:flex-row gap-4 justify-between items-center mb-6">
           <div className="flex gap-2 w-full flex-col sm:flex-row">
@@ -203,7 +106,7 @@ export function RecipeGrid({ canEdit, grimoire, grimoireId, userPermissions }: R
             </Select>
           </div>
           {canEdit && (
-            <Button onClick={handleAddRecipe} className='w-full mt-2 md:mt-0 md:w-auto flex-shrink-0'>
+            <Button onClick={editor.add} className='w-full mt-2 md:mt-0 md:w-auto flex-shrink-0'>
                 <PlusCircle className="mr-2 h-4 w-4"/>
                 {t('Create New Recipe')}
             </Button>
@@ -213,7 +116,7 @@ export function RecipeGrid({ canEdit, grimoire, grimoireId, userPermissions }: R
         {filteredRecipes.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredRecipes.map(recipe => (
-              <CardSelection key={recipe.id} recipe={recipe} grimoire={grim} canEdit={canEdit} permissionLevel={getPermissionForRecipe(recipe)} onEdit={handleEditRecipe} onDelete={handleDeleteRecipe} />
+              <CardSelection key={recipe.id} recipe={recipe} grimoire={grim} canEdit={canEdit} permissionLevel={getPermissionForRecipe(recipe)} onEdit={editor.edit} onDelete={editor.remove} />
             ))}
           </div>
         ) : (
@@ -223,7 +126,7 @@ export function RecipeGrid({ canEdit, grimoire, grimoireId, userPermissions }: R
               {searchTerm ? t('No recipes match "{{searchTerm}}".', { searchTerm }) : t("This grimoire is empty.")}
             </p>
             {canEdit && !searchTerm && (
-              <Button onClick={handleAddRecipe} className="mt-4">
+              <Button onClick={editor.add} className="mt-4">
                 <PlusCircle className="mr-2 h-4 w-4"/>
                 {t('Create the First Recipe')}
               </Button>

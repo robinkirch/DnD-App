@@ -1,8 +1,46 @@
 <!--
   Changelog für Nutzer („Was ist neu?“ in der Kopfzeile). Neueste Version oben.
+  Je Tag genau ein Eintrag mit der höchsten Version des Tages: Kommt am selben Tag etwas dazu, hier ergänzen und die Nummer anheben.
   Format je Version: "## <version> – <datum>", darunter Markdown (Listen, **fett**, Links).
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
+
+## 1.25.1 – 2026-12-07
+
+### Neu
+- **Einladung per Link (Spielleiter):** Statt Benutzernamen einzutippen, schickst du deiner Runde einen Link. Du bestimmst, wie viele Tage er gilt, und kannst ihn jederzeit deaktivieren. Du findest ihn im Menü „…“ am Tisch und in den Kampagnen-Einstellungen.
+- **Einer Kampagne beitreten:** Öffne den Link, melde dich an oder leg ein Konto an, und schon sitzt du mit am Tisch.
+- **Spieler entfernen (Spielleiter):** In den Kampagnen-Einstellungen unter „Grimoire & Spieler“. Charakter und Inventar bleiben für eine Rückkehr erhalten.
+- **Die Startseite ist jetzt eine Taverne:** Der Wirt begrüßt dich, und jede Kampagne ist ein Tisch, an dem deine Runde sitzt. Jeder Spieler hat eine feste Figur. Große Runden bekommen einen langen Tisch.
+- **Hell oder dunkel:** Startseite und Vorlagen-Builder richten sich nach deinem Gerät. Ein Klick auf Sonne oder Mond in der Kopfzeile schaltet um.
+- **Bibliothek (Spielleiter):** Grimoires stehen als Bücher im Regal, das gewählte liegt aufgeschlagen darunter. Farbe, Symbol und Text des Einbands suchst du selbst aus.
+- **Item-Pakete (Spielleiter):** Beim Import wählst du die Pakete als Schriftrollen aus.
+- **Werkstatt (Spielleiter):** Spielvorlagen hängen als Blätter an der Wand, mitgelieferte tragen ein Siegel. Auch der Vorlagen-Builder sieht jetzt aus wie eine Werkstatt.
+- **Willkommen in der Taverne:** Neben dem Lager steht jetzt eine kleine Taverne mit Licht im Fenster. Beim Anmelden geht die Tür auf, und du trittst ein.
+
+### Verbessert
+- Fehlt dir in einer Kampagne der Charaktername, zeigt das gelbe Ausrufezeichen jetzt auch im Menü und im Profil, wo du ihn einträgst.
+- Kampagne kopieren und löschen findest du jetzt im Menü „…“ am Tisch.
+- Das Licht beim Betreten der Taverne ist dunkler und blendet nicht mehr.
+- Ungespeicherte Änderungen in den Kampagnen-Einstellungen gehen nicht mehr verloren, wenn du kurz den Tab wechselst.
+
+### Sicherer
+- Niemand kann dich mehr ohne deine Zustimmung in eine Kampagne eintragen.
+
+### Behoben
+- Rezepte mit Mengen wie „1/2“ oder „Etwas“ lassen sich wieder speichern. Die Werkbank rechnet jetzt damit: Verbraucht werden ganze Stücke, zwei Tränke mit je „1/2“ Kraut brauchen also ein Kraut. „Etwas“ zählt als ein Stück.
+
+## 1.21.0 – 2026-12-06
+
+### Neu
+- **Unter der Erde:** Scroll auf der Anmeldeseite nach unten, dort liegt so mancher Schatz. Darunter und am Ende jeder Seite findest du jetzt die Links zu Impressum und Datenschutz.
+- Die Schriften kommen jetzt von unserem eigenen Server statt von Google.
+- **Mehr zu entdecken auf der Anmeldeseite:** Symbole an den Figuren zeigen, wo es etwas zu sehen gibt. Draufzeigen oder antippen öffnet eine kleine Vorschau. Und neben dem Wolf liegen jetzt zwei kleine W20.
+- **Neue Anmeldeseite:** Eine Abenteurergruppe schlägt im Morgenrot ihr Lager auf. Es wird geschmiedet, gezeichnet, im Rucksack gewühlt und gerüstet. Fahr mit der Maus über die Figuren, um zu sehen, wofür sie stehen.
+- Das Lager siehst du auch beim Registrieren und beim Zurücksetzen deines Passworts.
+
+### Verbessert
+- **Registrierung:** Ein Fragezeichen neben der Rolle erklärt, warum Spieler und Spielleiter getrennte Konten brauchen.
 
 ## 1.16.0 – 2026-12-02
 
@@ -12,41 +50,27 @@
 - Würfe aus dem Charakterbogen und der Ausrüstung erscheinen ebenfalls auf dem Bildschirm.
 - **„Letzte Würfe“ mit Rechenweg:** z. B. „7 (1d12) + 6 (1d10) = 13“ oder „19 (2d20kh1: 19+11) + 5 = 24“ – weggelassene Würfel (Vorteil/Nachteil) sind durchgestrichen.
 - **3D-Würfel** in deiner Spielerfarbe: Sie kullern mit echter Physik über den Bildschirm, alle sehen denselben Wurf – und oben liegt immer das Ergebnis des Servers.
-
-## 1.15.0 – 2026-12-02
-
-### Neu
 - **Auf Karten malen:** Über der Karte gibt es jetzt Werkzeuge: **Malen** (Freihand, sieben Farben, drei Strichstärken), **Radierer** (wischt ganze Striche weg) und **Karte bewegen**. Alle in der Kampagne sehen die Zeichnungen, jeder darf malen und radieren.
 - **Rückgängig** nimmt deinen letzten Strich zurück. Der DM kann alle Zeichnungen einer Karte auf einmal löschen.
 - Mit zwei Fingern lässt sich auch beim Malen zoomen.
-
-## 1.14.0 – 2026-12-02
-
-### Neu
 - **Aufgeräumte Navigation:** Questbretter und Karten liegen jetzt zusammen im Reiter **„Quests & Karten“** (mit Unterreitern).
 - **Reiter für Spieler:** Der DM legt in den Kampagnen-Einstellungen unter „Reiter für Spieler“ fest, welche Reiter jeder Spieler sieht – für alle auf einmal oder für einzelne Spieler. Der DM selbst sieht immer alle Reiter; ein durchgestrichenes Auge zeigt ihm, welche Reiter ausgeblendet sind.
 
 ## 1.13.1 – 2026-12-01
-
-### Behoben
-- DM-Ansicht im Charakter-Reiter: Nach dem Wechsel auf einen anderen Spieler blieb das Inventar manchmal leer.
-
-## 1.13.0 – 2026-12-01
 
 ### Neu
 - **Karten und Questbretter verbinden:** Der DM verknüpft eine Karte mit einem oder mehreren Questbrettern (beim Anlegen/Bearbeiten der Karte oder direkt am Brett über „Karten verknüpfen“). Ein Brett kann auf mehreren Karten liegen.
 - Unter einer verknüpften Karte stehen die **Aufträge der Bretter**. Zieh einen Auftrag auf die Karte, um zu markieren, wo er spielt – die Markierung verweist dann auf den Auftrag. Markierte Aufträge springen per Klick zu ihrer Markierung.
 - **Protokoll:** Änderungen an Karten und Markierungen erscheinen im Kampagnenprotokoll (nicht bei verborgenen Karten und „nur DM“-Markierungen).
 - **Vom Brett zur Karte:** Am Questbrett stehen die verknüpften Karten, im Aushang „Auf Karte zeigen“, wenn der Auftrag markiert ist. Umgekehrt öffnet eine Auftrags-Markierung den Aushang im Questbrett.
-
-## 1.12.0 – 2026-12-01
-
-### Neu
 - **Karten:** Neuer Reiter „Karte“ in der Kampagne. Der DM lädt beliebig viele Karten hoch (z. B. Weltkarte, Stadtplan) und jeder wählt selbst, welche er ansieht. Zoomen per Mausrad, zwei Fingern oder Knöpfen, verschieben per Ziehen.
 - **Allen zeigen:** Der DM kann eine Karte für alle hervorheben – wer den Reiter offen hat, springt dorthin. Karten lassen sich auch vorerst vor Spielern verbergen.
 - **Stempel:** Orte markierst du, indem du einen Stempel (Fahne, Stadt, Burg, Lager, Gefahr, Kampf, Schatz, Rätsel, Höhle, Schiff, Turm, Wichtig) auf die Karte ziehst. Jede Markierung hat Text, Farbe und optional einen Verweis auf ein Questbrett, eine Quest, ein Item, eine Kreatur, ein Dokument oder einen Spieler. Markierungen lassen sich verschieben.
 - **Wer ist wo?** An jeder Karte siehst du, wer sie gerade ansieht.
 - Der DM legt fest, welche Stempel Spieler setzen dürfen (anfangs Fahne und Rätsel). Spieler ändern nur ihre eigenen Markierungen; der DM kann Markierungen nur für sich sichtbar machen.
+
+### Behoben
+- DM-Ansicht im Charakter-Reiter: Nach dem Wechsel auf einen anderen Spieler blieb das Inventar manchmal leer.
 
 ## 1.11.0 – 2026-11-30
 
@@ -58,10 +82,6 @@
 - Waffen und Rüstungen bringen ihre **Systemwerte** mit: Angriff und Schaden würfelst du direkt im Bogen, Rüstungen und Schilde setzen die RK.
 - **Tragegewicht:** Die Spielvorlage bestimmt, ob Inventare über **Plätze** oder über **Gewicht** begrenzt werden. D&D 5e nutzt jetzt Gewicht: In den Kampagnen-Einstellungen legst du ein Standard-Tragegewicht fest und bei Bedarf ein eigenes je Spieler. Was darüber liegt, ist „zu schwer“ (zählt als temporär), bleibt aber an seinem Platz und lässt sich ablegen oder weitergeben. Die Statusleiste zeigt das getragene Gewicht. Bestehende Kampagnen wechseln erst mit dem Update der Spielvorlage.
 - **Spielvorlage in den Kampagnen-Einstellungen:** Vorlage wechseln, Updates, Freigabe für Aufstiege und Item-Ausnahmen findest du jetzt im neuen Reiter „Spielvorlage“ der Kampagnen-Einstellungen statt im Charakter-Reiter.
-
-## 1.10.0 – 2026-11-30
-
-### Neu
 - **Charakter-Reiter:** Neuer Reiter „Charakter“ in jeder Kampagne mit **Bogen**, **Inventar** und **Werkbank** an einem Ort (der bisherige Reiter „Inventare“ ist darin aufgegangen). Der zuletzt geöffnete Teil wird gemerkt. Als DM wählst du oben einen Spieler oder die Gruppeninventare – die Auswahl gilt für Bogen und Inventar.
 - **Charakterbogen:** Der Bogen kommt aus der **Spielvorlage** der Kampagne – bestehende Kampagnen nutzen D&D 5e.
   - Klick auf einen Wert, eine Fertigkeit oder einen Wesenszug **würfelt** (auf dem Server, mit Vorteil/Nachteil und Zielwert). Die letzten Würfe sieht die ganze Gruppe, der DM kann verdeckt würfeln.
@@ -81,43 +101,25 @@
 
 ## 1.9.2 – 2026-11-29
 
-### Behoben
-- **Inventargröße pro Spieler** (Kampagnen-Einstellungen → Grimoire & Spieler → Spieler aufklappen, nur bei begrenztem Inventar) wird jetzt gespeichert und gilt. Leer = Standardgröße der Kampagne.
-
-## 1.9.1 – 2026-11-29
-
-### Behoben
-- **Drag & Drop im Inventar:** Ein Item landet jetzt auf dem Feld unter dem Mauszeiger bzw. Finger. Vorher musste man je nach Fenstergröße leicht schräg oberhalb zielen.
-
-## 1.9.0 – 2026-11-29
-
 ### Neu
 - **Köcher (Munition):** Pfeile und andere Munition haben eigene Plätze unter dem Inventar und zählen nicht mehr zur Inventargröße. Ein Item pro Platz, beliebig viele Stück.
 - Einsortieren per **Drag & Drop** oder über das Kontextmenü (**„In Köcher legen“**); zurück genauso oder mit **„Zurück ins Inventar“**.
 - Der DM legt in den Kampagnen-Einstellungen (Inventar) fest, wie der Bereich heißt, welche Kategorien hinein dürfen und wie viele Plätze jeder Spieler hat. Bei 0 ist der Bereich ausgeblendet.
 - Die Ausrüstungsplätze sind noch in Arbeit („Coming soon“).
-
-## 1.8.1 – 2026-11-29
-
-### Behoben
-- Session-Notizen: Der Knopf **„Verweis einfügen“** sitzt jetzt gut sichtbar über dem Editor (war am Rand abgeschnitten).
-- Hinweistexte und Menüs der Werkzeugleiste werden nicht mehr verdeckt.
-- **Hinweisboxen** (Info, Tipp, Warnung …), **Bilder** und **Tabellen** im Editor funktionieren wieder; Hinweisboxen sehen die Spieler als farbige Kästen.
-
-## 1.8.0 – 2026-11-29
-
-### Neu
 - **Verweise im Kampagnenprotokoll:** Items, Kreaturen/NPCs, Dokumente und Quests erscheinen als farbige Markierung. Ein Klick öffnet die Details, egal in welchem Reiter du gerade bist. Spielernamen sind hervorgehoben.
 - **Verweise in Session-Notizen:** Der DM fügt über den Knopf **„Verweis“** in der Werkzeugleiste einen Eintrag ein (Auswahl nach Art, Suche nach Name). Mit **„Vorschau“** sieht er die Notiz so, wie die Spieler sie sehen.
 - Kennst du einen Eintrag nicht (fehlende Rechte), siehst du nur den Namen, **rot hinterlegt**. Gelöschte Einträge erscheinen als normaler Text.
 - Gilt für neue Einträge; ältere Protokolle und Notizen bleiben unverändert.
-
-## 1.5.0 – 2026-11-29
-
-### Neu
 - **Werkbank mit Gruppeninventaren:** Fehlt dir eine Zutat, liegt sie aber in einem Gruppeninventar, kannst du trotzdem herstellen. Dein eigenes Inventar wird immer zuerst genutzt, nur der fehlende Rest kommt aus dem Gruppeninventar.
 - Schon vorher siehst du es: Rezepte, die Zutaten aus einem Gruppeninventar brauchen, haben in der Liste ein Gruppen-Symbol, und an der Zutat steht, wie viel aus welchem Inventar kommt.
 - Beim Herstellen wählst du, aus welchem Gruppeninventar die fehlenden Zutaten genommen werden.
+
+### Behoben
+- **Inventargröße pro Spieler** (Kampagnen-Einstellungen → Grimoire & Spieler → Spieler aufklappen, nur bei begrenztem Inventar) wird jetzt gespeichert und gilt. Leer = Standardgröße der Kampagne.
+- **Drag & Drop im Inventar:** Ein Item landet jetzt auf dem Feld unter dem Mauszeiger bzw. Finger. Vorher musste man je nach Fenstergröße leicht schräg oberhalb zielen.
+- Session-Notizen: Der Knopf **„Verweis einfügen“** sitzt jetzt gut sichtbar über dem Editor (war am Rand abgeschnitten).
+- Hinweistexte und Menüs der Werkzeugleiste werden nicht mehr verdeckt.
+- **Hinweisboxen** (Info, Tipp, Warnung …), **Bilder** und **Tabellen** im Editor funktionieren wieder; Hinweisboxen sehen die Spieler als farbige Kästen.
 
 ## 1.3.0 – 2026-11-17
 
@@ -136,19 +138,8 @@
 - **Werkbank:** Crafting neu gestaltet. Links alle Rezepte, sortiert danach, ob du sie herstellen kannst (Filter „Herstellbar“, „Fast“, „Alle“), rechts die Zutaten als Plätze mit Vorrat. Mehrere auf einmal herstellen; fehlt eine Zutat, die du selbst herstellen kannst, führt „Erst herstellen“ direkt dorthin.
 - **Questbrett:** ein Brett je Stadt als Reiter, Aushänge als Pergament mit Siegel (Art) und Stempel (Status). Ein Klick öffnet den Aushang groß – annehmen, erledigen, zurückgeben, bearbeiten und löschen funktionieren jetzt auch am Handy.
 - **Meine Aufträge:** deine angenommenen Quests über allen Brettern, und am Aushang steht, wer ihn angenommen hat.
-
-### Behoben
-- Angenommene Quests ließen sich nicht als erledigt markieren.
-
-## 1.1.0 – 2026-11-15
-
-### Neu
 - **Einführungstouren:** Startseite, Kampagne und Inventar erklären sich beim ersten Besuch selbst. Über das **?** oben rechts lässt sich die Tour der aktuellen Seite jederzeit erneut starten.
 - **Was ist neu?** Dieses Fenster zeigt, was sich seit deinem letzten Besuch geändert hat. Ein Punkt am Symbol bedeutet: Es gibt Neuigkeiten.
-
-## 1.0.0 – 2026-11-15
-
-### Neu
 - **Ware:** Items lassen sich als „zum Verkauf“ markieren (grüner Rahmen und Preisschild im Inventar).
 - **Charakterbild je Kampagne:** im Profil einstellbar, sichtbar auf den Kampagnenkarten, in der Kopfzeile, im Inventar und im Kampagnenprotokoll.
 - **Rechte für Spieler (DM):** Ausnahmen für einzelne Rezepte, z. B. Relikte gesperrt, aber ein bestimmtes Relikt teilweise sichtbar.
@@ -160,6 +151,7 @@
 - Essen und Schlüssel teilen sich jeweils einen Platz im Inventar.
 
 ### Behoben
+- Angenommene Quests ließen sich nicht als erledigt markieren.
 - Rechte im Einstellungsdialog ließen sich nicht speichern.
 - Gruppeninventare zeigten Items auf hohen Plätzen nicht an.
 - Bearbeitete Grimoire-Items wurden versehentlich zu freien Items.

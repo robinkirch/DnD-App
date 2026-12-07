@@ -1,7 +1,9 @@
 import { z } from 'zod';
-import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
+import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
+import { isValidIngredientQuantity } from './ingredients';
 import { REF_TYPES } from './refs';
 import { CAMPAIGN_TABS } from './tabs';
+import { GRIMOIRE_COLOR_KEYS, GRIMOIRE_SYMBOLS } from './grimoireLook';
 
 /**
  * API-Vertrag (zod): Request-Schemas (Validierung im Backend) und Antwort-Schemas (OpenAPI-Doku,
@@ -45,12 +47,6 @@ const imageField = z.string().nullish().describe('Data-URI = neues Bild · URL o
 
 /** Leerer String → null (für optionale Enum-Felder aus Formularen). */
 const emptyToNull = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(v => (v === '' ? null : v), schema);
-
-/** Liste von Usernames; akzeptiert auch Objekte `{ username }` (Antwortformat). */
-const usernameList = z
-    .array(z.union([z.string(), z.object({ username: z.string() }).loose()]))
-    .optional()
-    .transform(list => (list ?? []).map(u => (typeof u === 'string' ? u : u.username).trim()).filter(Boolean));
 
 export const permissionLevelSchema = z.enum(PERMISSION_LEVELS);
 
@@ -153,7 +149,6 @@ export const createCampaignSchema = z.object({
     name: requiredText(),
     description: requiredText(10_000),
     grimoireId: requiredText(),
-    invitedUsernames: usernameList,
     image: imageField,
     /** Spielvorlage (Standard: D&D 5e). Es gilt die neueste veröffentlichte Version. */
     templateId: z.string().max(64).optional(),
@@ -167,13 +162,20 @@ export const tabVisibilitySchema = z.object({
 export const tabSettingsSchema = z.partialRecord(z.enum(CAMPAIGN_TABS), tabVisibilitySchema)
     .describe(`Fehlt ein Reiter, ist er für alle sichtbar. Reiter: ${CAMPAIGN_TABS.join(', ')}`);
 
-/** PUT /campaigns/:id – alle Einstellungen (Allgemein, Spieler, Rechte, Inventar, Kalender, Wetter, Tracking). */
+/** POST /campaigns/:id/invite – neuer Einladungslink (ersetzt den bisherigen). */
+export const createInviteSchema = z.object({
+    days: z.number().int().min(1).max(MAX_INVITE_DAYS).default(DEFAULT_INVITE_DAYS).describe('Gültigkeit in Tagen'),
+});
+
+/** POST /invites/lookup und /invites/accept */
+export const inviteTokenSchema = z.object({ token: z.string().min(1).max(64) });
+
+/** PUT /campaigns/:id – alle Einstellungen (Allgemein, Rechte, Inventar, Kalender, Wetter, Tracking). Spieler kommen nur per Einladungslink dazu. */
 export const updateCampaignSchema = z.object({
     name: requiredText(),
     description: z.string().max(10_000).nullish(),
     grimoireId: optionalId,
     image: imageField,
-    invitedUsernames: usernameList,
     inventorySettings: z.record(z.string(), z.unknown()).nullish(),
     /** username → Rechte. Fehlt das Feld, bleiben die Rechte unverändert; Spieler ohne Eintrag ebenso. */
     userPermissions: z.record(z.string(), playerPermissionsSchema).nullish(),
@@ -192,9 +194,15 @@ export const trackingSchema = z.object({
 // Requests: Grimoires / Rezepte
 // =============================================================================
 
+const grimoireLookFields = {
+    color: z.enum(GRIMOIRE_COLOR_KEYS).nullish().describe('Einbandfarbe im Regal; bei PUT: fehlt = unverändert, null = automatisch'),
+    symbol: z.enum(GRIMOIRE_SYMBOLS).nullish().describe('Symbol auf dem Einband; bei PUT: fehlt = unverändert, null = automatisch'),
+};
+
 export const createGrimoireSchema = z.object({
     name: requiredText(),
     description: z.string().max(10_000).nullish(),
+    ...grimoireLookFields,
     /** `Server=…;Port=…;User Id=…;Password=…;Database=…` */
     connectionString: z.string().min(1).max(2000),
 }).loose();
@@ -202,6 +210,7 @@ export const createGrimoireSchema = z.object({
 export const updateGrimoireSchema = z.object({
     name: requiredText(),
     description: z.string().max(10_000).nullish(),
+    ...grimoireLookFields,
     connectionString: z.string().max(2000).nullish().describe('Leer/fehlt = unverändert'),
 }).loose();
 
@@ -220,7 +229,8 @@ export const recipeSchema = z.object({
     categoryIds: z.array(z.string().max(MAX_ID)).nullish(),
     components: z.array(z.object({
         recipeId: z.string().min(1).max(MAX_ID),
-        quantity: z.coerce.number().positive(),
+        quantity: z.union([z.string().trim().max(255), z.number()]).refine(isValidIngredientQuantity, 'Invalid quantity.').transform(String)
+            .describe('Zahl, Bruch („1/2“) oder Text („Etwas“ = 1 Stück), siehe `ingredientQuantity()`'),
     }).loose()).nullish(),
 }).loose();
 
@@ -418,6 +428,24 @@ export const campaignRecoveryListSchema = z.array(z.object({
     temporaryPasswordExpiresAt: z.number().nullable(),
 }));
 
+/** Aktiver Einladungslink einer Kampagne (nur DM). Das Frontend baut daraus `/join?token=…`. */
+export const campaignInviteSchema = z.object({
+    token: z.string(),
+    /** Ablauf in ms seit 1970. */
+    expiresAt: z.number(),
+});
+export const campaignInviteStateSchema = z.object({ invite: campaignInviteSchema.nullable() });
+
+/** POST /invites/lookup – was der Eingeladene vor dem Beitritt sieht. */
+export const invitePreviewSchema = z.object({
+    campaignId: z.string(),
+    name: z.string(),
+    description: z.string().nullable(),
+    dmUsername: z.string(),
+    member: z.boolean().describe('Der angemeldete User ist schon dabei'),
+});
+export const inviteAcceptedSchema = z.object({ campaignId: z.string() });
+
 /** Einführung: gesehene Touren und zuletzt gelesene Changelog-Version (je Account, alle Geräte). */
 export const onboardingSchema = z.object({
     completedTours: z.array(z.string()),
@@ -501,6 +529,8 @@ export const grimoireSummarySchema = z.object({
     name: z.string(),
     description: z.string().nullable(),
     creatorUsername: z.string(),
+    color: z.string().nullish(),
+    symbol: z.string().nullish(),
 });
 
 export const grimoireSchema = grimoireSummarySchema.extend({
@@ -661,6 +691,8 @@ export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
 export type UpdateProfileResponse = z.output<typeof updateProfileResponseSchema>;
 export type Onboarding = z.output<typeof onboardingSchema>;
 export type Recovery = z.output<typeof recoverySchema>;
+export type CampaignInvite = z.output<typeof campaignInviteSchema>;
+export type InvitePreview = z.output<typeof invitePreviewSchema>;
 export type LoginResponse = z.output<typeof loginResponseSchema>;
 export type ChangePasswordResponse = z.output<typeof changePasswordResponseSchema>;
 export type TemporaryPasswordResponse = z.output<typeof temporaryPasswordResponseSchema>;

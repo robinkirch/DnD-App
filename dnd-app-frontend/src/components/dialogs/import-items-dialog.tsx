@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { FileJson, Loader2, PackageOpen } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { labelText } from '@tavern/shared';
 import { itemPackageSchema, type ItemPackage, type ItemPackageImportResult } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EmptyScroll, PackageScroll } from '@/components/tavern/package-scroll';
 
 /** Leerer Wert im Seltenheits-Feld = Seltenheit neu anlegen. */
 const CREATE = '__create__';
@@ -32,7 +32,7 @@ function packageKeyOf(pkg: ItemPackage): string {
 }
 
 /**
- * Items aus einem Paket in ein Grimoire importieren: vorgefertigte Pakete (Dropdown) oder eigene JSON-Datei.
+ * Items aus einem Paket in ein Grimoire importieren: vorgefertigte Pakete (Schriftrollen) oder eigene JSON-Datei.
  * Vorschau: Anzahl, Items je Kategorie, Liste (Name, Kategorie), schon vorhandene Items. Seltenheiten des Pakets
  * werden vorhandenen zugeordnet (gleicher Name vorausgewählt) oder neu angelegt (Feld leer).
  * Auswahl per Haken je Item: schon importierte (gleiche ID) sind gesperrt, Items mit gleichem Namen wie ein vorhandenes
@@ -47,7 +47,7 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
     const { t, language } = useI18n();
     const invalidate = useInvalidate();
     const [source, setSource] = useState<'builtin' | 'upload'>('builtin');
-    const [packageKey, setPackageKey] = useState<string | null>(null);
+    const [chosenKey, setChosenKey] = useState<string | null>(null);
     const [uploaded, setUploaded] = useState<{ pkg: ItemPackage; raw: unknown; file: string } | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [rarityChoice, setRarityChoice] = useState<Record<string, string>>({});
@@ -58,6 +58,8 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
     const [result, setResult] = useState<ItemPackageImportResult | null>(null);
 
     const packages = useItemPackages(open);
+    // Ohne Auswahl liegt das erste Paket ausgerollt da
+    const packageKey = chosenKey ?? packages.data?.[0]?.key ?? null;
     const builtin = useItemPackage(packageKey, open && source === 'builtin');
     const grimoire = useGrimoire(grimoireId, open);
     const templates = useTemplates(open);
@@ -69,7 +71,7 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
     // Beim Öffnen zurücksetzen
     useEffect(() => {
         if (!open) return;
-        setSource('builtin'); setPackageKey(null); setUploaded(null); setUploadError(null);
+        setSource('builtin'); setChosenKey(null); setUploaded(null); setUploadError(null);
         setRarityChoice({}); setCategoryChoice({}); setSelected(new Set()); setImportError(null); setResult(null);
     }, [open]);
 
@@ -167,36 +169,36 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[640px]" data-testid="import-items-dialog">
+            <DialogContent className="sm:max-w-[980px]" data-testid="import-items-dialog">
                 <DialogHeader>
-                    <DialogTitle className="font-headline">{t('Import items into {{name}}', { name: grimoireName })}</DialogTitle>
+                    <DialogTitle className="font-headline text-2xl">{t('Import items into {{name}}', { name: grimoireName })}</DialogTitle>
                     <DialogDescription>{t('Choose a prepared package or upload your own JSON file. Items that already exist are skipped.')}</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
-                    <Tabs value={source} onValueChange={value => { setSource(value as 'builtin' | 'upload'); setResult(null); setImportError(null); }}>
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="builtin" data-testid="import-source-builtin"><PackageOpen className="mr-2 h-4 w-4" />{t('Prepared packages')}</TabsTrigger>
-                            <TabsTrigger value="upload" data-testid="import-source-upload"><FileJson className="mr-2 h-4 w-4" />{t('Own file')}</TabsTrigger>
-                        </TabsList>
-                    </Tabs>
-
-                    {source === 'builtin' ? (
-                        <div className="space-y-1">
-                            <Label htmlFor="item-package">{t('Package')}</Label>
-                            <Select value={packageKey ?? ''} onValueChange={value => { setPackageKey(value); setResult(null); }}>
-                                <SelectTrigger id="item-package" data-testid="item-package-select"><SelectValue placeholder={t('Choose a package')} /></SelectTrigger>
-                                <SelectContent>
-                                    {(packages.data ?? []).map(p => (
-                                        <SelectItem key={p.key} value={p.key}>
-                                            {labelText(p.name, language)}{p.system ? ` · ${p.system}` : ''} · {t('{{count}} items', { count: p.itemCount })}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                    <div>
+                        <div className="tv-rolls" role="group" aria-label={t('Package')}>
+                            {(packages.data ?? []).map(p => (
+                                <button
+                                    key={p.key} type="button" className="tv-roll" data-testid="item-package" data-package-key={p.key}
+                                    aria-pressed={source === 'builtin' && packageKey === p.key}
+                                    onClick={() => { setSource('builtin'); setChosenKey(p.key); setResult(null); setImportError(null); }}
+                                >
+                                    <PackageScroll packageKey={p.key} /><strong>{labelText(p.name, language)}</strong><span>{t('{{count}} items', { count: p.itemCount })}</span>
+                                </button>
+                            ))}
+                            <button
+                                type="button" className="tv-roll" data-testid="import-source-upload" aria-pressed={source === 'upload'}
+                                onClick={() => { setSource('upload'); setResult(null); setImportError(null); }}
+                            >
+                                <EmptyScroll /><strong>{t('Own file')}</strong><span>JSON</span>
+                            </button>
                         </div>
-                    ) : (
-                        <div className="space-y-1">
+                        <div className="tv-plank" />
+                    </div>
+
+                    {source === 'upload' && (
+                        <div className="space-y-1 px-1">
                             <Label htmlFor="item-package-file">{t('JSON file')}</Label>
                             <Input id="item-package-file" type="file" accept="application/json,.json" onChange={onFile} data-testid="item-package-file" />
                             {uploadError && <p className="text-sm font-medium text-destructive" role="alert">{uploadError}</p>}
@@ -206,8 +208,9 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                     {source === 'builtin' && builtin.isFetching && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{t('Loading data...')}</p>}
 
                     {pkg && preview && (
-                        <div className="space-y-4" data-testid="import-preview">
+                        <div className="tv-unroll space-y-5" data-testid="import-preview">
                             <div className="space-y-1">
+                                <h3 className="font-headline text-2xl font-bold">{labelText(pkg.meta.name, language)}</h3>
                                 {pkg.meta.description && <p className="text-sm text-muted-foreground">{labelText(pkg.meta.description, language)}</p>}
                                 <p className="text-sm">
                                     <span className="font-semibold" data-testid="import-item-count">{t('{{count}} items', { count: pkg.items.length })}</span>
@@ -215,23 +218,20 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                                     {' · '}<span data-testid="import-selected-count">{t('{{selected}} of {{count}} selected', { selected: selected.size, count: pkg.items.length })}</span>
                                 </p>
                                 {preview.present > 0 && (
-                                    <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="import-present">{t('{{count}} items already exist in this grimoire and will be skipped.', { count: preview.present })}</p>
+                                    <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="import-present">{t('{{count}} items already exist in this grimoire and will be skipped.', { count: preview.present })}</p>
                                 )}
                                 {sameNameCount > 0 && (
-                                    <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="import-same-name">{t('{{count}} items have the same name as an existing item and are deselected.', { count: sameNameCount })}</p>
+                                    <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="import-same-name">{t('{{count}} items have the same name as an existing item and are deselected.', { count: sameNameCount })}</p>
                                 )}
                             </div>
 
-                            <div className="flex flex-wrap gap-2" data-testid="import-categories">
-                                {preview.categories.map(c => <Badge key={c.key} variant="secondary">{c.name}: {c.count}</Badge>)}
-                            </div>
-
-                            <div className="rounded-md border p-3 space-y-2" data-testid="import-category-map">
-                                <p className="text-sm font-medium">{t('Assign categories')}</p>
+                            <div className="grid gap-6 md:grid-cols-2">
+                            <div className="space-y-4">
+                            <div className="space-y-2" data-testid="import-category-map">
+                                <p className="font-headline text-lg font-bold">{t('Assign categories')}</p>
                                 {preview.categories.map(c => (
-                                    <div key={c.key} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" data-testid={`import-category-${c.key}`}>
-                                        <span className="text-sm truncate">{c.name} <span className="text-muted-foreground">({c.count})</span></span>
-                                        <span className="text-muted-foreground text-sm">{t('becomes')}</span>
+                                    <div key={c.key} className="grid grid-cols-2 items-center gap-3" data-testid={`import-category-${c.key}`}>
+                                        <span className="text-sm">{c.name} <span className="text-muted-foreground">({c.count})</span></span>
                                         <Select value={categoryChoice[c.key] ?? CREATE} onValueChange={value => setCategoryChoice(prev => ({ ...prev, [c.key]: value }))}>
                                             <SelectTrigger aria-label={t('Category for "{{category}}"', { category: c.name })}><SelectValue /></SelectTrigger>
                                             <SelectContent>
@@ -244,7 +244,7 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                             </div>
 
                             {preview.rarities.map(r => (
-                                <div key={r.key} className="rounded-md border p-3 space-y-2" data-testid={`import-rarity-${r.key}`}>
+                                <div key={r.key} className="grid grid-cols-2 items-center gap-3" data-testid={`import-rarity-${r.key}`}>
                                     <p className="text-sm">{t('{{count}} items are "{{rarity}}".', { count: r.count, rarity: r.name })}</p>
                                     <Select value={rarityChoice[r.key] ?? CREATE} onValueChange={value => setRarityChoice(prev => ({ ...prev, [r.key]: value }))}>
                                         <SelectTrigger aria-label={t('Rarity for "{{rarity}}"', { rarity: r.name })}><SelectValue /></SelectTrigger>
@@ -256,7 +256,8 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                                 </div>
                             ))}
 
-                            <div className="rounded-md border max-h-60 overflow-y-auto">
+                            </div>
+                            <div className="rounded-md border bg-card max-h-80 self-start overflow-y-auto">
                                 <table className="w-full text-sm" data-testid="import-item-list">
                                     <thead className="sticky top-0 bg-muted">
                                         <tr>
@@ -294,7 +295,7 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                                                     <td className="p-2">
                                                         <span className={on ? '' : 'line-through decoration-muted-foreground/50'}>{item.name}</span>
                                                         {item.present && <Badge variant="outline" className="ml-2 text-xs">{t('already imported')}</Badge>}
-                                                        {item.sameName && <Badge variant="outline" className="ml-2 text-xs border-amber-500/60 text-amber-700 dark:text-amber-400">{t('same name exists')}</Badge>}
+                                                        {item.sameName && <Badge variant="outline" className="ml-2 text-xs border-amber-500/60 text-amber-800 dark:text-amber-300">{t('same name exists')}</Badge>}
                                                     </td>
                                                     <td className="p-2">{item.categories}</td>
                                                 </tr>
@@ -303,13 +304,14 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                                     </tbody>
                                 </table>
                             </div>
+                            </div>
                             {pkg.meta.license && <p className="text-xs text-muted-foreground">{pkg.meta.license}</p>}
                         </div>
                     )}
 
                     {importError && <p className="text-sm font-medium text-destructive" role="alert" data-testid="import-error">{importError}</p>}
                     {result && (
-                        <p className="text-sm rounded-md border border-emerald-600/40 bg-emerald-600/10 p-3" role="status" data-testid="import-result">
+                        <p className="text-sm rounded-md border border-emerald-700/60 bg-emerald-600/15 p-3" role="status" data-testid="import-result">
                             {t('Imported: {{created}} new, {{skipped}} skipped, {{categories}} categories and {{rarities}} rarities created.', {
                                 created: result.created, skipped: result.skipped, categories: result.categoriesCreated, rarities: result.raritiesCreated,
                             })}
@@ -320,7 +322,7 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>{t('Close')}</Button>
                     <Button onClick={runImport} disabled={!pkg || importing || !!result || selected.size === 0} data-testid="import-submit">
-                        {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('Import')}
+                        {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{selected.size > 0 && !result ? t('Import {{count}} items', { count: selected.size }) : t('Import')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

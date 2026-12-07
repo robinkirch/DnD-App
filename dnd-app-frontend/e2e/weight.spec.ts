@@ -1,6 +1,6 @@
 import { test, expect, asUser, openCampaign, openCharacterSection } from './fixtures/test';
 import { T } from './fixtures/i18n';
-import { Api, storageStateFor } from './fixtures/api';
+import { Api, joinCampaign, storageStateFor } from './fixtures/api';
 import { RECIPES, USERS } from './fixtures/seed-data';
 
 /**
@@ -14,8 +14,9 @@ test.describe('Tragegewicht (Spielvorlage D&D 5e)', () => {
         const dm = await Api.as('dm');
         const created = await dm.post<{ id: string }>('campaigns', {
             name: 'E2E Gewichtskampagne', description: 'Gewichtsmodus', grimoireId: seed.grimoireId,
-            invitedUsernames: [USERS.anna.username], image: null, templateId: 'builtin-dnd5e',
+            image: null, templateId: 'builtin-dnd5e',
         });
+        await joinCampaign(dm, created.id, 'anna');
         // Steinhaut wiegt in D&D 25 kg (Systemwert), Pergament 1 kg
         await dm.put(`grimoires/${seed.grimoireId}/recipes/${RECIPES.steinhaut.id}/template-data/builtin-dnd5e`, { data: { fields: { gewicht: 25 } } });
         await dm.put(`grimoires/${seed.grimoireId}/recipes/${RECIPES.pergament.id}/template-data/builtin-dnd5e`, { data: { fields: { gewicht: 1 } } });

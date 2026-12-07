@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CampaignPlayers } from '@/components/campaign/campaign-players';
 import { PlayerPasswordReset } from "@/components/account/player-password-reset";
 import { cn } from "@/lib/utils";
 import { Campaign, Grimoire, PredefinedWeatherCondition, TimeOfDay, User, UserCampaignInventory, PlayerPermissions as PlayerPermissionsData } from '@/lib/types';
@@ -66,7 +67,6 @@ const additionalInventorySchema = z.object({
 const formSchema = z.object({
     name: z.string().min(1, 'Campaign name is required.'),
     description: z.string().optional(),
-    invitedUsernames: z.string().optional(),
     grimoireId: z.string().nullable(),
     image: z.string().nullable(),
     /** username → Rechte (ein Feld, siehe InlineUserPermissions) */
@@ -147,7 +147,6 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
         return {
             name: c.name || '',
             description: c.description || '',
-            invitedUsernames: Array.isArray(c.invitedUsernames) ? c.invitedUsernames.map((u: any) => u.username).join(', ') : '',
             grimoireId: c.grimoireId || "null",
             image: c.image || null,
             userPermissions: c.userPermissions || {},
@@ -182,7 +181,9 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
         if (campaign && isOpen) {
             reset(campaignToFormData(campaign));
         }
-    }, [campaign, isOpen, reset]);
+        // Nur beim Öffnen: Lädt die Kampagne währenddessen neu (Tab-Wechsel, Spieler entfernt), bleiben Eingaben erhalten
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [campaign?.id, isOpen, reset]);
 
     // Inventar-Regel der Spielvorlage (Plätze oder Gewicht) – steuert, welche Inventar-Felder sichtbar sind
     const campaignTemplate = useCampaignTemplate(campaign?.id ?? '', isOpen && !!campaign?.id);
@@ -195,14 +196,10 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
     const selectedGrimoireId = grimoireId && grimoireId !== 'null' ? grimoireId : null;
     const currentGrimoire: Grimoire | null = useGrimoire(selectedGrimoireId, isOpen).data ?? null;
 
-    // Spieler laut Formular (ohne DM) für die Reiter-Tabelle; Anzeige mit Charaktername, falls bekannt
-    const invitedText = watch('invitedUsernames') ?? '';
-    const formPlayers = invitedText.split(',').map(u => u.trim()).filter(Boolean)
-        .filter((name, index, all) => all.indexOf(name) === index && (!campaign || name !== campaignDmUsername(campaign)))
-        .map(username => {
-            const known = campaign?.invitedUsernames.find(u => u.username === username);
-            return { username, label: known?.characterName || username };
-        });
+    // Aktuelle Spieler (ohne DM); Anzeige mit Charaktername, falls bekannt
+    const formPlayers = (campaign?.invitedUsernames ?? [])
+        .filter(u => u.username !== campaignDmUsername(campaign!))
+        .map(u => ({ username: u.username, label: u.characterName || u.username }));
 
     // Hilfsfunktion zur Statuserkennung in der Sidebar
     const getTabStatus = (fields: string[]) => {
@@ -223,7 +220,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
     const onSubmit = async (values: FormData) => {
         if (!campaign) return;
 
-        const invitedUsernames = values.invitedUsernames ? values.invitedUsernames.split(',').map(u => u.trim()).filter(Boolean) : [];
+        const invitedUsernames = campaign.invitedUsernames.map(u => u.username);
 
         const allCurrentUsers = new Set([campaign.creatorUsername, ...invitedUsernames]);
         const formPermissions = values.userPermissions || {};
@@ -247,7 +244,6 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
         const updateData: CampaignUpdateData = {
             name: values.name,
             description: values.description || '',
-            invitedUsernames,
             grimoireId: values.grimoireId === "null" ? null : values.grimoireId,
             image: values.image,
             userPermissions: updatedPermissions,
@@ -322,7 +318,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   value="players"
                   icon={<Users className="h-4 w-4" />}
                   label={t("Grimoire & Players")}
-                  status={getTabStatus(['invitedUsernames', 'userPermissions'])}
+                  status={getTabStatus(['userPermissions'])}
                 />
                 <NavTrigger
                   value="template"
@@ -378,7 +374,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                     : <p className="text-sm text-muted-foreground">{campaign?.grimoireId ? t('Loading data...') : t('Character sheets need a linked grimoire.')}</p>}
                 </TabsContent>
                 <TabsContent value="inventory" className="m-0 mt-0">
-                  <InventorySettings control={control} watch={watch} grimoire={currentGrimoire} dmUsername={campaign ? campaignDmUsername(campaign) : ''} campaignId={campaign?.id} />
+                  <InventorySettings control={control} watch={watch} grimoire={currentGrimoire} players={formPlayers.map(p => p.username)} campaignId={campaign?.id} />
                 </TabsContent>
                 <TabsContent value="calendar" className="m-0 mt-0">
                   <CalendarSettings control={control} />
@@ -518,28 +514,14 @@ export function PlayerPermissions({ form, campaign, currentGrimoire }: { form: a
     const { t } = useI18n();
     if(campaign == null) return (<div>{t('Something went wrong during this action.')}</div>);
 
-    const invitedString = form.watch('invitedUsernames') || '';
-
-    const invitedArray = typeof invitedString === 'string' ? invitedString.split(',').map(name => name.trim()).filter(Boolean) : [];
     // Der DM hat immer alle Rechte und wird nicht aufgeführt
     const dm = campaignDmUsername(campaign);
-    const uniqueUsernames = Array.from(new Set(invitedArray)).filter(name => name !== dm);
+    const uniqueUsernames = campaign.invitedUsernames.map(u => u.username).filter(name => name !== dm);
     const characterOf = (name: string) => campaign.invitedUsernames?.find((p: any) => p?.username === name) as { characterName?: string | null } | undefined;
 
     return (
         <div className="space-y-6">
-            <FormField
-                control={form.control}
-                name="invitedUsernames"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>{t("Invited Players (Usernames, comma-separated)")}</FormLabel>
-                        <FormControl><Textarea {...field} value={typeof field.value === 'string' ? field.value : ""} /></FormControl>
-                        <FormDescription>{t("List the usernames of players to invite.")}</FormDescription>
-                        <FormMessage />
-                    </FormItem>
-                )}
-            />
+            <CampaignPlayers campaign={campaign} />
             <div className="space-y-4">
                 <Label className="block text-lg font-medium mb-4">{t("Manage Player Permissions")}</Label>
                 {uniqueUsernames.length === 0 && <p className="text-sm text-muted-foreground">{t('Invite players to manage their permissions.')}</p>}
@@ -559,7 +541,7 @@ export function PlayerPermissions({ form, campaign, currentGrimoire }: { form: a
     );
 }
 
-export function InventorySettings({ control, watch, grimoire, dmUsername, campaignId }: { control: any, watch: any, grimoire: Grimoire | null, dmUsername: string, campaignId?: string }) {
+export function InventorySettings({ control, watch, grimoire, players, campaignId }: { control: any, watch: any, grimoire: Grimoire | null, players: string[], campaignId?: string }) {
   const { t, language } = useI18n();
   // Name und Standard-Plätze der Munition kommen aus der Spielvorlage der Kampagne
   const campaignTemplate = useCampaignTemplate(campaignId ?? '', !!campaignId);
@@ -572,7 +554,6 @@ export function InventorySettings({ control, watch, grimoire, dmUsername, campai
   const unit = inventoryRule.unit ?? 'kg';
   const weightDefault = watch('weightDefault');
   const ammoCategoryIds: string[] = watch('ammoCategoryIds') ?? [];
-  const players = String(watch('invitedUsernames') ?? '').split(',').map(u => u.trim()).filter(u => u && u !== dmUsername);
 
     const { fields: additionalInvFields, append: appendAdditionalInv, remove: removeAdditionalInv } = useFieldArray({
         control,

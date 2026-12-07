@@ -87,6 +87,7 @@ dist/
 build/
 out/
 .next/
+.next-e2e/
 *.tsbuildinfo
 next-env.d.ts
 .turbo/
@@ -126,3 +127,6 @@ dnd-app-backend/tools/template-generator/
 
 # Würfel-Assets aus @robinkirch/dice-box (werden bei install/dev/build kopiert)
 dnd-app-frontend/public/assets/dice-box/
+
+# --- Interne Planung (Preise, Schwachstellen) – nicht ins öffentliche Repository ---
+docs/intern/

@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api-error';
 import { STORAGE_KEYS } from '@/lib/config';
 import { useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
+import { rememberInvite } from '@/lib/pending-invite';
 
 const log = logger.scope('auth');
 
@@ -22,7 +23,7 @@ interface AuthContextType {
     /** Angemeldet mit Einmal-Passwort vom DM: erst ein neues Passwort setzen. */
     mustChangePassword: boolean;
     login: (username: string, password: string) => Promise<{ mustChangePassword: boolean }>;
-    register: (input: RegisterInput) => Promise<void>;
+    register: (input: RegisterInput) => Promise<{ mustChangePassword: boolean }>;
     logout: () => void;
     /** Sitzung nach einer Profiländerung übernehmen (neues Token, ggf. neuer Username). */
     updateSession: (profile: StoredUser, token: string) => Promise<void>;
@@ -30,12 +31,15 @@ interface AuthContextType {
     completePasswordChange: (newPassword: string) => Promise<void>;
     /** Geänderte Wiederherstellungs-Daten übernehmen (nach PATCH /me/recovery). */
     setRecovery: (recovery: Recovery) => void;
+    /** Charaktere je Kampagne neu laden (nach dem Beitritt zu einer Kampagne). */
+    refreshCharacters: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/** Seiten ohne Anmeldung (Login, Passwort vergessen/zurücksetzen, E-Mail bestätigen). */
-export const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/verify-email'];
+/** Seiten ohne Anmeldung (Login, Passwort vergessen/zurücksetzen, E-Mail bestätigen, rechtliche Seiten). */
+const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/verify-email'];
+export const isPublicPath = (pathname: string) => PUBLIC_PATHS.includes(pathname) || pathname.startsWith('/legal/');
 
 const basicUserOf = (profile: StoredUser): StoredUser => ({
     username: profile.username,
@@ -96,7 +100,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [logout, router]);
 
     useEffect(() => {
-        if (!loading && !user && !PUBLIC_PATHS.includes(pathname)) {
+        if (!loading && !user && !isPublicPath(pathname)) {
+            // Einladungslink: nach der Anmeldung dort weitermachen
+            if (pathname === '/join') rememberInvite(new URLSearchParams(window.location.search).get('token'));
             router.push('/login');
         }
     }, [user, loading, pathname, router]);
@@ -168,13 +174,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
     };
 
-    const register = async (input: RegisterInput): Promise<void> => {
+    const refreshCharacters = async () => {
+        try {
+            const characterData = await getCharacterData();
+            setUser(current => current && { ...current, characterData });
+        } catch (error) {
+            log.warn('Failed to fetch character data', { error });
+        }
+    };
+
+    const register = async (input: RegisterInput): Promise<{ mustChangePassword: boolean }> => {
         await registerUser(input);
-        await login(input.username, input.password);
+        return login(input.username, input.password);
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, mustChangePassword, login, register, logout, updateSession, completePasswordChange, setRecovery }}>
+        <AuthContext.Provider value={{ user, loading, mustChangePassword, login, register, logout, updateSession, completePasswordChange, setRecovery, refreshCharacters }}>
             {children}
         </AuthContext.Provider>
     );

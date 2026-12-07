@@ -1,5 +1,7 @@
 'use client';
 
+import { isNameMissing, MissingNameBadge } from '@/components/account/missing-name-badge';
+import { cn } from '@/lib/utils';
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -148,6 +150,9 @@ export function UserProfileDialog({ user, isOpen, onOpenChange, onSave }: any) {
 
             <div className="space-y-3 py-2 border-t border-b py-4">
               <p className="text-xs font-medium text-muted-foreground uppercase">{t('Your Characters')}</p>
+              {Object.values(form.watch('characterData') || {}).some(c => isNameMissing(c.characterName)) && (
+                <p className="flex items-center gap-2 text-sm"><MissingNameBadge />{t('Enter the name of your character in each marked campaign.')}</p>
+              )}
               
               {Object.keys(form.getValues('characterData') || {}).length > 0 ? (
                 Object.keys(form.getValues('characterData')).map((campaignId) => (
@@ -188,13 +193,16 @@ export function UserProfileDialog({ user, isOpen, onOpenChange, onSave }: any) {
                       name={`characterData.${campaignId}.characterName`}
                       render={({ field }) => (
                         <FormItem className="flex-[1.5] space-y-0">
-                          <FormControl>
-                            <Input 
-                              {...field} 
-                              placeholder={t('Character Name')} 
-                              className="h-8 text-sm"
-                            />
-                          </FormControl>
+                          <div className="relative">
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder={t('Character Name')}
+                                className={cn('h-8 text-sm', isNameMissing(field.value) && 'border-yellow-500 pr-8')}
+                              />
+                            </FormControl>
+                            {isNameMissing(field.value) && <MissingNameBadge className="absolute right-2 top-2" />}
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}

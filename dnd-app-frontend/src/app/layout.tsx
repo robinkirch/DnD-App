@@ -6,8 +6,10 @@ import { Toaster } from "@/components/ui/toaster"
 import BackToTopButton from '@/components/BackToTopButton';
 import { TourProvider } from '@/components/tour/tour-provider';
 import { AccountGate } from '@/components/account/account-gate';
+import './fonts/fonts.css';
 import './globals.css';
-import { appConfig } from '@/lib/config';
+import '@/components/tavern/tavern.css';
+import { appConfig, TAVERN_THEME_SCRIPT } from '@/lib/config';
 
 export const metadata: Metadata = {
   title: appConfig.appName,
@@ -20,10 +22,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Special+Elite&display=swap" rel="stylesheet" />
+        <script dangerouslySetInnerHTML={{ __html: TAVERN_THEME_SCRIPT }} />
       </head>
       <body className="font-body antialiased bg-background min-h-screen">
         <QueryProvider>

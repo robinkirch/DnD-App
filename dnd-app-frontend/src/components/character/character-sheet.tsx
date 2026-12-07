@@ -302,10 +302,10 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                                         {label}{spell.data.grad !== undefined && <span className="ml-1 text-xs text-muted-foreground">({String(spell.data.grad)})</span>}
                                     </button>
                                 ) : list.check && onRoll && !readOnly ? (
-                                    <button type="button" className={cn('hover:underline text-left', highlight && 'font-semibold text-amber-600 dark:text-amber-400')} onClick={() => onRoll({ type: 'entry', list: list.key, entry: entry.key })}>
+                                    <button type="button" className={cn('hover:underline text-left', highlight && 'font-semibold text-amber-800 dark:text-amber-400')} onClick={() => onRoll({ type: 'entry', list: list.key, entry: entry.key })}>
                                         {label}
                                     </button>
-                                ) : <span className={cn(highlight && 'font-semibold text-amber-600 dark:text-amber-400')}>{label}</span>}
+                                ) : <span className={cn(highlight && 'font-semibold text-amber-800 dark:text-amber-400')}>{label}</span>}
                             </span>
                             {flagFields.map(f => (
                                 <label key={f.key} className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -321,7 +321,7 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                                 <Input key={f.key} type="number" className="h-7 w-16" aria-label={L(f.label, lang)} value={entry.fields[f.key] === null || entry.fields[f.key] === undefined ? '' : String(entry.fields[f.key])}
                                     min={f.min} max={f.max} onChange={e => onChange(edit.entryField(list.key, entry.key, f.key, e.target.value === '' ? null : Number(e.target.value)))} />
                             )) : entry.value !== null && !spellField && (
-                                <span className={cn('font-semibold tabular-nums', highlight && 'text-amber-600 dark:text-amber-400')}>
+                                <span className={cn('font-semibold tabular-nums', highlight && 'text-amber-800 dark:text-amber-400')}>
                                     <Derived parts={entry.parts}>{showSigned ? signed(entry.value) : display(entry.value)}</Derived>
                                 </span>
                             )}
@@ -367,14 +367,14 @@ function PairsBlock({ list, sheet, editing, isDm, readOnly, onChange, onRoll, ti
                     return (
                         <div key={pair.key} className="grid grid-cols-[20px_minmax(0,1fr)_36px_minmax(40px,90px)_36px_minmax(0,1fr)_20px] items-center gap-1.5 text-sm" data-testid="sheet-pair" data-entry={pair.key}>
                             <CheckBox on={pair.check} onToggle={() => onChange(edit.pair(list.key, pair.key, { check: !pair.check || undefined }))} />
-                            <button type="button" className={cn('text-left truncate hover:underline', hl(pair.left) && 'font-semibold text-amber-600 dark:text-amber-400')} onClick={() => roll('left')}>{pair.leftLabel}</button>
+                            <button type="button" className={cn('text-left truncate hover:underline', hl(pair.left) && 'font-semibold text-amber-800 dark:text-amber-400')} onClick={() => roll('left')}>{pair.leftLabel}</button>
                             {editing && !locked
                                 ? <Input type="number" className="h-7 px-1 text-right" min={0} max={sum} value={pair.left} aria-label={pair.leftLabel}
                                     onChange={e => onChange(edit.pair(list.key, pair.key, { left: Math.max(0, Math.min(sum, Number(e.target.value) || 0)) }))} />
                                 : <span className="text-right font-semibold tabular-nums"><Derived parts={pair.parts}>{pair.left}</Derived></span>}
                             <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full bg-amber-500" style={{ width: `${(pair.left / sum) * 100}%` }} /></div>
                             <span className="font-semibold tabular-nums">{pair.right}</span>
-                            <button type="button" className={cn('text-right truncate hover:underline', hl(pair.right) && 'font-semibold text-amber-600 dark:text-amber-400')} onClick={() => roll('right')}>{pair.rightLabel}</button>
+                            <button type="button" className={cn('text-right truncate hover:underline', hl(pair.right) && 'font-semibold text-amber-800 dark:text-amber-400')} onClick={() => roll('right')}>{pair.rightLabel}</button>
                             <CheckBox on={pair.checkRight} onToggle={() => onChange(edit.pair(list.key, pair.key, { checkRight: !pair.checkRight || undefined }))} />
                         </div>
                     );

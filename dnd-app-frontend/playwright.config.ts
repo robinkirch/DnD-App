@@ -4,10 +4,10 @@ import path from 'node:path';
 /**
  * E2E-Tests gegen Backend + Frontend mit der Test-Datenbank.
  *
- * Start: `npm run test:e2e` → e2e/scripts/run-all.mjs: je Browser (chromium, firefox, webkit) nacheinander
- * Test-DBs leeren, Seed, Tests. Einzeln: `npm run test:e2e -- chromium`.
+ * Start: `npm run test:e2e` → e2e/scripts/run-all.mjs: Frontend bauen, Test-DBs leeren, Seed, Tests in Chromium.
+ * Alle Browser nacheinander: `npm run test:e2e -- all`.
  * - Backend: `../dnd-app-backend` mit `.env.test` auf Port 5101, Logs in `logs-test/`.
- * - Frontend: `next dev` auf Port 9102 gegen dieses Backend.
+ * - Frontend: fertiger Build aus `.next-e2e` über server.js auf Port 9102 (mit `--dev`: `next dev`).
  * - Projekt „setup“ befüllt die DB über die API (e2e/seed.setup.ts), danach laufen die Tests seriell.
  * - Nach dem Lauf wertet e2e/global-teardown.ts die Backend-Logs aus.
  */
@@ -77,14 +77,16 @@ export default defineConfig({
             },
         },
         {
-            command: `npx next dev -p ${WEB_PORT}`,
+            command: process.env.E2E_DEV ? `npx next dev -p ${WEB_PORT}` : 'node server.js',
             url: `${WEB_URL}/login`,
             reuseExistingServer: false,
             timeout: 240_000,
             stdout: 'ignore',
             stderr: 'pipe',
             env: {
-                NODE_ENV: 'development',
+                NODE_ENV: process.env.E2E_DEV ? 'development' : 'production',
+                PORT: String(WEB_PORT),
+                NEXT_DIST_DIR: process.env.E2E_DEV ? '.next' : '.next-e2e',
                 NEXT_PUBLIC_API_URL: API_URL,
                 NEXT_PUBLIC_LOG_LEVEL: 'warn',
             },

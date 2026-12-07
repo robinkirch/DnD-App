@@ -12,6 +12,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { ingredientTotal } from '@tavern/shared';
 import { craftableRecipes, craftInfo, groupNeeds, type CraftState, type GroupNeed, type OtherInventory } from './inventory-utils';
 
 type Filter = 'craftable' | 'near' | 'all';
@@ -204,8 +205,8 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                         <div className="flex flex-wrap gap-3">
                             {selected.info.parts.map(part => {
                                 const ingredient = byId.get(part.recipeId);
-                                const need = part.need === null ? '?' : part.need * amount;
-                                const ok = part.need === null ? part.ok : part.have >= part.need * amount;
+                                const need = ingredientTotal(part.quantity, amount);
+                                const ok = part.have >= need;
                                 // Fehlender Rest kommt aus einem Gruppeninventar
                                 const groupNeed = needs.find(n => n.part.recipeId === part.recipeId);
                                 const fromGroup = !ok && !!groupNeed && groupNeed.options.length > 0;

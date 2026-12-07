@@ -1,5 +1,5 @@
-import type { InventoryItem, Recipe, RecipeComponent } from '@/lib/types';
-import { ammoSlotIndex } from '@tavern/shared';
+import type { InventoryItem, Recipe } from '@/lib/types';
+import { ammoSlotIndex, ingredientTotal, ingredientUses } from '@tavern/shared';
 
 /** Ein weiteres Inventar neben dem eigenen: Gruppeninventar oder (DM-Ansicht) Hauptinventar eines Spielers. */
 export interface OtherInventory {
@@ -114,22 +114,6 @@ export function parseCoins(value: string | null | undefined): Coins {
 
 export const formatCoins = (coins: Coins) => `${coins.gold},${coins.silver},${coins.copper}`;
 
-export type ComponentStatus = 'success' | 'fail' | 'unknown';
-
-/** Vorrat einer Zutat im Inventar und ob er reicht. Mengen wie „1/2“ lassen sich nicht vergleichen → unknown. */
-export function componentStatus(component: RecipeComponent, inventory: InventoryItem[]) {
-    const invItem = inventory.find(i => !i.isCustom && i.recipeId === component.recipeId);
-    const current = String(invItem?.quantity || '0');
-    const required = String(component.quantity || '0');
-    let status: ComponentStatus = 'unknown';
-    if (!current.includes('/') && !required.includes('/')) {
-        const currentNum = parseFloat(current);
-        const requiredNum = parseFloat(required);
-        if (!isNaN(currentNum) && !isNaN(requiredNum)) status = currentNum >= requiredNum ? 'success' : 'fail';
-    }
-    return { invItem, status };
-}
-
 /** Rezepte, für die mindestens eine Zutat im Inventar liegt. */
 export function recipesWithIngredientsInInventory(recipes: Recipe[], inventory: InventoryItem[]): Recipe[] {
     const owned = new Set(inventory.filter(i => !i.isCustom).map(i => i.recipeId));
@@ -153,8 +137,8 @@ export interface GroupStock {
 
 export interface CraftPart {
     recipeId: string;
-    /** Benötigte Menge je Herstellung; null bei nicht auswertbaren Mengen wie „1/2“. */
-    need: number | null;
+    /** Menge laut Rezept, auch „1/2“ oder „Etwas“. Verbrauch in Stück: `ingredientTotal(quantity, anzahl)`. */
+    quantity: string;
     /** Vorrat im eigenen Hauptinventar. */
     have: number;
     /** Gruppeninventare mit Vorrat dieser Zutat (nur > 0). */
@@ -165,12 +149,13 @@ export interface CraftPart {
 
 export type CraftState = 'ok' | 'near' | 'no';
 
+/** Höchstens so oft auf einmal (Grenze der API). */
+const MAX_CRAFT = 99;
+
 /** Wie oft eine Zutat für die Herstellung reicht (mit größtem Gruppenvorrat, da der Rest aus genau einem Gruppeninventar kommt). */
 function partMax(part: CraftPart, withGroups: boolean): number {
-    const extra = withGroups && part.need !== null ? Math.max(0, ...part.groups.map(g => g.have)) : 0;
-    if (part.need === null) return part.have > 0 ? 1 : 0;
-    if (part.need <= 0) return Infinity;
-    return Math.floor((part.have + extra) / part.need);
+    const extra = withGroups ? Math.max(0, ...part.groups.map(g => g.have)) : 0;
+    return ingredientUses(part.quantity, part.have + extra);
 }
 
 /**
@@ -181,20 +166,12 @@ function partMax(part: CraftPart, withGroups: boolean): number {
 export function craftInfo(recipe: Recipe, inventory: InventoryItem[], groupInventories: OtherInventory[] = []) {
     const groups = groupInventories.filter(g => g.type === 'group');
     const parts: CraftPart[] = (recipe.components ?? []).map(c => {
-        const raw = String(c.quantity ?? '');
-        const need = raw.includes('/') || isNaN(parseFloat(raw)) ? null : parseFloat(raw);
+        const quantity = String(c.quantity ?? '');
         const have = ownedQuantity(c.recipeId, inventory);
         const stocks = groups.map(g => ({ name: g.name, have: ownedQuantity(c.recipeId, g.items) })).filter(g => g.have > 0);
-        return { recipeId: c.recipeId, need, have, groups: stocks, ok: need === null ? have > 0 : have >= need };
+        return { recipeId: c.recipeId, quantity, have, groups: stocks, ok: have >= ingredientTotal(quantity) };
     });
-    const limit = (withGroups: boolean) => {
-        if (parts.length === 0) return 0;
-        let value = Math.min(...parts.map(p => partMax(p, withGroups)));
-        if (!Number.isFinite(value)) value = 1;
-        // Nicht auswertbare Mengen: höchstens einmal (das Backend prüft verbindlich)
-        if (parts.some(p => p.need === null) && value > 1) value = 1;
-        return value;
-    };
+    const limit = (withGroups: boolean) => (parts.length === 0 ? 0 : Math.min(MAX_CRAFT, ...parts.map(p => partMax(p, withGroups))));
     const ownMax = limit(false);
     const max = limit(true);
     const missing = parts.filter(p => partMax(p, true) < 1);
@@ -214,9 +191,9 @@ export interface GroupNeed {
 /** Welche Zutaten bei `amount` Herstellungen aus Gruppeninventaren kommen (eigenes Inventar zuerst, wie im Backend). */
 export function groupNeeds(parts: CraftPart[], amount: number): GroupNeed[] {
     return parts
-        .filter(p => p.need !== null && p.have < p.need * amount)
+        .filter(p => p.have < ingredientTotal(p.quantity, amount))
         .map(p => {
-            const missing = (p.need as number) * amount - p.have;
+            const missing = ingredientTotal(p.quantity, amount) - p.have;
             return { part: p, missing, options: p.groups.filter(g => g.have >= missing) };
         });
 }

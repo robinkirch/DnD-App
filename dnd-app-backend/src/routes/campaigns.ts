@@ -1,19 +1,19 @@
 import { baseUrlOf } from '../services/images';
 import { characterOf, loadCharacters } from '../services/characters';
 import { Router } from 'express';
-import type { Connection, Pool } from 'mysql2/promise';
 import { campaignDmUsername, DEFAULT_TEMPLATE_ID, isCampaignDm, normalizeRole, sanitizeTabSettings, type PlayerPermissions, type TabSettings } from '@tavern/shared';
 import { assertCanUseTemplate, loadTemplateVersion, templateAmmoDefault } from '../services/templates';
-import { createCampaignSchema, trackingSchema, updateCampaignSchema, type z } from '@tavern/shared/schemas';
+import { createCampaignSchema, createInviteSchema, trackingSchema, updateCampaignSchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
 import { releaseAmmoOverflow, sanitizeInventorySettings } from '../services/inventory';
 import { generateId, getUserByName, parseJson } from '../util';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import { withTransaction, placeholders } from '../db';
+import { addUsersToGrimoire, campaignMemberNames, createInvite, getInvite } from '../services/campaignMembers';
 import { requireDmRole } from '../middleware/auth';
 import { campaignContext, getCampaignForDm, getCampaignForMember } from '../campaignAccess';
 import { loadCampaignPermissions, loadPlayerPermissions, saveCampaignPermissions } from '../services/permissions';
-import { forbidden, HttpError, notFound } from '../httpError';
+import { badRequest, forbidden, HttpError, notFound } from '../httpError';
 import bcrypt from 'bcryptjs';
 import { accountRateLimit } from '../middleware/rateLimit';
 import { generateTemporaryPassword } from '../services/accountRecovery';
@@ -36,20 +36,6 @@ import mapsRouter from './campaign/maps';
  * Sessions, Inventar) hängen als Unter-Router unter /campaigns/:campaignId/… (mit `campaignContext()`).
  */
 const r = documentedRouter('/campaigns', { tags: ['Campaigns'] });
-
-type Queryable = Pool | Connection;
-
-/** Legt fehlende Kampagnen-User in der Grimoire-DB an (bestehende werden übersprungen). */
-async function addUsersToGrimoire(pool: Queryable, campaignId: string, usernames: string[], dmName: string) {
-    for (const player of new Set(usernames)) {
-        const [rows]: any = await pool.execute('SELECT 1 FROM Users WHERE username = ? AND campaignId = ?', [player, campaignId]);
-        if (rows.length > 0) continue;
-        await pool.execute(
-            'INSERT INTO Users (id, campaignId, username, characterName, isDM) VALUES (?, ?, ?, NULL, ?)',
-            [await generateId(), campaignId, player, player === dmName ? 1 : 0],
-        );
-    }
-}
 
 /** Grimoire muss dem User gehören (Kampagnen nutzen nur eigene Grimoires). */
 async function assertOwnGrimoire(grimoireId: string, username: string) {
@@ -186,7 +172,7 @@ r.get('/', {
 
 r.post('/', {
     summary: 'Kampagne anlegen',
-    description: 'Nur Accounts mit globaler Rolle `dm`, mit eigenem Grimoire. Der Ersteller wird DM der Kampagne.',
+    description: 'Nur Accounts mit globaler Rolle `dm`, mit eigenem Grimoire. Der Ersteller wird DM der Kampagne. Spieler kommen per Einladungslink dazu.',
     body: createCampaignSchema,
     response: { status: 201, schema: schemas.Campaign },
     errors: [403],
@@ -202,7 +188,6 @@ r.post('/', {
 
     const campaignId = await generateId();
     const image = await processImageField(input.image, imageKeyPrefix.campaign(campaignId), 'campaign');
-    const players = [...new Set([creator, ...input.invitedUsernames])];
 
     // 1) Main-DB
     await withTransaction(mainPool, async connection => {
@@ -210,15 +195,13 @@ r.post('/', {
             'INSERT INTO Campaigns (id, name, description, creatorUsername, imageKey, grimoireId) VALUES (?, ?, ?, ?, ?, ?)',
             [campaignId, input.name, input.description, creator, image.action === 'set' ? image.key : null, input.grimoireId],
         );
-        for (const player of players) {
-            await connection.execute('INSERT IGNORE INTO CampaignPlayers (campaignId, username) VALUES (?, ?)', [campaignId, player]);
-        }
+        await connection.execute('INSERT INTO CampaignPlayers (campaignId, username) VALUES (?, ?)', [campaignId, creator]);
     });
 
     // 2) Grimoire-DB – bei Fehler Main-Einträge wieder entfernen
     try {
         const pool = await getGrimoirePoolUnchecked(input.grimoireId);
-        await addUsersToGrimoire(pool, campaignId, players, creator);
+        await addUsersToGrimoire(pool, campaignId, [creator], creator);
         const dm = await getUserByName(pool, creator, campaignId);
         await pool.execute(
             // Das Kampagnenbild steht nur noch in der Main-DB (imageKey)
@@ -249,8 +232,9 @@ r.get('/:campaignId', {
 r.put('/:campaignId', {
     summary: 'Kampagne ändern (alle Einstellungen)',
     description: [
-        'Nur der DM. Ersetzt Name, Beschreibung, Bild, Spielerliste (der DM bleibt immer Mitglied),',
+        'Nur der DM. Ersetzt Name, Beschreibung, Bild,',
         'Rechte, Inventar-, Kalender-, Wetter-Einstellungen und Tracking. Ein anderes Grimoire muss dem DM gehören.',
+        'Die Spielerliste bleibt unverändert (Einladungslink bzw. `DELETE /campaigns/:campaignId/players/:username`).',
     ].join(' '),
     body: updateCampaignSchema,
     response: { schema: schemas.Campaign },
@@ -265,7 +249,7 @@ r.put('/:campaignId', {
     if (grimoireId !== campaign.grimoireId) await assertOwnGrimoire(grimoireId, username);
 
     const image = await processImageField(input.image, imageKeyPrefix.campaign(campaignId), 'campaign');
-    const players = [...new Set([username, ...input.invitedUsernames])];
+    const players = [...new Set([username, ...await campaignMemberNames(campaignId)])];
 
     await withTransaction(mainPool, async connection => {
         if (image.action === 'set') {
@@ -274,10 +258,6 @@ r.put('/:campaignId', {
         } else {
             await connection.execute('UPDATE Campaigns SET name = ?, description = ?, grimoireId = ? WHERE id = ?',
                 [input.name, input.description ?? '', grimoireId, campaignId]);
-        }
-        await connection.execute('DELETE FROM CampaignPlayers WHERE campaignId = ? AND username != ?', [campaignId, username]);
-        for (const player of players) {
-            await connection.execute('INSERT IGNORE INTO CampaignPlayers (campaignId, username) VALUES (?, ?)', [campaignId, player]);
         }
     });
 
@@ -404,6 +384,75 @@ r.patch('/:campaignId/tracking', {
     await pool.execute('UPDATE Campaigns SET tracking = ? WHERE id = ?', [JSON.stringify(saved), campaignId]);
     logger.info('Tracking updated', { campaignId, username });
     res.json({ tracking: saved });
+});
+
+// ----------------------------------------------------------------------------- Einladungslink und Spieler entfernen
+
+r.get('/:campaignId/invite', {
+    summary: 'Aktiver Einladungslink (nur DM)',
+    response: { schema: schemas.CampaignInviteState },
+}, async (req, res) => {
+    const { campaignId } = req.params as { campaignId: string };
+    await getCampaignForDm(campaignId, req.user!.username);
+    res.json({ invite: await getInvite(campaignId) });
+});
+
+r.post('/:campaignId/invite', {
+    summary: 'Einladungslink erzeugen (nur DM)',
+    description: 'Mehrfach nutzbar bis zum Ablauf. Ein bisheriger Link wird ungültig. Einlösen: `POST /invites/accept`.',
+    body: createInviteSchema,
+    response: { status: 201, schema: schemas.CampaignInvite },
+}, async (req, res) => {
+    const { campaignId } = req.params as { campaignId: string };
+    await getCampaignForDm(campaignId, req.user!.username);
+    const invite = await createInvite(campaignId, (req.body as z.output<typeof createInviteSchema>).days);
+    logger.info('Campaign invite created', { campaignId, username: req.user!.username, expiresAt: invite.expiresAt });
+    res.status(201).json(invite);
+});
+
+r.delete('/:campaignId/invite', {
+    summary: 'Einladungslink zurückziehen (nur DM)',
+    response: { status: 204 },
+}, async (req, res) => {
+    const { campaignId } = req.params as { campaignId: string };
+    await getCampaignForDm(campaignId, req.user!.username);
+    await mainPool.execute('DELETE FROM CampaignInvites WHERE campaignId = ?', [campaignId]);
+    res.status(204).end();
+});
+
+r.delete('/:campaignId/players/:username', {
+    summary: 'Spieler aus der Kampagne entfernen (nur DM)',
+    description: [
+        'Der Spieler verliert sofort den Zugriff, ein aktiver Einladungslink wird ungültig. Charakter, Inventar und Rechte bleiben',
+        'in der Grimoire-DB und sind nach einem erneuten Beitritt wieder da. Steht im Kampagnenprotokoll.',
+    ].join(' '),
+    response: { status: 204 },
+    errors: [400],
+}, async (req, res) => {
+    const { campaignId, username: target } = req.params as { campaignId: string; username: string };
+    const dm = req.user!.username;
+    const campaign = await getCampaignForDm(campaignId, dm);
+    const member = (await campaignMemberNames(campaignId)).find(name => name.toLowerCase() === target.toLowerCase());
+    if (!member) throw notFound('Player not found in this campaign.');
+    if (isCampaignDm(campaign, member)) throw badRequest('The DM cannot be removed.');
+
+    await withTransaction(mainPool, async connection => {
+        // Zuerst der Link: damit kommt der Spieler nicht gleich wieder herein
+        await connection.execute('DELETE FROM CampaignInvites WHERE campaignId = ?', [campaignId]);
+        await connection.execute('DELETE FROM CampaignPlayers WHERE campaignId = ? AND username = ?', [campaignId, member]);
+    });
+
+    logger.info('Player removed from campaign', { campaignId, by: dm, player: member, requestId: req.requestId });
+    if (campaign.grimoireId) {
+        try {
+            const pool = await getGrimoirePoolUnchecked(campaign.grimoireId);
+            const [dmUser, targetUser] = await Promise.all([getUserByName(pool, dm, campaignId), getUserByName(pool, member, campaignId)]);
+            await customLogger({ level: 'info', message: `${userRef(dmUser.id)} removed ${userRef(targetUser.id)} from the campaign`, campaignId, user: dmUser, pool });
+        } catch (error) {
+            logger.warn('Could not write removed player to campaign log', { campaignId, error, requestId: req.requestId });
+        }
+    }
+    res.status(204).end();
 });
 
 // ----------------------------------------------------------------------------- Passwort-Wiederherstellung durch den DM

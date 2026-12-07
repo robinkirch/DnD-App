@@ -1,21 +1,23 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { GRIMOIRE_COLORS, grimoireLook } from '@tavern/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys, useGrimoires } from '@/lib/queries';
 import { errorText } from '@/lib/api-error';
-import type { Grimoire, Category, Rarity } from '@/lib/types';
+import type { Campaign, Grimoire, Category, Rarity } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { createGrimoire, deleteGrimoire, getGrimoireById, saveCategory, deleteCategory, saveRarity, deleteRarity, clearCategories, clearRarities, updateGrimoire } from '@/lib/data-service';
 import { useI18n } from '@/context/i18n-context';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Trash2, DatabaseZap, Settings, Tags, Star, PackagePlus } from 'lucide-react';
-import { RecipeGrid } from './recipe-grid';
-import { GrimoireFormDialog } from './dialogs/grimoire-form-dialog';
-import { Skeleton } from './ui/skeleton';
+import { Plus, Trash2, Settings, Tags, Star } from 'lucide-react';
+import { CoverFace, CoverPreview, LookPicker, type GrimoireLook } from './tavern/grimoire-cover';
+import { GrimoireBook } from './tavern/grimoire-book';
+import { GrimoireFormDialog, type NewGrimoire } from './dialogs/grimoire-form-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -29,8 +31,11 @@ import {
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { ImportItemsDialog } from './dialogs/import-items-dialog';
 
+/** Felder des Verwaltungsdialogs, die erst mit „Änderungen speichern“ gelten. */
+interface Draft extends GrimoireLook { name: string; description: string; connectionString: string }
 
-export function GrimoireGrid() {
+/** Reiter „Grimoires“ der Startseite: Bücher im Regal, das gewählte liegt aufgeschlagen darunter. */
+export function GrimoireGrid({ actionSlot, campaigns }: { actionSlot: HTMLElement | null; campaigns: Campaign[] }) {
   const { user } = useAuth();
   const { t } = useI18n();
   const { toast } = useToast();
@@ -50,6 +55,7 @@ export function GrimoireGrid() {
     queryClient.setQueryData<Grimoire>(queryKeys.grimoire(updated.id), prev => prev ? { ...prev, categories: updated.categories, rarities: updated.rarities } : prev);
   };
 
+  const [openId, setOpenId] = useState<string | null>(null);
   const [isFormOpen, setFormOpen] = useState(false);
   /** Grimoire, in das gerade Items importiert werden. */
   const [importFor, setImportFor] = useState<Grimoire | null>(null);
@@ -61,8 +67,7 @@ export function GrimoireGrid() {
   const [newRarityName, setNewRarityName] = useState('');
   const [newRarityColor, setNewRarityColor] = useState('#ffffff');
 
-  const nameRef = useRef<HTMLInputElement>(null);
-  const connectionRef = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
 
   const { showConfirm, confirmDialog } = useConfirmDialog();
 
@@ -79,10 +84,10 @@ export function GrimoireGrid() {
   };
 
   /** Fehler (ungültige oder nicht erreichbare Datenquelle) zeigt der Dialog an. */
-  const handleSaveGrimoire = async (id: string, name: string) => {
-    if (!user) return;
-    const newGrimoire = await createGrimoire(id, name);
+  const handleSaveGrimoire = async (input: NewGrimoire) => {
+    const newGrimoire = await createGrimoire(input);
     setGrimoires(list => [...list, newGrimoire]);
+    setOpenId(newGrimoire.id);
     toast({ title: t('Grimoire created') });
   };
 
@@ -93,6 +98,7 @@ export function GrimoireGrid() {
       const currentGrimoire = await queryClient.fetchQuery({ queryKey: queryKeys.grimoire(grimoireId), queryFn: () => getGrimoireById(grimoireId) });
       if (currentGrimoire) {
         setManagingGrimoire(currentGrimoire);
+        setDraft({ name: currentGrimoire.name, description: currentGrimoire.description ?? '', connectionString: currentGrimoire.connectionString ?? '', ...grimoireLook(currentGrimoire) });
       } else {
         toast({ title: t("Error"), description: t("Could not load grimoire data."), variant: "destructive" });
         setManageOpen(false);
@@ -225,36 +231,21 @@ export function GrimoireGrid() {
   };
 
   const handleUpdateGrimoire = async () => {
-    const nameValue = nameRef.current?.value;
-    const connectionValue = connectionRef.current?.value;
-
-    if (!nameValue || !connectionValue || !managingGrimoire) return;
-    const updatedData = { 
-        ...managingGrimoire, 
-        name: nameValue, 
-        connectionString: connectionValue 
-    };
+    if (!managingGrimoire || !draft?.name.trim() || !draft.connectionString.trim()) return;
     try {
-      const updated = await updateGrimoire(updatedData);
-
-      // 1. Die Liste aller Grimoires im Hintergrund aktualisieren
+      const updated = await updateGrimoire({ id: managingGrimoire.id, ...draft, name: draft.name.trim() });
+      setManagingGrimoire(prev => prev && { ...prev, ...updated });
       setGrimoires(list => list.map(g => g.id === updated.id ? { ...g, ...updated } : g));
-      
+      queryClient.setQueryData<Grimoire>(queryKeys.grimoire(updated.id), prev => prev && { ...prev, ...updated, connectionString: draft.connectionString });
       toast({ title: t("Grimoire Updated") });
     } catch (error) {
       toast({ title: t("Error updating grimoire"), description: errorText(error), variant: "destructive" });
     }
   };
 
+  const opened = grimoires.find(g => g.id === openId) ?? grimoires[0];
 
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <Skeleton className="h-96 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    )
-  }
+  if (isLoading) return <div className="tv-case"><div className="tv-wrap tv-shelf" /></div>;
 
   return (
     <>
@@ -271,7 +262,7 @@ export function GrimoireGrid() {
       )}
 
       <Dialog open={isManageOpen} onOpenChange={setManageOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[900px]" data-testid="manage-grimoire-dialog">
           <DialogHeader>
             <DialogTitle className="font-headline">{t('Manage: {{grimoireName}}', { grimoireName: managingGrimoire?.name || '' })}</DialogTitle>
             <DialogDescription>
@@ -290,16 +281,27 @@ export function GrimoireGrid() {
                 <div className="flex justify-between items-center">
                   <h4 className='font-headline text-lg flex items-center gap-2'><Settings className='h-5 w-5 text-primary' /> {t('Grimoire Settings')}</h4>
                 </div>
-                <div className='py-2'>
-                  <Label htmlFor='grimoire-name'>{t('Grimoire Name')}</Label>
-                  <Input id="grimoire-name" ref={nameRef} defaultValue={managingGrimoire?.name}/>
-
-                  <Label htmlFor='grimoire-connection'>{t('Data Source ID')}</Label>
-                  <Input id="grimoire-connection" ref={connectionRef} defaultValue={managingGrimoire?.connectionString}/>
-                  <div className='py-2'>
-                    <Button onClick={handleUpdateGrimoire}>{t('Save Changes')}</Button>
+                {draft && (
+                  <div className="mt-3 grid gap-8 md:grid-cols-[230px_minmax(0,1fr)]">
+                    <CoverPreview look={draft} name={draft.name} />
+                    <div className="space-y-4 p-1">
+                      <div className="space-y-1.5">
+                        <Label htmlFor='grimoire-name'>{t('Grimoire Name')}</Label>
+                        <Input id="grimoire-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor='grimoire-description'>{t('Text')}</Label>
+                        <Textarea id="grimoire-description" rows={3} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} />
+                      </div>
+                      <LookPicker id="manage" look={draft} onChange={look => setDraft({ ...draft, ...look })} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor='grimoire-connection'>{t('Data Source ID')}</Label>
+                        <Input id="grimoire-connection" value={draft.connectionString} onChange={e => setDraft({ ...draft, connectionString: e.target.value })} />
+                      </div>
+                      <Button onClick={handleUpdateGrimoire} disabled={!draft.name.trim() || !draft.connectionString.trim()}>{t('Save Changes')}</Button>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
               {/* Category Management */}
               <div className='space-y-4'>
@@ -397,57 +399,54 @@ export function GrimoireGrid() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex justify-end items-center mb-6">
-        <Button onClick={() => setFormOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          {t('Add Grimoire')}
-        </Button>
-      </div>
-
-      {grimoires.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-          {grimoires.map(grimoire => (
-            <Card key={grimoire.id} className="flex flex-col h-full">
-              <CardHeader>
-                <div className='flex justify-between items-start'>
-                  <div>
-                    <CardTitle className="font-headline text-2xl mb-2 flex items-center gap-3">
-                      <DatabaseZap className="h-6 w-6 text-primary" />
-                      {grimoire.name}
-                    </CardTitle>
-                    <CardDescription>{grimoire.description}</CardDescription>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setImportFor(grimoire)} title={t('Import items')} aria-label={t('Import items')} data-testid="import-items-button">
-                      <PackagePlus className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpenManageDialog(grimoire.id)}>
-                      <Settings className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteGrimoire(grimoire.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-grow">
-                <RecipeGrid
-                  grimoireId={grimoire.id}
-                  canEdit={true}
-                />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center text-center py-16 border-2 border-dashed rounded-lg">
-          <p className="text-lg text-muted-foreground">{t("You haven't added any grimoires yet.")}</p>
-          <Button onClick={() => setFormOpen(true)} className="mt-4">
-            <PlusCircle className="mr-2 h-4 w-4" />
-            {t('Add Your First Grimoire')}
-          </Button>
-        </div>
+      {actionSlot && createPortal(
+        <button type="button" className="tv-cta" onClick={() => setFormOpen(true)}><Plus className="h-5 w-5" aria-hidden="true" />{t('Add Grimoire')}</button>,
+        actionSlot,
       )}
+
+      <div className="tv-case">
+        <div className="tv-wrap tv-shelf" role="group" aria-label={t('Grimoires')}>
+          {grimoires.map(grimoire => {
+            const look = grimoireLook(grimoire);
+            return (
+              <button key={grimoire.id} type="button" className="tv-book" style={{ background: GRIMOIRE_COLORS[look.color] }} aria-pressed={grimoire.id === opened?.id} onClick={() => setOpenId(grimoire.id)} data-testid="grimoire-spine">
+                <CoverFace symbol={look.symbol} name={grimoire.name} />
+              </button>
+            );
+          })}
+          {grimoires.length < 6 && <ShelfDecoration />}
+        </div>
+      </div>
+      <div className="tv-board" />
+
+      <div className="tv-wrap">
+        {opened ? (
+          <GrimoireBook
+            key={opened.id}
+            grimoire={opened}
+            usedIn={campaigns.filter(c => c.grimoireId === opened.id).map(c => c.name)}
+            onImport={() => setImportFor(opened)}
+            onManage={() => handleOpenManageDialog(opened.id)}
+            onDelete={() => handleDeleteGrimoire(opened.id)}
+          />
+        ) : (
+          <div className="tv-empty">
+            <p className="text-lg">{t("You haven't added any grimoires yet.")}</p>
+            <button type="button" className="tv-cta mt-5" onClick={() => setFormOpen(true)}><Plus className="h-5 w-5" aria-hidden="true" />{t('Add Your First Grimoire')}</button>
+          </div>
+        )}
+      </div>
     </>
   );
 }
+
+/** Kerze, Globus, Pflanze und Kästchen im freien Teil des Regals. */
+const ShelfDecoration = () => (
+  <svg className="tv-deco" aria-hidden="true" viewBox="0 0 400 170">
+    <path d="M20,170 v-52 h30 v52Z" fill="#f3e3c4" /><path className="tv-gl" d="M35,114 q-9,-13 0,-28 q9,15 0,28Z" fill="#ffc558" /><path d="M8,170 v-8 h54 v8Z" fill="#c98f3c" />
+    <circle cx="160" cy="84" r="46" fill="#4a7f9c" /><path d="M128,62 q20,-22 44,-14 q-4,16 -20,18 q-4,20 -20,14Z M166,92 q22,-10 34,4 q-8,24 -26,28 q-12,-14 -8,-32Z" fill="#8fb573" />
+    <path d="M196,34 a60,60 0 1 1 -86,84" fill="none" stroke="#d9a441" strokeWidth="6" /><path d="M160,142 v16 M128,170 q32,-24 64,0Z" stroke="#d9a441" strokeWidth="6" fill="#d9a441" />
+    <path d="M262,170 l-8,-44 h64 l-8,44Z" fill="#b5623c" /><path d="M286,126 q-40,-20 -38,-62 q34,12 38,62 q-10,-60 18,-90 q20,44 -18,90 q16,-44 50,-44 q-4,36 -50,44" fill="#5f9263" />
+    <path d="M352,170 v-30 h40 v30Z" fill="#80304a" /><path d="M346,140 v-16 h44 v16Z" fill="#b07a34" />
+  </svg>
+);

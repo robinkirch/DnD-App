@@ -20,7 +20,7 @@ test.describe('Würfeln', () => {
         await expect(page.getByTestId('dice-overlay')).toHaveAttribute('data-engine', 'ready');
         await page.waitForTimeout(2_000);
 
-        await page.getByTestId('dice-toggle').click();
+        await page.getByTestId('dice-toggle').press('Enter');
         await page.getByTestId('dice-add-d20').click();
         await page.getByTestId('dice-add-d20').click();
         await page.getByTestId('dice-add-d6').click();
@@ -47,7 +47,7 @@ test.describe('Würfeln', () => {
         // Verdeckter Wurf des DM: DM sieht ihn, Anna nicht
         await expect(own).toHaveCount(0, { timeout: 15_000 });
         await expect(mirrored).toHaveCount(0, { timeout: 15_000 });
-        await dmPage.getByTestId('dice-toggle').click();
+        await dmPage.getByTestId('dice-toggle').press('Enter');
         await dmPage.getByTestId('dice-notation').fill('1d100');
         await dmPage.getByTestId('dice-hidden').click();
         await dmPage.getByTestId('dice-submit').click();

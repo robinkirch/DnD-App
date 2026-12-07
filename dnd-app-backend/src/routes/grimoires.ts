@@ -25,7 +25,7 @@ import itemImportRouter from './grimoire/itemImport';
  */
 const r = documentedRouter('/grimoires', { tags: ['Grimoires'] });
 
-const SUMMARY_COLUMNS = 'id, name, description, creatorUsername';
+const SUMMARY_COLUMNS = 'id, name, description, creatorUsername, color, symbol';
 
 /**
  * Prüft einen Connection-String: Server und Datenbank müssen gesetzt sein, und – falls
@@ -81,11 +81,11 @@ r.post('/', {
 
     const id = await generateId();
     await mainPool.execute(
-        'INSERT INTO Grimoires (id, creatorUsername, name, description, connection_string) VALUES (?, ?, ?, ?, ?)',
-        [id, req.user!.username, input.name, input.description ?? '', input.connectionString],
+        'INSERT INTO Grimoires (id, creatorUsername, name, description, connection_string, color, symbol) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, req.user!.username, input.name, input.description ?? '', input.connectionString, input.color ?? null, input.symbol ?? null],
     );
     logger.info('Grimoire created', { grimoireId: id, username: req.user!.username });
-    res.status(201).json({ id, name: input.name, description: input.description ?? '', creatorUsername: req.user!.username });
+    res.status(201).json({ id, name: input.name, description: input.description ?? '', creatorUsername: req.user!.username, color: input.color ?? null, symbol: input.symbol ?? null });
 });
 
 r.get('/:grimoireId', {
@@ -127,15 +127,18 @@ r.put('/:grimoireId', {
     const current = await getOwnGrimoire(grimoireId, req.user!.username);
 
     const connectionString = input.connectionString?.trim() || current.connection_string;
+    // Fehlt = unverändert, null = automatisch
+    const color = input.color === undefined ? current.color ?? null : input.color;
+    const symbol = input.symbol === undefined ? current.symbol ?? null : input.symbol;
     const changed = connectionString !== current.connection_string;
     if (changed) await migrateDatabase(validateConnectionString(connectionString), GRIMOIRE_MIGRATIONS, `grimoire:${grimoireId}`);
 
-    await mainPool.execute('UPDATE Grimoires SET name = ?, description = ?, connection_string = ? WHERE id = ?',
-        [input.name, input.description ?? '', connectionString, grimoireId]);
+    await mainPool.execute('UPDATE Grimoires SET name = ?, description = ?, connection_string = ?, color = ?, symbol = ? WHERE id = ?',
+        [input.name, input.description ?? '', connectionString, color, symbol, grimoireId]);
     if (changed) await invalidateGrimoirePool(grimoireId);
 
     logger.info('Grimoire updated', { grimoireId, username: req.user!.username });
-    res.json({ id: grimoireId, name: input.name, description: input.description ?? '', creatorUsername: current.creatorUsername });
+    res.json({ id: grimoireId, name: input.name, description: input.description ?? '', creatorUsername: current.creatorUsername, color, symbol });
 });
 
 r.delete('/:grimoireId', {

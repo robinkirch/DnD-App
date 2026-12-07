@@ -19,11 +19,11 @@ async function openGrimoireTab(page: Page) {
 }
 
 const grimoireCard = (page: Page) =>
-    page.locator('div.rounded-lg').filter({ has: page.getByText(GRIMOIRE, { exact: true }) }).filter({ has: page.getByRole('button', { name: T('Create New Recipe') }) }).first();
+    page.getByTestId('grimoire-book').filter({ has: page.getByRole('heading', { name: GRIMOIRE, exact: true }) });
 
 async function openManage(page: Page) {
     await openGrimoireTab(page);
-    await grimoireCard(page).locator('button:has(svg[class*="settings"])').first().click();
+    await grimoireCard(page).getByTestId('manage-grimoire').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(T('Categories'), { exact: true })).toBeVisible({ timeout: 20_000 });
     return dialog;
@@ -84,6 +84,24 @@ test.describe('Grimoire-Verwaltung', () => {
         await dm.dispose();
     });
 
+    test('Einband: Farbe, Symbol und Text werden gespeichert', async ({ page, seed }) => {
+        const dialog = await openManage(page);
+        await dialog.locator('#grimoire-description').fill('Rezepte aus dem E2E-Lauf.');
+        const colors = dialog.locator('input[type="radio"][name$="-color"]');
+        const symbols = dialog.locator('input[type="radio"][name$="-symbol"]');
+        await colors.last().check({ force: true });
+        await symbols.last().check({ force: true });
+        const preview = dialog.getByTestId('cover-preview');
+        const color = await preview.getAttribute('data-color');
+        const symbol = await preview.getAttribute('data-symbol');
+        await dialog.getByRole('button', { name: T('Save Changes') }).click();
+        await expect(page.getByText(T('Grimoire Updated')).first()).toBeVisible();
+
+        const dm = await Api.as('dm');
+        expect(await dm.get(`grimoires/${seed.grimoireId}`)).toMatchObject({ color, symbol, description: 'Rezepte aus dem E2E-Lauf.' });
+        await dm.dispose();
+    });
+
     test('Rezept bearbeiten', async ({ page, seed }) => {
         await openGrimoireTab(page);
         const card = grimoireCard(page).locator(`[id="${RECIPES.pfeil.id}"]`);
@@ -91,7 +109,10 @@ test.describe('Grimoire-Verwaltung', () => {
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel(T('Description (Player-facing)')).fill('Ein Pfeil, im E2E-Test gesegnet.');
         await dialog.getByRole('button', { name: T('Save Recipe') }).click();
-        await expect(grimoireCard(page).getByText('Ein Pfeil, im E2E-Test gesegnet.')).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        // Einzelansicht zeigt die neue Beschreibung
+        await card.getByRole('button').first().click();
+        await expect(page.getByRole('dialog').getByText('Ein Pfeil, im E2E-Test gesegnet.')).toBeVisible();
 
         const dm = await Api.as('dm');
         const recipe = (await dm.get(`grimoires/${seed.grimoireId}`)).recipes.find((r: any) => r.id === RECIPES.pfeil.id);
@@ -119,7 +140,7 @@ test.describe('Grimoire-Verwaltung', () => {
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel(T('Grimoire Name')).fill('E2E Falscher Host');
         await dialog.getByLabel(T('Data Source ID')).fill('Server=evil.example.com;Port=3306;User Id=x;Password=x;Database=x');
-        await dialog.getByRole('button', { name: T('Add Grimoire') }).click();
+        await dialog.getByRole('button', { name: T('Create Grimoire') }).click();
 
         // Meldung des Backends im Dialog, Dialog bleibt offen
         await expect(dialog.getByTestId('grimoire-form-error')).toBeVisible({ timeout: 30_000 });
@@ -134,12 +155,11 @@ test.describe('Grimoire-Verwaltung', () => {
             await openGrimoireTab(page);
             await grimoireCard(page).getByTestId('import-items-button').click();
             const dialog = page.getByTestId('import-items-dialog');
-            await dialog.getByTestId('item-package-select').click();
-            await page.getByRole('option', { name: /Rüstungen & Schilde DnD5e/ }).click();
+            await dialog.locator('[data-testid="item-package"][data-package-key="ruestungen-dnd5e"]').click();
 
             // Vorschau: Anzahl, Kategorien, Liste; „Gewöhnlich“ gibt es im Grimoire schon → vorausgewählt
             await expect(dialog.getByTestId('import-item-count')).toHaveText(T('{{count}} items').replace('{{count}}', '13'));
-            await expect(dialog.getByTestId('import-categories')).toContainText('Schwere Rüstungen: 4');
+            await expect(dialog.getByTestId('import-category-map')).toContainText('Schwere Rüstungen (4)');
             await expect(dialog.getByTestId('import-item-list')).toContainText('Plattenpanzer');
             await expect(dialog.getByTestId('import-rarity-gewoehnlich').getByRole('combobox')).toHaveText('Gewöhnlich');
 
@@ -161,8 +181,7 @@ test.describe('Grimoire-Verwaltung', () => {
 
             await dialog.getByRole('button', { name: T('Close') }).first().click();
             await grimoireCard(page).getByTestId('import-items-button').click();
-            await dialog.getByTestId('item-package-select').click();
-            await page.getByRole('option', { name: /Rüstungen & Schilde DnD5e/ }).click();
+            await dialog.locator('[data-testid="item-package"][data-package-key="ruestungen-dnd5e"]').click();
             // Erneut öffnen: 12 schon vorhanden (gesperrt), nur das abgewählte ist wieder angehakt
             await expect(dialog.getByTestId('import-present')).toContainText('12');
             await expect(dialog.getByTestId('import-selected-count')).toContainText(T('{{selected}} of {{count}} selected').replace('{{selected}}', '1').replace('{{count}}', '13'));

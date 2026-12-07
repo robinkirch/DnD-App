@@ -22,6 +22,7 @@ const REACT_ERRORS = [
     /change in the order of Hooks/,
     /Rules of Hooks/,
     /Internal React error/,
+    /Minified React error/,
     /An empty string \(""\) was passed to the %s attribute/,
     /Cannot update a component .* while rendering a different component/,
 ];

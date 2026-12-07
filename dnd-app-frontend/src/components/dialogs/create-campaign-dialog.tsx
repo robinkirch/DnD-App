@@ -46,7 +46,6 @@ import Image from 'next/image';
 const buildSchema = (t: (key: TranslationKey) => string) => z.object({
   name: z.string().trim().min(1, t('Campaign name is required.')),
   description: z.string().trim().min(1, t('Please enter a description.')),
-  invitedUsernames: z.string().optional(),
   grimoireId: z.string().nullable().refine(v => !!v, t('Please link a grimoire.')),
   image: z.string().nullable(),
   templateId: z.string().optional(),
@@ -79,7 +78,6 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
     defaultValues: {
       name: '',
       description: '',
-      invitedUsernames: '',
       grimoireId: null,
       image: null,
       templateId: DEFAULT_TEMPLATE_ID,
@@ -110,15 +108,10 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
   async function onSubmit(values: FormData) {
     if (!user) return;
     setSubmitError(null);
-    const invitedUsernames = values.invitedUsernames
-      ? values.invitedUsernames.split(',').map(u => u.trim()).filter(Boolean)
-      : [];
-    
     try {
       await onCreate({
           name: values.name,
           description: values.description,
-          invitedUsernames,
           grimoireId: values.grimoireId,
           image: values.image,
           templateId: values.templateId || DEFAULT_TEMPLATE_ID,
@@ -254,22 +247,7 @@ export function CreateCampaignDialog({ isOpen, onOpenChange, onCreate, grimoires
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="invitedUsernames"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Invite Players (Usernames)')}</FormLabel>
-                   <FormControl>
-                    <Input placeholder={t('volo, drizzt (comma-separated)')} {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    {t('Separate multiple usernames with a comma.')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <p className="text-sm text-muted-foreground">{t('You get an invitation link for your players once the campaign is created.')}</p>
             {submitError && <p className="text-sm font-medium text-destructive" role="alert" data-testid="create-campaign-error">{submitError}</p>}
             <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>

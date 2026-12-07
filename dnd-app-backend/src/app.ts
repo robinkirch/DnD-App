@@ -16,6 +16,7 @@ import meRouter from './routes/me';
 import campaignsRouter from './routes/campaigns';
 import grimoiresRouter from './routes/grimoires';
 import imagesRouter from './routes/images';
+import invitesRouter from './routes/invites';
 import templatesRouter from './routes/templates';
 import itemPackagesRouter from './routes/itemPackages';
 
@@ -93,6 +94,7 @@ app.use('/api/images', imagesRouter);
 
 app.use('/api/me', authenticateToken, meRouter);
 app.use('/api/campaigns', authenticateToken, campaignsRouter);
+app.use('/api/invites', authenticateToken, invitesRouter);
 app.use('/api/grimoires', authenticateToken, grimoiresRouter);
 app.use('/api/templates', authenticateToken, templatesRouter);
 app.use('/api/item-packages', authenticateToken, itemPackagesRouter);

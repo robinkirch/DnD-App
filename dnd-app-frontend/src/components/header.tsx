@@ -1,7 +1,7 @@
 'use client';
 import { useAuth } from '@/context/auth-context';
 import { Button } from '@/components/ui/button';
-import { LogOut, User as UserIcon, Languages, CircleHelp } from 'lucide-react';
+import { LogOut, User as UserIcon, Languages, CircleHelp, Coins } from 'lucide-react';
 import { ChangelogButton } from './dialogs/changelog-dialog';
 import { useTour } from './tour/tour-provider';
 import Link from 'next/link';
@@ -11,6 +11,7 @@ import { useI18n } from '@/context/i18n-context';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -23,18 +24,22 @@ import {
 } from "@/components/ui/tooltip"
 import { UserProfileDialog } from './dialogs/userprofile-modal';
 import { useState } from 'react';
+import { TavernThemeToggle } from './tavern/tavern-theme';
+import { isNameMissing, MissingNameBadge } from './account/missing-name-badge';
 import type { Campaign, UserDTO } from '@/lib/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { updateUser } from '@/lib/data-service';
 import { toast } from '@/hooks/use-toast';
 import { appConfig } from '@/lib/config';
 import { thumbnailUrl } from '@/lib/image-url';
+import { pricingVisible } from '@/lib/pricing';
 
 /**
  * Kopfzeile. Mit `campaign` (Kampagnenseite) zeigt sie Charakterbild und -namen dieser Kampagne,
  * sonst bzw. ohne eigenes Bild/Namen das Benutzerbild und den Username.
+ * `tavern` (Startseite, Vorlagen-Builder): Aussehen als Deckenbalken und Umschalter hell/dunkel.
  */
-export function Header({ campaign }: { campaign?: Campaign | null } = {}) {
+export function Header({ campaign, tavern = false }: { campaign?: Campaign | null; tavern?: boolean } = {}) {
   const { user, logout, updateSession } = useAuth();
   const queryClient = useQueryClient();
   const me = campaign && user ? campaign.invitedUsernames?.find(p => p.username === user.username) : undefined;
@@ -87,16 +92,39 @@ export function Header({ campaign }: { campaign?: Campaign | null } = {}) {
     </svg>
   );
 
-  const hasEmptyCharacterName = user?.characterData ? Object.values(user.characterData).some(data => !data.characterName || data.characterName.trim() === '') : false;
+  const hasEmptyCharacterName = user?.characterData ? Object.values(user.characterData).some(data => isNameMissing(data.characterName)) : false;
+  // „Tarif & Preise“ nur für DMs (Spieler zahlen nie); sonst öffnet der Klick direkt das Profil
+  const showPlan = pricingVisible && user?.role === 'dm';
+  const profileClass = 'flex items-center gap-3 rounded-md cursor-pointer hover:opacity-80 transition-opacity';
+  const profile = (
+    <>
+      <div className="relative">
+        <Avatar className="h-8 w-8">
+          <AvatarImage src={thumbnailUrl(displayImage)} alt={displayName} />
+          <AvatarFallback>
+            <UserIcon className="h-4 w-4" />
+          </AvatarFallback>
+        </Avatar>
+
+        {hasEmptyCharacterName && <MissingNameBadge className="absolute -top-1 -right-1 animate-pulse border-2 border-background" />}
+      </div>
+
+      <span className="text-sm text-muted-foreground hidden sm:inline-block" data-testid="header-user-name">
+        {displayName}
+      </span>
+    </>
+  );
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className={`sticky top-0 z-40 w-full ${tavern ? 'tv-top' : 'border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60'}`}>
      <TooltipProvider>
-      <div className="container flex h-16 max-w-screen-2xl items-center">
+      <div className={tavern ? 'tv-wrap flex h-16 items-center' : 'container flex h-16 max-w-screen-2xl items-center'}>
         <Link href="/" className="mr-6 flex items-center space-x-3">
             <TankardIcon className="h-7 w-7 text-primary" />
             <span className="font-headline text-xl font-bold text-primary hidden sm:inline-block">{appConfig.appName}</span>
         </Link>
         <div className="flex flex-1 items-center justify-end space-x-2 sm:space-x-4">
+           {tavern && <TavernThemeToggle />}
            <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className='h-9 w-9' data-tour="header-language">
@@ -125,30 +153,19 @@ export function Header({ campaign }: { campaign?: Campaign | null } = {}) {
                 <TooltipContent>{t('Start tour')}</TooltipContent>
               </Tooltip>
               <ChangelogButton />
-              <div
-                data-tour="header-profile"
-                className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity" 
-                onClick={() => setIsProfileOpen(true)}
-              >
-                <div className="relative">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={thumbnailUrl(displayImage)} alt={displayName} />
-                    <AvatarFallback>
-                      <UserIcon className="h-4 w-4" />
-                    </AvatarFallback>
-                  </Avatar>
-
-                  {hasEmptyCharacterName && (
-                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-500 text-[10px] font-bold text-black shadow-sm animate-pulse border-2 border-background">
-                      !
-                    </span>
-                  )}
-                </div>
-
-                <span className="text-sm text-muted-foreground hidden sm:inline-block" data-testid="header-user-name">
-                  {displayName}
-                </span>
-              </div>
+              {showPlan ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" data-tour="header-profile" aria-label={displayName} className={profileClass}>{profile}</button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setIsProfileOpen(true)}><UserIcon className="mr-2 h-4 w-4" />{t('Edit Profile')}{hasEmptyCharacterName && <MissingNameBadge className="ml-2" />}</DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="/account/plan"><Coins className="mr-2 h-4 w-4" />{t('Plan & prices')}</Link></DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <button type="button" data-tour="header-profile" aria-label={displayName} className={profileClass} onClick={() => setIsProfileOpen(true)}>{profile}</button>
+              )}
 
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="mr-1 h-4 w-4" />

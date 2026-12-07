@@ -105,7 +105,7 @@ describe('Einmal-Passwort vom DM', () => {
         expect((await request(app).post('/api/campaigns/c1/players/fremd/temporary-password').set('Authorization', dm)).status).toBe(404);
     });
 
-    it('nur der DM der Kampagne (Spieler → 404)', async () => {
+    it('nur der DM der Kampagne (Nichtmitglied → 404)', async () => {
         const res = await request(app).post('/api/campaigns/c1/players/player/temporary-password').set('Authorization', tokenFor('player'));
         expect(res.status).toBe(404);
         expect((await request(app).get('/api/campaigns/c1/account-recovery').set('Authorization', tokenFor('player'))).status).toBe(404);

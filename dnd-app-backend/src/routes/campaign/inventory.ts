@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import type { PoolConnection } from 'mysql2/promise';
-import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
+import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, ingredientTotal, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
 import {
     ammoMoveSchema, backpackSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
     splitItemSchema, updateInventoryItemSchema, type InventoryTarget, type z,
@@ -202,7 +202,7 @@ r.post('/inventory/craft', {
     summary: 'Rezept herstellen',
     description: 'Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. '
         + 'Fehlt eine Zutat im eigenen Inventar, kann der Rest über `sources` (Zutat-ID → Gruppeninventar) aus genau einem Gruppeninventar kommen; '
-        + 'das eigene Inventar wird immer zuerst genutzt. Spieler brauchen die Stufe `full`.',
+        + 'das eigene Inventar wird immer zuerst genutzt. Bruch-Mengen werden über alle Herstellungen summiert und aufgerundet. Spieler brauchen die Stufe `full`.',
     body: craftingSchema,
     response: { status: 201, schema: schemas.ItemId },
     errors: [403],
@@ -223,7 +223,7 @@ r.post('/inventory/craft', {
 
         for (const component of components) {
             const ingredientId = String(component.componentRecipeId);
-            const needed = Number(component.quantity) * times;
+            const needed = ingredientTotal(component.quantity, times);
             const ownStacks = await lockStacks(connection, ctx.campaignId, ownContainer, ingredientId);
             const fromOwn = Math.min(needed, sumOf(ownStacks));
             const missing = needed - fromOwn;

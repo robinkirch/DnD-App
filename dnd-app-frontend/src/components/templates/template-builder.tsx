@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { createTemplate, discardTemplateDraft, publishTemplate, saveTemplateDraft, type TemplateDetail } from '@/lib/data-service';
 import { queryKeys, useInvalidate } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
+import { TavernFloor } from '@/components/tavern/tavern-room';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CharacterSheet } from '@/components/character/character-sheet';
@@ -117,50 +118,52 @@ export function TemplateBuilder({ detail }: { detail: TemplateDetail }) {
     const testInputs = (template.values ?? []).filter(v => v.kind === 'input' && (v.type ?? 'number') === 'number').slice(0, 9);
 
     return (
-        <div className="flex flex-col gap-4" data-testid="template-builder">
+        <div className="flex flex-1 flex-col" data-testid="template-builder">
             {confirmDialog}
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <Button variant="ghost" size="sm" className="-ml-2 mb-1" onClick={() => router.push('/')}><ArrowLeft className="mr-1 h-4 w-4" />{t('Back')}</Button>
-                    <h1 className="font-headline text-3xl font-bold flex items-center gap-2">{labelText(template.meta.name, language) || detail.name}{readOnly && <Lock className="h-5 w-5 text-muted-foreground" />}</h1>
-                    <p className="text-sm text-muted-foreground">
+            <div className="tv-bar"><div className="tv-wrap">
+                <div className="tv-title">
+                    <button type="button" className="tv-back" aria-label={t('Back')} title={t('Back')} onClick={() => router.push('/')}><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
+                    <div className="min-w-0">
+                    <h1 className="font-headline">{labelText(template.meta.name, language) || detail.name}{readOnly && <Lock className="h-5 w-5 shrink-0" aria-hidden="true" />}</h1>
+                    <p className="text-[15px]">
                         {[detail.latestVersion ? t('Published: version {{version}}', { version: String(detail.latestVersion) }) : t('Not published yet'),
                             readOnly ? t('Built-in template – view only') : detail.draft || dirty ? t('Draft') : null].filter(Boolean).join(' · ')}
                     </p>
+                    </div>
                 </div>
-                <div className="flex flex-wrap gap-2" data-tour="builder-actions">
-                    <Button variant="outline" onClick={() => downloadJson(detail.name, template)}><Download className="mr-1 h-4 w-4" />{t('Export JSON')}</Button>
-                    <Button variant="outline" onClick={() => setPreview('desktop')} data-testid="builder-preview" data-tour="builder-preview"><Eye className="mr-1 h-4 w-4" />{t('Preview')}</Button>
+                <div className="tv-actions" data-tour="builder-actions">
+                    <button type="button" className="tv-alt" onClick={() => downloadJson(detail.name, template)}><Download className="h-5 w-5" aria-hidden="true" />{t('Export JSON')}</button>
+                    <button type="button" className="tv-alt" onClick={() => setPreview('desktop')} data-testid="builder-preview" data-tour="builder-preview"><Eye className="h-5 w-5" aria-hidden="true" />{t('Preview')}</button>
                     {readOnly ? (
-                        <Button onClick={copy}><Copy className="mr-1 h-4 w-4" />{t('Create copy')}</Button>
+                        <button type="button" className="tv-cta" onClick={copy}><Copy className="h-5 w-5" aria-hidden="true" />{t('Create copy')}</button>
                     ) : (
                         <>
-                            <Button variant="outline" onClick={save} disabled={busy || !dirty} data-testid="builder-save"><Save className="mr-1 h-4 w-4" />{t('Save draft')}</Button>
-                            <Button onClick={publish} disabled={busy || errors.length > 0 || (!dirty && !detail.draft)} data-testid="builder-publish">
-                                <Upload className="mr-1 h-4 w-4" />{t('Publish version {{version}}', { version: String((detail.latestVersion ?? 0) + 1) })}
-                            </Button>
+                            <button type="button" className="tv-alt" onClick={save} disabled={busy || !dirty} data-testid="builder-save"><Save className="h-5 w-5" aria-hidden="true" />{t('Save draft')}</button>
+                            <button type="button" className="tv-cta" onClick={publish} disabled={busy || errors.length > 0 || (!dirty && !detail.draft)} data-testid="builder-publish">
+                                <Upload className="h-5 w-5" aria-hidden="true" />{t('Publish version {{version}}', { version: String((detail.latestVersion ?? 0) + 1) })}
+                            </button>
                         </>
                     )}
                 </div>
-            </div>
+            </div></div>
 
-            <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_300px]">
-                <nav aria-label={t('Steps')} data-tour="builder-steps" className="rounded-lg border bg-card p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
+            <div className="tv-area tv-workshop flex-1"><TavernFloor /><div className="tv-wrap tv-build">
+                <nav aria-label={t('Steps')} data-tour="builder-steps" className="tv-steps">
                     {TEMPLATE_STEPS.map((s, i) => {
                         const count = stepIssues(s);
                         return (
-                            <button key={s} type="button" onClick={() => setStep(s)} data-testid={`builder-step-${s}`}
-                                className={cn('flex items-center gap-2 rounded-md px-2 py-2 text-sm text-left whitespace-nowrap', step === s ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-                                <span className="w-5 text-center text-xs opacity-70">{i + 1}</span>
+                            <button key={s} type="button" onClick={() => setStep(s)} data-testid={`builder-step-${s}`} aria-current={step === s ? 'step' : undefined}>
+                                <span className="tv-nr">{i + 1}</span>
                                 <span className="flex-1">{t(`step_${s}` as any)}</span>
-                                {count > 0 && <span className="rounded-full bg-destructive text-destructive-foreground text-[10px] px-1.5">{count}</span>}
+                                {count > 0 && <span className="rounded-full bg-[#9c3429] px-2 text-xs font-bold text-white">{count}</span>}
                             </button>
                         );
                     })}
                 </nav>
 
-                <main className="rounded-lg border bg-card p-4 min-w-0" data-tour="builder-main">
-                    <h2 className="font-headline text-xl font-semibold mb-4">{t('Step {{n}} · {{name}}', { n: String(TEMPLATE_STEPS.indexOf(step) + 1), name: t(`step_${step}` as any) })}</h2>
+                <section className="tv-sheet tv-work" data-tour="builder-main">
+                    <span className="tv-pin" />
+                    <h2 className="font-headline">{t('Step {{n}} · {{name}}', { n: String(TEMPLATE_STEPS.indexOf(step) + 1), name: t(`step_${step}` as any) })}</h2>
                     {step === 'meta' && <MetaStep {...stepProps} />}
                     {step === 'values' && <InputValuesStep {...stepProps} />}
                     {step === 'derived' && <DerivedStep {...stepProps} />}
@@ -200,11 +203,12 @@ export function TemplateBuilder({ detail }: { detail: TemplateDetail }) {
                             )}
                         </div>
                     )}
-                </main>
+                </section>
 
-                <aside className="flex flex-col gap-4 min-w-0">
-                    <section className="rounded-lg border bg-card p-3" data-tour="builder-test">
-                        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">{t('Test character')}</h3>
+                <aside className="tv-notes">
+                    <section className="tv-sheet" data-tour="builder-test">
+                        <span className="tv-pin" />
+                        <h3 className="font-headline">{t('Test character')}</h3>
                         <p className="text-xs text-muted-foreground mb-2">{t('Sample values 1–12, change them to try out formulas – not saved.')}</p>
                         <div className="grid grid-cols-3 gap-2">
                             {testInputs.map(v => (
@@ -224,15 +228,17 @@ export function TemplateBuilder({ detail }: { detail: TemplateDetail }) {
                             ))}
                         </dl>
                     </section>
-                    <section className="rounded-lg border bg-card p-3" data-testid="builder-issues" data-tour="builder-issues">
-                        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t('Check')}</h3>
+                    <section className="tv-sheet" data-testid="builder-issues" data-tour="builder-issues">
+                        <span className="tv-pin" />
+                        <h3 className="font-headline">{t('Check')}</h3>
                         {errors.length === 0 ? <p className="text-sm text-emerald-700 dark:text-emerald-400 flex items-center gap-1"><Check className="h-4 w-4" />{t('All formulas valid')}</p> : null}
                         <IssueList issues={issues.slice(0, 8)} compact onJump={path => setStep(pathStep(path, template))} />
                     </section>
-                    <section className="rounded-lg border bg-card p-3">
-                        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t('Versions')}</h3>
+                    <section className="tv-sheet">
+                        <span className="tv-pin" />
+                        <h3 className="font-headline">{t('Versions')}</h3>
                         <ul className="text-sm flex flex-col gap-1">
-                            {(dirty || detail.draft) && !readOnly && <li className="flex justify-between"><span>{t('Draft')}</span><span className="text-amber-600">{dirty ? t('unsaved') : t('saved')}</span></li>}
+                            {(dirty || detail.draft) && !readOnly && <li className="flex justify-between"><span>{t('Draft')}</span><span className="text-amber-800 dark:text-amber-400">{dirty ? t('unsaved') : t('saved')}</span></li>}
                             {[...detail.versions].reverse().map(v => (
                                 <li key={v.version} className="flex justify-between"><span>v{v.version}</span><span className="text-muted-foreground">{new Date(v.publishedAt).toLocaleDateString(language)}</span></li>
                             ))}
@@ -240,12 +246,12 @@ export function TemplateBuilder({ detail }: { detail: TemplateDetail }) {
                         </ul>
                     </section>
                 </aside>
-            </div>
+            </div></div>
 
             <Dialog open={!!preview} onOpenChange={open => !open && setPreview(null)}>
                 <DialogContent className="max-w-[95vw] w-[1200px] max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">{t('Preview')}
+                        <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">{t('Preview')}
                             <Button size="sm" variant={preview === 'desktop' ? 'default' : 'outline'} onClick={() => setPreview('desktop')}><Monitor className="mr-1 h-4 w-4" />{t('Desktop')}</Button>
                             <Button size="sm" variant={preview === 'phone' ? 'default' : 'outline'} onClick={() => setPreview('phone')}><Smartphone className="mr-1 h-4 w-4" />{t('Phone')}</Button>
                             <Button size="sm" variant="outline" onClick={() => { setSeed(s => s + 1); setOverrides(null); }} data-testid="preview-reroll"><Dices className="mr-1 h-4 w-4" />{t('New sample values')}</Button>
@@ -267,7 +273,7 @@ function IssueList({ issues, compact, onJump }: { issues: { level: string; path:
     return (
         <ul className="flex flex-col gap-1 text-sm">
             {issues.map((issue, i) => (
-                <li key={i} className={cn('flex gap-1.5', issue.level === 'error' ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400')}>
+                <li key={i} className={cn('flex gap-1.5', issue.level === 'error' ? 'text-red-700 dark:text-red-400' : 'text-amber-800 dark:text-amber-400')}>
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     {onJump ? (
                         <button type="button" className="min-w-0 break-words text-left hover:underline" onClick={() => onJump(issue.path)} title={t('Go to step')}>

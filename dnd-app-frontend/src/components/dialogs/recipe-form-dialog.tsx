@@ -2,6 +2,7 @@
 
 import { useEffect, ChangeEvent, useRef, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
+import { isValidIngredientQuantity } from '@tavern/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Recipe, Grimoire } from '@/lib/types';
@@ -31,7 +32,7 @@ const formSchema = z.object({
   rarityId: z.string().min(1, "Rarity is required."),
   components: z.array(z.object({
     recipeId: z.string().min(1, 'Ingredient is required.'),
-    quantity: z.string().min(1, 'Quantity is required.'),
+    quantity: z.string().refine(isValidIngredientQuantity, 'Quantity is required.'),
   })).optional(),
   image: z.string().nullable(),
   value: z.string().nullable(),

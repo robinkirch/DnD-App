@@ -96,7 +96,7 @@ function ItemCard({ item, grimoire, permissionLevel, canOpenMore }: ItemCardProp
                         <CardTitle className="font-headline text-2xl leading-tight mb-2 pr-4">{item.name}</CardTitle>
                     </div>
                     {hasPartialAccess ? (
-                        <CardDescription className="pt-4 text-amber-600 italic flex items-center gap-2">
+                        <CardDescription className="pt-4 text-amber-800 dark:text-amber-600 italic flex items-center gap-2">
                             <EyeOff className='h-4 w-4' />
                             {t('Your knowledge of this recipe is incomplete.')}
                         </CardDescription>
@@ -108,7 +108,7 @@ function ItemCard({ item, grimoire, permissionLevel, canOpenMore }: ItemCardProp
                 <CardContent className="flex-grow" />
                 {item.value && (
                     <CardFooter className='bg-muted/50 p-2 px-4 justify-end'>
-                        <div className='flex items-center gap-2 text-sm font-semibold text-amber-600'>
+                        <div className='flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-600'>
                             <Coins className='h-4 w-4' />
                             <span>{item.value}</span>
                         </div>
@@ -185,7 +185,7 @@ function RecipeCard({ recipe, grimoire, canEdit, canOpenMore = true, permissionL
                         ))}
                     </div>
                     {hasPartialAccess ? (
-                        <CardDescription className="pt-4 text-amber-600 italic flex items-center gap-2">
+                        <CardDescription className="pt-4 text-amber-800 dark:text-amber-600 italic flex items-center gap-2">
                             <EyeOff className='h-4 w-4' />
                             {t('Your knowledge of this recipe is incomplete.')}
                         </CardDescription>
@@ -195,7 +195,7 @@ function RecipeCard({ recipe, grimoire, canEdit, canOpenMore = true, permissionL
                     {/* Geheime Beschreibung: das Backend liefert sie nur an Grimoire-Ersteller und DMs */}
                     {recipe.secretDescription && (
                         <div className="mt-3 rounded-md border border-dashed border-amber-600/50 bg-amber-500/5 p-2 text-sm">
-                            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-600">
+                            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-600">
                                 <Lock className="h-3 w-3" />
                                 {t('Secret description (DM only)')}
                             </p>
@@ -237,7 +237,7 @@ function RecipeCard({ recipe, grimoire, canEdit, canOpenMore = true, permissionL
                 </CardContent>
                 {recipe.value && (
                     <CardFooter className='bg-muted/50 p-2 px-4 justify-end'>
-                        <div className='flex items-center gap-2 text-sm font-semibold text-amber-600'>
+                        <div className='flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-600'>
                             <Coins className='h-4 w-4' />
                             <span>{recipe.value}</span>
                         </div>

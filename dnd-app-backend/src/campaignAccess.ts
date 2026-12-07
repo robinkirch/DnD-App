@@ -57,13 +57,17 @@ export async function getCampaignForMember(campaignId: string, username: string)
     return rows[0];
 }
 
-/** Main-DB: komplette Kampagne laden, wenn der User ihr DM ist. Sonst 404. */
+/** Main-DB: komplette Kampagne laden, wenn der User ihr DM ist. Andere Mitglieder 403, Fremde 404. */
 export async function getCampaignForDm(campaignId: string, username: string): Promise<any> {
     const [rows]: any = await mainPool.execute(
         'SELECT id, name, description, creatorUsername, imageKey, grimoireId FROM Campaigns WHERE id = ?', [campaignId]);
     const campaign = rows[0];
-    if (!campaign || !isCampaignDm(campaign, username)) throw notFound('Campaign not found or access denied.');
-    return campaign;
+    if (campaign && isCampaignDm(campaign, username)) return campaign;
+    if (campaign) {
+        const [members]: any = await mainPool.execute('SELECT 1 FROM CampaignPlayers WHERE campaignId = ? AND username = ?', [campaignId, username]);
+        if (members.length > 0) throw forbidden('Only the DM of this campaign can do this.');
+    }
+    throw notFound('Campaign not found or access denied.');
 }
 
 /**

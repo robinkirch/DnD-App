@@ -2,7 +2,7 @@ import type {
     Campaign, CampaignUpdateData, Category, CreateCampaign, DamageType, Grimoire, InventoryItem, Monster, Note, Quest,
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
-import type { CampaignRecoveryEntry, CapacityResponse, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
+import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
 import type { MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
@@ -52,7 +52,7 @@ export async function getCampaignById(id: string): Promise<Campaign | null> {
 }
 
 /** Felder zum Anlegen einer Kampagne (Ersteller = angemeldeter User). */
-export type NewCampaignData = Pick<CreateCampaign, 'name' | 'description' | 'grimoireId' | 'invitedUsernames' | 'image'> & { templateId?: string };
+export type NewCampaignData = Pick<CreateCampaign, 'name' | 'description' | 'grimoireId' | 'image'> & { templateId?: string };
 
 export async function createCampaign(campaignData: NewCampaignData): Promise<Campaign> {
     return (await api.post('/campaigns', campaignData)).data;
@@ -61,6 +61,33 @@ export async function createCampaign(campaignData: NewCampaignData): Promise<Cam
 /** Alle Einstellungen der Kampagne speichern (nur DM). */
 export async function updateCampaignSettings(campaignId: string, data: CampaignUpdateData): Promise<Campaign> {
     return (await api.put(campaignPath(campaignId), data)).data;
+}
+
+/** Aktiver Einladungslink (nur DM), sonst null. */
+export async function getCampaignInvite(campaignId: string): Promise<CampaignInvite | null> {
+    return (await api.get(campaignPath(campaignId, '/invite'))).data.invite;
+}
+
+/** Neuer Einladungslink; ein bisheriger wird ungültig. */
+export async function createCampaignInvite(campaignId: string, days: number): Promise<CampaignInvite> {
+    return (await api.post(campaignPath(campaignId, '/invite'), { days })).data;
+}
+
+export async function deleteCampaignInvite(campaignId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, '/invite'));
+}
+
+/** Spieler entfernen (nur DM); der Einladungslink wird dabei ungültig. */
+export async function removeCampaignPlayer(campaignId: string, username: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/players/${enc(username)}`));
+}
+
+export async function lookupInvite(token: string): Promise<InvitePreview> {
+    return (await api.post('/invites/lookup', { token })).data;
+}
+
+export async function acceptInvite(token: string): Promise<{ campaignId: string }> {
+    return (await api.post('/invites/accept', { token })).data;
 }
 
 export async function copyCampaign(campaignId: string): Promise<Campaign> {
@@ -95,8 +122,8 @@ export async function getGrimoireById(id: string): Promise<Grimoire> {
     return (await api.get(grimoirePath(id))).data;
 }
 
-export async function createGrimoire(connectionString: string, name: string): Promise<Grimoire> {
-    const created = (await api.post('/grimoires', { connectionString, name })).data;
+export async function createGrimoire(input: Required<Pick<Grimoire, 'name' | 'description' | 'connectionString' | 'color' | 'symbol'>>): Promise<Grimoire> {
+    const created = (await api.post('/grimoires', input)).data;
     return { ...created, categories: [], rarities: [], recipes: [] };
 }
 
@@ -104,11 +131,13 @@ export async function deleteGrimoire(id: string): Promise<void> {
     await api.delete(grimoirePath(id));
 }
 
-export async function updateGrimoire(grimoire: Pick<Grimoire, 'id' | 'name' | 'description' | 'connectionString'>): Promise<Grimoire> {
+export async function updateGrimoire(grimoire: Pick<Grimoire, 'id' | 'name' | 'description' | 'connectionString' | 'color' | 'symbol'>): Promise<Grimoire> {
     return (await api.put(grimoirePath(grimoire.id), {
         name: grimoire.name,
         description: grimoire.description,
         connectionString: grimoire.connectionString || undefined,
+        color: grimoire.color,
+        symbol: grimoire.symbol,
     })).data;
 }
 

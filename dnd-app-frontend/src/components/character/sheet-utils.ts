@@ -98,7 +98,7 @@ export const edit = {
 };
 
 export const toneClass = (tone: string | null | undefined) => ({
-    great: 'text-amber-600 dark:text-amber-400',
+    great: 'text-amber-800 dark:text-amber-400',
     good: 'text-emerald-700 dark:text-emerald-400',
     bad: 'text-red-700 dark:text-red-400',
 }[tone ?? ''] ?? 'text-muted-foreground');

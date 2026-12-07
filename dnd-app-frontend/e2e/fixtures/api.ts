@@ -71,6 +71,17 @@ export class Api {
     async delete<T = any>(url: string) { return this.handle<T>('DELETE', url, await this.ctx.delete(url)); }
 }
 
+/** Spieler treten einer Kampagne über einen Einladungslink bei (wie in der App). */
+export async function joinCampaign(dm: Api, campaignId: string, ...users: UserKey[]) {
+    const { token } = await dm.post<{ token: string }>(`campaigns/${campaignId}/invite`, { days: 1 });
+    for (const user of users) {
+        const api = await Api.as(user);
+        await api.post('invites/accept', { token });
+        await api.dispose();
+    }
+    await dm.delete(`campaigns/${campaignId}/invite`);
+}
+
 /** Playwright-StorageState mit angemeldetem User (wie nach dem Login im Frontend). */
 export async function writeStorageState(user: UserKey) {
     const anon = await Api.anonymous();

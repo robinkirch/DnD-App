@@ -15,7 +15,7 @@ r.get('/grimoire', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const [grimoireRows]: any = await mainPool.execute(
-        'SELECT id, name, description, creatorUsername FROM Grimoires WHERE id = ?', [ctx.grimoireId]);
+        'SELECT id, name, description, creatorUsername, color, symbol FROM Grimoires WHERE id = ?', [ctx.grimoireId]);
     const [categories] = await ctx.pool.execute('SELECT id, name, `order` FROM Categories ORDER BY `order` DESC');
     const [rarities] = await ctx.pool.execute('SELECT id, name, color, `order` FROM Rarities ORDER BY `order`');
     const recipes = await getRecipesForUser(ctx.pool, ctx.grimoireId, ctx.username, baseUrlOf(req), ctx.campaignId);

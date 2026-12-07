@@ -1,0 +1,146 @@
+/* Anmelde- und Konto-Seiten: Lagerszene im Morgenrot (camp-*) und Karte (auth-*) */
+
+/* Farben der Karte; gelten nur innerhalb von .auth-page */
+.auth-page {
+  --background: 272 32% 20%;
+  --foreground: 34 100% 97%;
+  --card: 272 35% 15%;
+  --card-foreground: 34 100% 97%;
+  --popover: 272 32% 22%;
+  --popover-foreground: 34 100% 97%;
+  --primary: 36 100% 77%;
+  --primary-foreground: 272 40% 14%;
+  --muted: 272 25% 28%;
+  --muted-foreground: 325 22% 84%;
+  --accent: 272 25% 32%;
+  --accent-foreground: 34 100% 97%;
+  --destructive: 4 100% 80%;
+  --border: 285 14% 45%;
+  --input: 285 12% 56%;
+  --ring: 36 100% 77%;
+  background: #2b1a3b;
+  color: hsl(var(--foreground));
+}
+
+/* Schmal: Szene oben, Karte darunter. 960 der 1440 Einheiten (= das Lager) füllen die Breite. */
+.camp-scene { position: relative; overflow: hidden; flex: none; width: 100%; height: min(75vw, 46vh); background: #2f3f70; }
+.camp-stage { position: absolute; left: 0; bottom: 0; width: 150%; aspect-ratio: 1440 / 900; animation: camp-in .6s ease-out; }
+@keyframes camp-in { from { opacity: 0; } }
+@media (min-width: 600px) { .camp-scene { height: 56vw; } }
+@media (max-width: 899px) and (max-height: 560px) { .camp-scene { display: none; } }
+
+/* Ab 900 px liegt die Szene hinter der Karte und bleibt stehen, solange ein langes Formular gescrollt wird (sticky) */
+.camp-view { position: relative; height: 100%; overflow: hidden; }
+@media (min-width: 900px) {
+  /* Mittel: Szene links, Karte in einer eigenen Spalte rechts (420 px, siehe auth-shell.tsx) */
+  .camp-scene { position: absolute; inset: 0 420px 0 0; width: auto; height: auto; overflow: visible; }
+  .camp-view { position: sticky; top: 0; height: 100vh; }
+}
+/* Breit: Szene füllt den Bildschirm, Karte über dem rechten Drittel. Reicht die Szene nicht bis oben, geht der Himmel in derselben Farbe weiter. */
+@media (min-width: 1180px) {
+  .camp-scene { right: 0; }
+  .camp-stage { width: 100%; }
+}
+
+/* Unter der Erde: Graskante, Erdschicht, Footer (earth-footer.tsx). Einheiten wie die Szene: 1440 breit. */
+.earth-edge { position: absolute; z-index: 1; left: 0; top: 0; width: 100%; overflow: hidden; transform: translateY(-80%); pointer-events: none; }
+.earth-edge svg { display: block; width: 150%; }
+.earth-edge-wide { display: none; }
+.earth-art { position: relative; overflow: hidden; height: 36.2vw; background: linear-gradient(#2b1a3b 50%, #1f132c 50%); }
+.earth-art svg { position: absolute; left: -20.3%; top: 0; width: 225%; }
+.earth-links { position: relative; background: #1f132c; }
+.earth-glow { animation: earth-glow 5s ease-in-out infinite alternate; }
+@keyframes earth-glow { from { opacity: .45; } }
+@media (max-width: 899px) and (max-height: 560px) { .earth-edge { display: none; } }
+@media (min-width: 900px) {
+  .earth-edge { display: none; }
+  .earth-edge-wide { display: block; }
+  .earth-edge svg { width: 100%; }
+  .earth-art { height: 16.11vw; }
+  .earth-art svg { left: 0; width: 100%; }
+}
+
+.camp-d20 { animation: camp-d20 7s ease-in-out infinite; }
+@keyframes camp-d20 { 0%, 78%, 100% { transform: none; } 84% { transform: translateY(-16px) rotate(-14deg); } 90% { transform: rotate(9deg); } 95% { transform: rotate(-4deg); } }
+
+/* Taverne: Fenster flackern, Schild schaukelt, Tür geht beim Anmelden auf (enter-tavern.ts) */
+.camp-window { animation: camp-window 3.4s ease-in-out infinite alternate; }
+@keyframes camp-window { 0%, 100% { opacity: .95; } 35% { opacity: .65; } 50% { opacity: .85; } 70% { opacity: .6; } }
+.camp-sign { transform-box: fill-box; transform-origin: 50% 0; animation: camp-sign 3.6s ease-in-out infinite alternate; }
+@keyframes camp-sign { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.camp-door { transform-box: fill-box; transform-origin: 0 50%; }
+.auth-page main, .camp-marker, .earth-edge { transition: opacity .35s; }
+.auth-page[data-entering] { pointer-events: none; }
+.auth-page[data-entering] :is(main, .camp-hotspot, .camp-card, .earth-edge) { opacity: 0; transition: opacity .35s; }
+.auth-page[data-entering] .camp-stage svg * { animation-play-state: paused; } /* spart Rechenzeit beim Zoomen */
+.tavern-light { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+
+/* Symbole an den Figuren; Positionen in Prozent der Szene (camp-scene.tsx) */
+.camp-hotspot { position: absolute; cursor: help; border-radius: 1rem; outline: none; -webkit-tap-highlight-color: transparent; }
+.camp-marker {
+  position: absolute; display: grid; place-items: center; width: 26px; height: 26px; transform: translate(-50%, -50%);
+  border-radius: 9999px; border: 1.5px solid hsl(var(--primary)); background: hsl(var(--card) / .88); color: hsl(var(--primary));
+  transition: background-color .2s, color .2s, scale .2s;
+}
+.camp-marker svg { width: 15px; height: 15px; }
+.camp-marker::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid hsl(var(--primary)); opacity: 0; animation: camp-ping 3.2s ease-out infinite; }
+@keyframes camp-ping { 0% { opacity: .7; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(1.7); } }
+.camp-hotspot[aria-expanded='true'] .camp-marker { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); scale: 1.15; }
+.camp-hotspot:focus-visible .camp-marker { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Infokarte: schmal als Leiste in der Szene (data-low: oben, damit das Symbol frei bleibt), sonst über dem Symbol (left/top aus camp-scene.tsx) */
+.camp-card {
+  pointer-events: none; /* verdeckt sonst die Nachbarfigur */
+  position: absolute; z-index: 1; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 12px; padding: 10px;
+  border-radius: 1rem; border: 1px solid rgb(255 255 255 / .25); background: hsl(var(--card) / .96); color: hsl(var(--card-foreground));
+  box-shadow: 0 16px 40px rgb(20 8 30 / .5); animation: camp-in .18s ease-out;
+}
+.camp-card[data-low='true'] { top: 10px; bottom: auto; }
+.camp-preview { flex: none; display: grid; place-items: center; width: 132px; height: 84px; overflow: hidden; border-radius: .7rem; background: hsl(var(--background)); }
+@media (min-width: 900px) {
+  .camp-marker { width: 38px; height: 38px; }
+  .camp-marker svg { width: 21px; height: 21px; }
+  .camp-card, .camp-card[data-low='true'] { left: var(--x); top: var(--y); right: auto; bottom: auto; width: 264px; height: 236px; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 12px; }
+  .camp-preview { width: 100%; height: 104px; }
+}
+
+.camp-flame{transform-box:fill-box;transform-origin:50% 100%;animation:camp-fl 1.1s ease-in-out infinite alternate}
+@keyframes camp-fl{from{transform:scale(1,.92) skewX(-3deg)}to{transform:scale(.94,1.1) skewX(4deg)}}
+.camp-hit{opacity:0;transform-origin:100px -96px;animation:camp-ht 1.9s linear infinite}
+@keyframes camp-ht{0%,69%{opacity:0;transform:scale(.3)}71%{opacity:1;transform:scale(.8)}84%,100%{opacity:0;transform:scale(1.5)}}
+.camp-route path{stroke-dasharray:90;animation:camp-rt 7s ease-in-out infinite}
+@keyframes camp-rt{0%{stroke-dashoffset:90}70%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:90}}
+.camp-quill{transform-origin:8px -108px;animation:camp-ql 1.2s ease-in-out infinite alternate}
+@keyframes camp-ql{from{transform:rotate(-5deg)}to{transform:rotate(6deg) translateX(5px)}}
+.camp-nod{transform-origin:28px -78px;animation:camp-nd 1.5s ease-in-out infinite alternate}
+@keyframes camp-nd{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}
+.camp-fly{opacity:0;animation:camp-fy 5.4s linear infinite}.camp-f2{animation-delay:1.8s}.camp-f3{animation-delay:3.6s}
+@keyframes camp-fy{0%{opacity:0;transform:translate(82px,-64px)}3%{opacity:1}12%{transform:translate(40px,-152px) rotate(-120deg)}20%{transform:translate(-14px,-182px) rotate(-230deg)}30%{transform:translate(-62px,-130px) rotate(-330deg)}40%{transform:translate(-92px,-14px) rotate(-450deg)}55%{opacity:1}66%,100%{opacity:0;transform:translate(-92px,-14px) rotate(-450deg)}}
+.camp-helm{animation:camp-he 6s ease-in-out infinite}
+@keyframes camp-he{0%,25%,100%{transform:translateY(0)}45%,80%{transform:translateY(36px)}}
+.camp-arms{transform-origin:0 -160px;animation:camp-ar 6s ease-in-out infinite}
+@keyframes camp-ar{0%,25%,100%{transform:scaleY(1)}45%,80%{transform:scaleY(.48)}}
+.camp-cape{transform-origin:0 -164px;animation:camp-cp 3s ease-in-out infinite alternate}
+@keyframes camp-cp{from{transform:skewX(-3deg)}to{transform:skewX(7deg)}}
+.camp-breath{transform-box:fill-box;transform-origin:50% 100%;animation:camp-br 2.6s ease-in-out infinite alternate}
+@keyframes camp-br{from{transform:scaleY(1)}to{transform:scaleY(1.07)}}
+.camp-cloud{animation:camp-cl 70s linear infinite alternate}.camp-c2{animation-duration:110s;animation-direction:alternate-reverse}
+@keyframes camp-cl{from{transform:translateX(-90px)}to{transform:translateX(220px)}}
+.camp-birds{animation:camp-bd 46s linear infinite}
+@keyframes camp-bd{from{transform:translate(-420px,70px)}to{transform:translate(1500px,-90px)}}
+.camp-wing{transform-box:fill-box;transform-origin:50% 60%;animation:camp-wg .5s ease-in-out infinite alternate}
+@keyframes camp-wg{from{transform:scaleY(1)}to{transform:scaleY(-.5)}}
+.camp-smoke{opacity:0;animation:camp-sm 9s linear infinite}
+@keyframes camp-sm{0%{opacity:0;transform:translate(0,0)}15%{opacity:.34}100%{opacity:0;transform:translate(70px,-300px)}}
+.camp-halo{transform-box:fill-box;transform-origin:50% 50%;animation:camp-ha 6s ease-in-out infinite alternate}
+@keyframes camp-ha{from{transform:scale(.94);opacity:.8}to{transform:scale(1.07);opacity:1}}
+.camp-spark{animation:camp-sp 4s linear infinite}
+@keyframes camp-sp{from{transform:translateY(0);opacity:.95}to{transform:translateY(-190px);opacity:0}}
+.camp-upper{transform-origin:-28px -106px;animation:camp-up 1.9s cubic-bezier(.5,0,.8,.4) infinite}
+.camp-fore{transform-origin:-56px -134px;animation:camp-fo 1.9s cubic-bezier(.5,0,.8,.4) infinite}
+@keyframes camp-up{0%,46%{transform:rotate(0)}70%,74%{transform:rotate(-189.3deg)}100%{transform:rotate(0)}}
+@keyframes camp-fo{0%,46%{transform:rotate(0)}70%,74%{transform:rotate(241.5deg)}100%{transform:rotate(0)}}
+
+@media (prefers-reduced-motion: reduce) {
+  .camp-scene *, .earth-glow { animation: none !important; transition: none !important; }
+}

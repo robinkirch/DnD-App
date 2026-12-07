@@ -138,7 +138,6 @@ test.describe('Kampagnen-Einstellungen', () => {
     test('Spieler dürfen die Kampagne nicht ändern (API)', async ({ seed }) => {
         const anna = await Api.as('anna');
         const res = await anna.raw('put', `campaigns/${seed.campaignId}`, { name: 'Gekapert' });
-        // Erwartet 403 wie bei Sessions; das Backend antwortet hier für Mitglieder mit 404 (siehe Testbericht)
         expect(res.status()).toBe(403);
         await anna.dispose();
     });

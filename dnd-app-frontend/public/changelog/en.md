@@ -1,8 +1,46 @@
 <!--
   User changelog ("What's new?" in the top bar). Newest version first.
+  Exactly one entry per day, with the highest version of that day: add later changes of the same day here and raise the number.
   Format per version: "## <version> – <date>", followed by Markdown.
   Keep the same versions as de.md.
 -->
+
+## 1.25.1 – 2026-12-07
+
+### New
+- **Invite by link (Dungeon Masters):** Instead of typing usernames, you send your group a link. You decide how many days it is valid and can deactivate it at any time. Find it in the "…" menu at the table and in the campaign settings.
+- **Join a campaign:** Open the link, sign in or create an account, and you have a seat at the table.
+- **Remove players (Dungeon Masters):** In the campaign settings under "Grimoire & Players". Character and inventory are kept in case they return.
+- **The home page is now a tavern:** The innkeeper greets you, and every campaign is a table with your group sitting around it. Each player has a fixed figure. Large groups get a long table.
+- **Light or dark:** The home page and the template builder follow your device. Click the sun or moon in the top bar to switch.
+- **Library (Dungeon Masters):** Grimoires are books on a shelf, and the one you pick lies open below. You choose the colour, symbol and text of the cover.
+- **Item packages (Dungeon Masters):** When importing, you pick the packages as scrolls.
+- **Workshop (Dungeon Masters):** Game templates hang on the wall as sheets, and the built-in ones carry a seal. The template builder now looks like a workshop, too.
+- **Welcome to the tavern:** A small tavern with lit windows now stands next to the camp. When you sign in, the door opens and you step inside.
+
+### Improved
+- If a campaign is missing your character name, the yellow exclamation mark now also shows in the menu and in your profile, right where you enter it.
+- Copying and deleting a campaign is now in the "…" menu at the table.
+- The light when you enter the tavern is darker and no longer dazzling.
+- Unsaved changes in the campaign settings are no longer lost when you briefly switch tabs.
+
+### Safer
+- Nobody can add you to a campaign without your consent any more.
+
+### Fixed
+- Recipes with quantities like "1/2" or "Some" can be saved again. The workbench now counts them: whole pieces are used up, so two potions with "1/2" herb each need one herb. "Some" counts as one piece.
+
+## 1.21.0 – 2026-12-06
+
+### New
+- **Below the ground:** Scroll down on the sign-in page, there is treasure to be found. Below it, and at the end of every page, you now find the links to the legal notice and privacy policy.
+- Fonts now come from our own server instead of Google.
+- **More to discover on the sign-in page:** Symbols next to the characters show where there is something to see. Point at or tap them for a small preview. And there are now two small d20s next to the wolf.
+- **New sign-in page:** An adventuring party has set up camp at dawn. They forge, draw, dig through the backpack and gear up. Move your mouse over the characters to see what they stand for.
+- You also see the camp when you sign up or reset your password.
+
+### Improved
+- **Sign-up:** A question mark next to the role explains why players and Dungeon Masters need separate accounts.
 
 ## 1.16.0 – 2026-12-02
 
@@ -12,41 +50,27 @@
 - Rolls from the character sheet and the equipment also appear on the screen.
 - **"Recent rolls" show the math:** e.g. "7 (1d12) + 6 (1d10) = 13" or "19 (2d20kh1: 19+11) + 5 = 24" – dropped dice (advantage/disadvantage) are struck through.
 - **3D dice** in your player color: they tumble across the screen with real physics, everyone sees the same roll – and the server's result always ends up on top.
-
-## 1.15.0 – 2026-12-02
-
-### New
 - **Draw on maps:** Above the map you now find tools: **Draw** (freehand, seven colors, three line widths), **Eraser** (wipes away whole lines) and **Move map**. Everyone in the campaign sees the drawings, and everyone may draw and erase.
 - **Undo** takes back your last line. The DM can clear all drawings of a map at once.
 - You can still zoom with two fingers while drawing.
-
-## 1.14.0 – 2026-12-02
-
-### New
 - **Tidier navigation:** Questboards and maps now share one tab, **"Quests & Maps"** (with sub-tabs).
 - **Sections for players:** In the campaign settings under "Sections for players" the DM chooses which tabs each player sees – for everyone at once or for single players. The DM always sees all tabs; a crossed-out eye shows which tabs are hidden.
 
 ## 1.13.1 – 2026-12-01
-
-### Fixed
-- DM view in the character tab: after switching to another player the inventory sometimes stayed empty.
-
-## 1.13.0 – 2026-12-01
 
 ### New
 - **Connect maps and questboards:** The DM links a map to one or more questboards (when adding/editing the map or directly on the board via "Link maps"). A board can be on several maps.
 - Below a linked map you find the **quests of its boards**. Drag a quest onto the map to mark where it takes place – the marker then links to the quest. Marked quests jump to their marker with a click.
 - **Log:** Changes to maps and markers appear in the campaign log (not for hidden maps and "DM only" markers).
 - **From the board to the map:** The questboard lists its linked maps, and a notice shows "Show on map" when the quest is marked. The other way round, a quest marker opens the notice on the questboard.
-
-## 1.12.0 – 2026-12-01
-
-### New
 - **Maps:** New "Map" tab in the campaign. The DM uploads as many maps as needed (e.g. world map, city map) and everyone chooses which one to look at. Zoom with the mouse wheel, two fingers or the buttons, drag to move.
 - **Show to everyone:** The DM can highlight a map for everyone – whoever has the tab open jumps there. Maps can also be hidden from players for now.
 - **Stamps:** Mark places by dragging a stamp (flag, city, castle, camp, danger, battle, treasure, mystery, cave, ship, tower, important) onto the map. Every marker has a text, a color and optionally a link to a questboard, quest, item, creature, document or player. Markers can be moved.
 - **Who is where?** Every map shows who is looking at it right now.
 - The DM decides which stamps players may place (flag and mystery to start with). Players only change their own markers; the DM can make markers visible to themselves only.
+
+### Fixed
+- DM view in the character tab: after switching to another player the inventory sometimes stayed empty.
 
 ## 1.11.0 – 2026-11-30
 
@@ -58,10 +82,6 @@
 - Weapons and armor come with their **system values**: attack and damage are rolled right on the sheet, armor and shields set the AC.
 - **Carrying capacity:** The game template decides whether inventories are limited by **slots** or by **weight**. D&D 5e now uses weight: in the campaign settings you set a default carrying capacity and, if needed, one per player. Anything beyond it is "too heavy" (counts as temporary) but stays in place and can be dropped or passed on. The status bar shows the carried weight. Existing campaigns switch only after updating the game template.
 - **Game template in the campaign settings:** switching templates, updates, advancement approval and item exceptions are now in the new "Game template" tab of the campaign settings instead of the character tab.
-
-## 1.10.0 – 2026-11-30
-
-### New
 - **Character tab:** New "Character" tab in every campaign with **sheet**, **inventory** and **workbench** in one place (the former "Inventories" tab is now part of it). The last part you opened is remembered. As DM you choose a player or the group inventories at the top – the choice applies to sheet and inventory.
 - **Character sheet:** New "Character" tab in every campaign. The sheet comes from the campaign's **game template** – existing campaigns use D&D 5e.
   - Clicking a value, skill or trait **rolls** (on the server, with advantage/disadvantage and target number). The whole group sees the latest rolls, the DM can roll hidden.
@@ -81,43 +101,25 @@
 
 ## 1.9.2 – 2026-11-29
 
-### Fixed
-- **Inventory size per player** (campaign settings → Grimoire & Players → expand a player, only with limited inventory) is now saved and applied. Empty = the campaign's default size.
-
-## 1.9.1 – 2026-11-29
-
-### Fixed
-- **Inventory drag & drop:** an item now lands on the slot under the mouse pointer or finger. Before, depending on the window size, you had to aim slightly above and to the left.
-
-## 1.9.0 – 2026-11-29
-
 ### New
 - **Quiver (ammunition):** arrows and other ammunition get their own slots below the inventory and no longer count towards the inventory size. One item per slot, any amount.
 - Put them in by **drag & drop** or via the context menu (**“Put in Quiver”**); take them out the same way or with **“Back to inventory”**.
 - In the campaign settings (inventory) the DM chooses the name of the area, which categories fit and how many slots each player has. With 0 the area is hidden.
 - Equipment slots are still in progress (“Coming soon”).
-
-## 1.8.1 – 2026-11-29
-
-### Fixed
-- Session notes: the **“Insert reference”** button now sits clearly above the editor (it was cut off at the edge).
-- Toolbar tooltips and menus are no longer hidden.
-- **Admonitions** (info, tip, warning …), **images** and **tables** in the editor work again; players see admonitions as coloured boxes.
-
-## 1.8.0 – 2026-11-29
-
-### New
 - **References in the campaign log:** items, creatures/NPCs, documents and quests are highlighted. Click one to open its details, no matter which tab you are on. Player names are highlighted.
 - **References in session notes:** the DM inserts an entry with the **“Reference”** button in the toolbar (filter by kind, search by name). **“Preview”** shows the note the way players see it.
 - If you do not know an entry (missing permission), you only see its name, **highlighted in red**. Deleted entries appear as plain text.
 - Applies to new entries; older logs and notes stay as they are.
-
-## 1.5.0 – 2026-11-29
-
-### New
 - **Workbench with group inventories:** If you are missing an ingredient but it is in a group inventory, you can still craft. Your own inventory is always used first; only the missing rest comes from the group inventory.
 - You can see it in advance: recipes that need ingredients from a group inventory show a group icon in the list, and each ingredient shows how much comes from which inventory.
 - When crafting, you choose which group inventory the missing ingredients are taken from.
+
+### Fixed
+- **Inventory size per player** (campaign settings → Grimoire & Players → expand a player, only with limited inventory) is now saved and applied. Empty = the campaign's default size.
+- **Inventory drag & drop:** an item now lands on the slot under the mouse pointer or finger. Before, depending on the window size, you had to aim slightly above and to the left.
+- Session notes: the **“Insert reference”** button now sits clearly above the editor (it was cut off at the edge).
+- Toolbar tooltips and menus are no longer hidden.
+- **Admonitions** (info, tip, warning …), **images** and **tables** in the editor work again; players see admonitions as coloured boxes.
 
 ## 1.3.0 – 2026-11-17
 
@@ -136,19 +138,8 @@
 - **Workbench:** crafting redesigned. All recipes on the left, sorted by whether you can craft them (filters "Craftable", "Almost", "All"), ingredients as slots with your stock on the right. Craft several at once; if an ingredient is missing that you can craft yourself, "Craft first" takes you there.
 - **Quest board:** one board per town as tabs, notices as parchment with a seal (type) and a stamp (status). Click a notice to open it – accept, complete, give back, edit and delete now also work on phones.
 - **My quests:** your accepted quests across all boards, and each notice shows who accepted it.
-
-### Fixed
-- Accepted quests could not be marked as done.
-
-## 1.1.0 – 2026-11-15
-
-### New
 - **Guided tours:** the start page, campaigns and the inventory explain themselves on your first visit. Use the **?** in the top bar to restart the tour of the current page at any time.
 - **What's new?** This window shows what changed since your last visit. A dot on the icon means there is something new.
-
-## 1.0.0 – 2026-11-15
-
-### New
 - **For sale:** items can be marked as for sale (green frame and price tag in the inventory).
 - **Character image per campaign:** set it in your profile; shown on campaign cards, in the top bar, in the inventory and in the campaign log.
 - **Player permissions (DM):** exceptions for single recipes, e.g. relics hidden but one specific relic partially visible.
@@ -160,6 +151,7 @@
 - Food and keys share one slot each in the inventory.
 
 ### Fixed
+- Accepted quests could not be marked as done.
 - Permissions in the settings dialog could not be saved.
 - Group inventories did not show items on high slots.
 - Edited grimoire items accidentally became free items.

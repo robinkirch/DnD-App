@@ -1,5 +1,6 @@
 import type { LogPart, ResolvedRef } from './refs';
 import type { TabSettings } from './tabs';
+import type { GrimoireColor, GrimoireSymbol } from './grimoireLook';
 import type { AmmoSettings, DbLogLevel, RecoveryMethod, UserRole } from './constants';
 
 export interface User {
@@ -40,6 +41,9 @@ export interface Grimoire {
   creatorUsername: string;
   name: string;
   description: string;
+  /** Einbandfarbe und Symbol im Regal, null = nicht gewählt (siehe grimoireLook()). */
+  color?: GrimoireColor | null;
+  symbol?: GrimoireSymbol | null;
   /** Nur für den Ersteller (GET /grimoires/:id). */
   connectionString?: string;
   categories: Category[];
@@ -208,7 +212,6 @@ export interface CreateCampaign {
   name: string;
   description: string;
   creatorUsername: string;
-  invitedUsernames: string[];
   image: string | null;
   grimoireId: string | null; // This links to a Grimoire (data source)
   sessionNotes?: string | null;
@@ -365,7 +368,6 @@ export interface SessionWithLogs extends Session {
 export interface CampaignUpdateData {
     name: string;
     description: string | undefined;
-    invitedUsernames: string[];
     grimoireId: string | null;
     image: string | null;
     inventorySettings: Campaign['inventorySettings'];

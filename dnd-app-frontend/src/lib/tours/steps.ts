@@ -19,13 +19,14 @@ export interface TourStepDef {
 export const TOURS: Record<TourId, TourStepDef[]> = {
     dashboard: [
         { anchor: 'header-help', title: 'Help & tour', description: 'Start the tour for the current page at any time with this button.' },
-        { anchor: 'campaign-list', title: 'Your campaigns', description: 'All campaigns you play in or run as DM. Click a card to open the campaign.', side: 'top' },
+        { anchor: 'campaign-list', title: 'Your campaigns', description: 'All campaigns you play in or run as DM. Click a table to open the campaign.', side: 'top' },
         { anchor: 'create-campaign', title: 'Create a campaign', description: 'Create a new campaign, link a grimoire and invite your players.', dmOnly: true },
         { anchor: 'grimoires-tab', title: 'Grimoires', description: 'Grimoires are your recipe books with categories and rarities. A grimoire can be used by several campaigns.', dmOnly: true },
         { anchor: 'templates-tab', title: 'Game templates', description: 'Game templates describe the character sheet of a system. Use the built-in ones or build your own step by step.', dmOnly: true },
         { anchor: 'header-profile', title: 'Profile', description: 'Change avatar, username and password. You can set a character name and image for each campaign.' },
         { anchor: 'header-changelog', title: "What's new", description: 'Shows the changes since your last visit. A dot means there is something new.' },
         { anchor: 'header-language', title: 'Language', description: 'Switch between German and English.' },
+        { anchor: 'header-theme', title: 'Appearance', description: 'Switch the start page between light and dark. By default it follows your device.' },
     ],
     campaign: [
         { anchor: 'campaign-title', title: 'Your campaign', description: 'Name and description of the campaign. The top bar shows your character name and image for this campaign.', side: 'bottom' },

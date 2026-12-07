@@ -4,5 +4,7 @@ export * from './permissions';
 export * from './refs';
 export * from './maps';
 export * from './tabs';
+export * from './grimoireLook';
+export * from './ingredients';
 export * from './diceSymmetry';
 export * from './templates';

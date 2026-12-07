@@ -6,6 +6,8 @@ import type { NextConfig } from 'next';
 const workspaceRoot = path.join(__dirname, '..');
 
 const nextConfig: NextConfig = {
+  // Die E2E-Tests bauen in einen eigenen Ordner (.next-e2e), damit der normale Build unberührt bleibt.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   turbopack: {
     root: workspaceRoot,
   },

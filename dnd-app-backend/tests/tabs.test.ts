@@ -52,6 +52,7 @@ describe('Reiter-Sichtbarkeit (API)', () => {
         state.main = fakeDb([
             [/FROM Campaigns c\s+WHERE c\.id = \?/, (p: unknown[]) => (p[0] === 'c1' && ['dm', 'player'].includes(String(p[1])) ? [CAMPAIGN] : [])],
             [/FROM Campaigns WHERE id = \?/, [CAMPAIGN]],
+            [/SELECT username FROM CampaignPlayers/, [{ username: 'dm' }, { username: 'player' }]],
             [/^SELECT 1$/, [{ 1: 1 }]],
         ]);
         grimoire = fakeDb([
@@ -69,7 +70,7 @@ describe('Reiter-Sichtbarkeit (API)', () => {
     });
 
     it('PUT speichert bereinigt (nur aktuelle Spieler, ohne DM); ohne Feld unverändert', async () => {
-        const body = { name: 'Kampagne', invitedUsernames: ['player'] };
+        const body = { name: 'Kampagne' };
         await request(app).put('/api/campaigns/c1').set('Authorization', tokenFor('dm', 'dm')).send(body);
         expect(grimoire.callsMatching(/SET tabSettings/)).toHaveLength(0);
 
@@ -83,7 +84,7 @@ describe('Reiter-Sichtbarkeit (API)', () => {
 
     it('PUT mit unbekanntem Reiter → 400', async () => {
         const res = await request(app).put('/api/campaigns/c1').set('Authorization', tokenFor('dm', 'dm'))
-            .send({ name: 'Kampagne', invitedUsernames: ['player'], tabSettings: { unbekannt: { all: false } } });
+            .send({ name: 'Kampagne', tabSettings: { unbekannt: { all: false } } });
         expect(res.status).toBe(400);
     });
 });

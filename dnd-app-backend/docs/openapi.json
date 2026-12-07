@@ -690,6 +690,89 @@
         ],
         "additionalProperties": {}
       },
+      "CampaignInvite": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt"
+        ]
+      },
+      "CampaignInviteState": {
+        "type": "object",
+        "properties": {
+          "invite": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "token": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "expiresAt"
+            ]
+          }
+        },
+        "required": [
+          "invite"
+        ]
+      },
+      "InvitePreview": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dmUsername": {
+            "type": "string"
+          },
+          "member": {
+            "type": "boolean",
+            "description": "Der angemeldete User ist schon dabei"
+          }
+        },
+        "required": [
+          "campaignId",
+          "name",
+          "description",
+          "dmUsername",
+          "member"
+        ]
+      },
+      "InviteAccepted": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "campaignId"
+        ]
+      },
       "Grimoire": {
         "type": "object",
         "properties": {
@@ -707,6 +790,18 @@
           },
           "creatorUsername": {
             "type": "string"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "connectionString": {
             "type": "string"
@@ -915,6 +1010,18 @@
           },
           "creatorUsername": {
             "type": "string"
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7839,7 +7946,7 @@
           "Inventory"
         ],
         "summary": "Rezept herstellen",
-        "description": "Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. Fehlt eine Zutat im eigenen Inventar, kann der Rest über `sources` (Zutat-ID → Gruppeninventar) aus genau einem Gruppeninventar kommen; das eigene Inventar wird immer zuerst genutzt. Spieler brauchen die Stufe `full`.",
+        "description": "Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. Fehlt eine Zutat im eigenen Inventar, kann der Rest über `sources` (Zutat-ID → Gruppeninventar) aus genau einem Gruppeninventar kommen; das eigene Inventar wird immer zuerst genutzt. Bruch-Mengen werden über alle Herstellungen summiert und aufgerundet. Spieler brauchen die Stufe `full`.",
         "security": [
           {
             "bearerAuth": []
@@ -12729,7 +12836,7 @@
           "Campaigns"
         ],
         "summary": "Kampagne anlegen",
-        "description": "Nur Accounts mit globaler Rolle `dm`, mit eigenem Grimoire. Der Ersteller wird DM der Kampagne.",
+        "description": "Nur Accounts mit globaler Rolle `dm`, mit eigenem Grimoire. Der Ersteller wird DM der Kampagne. Spieler kommen per Einladungslink dazu.",
         "security": [
           {
             "bearerAuth": []
@@ -12755,28 +12862,6 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 255
-                  },
-                  "invitedUsernames": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "username": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "username"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      ]
-                    }
                   },
                   "image": {
                     "type": [
@@ -12913,7 +12998,7 @@
           "Campaigns"
         ],
         "summary": "Kampagne ändern (alle Einstellungen)",
-        "description": "Nur der DM. Ersetzt Name, Beschreibung, Bild, Spielerliste (der DM bleibt immer Mitglied), Rechte, Inventar-, Kalender-, Wetter-Einstellungen und Tracking. Ein anderes Grimoire muss dem DM gehören.",
+        "description": "Nur der DM. Ersetzt Name, Beschreibung, Bild, Rechte, Inventar-, Kalender-, Wetter-Einstellungen und Tracking. Ein anderes Grimoire muss dem DM gehören. Die Spielerliste bleibt unverändert (Einladungslink bzw. `DELETE /campaigns/:campaignId/players/:username`).",
         "security": [
           {
             "bearerAuth": []
@@ -12960,28 +13045,6 @@
                       "null"
                     ],
                     "description": "Data-URI = neues Bild · URL oder fehlt = unverändert · null/\"\" = entfernen"
-                  },
-                  "invitedUsernames": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "username": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "username"
-                          ],
-                          "additionalProperties": {}
-                        }
-                      ]
-                    }
                   },
                   "inventorySettings": {
                     "type": [
@@ -13460,6 +13523,256 @@
         }
       }
     },
+    "/campaigns/{campaignId}/invite": {
+      "get": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Aktiver Einladungslink (nur DM)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignInviteState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Einladungslink erzeugen (nur DM)",
+        "description": "Mehrfach nutzbar bis zum Ablauf. Ein bisheriger Link wird ungültig. Einlösen: `POST /invites/accept`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "default": 7,
+                    "description": "Gültigkeit in Tagen"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignInvite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Einladungslink zurückziehen (nur DM)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/players/{username}": {
+      "delete": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Spieler aus der Kampagne entfernen (nur DM)",
+        "description": "Der Spieler verliert sofort den Zugriff, ein aktiver Einladungslink wird ungültig. Charakter, Inventar und Rechte bleiben in der Grimoire-DB und sind nach einem erneuten Beitritt wieder da. Steht im Kampagnenprotokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/account-recovery": {
       "get": {
         "tags": [
@@ -13727,8 +14040,16 @@
                           "maxLength": 255
                         },
                         "quantity": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 255
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "description": "Zahl, Bruch („1/2“) oder Text („Etwas“ = 1 Stück), siehe `ingredientQuantity()`"
                         }
                       },
                       "required": [
@@ -13946,8 +14267,16 @@
                           "maxLength": 255
                         },
                         "quantity": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 255
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "description": "Zahl, Bruch („1/2“) oder Text („Etwas“ = 1 Stück), siehe `ingredientQuantity()`"
                         }
                       },
                       "required": [
@@ -15346,6 +15675,46 @@
                     ],
                     "maxLength": 10000
                   },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "wine",
+                      "rust",
+                      "ochre",
+                      "moss",
+                      "teal",
+                      "blue",
+                      "violet",
+                      "plum",
+                      "slate",
+                      "leather",
+                      null
+                    ],
+                    "description": "Einbandfarbe im Regal; bei PUT: fehlt = unverändert, null = automatisch"
+                  },
+                  "symbol": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "sword",
+                      "potion",
+                      "leaf",
+                      "anchor",
+                      "shield",
+                      "star",
+                      "moon",
+                      "flame",
+                      "crown",
+                      "mountain",
+                      null
+                    ],
+                    "description": "Symbol auf dem Einband; bei PUT: fehlt = unverändert, null = automatisch"
+                  },
                   "connectionString": {
                     "type": "string",
                     "minLength": 1,
@@ -15518,6 +15887,46 @@
                       "null"
                     ],
                     "maxLength": 10000
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "wine",
+                      "rust",
+                      "ochre",
+                      "moss",
+                      "teal",
+                      "blue",
+                      "violet",
+                      "plum",
+                      "slate",
+                      "leather",
+                      null
+                    ],
+                    "description": "Einbandfarbe im Regal; bei PUT: fehlt = unverändert, null = automatisch"
+                  },
+                  "symbol": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "sword",
+                      "potion",
+                      "leaf",
+                      "anchor",
+                      "shield",
+                      "star",
+                      "moon",
+                      "flame",
+                      "crown",
+                      "mountain",
+                      null
+                    ],
+                    "description": "Symbol auf dem Einband; bei PUT: fehlt = unverändert, null = automatisch"
                   },
                   "connectionString": {
                     "type": [
@@ -15718,6 +16127,176 @@
           },
           "404": {
             "description": "Kein Bild",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invites/lookup": {
+      "post": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Einladung ansehen",
+        "description": "Name und DM der Kampagne zu einem Einladungslink. Ungültig oder abgelaufen → 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Zu viele Anfragen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invites/accept": {
+      "post": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Kampagne über eine Einladung beitreten",
+        "description": "Der Link bleibt für weitere Spieler gültig. Wer schon Mitglied ist, bekommt dieselbe Antwort. Der Beitritt steht im Kampagnenprotokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Zu viele Anfragen",
             "content": {
               "application/json": {
                 "schema": {

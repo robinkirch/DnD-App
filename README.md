@@ -4,12 +4,13 @@
 
 ## English
 
-A companion web app for pen & paper campaigns. A game master (DM) creates campaigns, links them to a *grimoire* (a recipe and item book stored in its own database) and invites players by username. Players see what the DM allows them to see and manage their inventories, quests and notes together.
+A companion web app for pen & paper campaigns. A game master (DM) creates campaigns, links them to a *grimoire* (a recipe and item book stored in its own database) and invites players with a link. Players see what the DM allows them to see and manage their inventories, quests and notes together.
 
 > The app name is configurable via environment variables (`APP_NAME` / `NEXT_PUBLIC_APP_NAME`); the default is "Tavern Keeper".
 
 ### Features
 
+- **Tavern home page** – campaigns as tables with a fixed figure per player, grimoires as books on a shelf (colour and symbol of your choice), game templates in a workshop; light and dark mode (follows the device by default)
 - **Campaigns** – one DM (the creator) and any number of players, copy and delete, per-player permissions
 - **Grimoires** – reusable recipe books in a separate database each; categories, rarities, ingredient trees, secret DM descriptions; per-category and per-recipe access levels (full / partial / none), filtered on the server
 - **Inventory** – slots (free or limited), backpacks, shared group inventories, stacking / splitting / moving via drag & drop (touch supported), money, food and keys, items for sale, quest items
@@ -40,9 +41,9 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 | Package | Version | Main technologies |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.16.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 2.27.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.24.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.25.1 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 3.0.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.27.0 | TypeScript 6.0, zod 4.6 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
@@ -81,6 +82,7 @@ Without `JWT_SECRET` and the `DB_*` values the backend refuses to start.
 | `NEXT_PUBLIC_API_URL` | backend base URL including `/api` (use `https://` in production) |
 | `NEXT_PUBLIC_APP_NAME` | displayed app name |
 | `NEXT_PUBLIC_LOG_LEVEL` | browser console logging: `debug`, `info`, `warn`, `error`, `silent` |
+| `NEXT_PUBLIC_SHOW_PRICING` | `true`/`false`: show the "Plan & prices" preview to DMs (default: development only) |
 
 `NEXT_PUBLIC_*` values are embedded at build time; rebuild after changing them.
 
@@ -107,7 +109,7 @@ Database migrations for the main database run on backend start (`DB_MIGRATE_ON_S
 | Backend | `npm run probe:import` / `probe:migrate` / `probe:login` / `probe:start` | dry run of a deployment: import production dumps into the test databases, run all migrations, start the app against the copy (`--help` on each script) |
 | Frontend | `npm run dev` / `build` / `start` | development (port 9002) / production build / production server (`server.js`) |
 | Frontend | `npm run typecheck` | TypeScript check |
-| Frontend | `npm run test:e2e` | end-to-end tests (Playwright: Chromium, Firefox, WebKit) |
+| Frontend | `npm run test:e2e` | end-to-end tests against a production build (Playwright; Chromium by default, `-- all` adds Firefox and WebKit) |
 | Shared | `npm run build` / `watch` | build `dist/` |
 
 `dev`, `build` and `typecheck` in frontend and backend rebuild the shared package automatically.
@@ -119,8 +121,8 @@ The E2E tests start their own backend (port 5101) and frontend (port 9102) again
 ```bash
 cd "dnd-app-frontend"
 npx playwright install chromium firefox webkit   # once
-npm run test:e2e                                 # all browsers
-npm run test:e2e -- chromium                     # a single browser
+npm run test:e2e                                 # Chromium
+npm run test:e2e -- all                          # all browsers
 ```
 
 ### Deployment
@@ -141,12 +143,13 @@ The built-in D&D template and the D&D item packages contain material from the Sy
 
 ## Deutsch
 
-Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kampagnen an, verknüpft sie mit einem *Grimoire* (einem Rezept- und Gegenstandsbuch in einer eigenen Datenbank) und lädt Spieler per Benutzername ein. Spieler sehen, was die Spielleitung freigibt, und verwalten gemeinsam Inventare, Quests und Notizen.
+Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kampagnen an, verknüpft sie mit einem *Grimoire* (einem Rezept- und Gegenstandsbuch in einer eigenen Datenbank) und lädt Spieler per Link ein. Spieler sehen, was die Spielleitung freigibt, und verwalten gemeinsam Inventare, Quests und Notizen.
 
 > Der Name der App ist über Umgebungsvariablen einstellbar (`APP_NAME` / `NEXT_PUBLIC_APP_NAME`), Standard ist „Tavern Keeper“.
 
 ### Funktionen
 
+- **Startseite als Taverne** – Kampagnen als Tische mit fester Figur je Spieler, Grimoires als Bücher im Regal (Farbe und Symbol wählbar), Spielvorlagen in einer Werkstatt; heller und dunkler Modus (Standard: wie das Gerät)
 - **Kampagnen** – eine Spielleitung (der Ersteller) und beliebig viele Spieler, Kopieren und Löschen, Rechte je Spieler
 - **Grimoires** – wiederverwendbare Rezeptbücher, jedes in einer eigenen Datenbank; Kategorien, Seltenheiten, Zutatenbäume, geheime Beschreibungen für die Spielleitung; Zugriffsstufen je Kategorie und Rezept (voll / teilweise / keine), serverseitig gefiltert
 - **Inventar** – Slots (frei oder begrenzt), Rucksäcke, gemeinsame Gruppeninventare, Stapeln / Teilen / Verschieben per Drag & Drop (auch per Touch), Geld, Nahrung und Schlüssel, Waren zum Verkauf, Quest-Gegenstände
@@ -177,9 +180,9 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.16.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 2.27.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.24.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.25.1 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 3.0.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.27.0 | TypeScript 6.0, zod 4.6 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 
@@ -218,6 +221,7 @@ Ohne `JWT_SECRET` und die `DB_*`-Werte startet das Backend nicht.
 | `NEXT_PUBLIC_API_URL` | Basis-URL des Backends inkl. `/api` (in Produktion `https://`) |
 | `NEXT_PUBLIC_APP_NAME` | angezeigter Name der App |
 | `NEXT_PUBLIC_LOG_LEVEL` | Logging in der Browser-Konsole: `debug`, `info`, `warn`, `error`, `silent` |
+| `NEXT_PUBLIC_SHOW_PRICING` | `true`/`false`: Vorschau „Tarif & Preise“ für DMs anzeigen (Standard: nur in der Entwicklung) |
 
 `NEXT_PUBLIC_*`-Werte werden beim Build eingebaut; nach einer Änderung neu bauen.
 
@@ -244,7 +248,7 @@ Migrationen der Haupt-Datenbank laufen beim Start des Backends (`DB_MIGRATE_ON_S
 | Backend | `npm run probe:import` / `probe:migrate` / `probe:login` / `probe:start` | Probelauf fürs Deployment: Produktions-Dumps in die Test-DBs einspielen, alle Migrationen ausführen, App gegen die Kopie starten (`--help` beim jeweiligen Skript) |
 | Frontend | `npm run dev` / `build` / `start` | Entwicklung (Port 9002) / Produktions-Build / Produktionsserver (`server.js`) |
 | Frontend | `npm run typecheck` | TypeScript-Prüfung |
-| Frontend | `npm run test:e2e` | End-to-End-Tests (Playwright: Chromium, Firefox, WebKit) |
+| Frontend | `npm run test:e2e` | End-to-End-Tests gegen den fertigen Build (Playwright; Standard Chromium, mit `-- all` auch Firefox und WebKit) |
 | Shared | `npm run build` / `watch` | `dist/` bauen |
 
 `dev`, `build` und `typecheck` in Frontend und Backend bauen das Shared-Package automatisch neu.
@@ -256,8 +260,8 @@ Die E2E-Tests starten ein eigenes Backend (Port 5101) und Frontend (Port 9102) g
 ```bash
 cd "dnd-app-frontend"
 npx playwright install chromium firefox webkit   # einmalig
-npm run test:e2e                                 # alle Browser
-npm run test:e2e -- chromium                     # nur ein Browser
+npm run test:e2e                                 # Chromium
+npm run test:e2e -- all                          # alle Browser
 ```
 
 ### Deployment

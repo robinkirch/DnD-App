@@ -221,7 +221,7 @@ test.describe('Gruppeninventar (DM)', () => {
         const c = await dm.get(`campaigns/${seed.campaignId}`);
         const inventorySettings = { ...c.inventorySettings, additionalInventories: [...c.inventorySettings.additionalInventories, { name: 'E2E Lager', size: 60 }] };
         await dm.put(`campaigns/${seed.campaignId}`, {
-            name: c.name, description: c.description, grimoireId: c.grimoireId, invitedUsernames: c.invitedUsernames,
+            name: c.name, description: c.description, grimoireId: c.grimoireId,
             inventorySettings, userPermissions: c.userPermissions, calendarSettings: c.calendarSettings, weatherSettings: c.weatherSettings, tracking: c.tracking,
         });
         for (const [name, slotNumber] of [['E2E Lager-Kiste', 0], ['E2E Lager-Fass', 50]] as const) {

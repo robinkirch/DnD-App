@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { grimoireLook } from '@tavern/shared';
 import { fakeDb, type FakeDb } from './fakeDb';
 
 /**
@@ -230,7 +231,7 @@ describe('Spieler-Rechte (Tabellen)', () => {
             [/FROM Users WHERE username = \? AND campaignId = \?/, [{ id: 'u-x' }]],
         ]);
         const res = await request(app).put('/api/campaigns/c1').set('Authorization', tokenFor('dm', 'dm')).send({
-            name: 'Kampagne', invitedUsernames: ['player'],
+            name: 'Kampagne',
             userPermissions: {
                 player: { categories: { relikte: 'none', traenke: 'full' }, recipes: { abz: 'partial' }, canEditTracking: true, canEditBestiary: false },
                 dm: { categories: { relikte: 'none' } },
@@ -317,6 +318,33 @@ describe('Body-Limits', () => {
         const res = await request(app).post('/api/campaigns/c1/notes').set('Authorization', tokenFor('player'))
             .send({ title: 'Notiz', content: 'x'.repeat(5_000) });
         expect(res.status).not.toBe(413);
+    });
+});
+
+describe('Aussehen eines Grimoires (Farbe, Symbol)', () => {
+    const put = (body: object) => request(app).put('/api/grimoires/g1').set('Authorization', tokenFor('dm', 'dm')).send(body);
+
+    beforeEach(() => {
+        state.main = fakeDb([
+            [/FROM Grimoires WHERE id = \?/, [{ id: 'g1', creatorUsername: 'dm', name: 'G', description: '', connection_string: 'Server=x;Database=y', color: 'moss', symbol: 'leaf' }]],
+        ]);
+    });
+
+    it('speichert die Auswahl, fehlende Felder bleiben, null = automatisch', async () => {
+        const changed = await put({ name: 'Buch', color: 'wine' });
+        expect(changed.status).toBe(200);
+        expect(changed.body).toMatchObject({ name: 'Buch', color: 'wine', symbol: 'leaf' });
+        expect((await put({ name: 'Buch', color: null, symbol: null })).body).toMatchObject({ color: null, symbol: null });
+    });
+
+    it('lehnt unbekannte Farben und Symbole ab', async () => {
+        expect((await put({ name: 'Buch', color: '#ff0000' })).status).toBe(400);
+        expect((await put({ name: 'Buch', symbol: 'unicorn' })).status).toBe(400);
+    });
+
+    it('ohne Auswahl ist das Aussehen je ID fest', () => {
+        expect(grimoireLook({ id: 'g1' })).toEqual(grimoireLook({ id: 'g1', color: null, symbol: 'unbekannt' }));
+        expect(grimoireLook({ id: 'g1', color: 'plum', symbol: 'crown' })).toEqual({ color: 'plum', symbol: 'crown' });
     });
 });
 
@@ -452,6 +480,22 @@ describe('Crafting mit Menge', () => {
         expect(res.status).toBe(201);
         expect(updates).toContainEqual([6, 'i-kraut']); // 3 × 2 Kraut
         expect(updates).toContainEqual([3, 'i-heil']);  // +3 Heiltränke
+    });
+
+    it('Bruch-Menge „1/2“: ohne Vorrat 400, drei Herstellungen verbrauchen 2 Stück', async () => {
+        const craft = async (stock: unknown[]) => {
+            state.grimoire = fakeDb([
+                userRule,
+                [/SELECT id, name, value FROM Recipes WHERE id = \?/, [{ id: 'heil', name: 'Heiltrank', value: '' }]],
+                [/SELECT componentRecipeId, quantity FROM RecipeComponents/, [{ componentRecipeId: 'kraut', quantity: '1/2' }]],
+                [/SELECT id, quantity FROM InventoryItems/, stock],
+                [/SELECT id FROM InventoryItems WHERE campaignId = \? AND .* LIMIT 1/, [{ id: 'i-heil' }]],
+            ]);
+            return (await request(app).post('/api/campaigns/c1/inventory/craft').set('Authorization', tokenFor('player')).send({ recipeId: 'heil', quantity: 3 })).status;
+        };
+        expect(await craft([])).toBe(400);
+        expect(await craft([{ id: 'i-kraut', quantity: 5 }])).toBe(201);
+        expect((state.grimoire as FakeDb).callsMatching(/SET quantity = quantity - /)[0].params).toEqual([2, 'i-kraut']);
     });
 
     describe('Zutaten aus Gruppeninventaren', () => {

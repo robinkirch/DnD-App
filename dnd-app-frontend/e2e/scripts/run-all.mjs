@@ -1,8 +1,10 @@
-// Führt die E2E-Tests je Browser nacheinander aus: Test-DBs leeren → Playwright (Seed + Specs) → nächster Browser.
+// Baut das Frontend einmal (nach .next-e2e) und führt dann die E2E-Tests aus: je Browser Test-DBs leeren → Playwright (Seed + Specs).
 // Die Browser teilen sich die Test-DB, ein gemeinsamer Lauf würde sich gegenseitig die Daten verändern.
 //
-//   npm run test:e2e                       alle Browser (chromium, firefox, webkit)
-//   npm run test:e2e -- chromium           nur Chromium
+//   npm run test:e2e                       nur Chromium (Alltag)
+//   npm run test:e2e -- all                alle Browser (chromium, firefox, webkit), vor einem Deployment
+//   npm run test:e2e -- --dev              gegen `next dev` statt Build (meldet auch React-Warnungen wie fehlende Keys)
+//   npm run test:e2e -- --no-build         letzten Test-Build weiterverwenden (nur Tests geändert)
 //   npm run test:e2e -- firefox --grep Inventar   weitere Argumente gehen an Playwright
 
 import { spawnSync } from 'node:child_process';
@@ -15,9 +17,26 @@ const root = path.resolve(here, '../..');
 const ALL = ['chromium', 'firefox', 'webkit'];
 
 const args = process.argv.slice(2);
+const OWN = ['all', '--dev', '--no-build'];
 const browsers = args.filter(a => ALL.includes(a));
-const passThrough = args.filter(a => !ALL.includes(a));
-const selected = browsers.length > 0 ? browsers : ALL;
+const passThrough = args.filter(a => !ALL.includes(a) && !OWN.includes(a));
+const selected = args.includes('all') ? ALL : browsers.length > 0 ? browsers : ['chromium'];
+const dev = args.includes('--dev');
+
+// Werte werden beim Build fest eingebaut. Port = API_PORT in e2e/env.ts
+const webEnv = {
+    NEXT_DIST_DIR: '.next-e2e',
+    NEXT_PUBLIC_API_URL: 'http://localhost:5101/api',
+    NEXT_PUBLIC_LOG_LEVEL: 'warn',
+    NEXT_PUBLIC_SHOW_PRICING: 'true',
+};
+
+// Vor dem Leeren der DBs: schlägt der Build fehl, bleiben die Testdaten erhalten
+if (!dev && !args.includes('--no-build')) {
+    console.log('=== Frontend bauen (.next-e2e) ===');
+    const build = spawnSync('npm', ['run', 'build'], { cwd: root, stdio: 'inherit', shell: true, env: { ...process.env, ...webEnv } });
+    if (build.status !== 0) process.exit(build.status ?? 1);
+}
 
 const results = [];
 for (const browser of selected) {
@@ -34,7 +53,7 @@ for (const browser of selected) {
         cwd: root,
         stdio: 'inherit',
         shell: true,
-        env: { ...process.env, E2E_BROWSER: browser, E2E_RUN_STARTED_AT: new Date().toISOString() },
+        env: { ...process.env, E2E_BROWSER: browser, E2E_DEV: dev ? 'true' : '', E2E_RUN_STARTED_AT: new Date().toISOString() },
     });
     results.push({ browser, status: run.status === 0 ? 'bestanden' : `fehlgeschlagen (Exit ${run.status})` });
 }

@@ -136,11 +136,13 @@ async function main() {
     // --- Kampagne (Spielvorlage D&D 5e = Gewichtsmodus)
     const campaign = await call<{ id: string }>('POST', 'campaigns', dm, {
         name: CAMPAIGN_NAME, description: 'Kampagne für lokale Tests neuer Funktionen.', grimoireId: grimoire.id,
-        invitedUsernames: [PLAYER.username], image: null, templateId: 'builtin-dnd5e',
+        image: null, templateId: 'builtin-dnd5e',
     });
     const c = `campaigns/${campaign.id}`;
+    const invite = await call<{ token: string }>('POST', `${c}/invite`, dm, { days: 1 });
+    await call('POST', 'invites/accept', player, { token: invite.token });
     await call('PUT', c, dm, {
-        name: CAMPAIGN_NAME, description: 'Kampagne für lokale Tests neuer Funktionen.', grimoireId: grimoire.id, invitedUsernames: [PLAYER.username],
+        name: CAMPAIGN_NAME, description: 'Kampagne für lokale Tests neuer Funktionen.', grimoireId: grimoire.id,
         inventorySettings: { type: 'limited', defaultSize: 20, weightDefault: 70, additionalInventories: [{ name: 'Gruppenkiste', size: 12 }] },
         calendarSettings: { daysPerMonth: 30, monthsPerYear: 12, yearName: 'Astraea' },
         weatherSettings: {

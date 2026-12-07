@@ -1,6 +1,6 @@
 import { test as setup, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { Api, SEED_FILE, STATE_DIR, writeStorageState, type SeedState } from './fixtures/api';
+import { Api, joinCampaign, SEED_FILE, STATE_DIR, writeStorageState, type SeedState } from './fixtures/api';
 import { waitForMail } from './fixtures/mail';
 import { TOUR_IDS } from '@tavern/shared';
 import {
@@ -69,13 +69,13 @@ setup('Testdaten über die API anlegen', async () => {
     // --- Kampagne mit Spielern, Rechten und Inventar-Einstellungen
     const campaign = await dm.post<{ id: string }>('campaigns', {
         name: CAMPAIGN.name, description: CAMPAIGN.description, grimoireId: grimoire.id,
-        invitedUsernames: [USERS.anna.username, USERS.ben.username], image: null, templateId: created.id,
+        image: null, templateId: created.id,
     });
+    await joinCampaign(dm, campaign.id, 'anna', 'ben');
     await dm.put(`campaigns/${campaign.id}`, {
         name: CAMPAIGN.name,
         description: CAMPAIGN.description,
         grimoireId: grimoire.id,
-        invitedUsernames: [USERS.anna.username, USERS.ben.username],
         inventorySettings: { type: 'limited', defaultSize: 10, additionalInventories: [{ name: CAMPAIGN.groupInventory, size: 8 }] },
         userPermissions: { [USERS.ben.username]: BEN_PERMISSIONS },
         calendarSettings: { daysPerMonth: 30, monthsPerYear: 12, yearName: 'Astraea' },
@@ -108,8 +108,9 @@ setup('Testdaten über die API anlegen', async () => {
     });
     const foreignCampaign = await dm2.post<{ id: string }>('campaigns', {
         name: FOREIGN_CAMPAIGN.name, description: FOREIGN_CAMPAIGN.description, grimoireId: foreignGrimoire.id,
-        invitedUsernames: [USERS.ben.username], image: null,
+        image: null,
     });
+    await joinCampaign(dm2, foreignCampaign.id, 'ben');
 
     await dm.dispose();
     await dm2.dispose();

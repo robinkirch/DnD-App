@@ -8,7 +8,7 @@ import { CAMPAIGN, PASSWORD, TINY_PNG, USERS } from './fixtures/seed-data';
 
 async function openProfile(page: Page, username: string) {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+    await expect(page.getByTestId('dashboard-title')).toBeVisible();
     await page.locator('header').getByText(username, { exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(T('Edit Profile'))).toBeVisible();
@@ -30,15 +30,15 @@ test.describe('Sprache', () => {
 
     test('Umschalten auf Englisch und zurück', async ({ page }) => {
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+        await expect(page.getByTestId('dashboard-title')).toBeVisible();
         await page.getByRole('button', { name: T('Change language') }).click();
         await page.getByRole('menuitemradio', { name: 'English' }).click();
-        await expect(page.getByRole('heading', { name: 'Your Dashboard' })).toBeVisible();
+        await expect(page.getByTestId('dashboard-title')).toContainText("It's good to have you here");
         expect(await page.evaluate(() => localStorage.getItem('tavern-lang'))).toBe('en');
 
         await page.getByRole('button', { name: 'Change language' }).click();
         await page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
-        await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+        await expect(page.getByTestId('dashboard-title')).toBeVisible();
     });
 });
 
@@ -80,7 +80,7 @@ test.describe('Profil', () => {
 
             // Kampagnenkarte im Dashboard
             await page.goto('/');
-            const card = page.locator('div.rounded-lg').filter({ has: page.getByText(CAMPAIGN.name, { exact: true }) }).first();
+            const card = page.getByTestId('campaign-table').filter({ hasText: CAMPAIGN.name }).first();
             await expect(card.locator('img[src*="/characters/"]').first()).toBeVisible();
 
             // Header in der Kampagne: Charaktername statt Username
@@ -132,7 +132,7 @@ test.describe('Profil', () => {
             await page.getByRole('button', { name: T('Logout') }).click();
             await expect(page).toHaveURL(/\/login/);
             await loginViaUi(page, USERS.carl.username, 'Neu-Passwort-456');
-            await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+            await expect(page.getByTestId('dashboard-title')).toBeVisible();
         });
 
         test('Username ändern; die Sitzung bleibt gültig und der neue Name kann sich anmelden', async ({ page }) => {
@@ -140,7 +140,7 @@ test.describe('Profil', () => {
             await page.goto('/');
             await expect(page).toHaveURL(/\/login/);
             await loginViaUi(page, USERS.carl.username, 'Neu-Passwort-456');
-            await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+            await expect(page.getByTestId('dashboard-title')).toBeVisible();
             const dialog = await openProfile(page, USERS.carl.username);
             await dialog.getByLabel(T('Username')).fill('e2e-carl-neu');
             await dialog.getByPlaceholder(T('Required to save any changes')).fill('Neu-Passwort-456');
@@ -150,12 +150,12 @@ test.describe('Profil', () => {
 
             // Token wurde übernommen: weitere Aufrufe funktionieren ohne neues Login
             await page.reload();
-            await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+            await expect(page.getByTestId('dashboard-title')).toBeVisible();
 
             await page.getByRole('button', { name: T('Logout') }).click();
             await expect(page).toHaveURL(/\/login/);
             await loginViaUi(page, 'e2e-carl-neu', 'Neu-Passwort-456');
-            await expect(page.getByRole('heading', { name: T('Your Dashboard') })).toBeVisible();
+            await expect(page.getByTestId('dashboard-title')).toBeVisible();
 
             // Zurücksetzen, damit spätere Specs e2e-carl mit dem Standardpasswort nutzen können
             const carl = await Api.login('e2e-carl-neu', 'Neu-Passwort-456');

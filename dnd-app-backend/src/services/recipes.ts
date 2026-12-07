@@ -31,7 +31,7 @@ export async function fetchAllRecipesWithDetails(db: Queryable, grimoireId: stri
         categoriesByRecipe.set(c.recipeId, list);
     }
 
-    const componentsByRecipe = new Map<string, { recipeId: string; quantity: number }[]>();
+    const componentsByRecipe = new Map<string, { recipeId: string; quantity: string }[]>();
     for (const c of components) {
         const list = componentsByRecipe.get(c.parentRecipeId) ?? [];
         list.push({ recipeId: c.componentRecipeId, quantity: c.quantity });
