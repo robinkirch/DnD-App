@@ -97,7 +97,10 @@ apply_layout() {
     fi
     local folders=()
     mapfile -t folders < <(folders_for "$role")
-    "${GIT[@]}" -C "$dir" sparse-checkout set --cone "${folders[@]}"
+    # "set --cone" gibt es erst ab Git 2.35; ältere Versionen (Ubuntu 22.04) lesen --cone als Muster
+    # und blenden dann jeden Ordner namens "scripts" ein. "init --cone" funktioniert überall.
+    "${GIT[@]}" -C "$dir" sparse-checkout init --cone
+    "${GIT[@]}" -C "$dir" sparse-checkout set "${folders[@]}"
 
     # Ausgeblendeter App-Ordner der anderen Rolle: Git entfernt nur versionierte Dateien.
     # Reste (node_modules, Build-Ausgaben) räumen wir weg – außer es liegen .env-Dateien darin

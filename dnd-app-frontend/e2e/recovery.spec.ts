@@ -153,7 +153,7 @@ test.describe('Einmal-Passwort vom DM', () => {
         expect(list.every(p => p.canReset === (p.method === 'dm'))).toBe(true);
         const anna = await Api.as('anna');
         const res = await anna.raw('post', `campaigns/${seed.campaignId}/players/${USERS.ben.username}/temporary-password`);
-        expect(res.status()).toBe(404);
+        expect(res.status()).toBe(403);
         await anna.dispose();
         await dm.dispose();
     });
