@@ -1,6 +1,5 @@
 import { withCreators } from '../../logService';
-import { findMarkdownRefs, refKey, type ResolvedRef } from '@tavern/shared';
-import { resolveRefs } from '../../services/refs';
+import { withMarkdownRefs } from '../../services/refs';
 import { baseUrlOf } from '../../services/images';
 import { sessionNoteSchema, sessionSchema, type z } from '@tavern/shared/schemas';
 import { generateId } from '../../util';
@@ -48,16 +47,6 @@ async function combineSessionAndLogs(db: Queryable, campaignId: string): Promise
 const viewerOf = (ctx: CampaignContext, req: Parameters<typeof baseUrlOf>[0]) =>
     ({ baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username });
 
-/** Verweise in Session-Notizen (Markdown) für den Betrachter auflösen; Schlüssel `<typ>:<id>`. */
-async function withNoteRefs<T extends { note?: string | null }>(ctx: CampaignContext, req: Parameters<typeof baseUrlOf>[0], notes: T[]) {
-    const targets = notes.flatMap(note => findMarkdownRefs(note.note));
-    const resolved = await resolveRefs({ ...viewerOf(ctx, req), pool: ctx.pool }, targets, 'username');
-    return notes.map(note => ({
-        ...note,
-        refs: Object.fromEntries(findMarkdownRefs(note.note).map(t => [refKey(t), resolved.get(refKey(t))!]).filter(([, r]) => r)) as Record<string, ResolvedRef>,
-    }));
-}
-
 async function assertSession(ctx: CampaignContext, sessionId: string) {
     const [rows]: any = await ctx.pool.execute('SELECT * FROM Sessions WHERE id = ? AND campaignId = ?', [sessionId, ctx.campaignId]);
     if (!rows[0]) throw notFound('Session not found.');
@@ -76,7 +65,7 @@ r.get('/sessions', {
     const [rawLogs]: any = await ctx.pool.execute(`SELECT * FROM Logs WHERE sessionId IN (${placeholders(ids)}) ORDER BY time ASC`, ids);
     const logs = await withCreators(ctx.pool, rawLogs as any[], viewerOf(ctx, req));
     const [rawNotes]: any = await ctx.pool.execute(`SELECT * FROM SessionNotes WHERE sessionId IN (${placeholders(ids)})`, ids);
-    const notes = await withNoteRefs(ctx, req, rawNotes as any[]);
+    const notes = await withMarkdownRefs({ ...viewerOf(ctx, req), pool: ctx.pool }, rawNotes as any[], 'note');
 
     const logsBySession = new Map<string, any[]>();
     for (const log of logs) logsBySession.set(log.sessionId, [...(logsBySession.get(log.sessionId) ?? []), log]);
@@ -169,7 +158,7 @@ r.put('/sessions/:sessionId/note', {
         else await connection.execute('INSERT INTO SessionNotes (id, sessionId, note) VALUES (?, ?, ?)', [id, sessionId, note]);
         return { id, sessionId, note };
     });
-    const [withRefs] = await withNoteRefs(ctx, req, [saved]);
+    const [withRefs] = await withMarkdownRefs({ ...viewerOf(ctx, req), pool: ctx.pool }, [saved], 'note');
     res.json(withRefs);
 });
 

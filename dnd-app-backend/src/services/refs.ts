@@ -1,4 +1,4 @@
-import { refKey, type RefTarget, type RefType, type ResolvedRef } from '@tavern/shared';
+import { findMarkdownRefs, refKey, type RefTarget, type RefType, type ResolvedRef } from '@tavern/shared';
 import { placeholders, type Queryable } from '../db';
 import { loadPeople } from '../logService';
 import { getRecipeAccess, permissionFor } from './recipes';
@@ -91,4 +91,14 @@ export async function resolveRefs(viewer: RefViewer, targets: RefTarget[], userK
         }
     }
     return result;
+}
+
+/** Verweise in Markdown-Texten (Session-Notizen, Bestiarium, Notizen) für den Betrachter auflösen: ergänzt `refs`, Schlüssel `<typ>:<id>`. */
+export async function withMarkdownRefs<T extends Record<string, any>>(viewer: RefViewer, rows: T[], field: keyof T) {
+    const targets = rows.map(row => findMarkdownRefs(row[field]));
+    const resolved = await resolveRefs(viewer, targets.flat(), 'username');
+    return rows.map((row, i) => ({
+        ...row,
+        refs: Object.fromEntries(targets[i].flatMap(target => { const ref = resolved.get(refKey(target)); return ref ? [[refKey(target), ref]] : []; })) as Record<string, ResolvedRef>,
+    }));
 }

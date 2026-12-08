@@ -338,7 +338,7 @@ test.describe('Kampagnen-Tracker', () => {
 
         test('sieht keine Steuerung des Trackers', async ({ page, seed }) => {
             await openCampaign(page, seed.campaignId);
-            await expect(page.getByText(T('Campaign Tracker'))).toBeVisible();
+            await expect(page.getByRole('region', { name: T('Campaign Tracker') })).toBeVisible();
             await expect(page.getByRole('button', { name: T('Advance Time') })).toHaveCount(0);
         });
     });

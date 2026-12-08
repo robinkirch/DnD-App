@@ -37,8 +37,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
         <>
             {recovery?.pendingEmail && <PendingEmailBanner email={recovery.pendingEmail} />}
             {children}
-            {/* Die Einladungsseite bringt den Footer der Anmeldeseite mit */}
-            {pathname !== '/join' && <AppFooter />}
+            {/* Die Einladungsseite bringt den Footer der Anmeldeseite mit, die Karte im eigenen Tab füllt das Fenster */}
+            {pathname !== '/join' && !/^\/campaigns\/[^/]+\/map$/.test(pathname) && <AppFooter />}
         </>
     );
 }

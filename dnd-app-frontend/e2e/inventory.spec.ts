@@ -72,7 +72,7 @@ test.describe('Inventar als Spielerin', () => {
 
     test('Rucksack anlegen erhöht die Kapazität', async ({ page, seed }) => {
         await openInventory(page, seed.campaignId);
-        await page.getByRole('button', { name: T('Backpack') }).click();
+        await page.getByRole('button', { name: T('Backpack'), exact: true }).click();
         await page.getByRole('menuitem', { name: new RegExp(RECIPES.tasche.name) }).click();
         // Kapazität steigt um die 2 Slots der Tasche
         await expect(page.getByTestId('inventory-capacity')).toHaveText(/ \/ 12$/);
@@ -275,5 +275,19 @@ test.describe('Inventar als DM', () => {
         await expect(item(page, RECIPES.pergament.name)).toBeVisible({ timeout: 20_000 });
         await selectSubject(page, T('Group inventories'));
         await expect(page.getByRole('tab', { name: CAMPAIGN.groupInventory })).toBeVisible();
+    });
+
+    test('ein Item auf Platz 99999 legt den Browser nicht lahm', async ({ page, seed }) => {
+        const dm = await Api.as('dm');
+        const path = `campaigns/${seed.campaignId}/inventory/items`;
+        const { itemId } = await dm.post(path, { owner: USERS.ben.username, name: 'E2E Weinamphore', quantity: 1 });
+        await dm.put(`${path}/${itemId}`, { name: 'E2E Weinamphore', quantity: 1, inventoryName: null, slotNumber: 99_999 });
+        await openCampaign(page, seed.campaignId);
+        await openCharacterSection(page, 'inventory');
+        await selectSubject(page, USERS.ben.username);
+        await expect(item(page, 'E2E Weinamphore')).toBeVisible({ timeout: 20_000 });
+        expect(await page.locator('[data-testid^="inventory-slot-"]').count()).toBeLessThan(100);
+        await dm.raw('delete', `${path}/${itemId}`);
+        await dm.dispose();
     });
 });

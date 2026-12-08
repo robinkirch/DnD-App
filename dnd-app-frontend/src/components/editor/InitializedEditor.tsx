@@ -29,17 +29,18 @@ import {
   AdmonitionDirectiveDescriptor
 } from '@mdxeditor/editor'
 
-/** `toolbarExtra`: zusätzliche Knöpfe am Ende der Toolbar (z. B. „Verweis einfügen“ in Session-Notizen). */
-export default function InitializedMDXEditor({ markdown, editorRef, onChange, toolbarExtra }: { editorRef: ForwardedRef<MDXEditorMethods> | null; toolbarExtra?: ReactNode } & MDXEditorProps) {
+/** `toolbarExtra`: zusätzliche Knöpfe am Ende der Toolbar. `className`: Höhe des scrollenden Bereichs. */
+export default function InitializedMDXEditor({ markdown, editorRef, onChange, onError, overlayContainer, className, toolbarExtra }: { editorRef: ForwardedRef<MDXEditorMethods> | null; toolbarExtra?: ReactNode } & MDXEditorProps) {
   return (
-    <div className="max-h-[1000px] overflow-y-auto custom-scrollbar">
+    <div className={`${className ?? 'max-h-[1000px]'} overflow-y-auto custom-scrollbar`}>
       <MDXEditor
         ref={editorRef}
         // Popups (Tooltips, Link-Dialog, Menüs) in den Body: sonst schneidet der scrollende Container sie ab
-        overlayContainer={typeof document !== 'undefined' ? document.body : null}
+        overlayContainer={overlayContainer ?? (typeof document !== 'undefined' ? document.body : null)}
+        onError={onError}
         markdown={markdown}
         onChange={onChange}
-        contentEditableClassName="prose dark:prose-invert max-w-none p-4 focus:outline-none bg-white/10 backdrop-blur-md border border-white/20 rounded-lg shadow-xl"
+        contentEditableClassName="prose dark:prose-invert max-w-none min-h-32 p-4 focus:outline-none bg-white/10 backdrop-blur-md border border-white/20 rounded-lg shadow-xl"
         plugins={[
           headingsPlugin(),
           listsPlugin(),
@@ -52,7 +53,7 @@ export default function InitializedMDXEditor({ markdown, editorRef, onChange, to
           // Jeder Toolbar-Knopf braucht sein Plugin, sonst stürzt der Editor beim Klick ab
           imagePlugin(),
           tablePlugin(),
-          directivesPlugin({ directiveDescriptors: [AdmonitionDirectiveDescriptor] }),
+          directivesPlugin({ directiveDescriptors: [AdmonitionDirectiveDescriptor], escapeUnknownTextDirectives: true }),
           toolbarPlugin({
             toolbarContents: () => (
               <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2">

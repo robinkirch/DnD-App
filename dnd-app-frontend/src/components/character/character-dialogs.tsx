@@ -361,13 +361,13 @@ export function PhasePanel({ template, state, isDm, onStart, onConfirm }: {
         if (!isDm) return null;
         return (
             <div className="flex flex-wrap gap-2">
-                {tracks.map(p => <Button key={p.key} variant="outline" size="sm" onClick={() => onStart(p.key)} data-testid="phase-start">{t('Start {{label}}', { label: L(p.label, lang) })}</Button>)}
+                {tracks.map(p => <Button key={p.key} variant="outline" size="sm" className="cr-btn" onClick={() => onStart(p.key)} data-testid="phase-start">{t('Start {{label}}', { label: L(p.label, lang) })}</Button>)}
             </div>
         );
     }
     const label = L(tracks.find(p => p.key === phase.track)?.label, lang);
     return (
-        <div className="rounded-lg border border-sky-300 bg-sky-50 dark:bg-sky-950/40 dark:border-sky-800 p-3" data-testid="phase-panel">
+        <div className="rounded-lg border-2 border-primary bg-card p-3 text-foreground" data-testid="phase-panel">
             <p className="font-semibold">{t('{{label}} is running', { label })}</p>
             <p className="text-sm text-muted-foreground mb-2">{isDm ? t('Check the results and confirm them.') : t('Your experience checks were rolled and wait for the DM.')}</p>
             <div className="flex flex-col gap-2">
@@ -397,7 +397,9 @@ export function PhasePanel({ template, state, isDm, onStart, onConfirm }: {
 
 // ============================================================================= Ausrüstung
 
-export function EquipmentSlots({ template, equipped, items, itemData, readOnly, onEquip, onRoll }: {
+export function EquipmentSlots({ template, equipped, items, itemData, readOnly, extra, onEquip, onRoll }: {
+    /** Zusätzlicher Platz vor denen der Vorlage (Rucksack). */
+    extra?: React.ReactNode;
     template: GameTemplate;
     equipped: EquippedItem[];
     items: InventoryItem[];
@@ -410,25 +412,26 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
     const lang = language as Lang;
     const [picking, setPicking] = useState<string | null>(null);
     const slots = template.slots ?? [];
-    if (!slots.length) return <p className="text-sm text-muted-foreground">{t('This template has no equipment slots.')}</p>;
+    if (!slots.length && !extra) return <p className="text-sm text-muted-foreground">{t('This template has no equipment slots.')}</p>;
     const occupying = (slot: string) => equipped.filter(e => e.slot === slot || (e.data.occupies ?? []).includes(slot));
     const candidates = (slot: string) => items.filter(i => i.recipeId && itemData[i.recipeId]?.slot === slot && !equipped.some(e => e.id === i.id) && Number(i.slotNumber) >= 0);
     return (
         <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="cr-slots">
+                {extra}
                 {slots.flatMap(slot => Array.from({ length: slot.count ?? 1 }, (_, n) => ({ slot, n }))).map(({ slot, n }) => {
                     const item = occupying(slot.key)[n];
                     const blocked = item && item.slot !== slot.key;
                     return (
-                        <div key={`${slot.key}-${n}`} className={cn('rounded-md border p-2 text-sm min-h-14', item ? 'bg-muted/40' : 'border-dashed')} data-testid={`equip-slot-${slot.key}`}>
-                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{L(slot.label, lang)}</p>
+                        <div key={`${slot.key}-${n}`} className="cr-slot" data-filled={!!item} data-testid={`equip-slot-${slot.key}`}>
+                            <p>{L(slot.label, lang)}</p>
                             {item ? (
                                 <div className="flex items-center justify-between gap-1">
-                                    <span className={cn('truncate', blocked && 'text-muted-foreground italic')}>{item.name}</span>
+                                    <span className={cn('min-w-0', blocked && 'font-normal italic')}>{item.name}</span>
                                     {!readOnly && !blocked && <button type="button" aria-label={t('Unequip')} onClick={() => onEquip(item.id, null)} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>}
                                 </div>
                             ) : !readOnly ? (
-                                <button type="button" className="text-muted-foreground hover:underline" onClick={() => setPicking(slot.key)}>{t('Equip…')}</button>
+                                <button type="button" className="hover:underline" onClick={() => setPicking(slot.key)}>{t('Equip…')}</button>
                             ) : <span className="text-muted-foreground">–</span>}
                         </div>
                     );
@@ -439,9 +442,9 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                     {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => (
                         <div key={`${e.id}-${index}`} className="flex items-center gap-2 text-sm">
                             <Swords className="h-4 w-4 text-muted-foreground" />
-                            <span className="flex-1 truncate">{e.name}: {L(a.label, lang)}</span>
-                            {!readOnly && <Button size="sm" variant="outline" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
-                            {!readOnly && a.damage && <Button size="sm" variant="outline" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'damage' })}>{t('Damage')}</Button>}
+                            <span className="min-w-0 flex-1">{e.name}: {L(a.label, lang)}</span>
+                            {!readOnly && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
+                            {!readOnly && a.damage && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'damage' })}>{t('Damage')}</Button>}
                         </div>
                     )))}
                 </div>

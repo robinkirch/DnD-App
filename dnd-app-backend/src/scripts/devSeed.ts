@@ -133,6 +133,8 @@ async function main() {
     });
     await recipe('dev-proviant', 'Reiseproviant', 'Eine sättigende Mahlzeit für unterwegs.', { isFood: true, metadata: { isFood: true, food: '10' } });
 
+    await recipe('dev-rucksack', 'Reiserucksack', 'Trägt sich gut, auch wenn er voll ist.', { isBackpack: true, metadata: { slots: 4, carryWeight: 15 } });
+
     // --- Kampagne (Spielvorlage D&D 5e = Gewichtsmodus)
     const campaign = await call<{ id: string }>('POST', 'campaigns', dm, {
         name: CAMPAIGN_NAME, description: 'Kampagne für lokale Tests neuer Funktionen.', grimoireId: grimoire.id,
@@ -157,7 +159,7 @@ async function main() {
     await call('PATCH', 'me', player, { currentPassword: PASSWORD, characterNames: { [campaign.id]: PLAYER.characterName } }).catch(error => console.warn(`Charaktername: ${error.message}`));
 
     // Startinventar des Spielers
-    for (const [recipeId, name, quantity] of [['dev-heilkraut', 'Heilkraut', 4], ['dev-quellwasser', 'Quellwasser', 2], ['dev-heiltrank', 'Heiltrank', 1], ['dev-proviant', 'Reiseproviant', 3]] as const) {
+    for (const [recipeId, name, quantity] of [['dev-heilkraut', 'Heilkraut', 4], ['dev-quellwasser', 'Quellwasser', 2], ['dev-heiltrank', 'Heiltrank', 1], ['dev-proviant', 'Reiseproviant', 3], ['dev-rucksack', 'Reiserucksack', 1]] as const) {
         await call('POST', `${c}/inventory/items`, dm, { name, recipeId, quantity, owner: PLAYER.username });
     }
 
@@ -165,6 +167,26 @@ async function main() {
     const board = await call<{ id: string }>('POST', `${c}/questboards`, dm, { cityName: 'Hafenstadt Velmar' });
     const quest = await call<{ id: string }>('POST', `${c}/questboards/${board.id}/quests`, dm, { name: 'Schmuggler im Leuchtturm', description: 'Nachts brennt Licht im alten Leuchtturm.', type: 'guild', status: 'none' });
     await call('POST', `${c}/questboards/${board.id}/quests`, dm, { name: 'Verschwundene Fischer', description: 'Drei Boote sind nicht zurückgekehrt.', type: 'guild', status: 'none' });
+    for (const quest of [
+        { name: 'Mirellas Ring', description: 'Die Wirtin vermisst ihren Ehering. Zuletzt gesehen im Keller, neben den Ratten.', type: 'personal', status: 'accepted', reward: 'Freibier' },
+        { name: 'Ein Troll am Pass', description: 'Kein Händler kommt mehr über die Berge. Der Troll verlangt Zoll in Käse.', type: 'main', status: 'none', reward: '120 Gold' },
+        { name: 'Ratten im Keller', description: 'Sie sind groß. Und sie reden.', type: 'other', status: 'done', reward: '15 Gold' },
+    ]) await call('POST', `${c}/questboards/${board.id}/quests`, player, quest);
+
+    // Bestiarium, Notizen, Sessions
+    for (const monster of [
+        { name: 'Höhlentroll', description: 'Groß, grün und **schlecht gelaunt**. Bewacht den Pass nach Drek.', behavior: 'aggressive', isNPC: false, hitPoints: 84, location: 'Nebelberge' },
+        { name: 'Wirtin Mirella', description: 'Führt den Gasthof „Zum Anker“ und kennt jedes Gerücht.', behavior: 'friendly', isNPC: true, location: 'Velmar' },
+        { name: 'Wolf', description: 'Streunt am Waldrand. Greift nur an, wenn er Hunger hat.', behavior: 'neutral', isNPC: false, hitPoints: 11, location: 'Eulenwald' },
+    ]) await call('POST', `${c}/monsters`, dm, monster);
+    for (const note of [
+        { title: 'Brief mit Blutfleck', content: '„Mitternacht an der alten Mühle. Komm allein.“', location: 'Geheimfach im Schreibtisch', tags: ['Hinweis', 'Brief'] },
+        { title: 'Reisetagebuch', content: 'Tag 1: Ankunft in Velmar. Es riecht nach Fisch und Ärger.', location: 'Rucksack', tags: ['Reise'] },
+    ]) await call('POST', `${c}/notes`, player, note);
+    for (const [number, name, date, note] of [[1, 'Ankunft in Velmar', '2026-11-29', 'Die Gruppe folgte der Küstenstraße. Im Nebel läutete eine Glocke, doch am Ufer lag kein Schiff.'], [2, 'Der Turm im Nebel', '2026-12-06', 'In den Straßen wurde über verschwundene Fischer gemunkelt.']] as const) {
+        const session = await call<{ id: string }>('POST', `${c}/sessions`, dm, { number, name, date });
+        await call('PUT', `${c}/sessions/${session.id}/note`, dm, { note });
+    }
     const map = await call<{ id: string }>('POST', `${c}/maps`, dm, { name: 'Nebelküste', image: await mapImage(), questBoardIds: [board.id] });
     await call('POST', `${c}/maps/${map.id}/markers`, dm, { type: 'city', x: 0.36, y: 0.47, label: 'Velmar', ref: { type: 'questboard', id: board.id } });
     await call('POST', `${c}/maps/${map.id}/markers`, dm, { type: 'question', x: 0.27, y: 0.22, label: 'Schmuggler im Leuchtturm', ref: { type: 'quest', id: quest.id } });

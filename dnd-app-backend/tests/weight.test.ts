@@ -47,7 +47,13 @@ beforeEach(() => {
         [/SELECT MAX\(version\) AS version FROM TemplateVersions/, [{ version: 1 }]],
         [/SELECT json FROM TemplateVersions WHERE templateId = \? AND version = \?/, [{ json: DND_JSON }]],
     ]);
-    grimoire = fakeDb([
+    grimoire = fakeDb(rules());
+    state.main = main;
+    state.grimoire = grimoire;
+});
+
+function rules(): any {
+    return [
         [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
         [/SELECT username FROM Users WHERE id = \?/, (p: unknown[]) => [{ username: String(p[0]).replace(/^u-/, '') }]],
         [/SELECT templateId, templateVersion, templateSettings FROM Campaigns/, [{ templateId: 'builtin-dnd5e', templateVersion: 1, templateSettings: '{}' }]],
@@ -56,10 +62,8 @@ beforeEach(() => {
         [/FROM InventoryItems i\s+LEFT JOIN Recipes/, ITEMS.map(i => ({ ...i, campaignId: 'c1', userId: 'u-player', inventoryName: null, isTemporary: 0, isCurrentBackpack: 0, value: '', description: '' }))],
         [/FROM RecipeTemplateData WHERE templateId = \?/, Object.entries(WEIGHTS).map(([recipeId, gewicht]) => ({ recipeId, data: JSON.stringify({ fields: { gewicht } }) }))],
         [/SELECT slotNumber FROM InventoryItems/, ITEMS.map(i => ({ slotNumber: i.slotNumber }))],
-    ]);
-    state.main = main;
-    state.grimoire = grimoire;
-});
+    ];
+}
 
 describe('Gewichtsmodus', () => {
     it('Items über dem Tragegewicht sind beim Lesen temporär (Reihenfolge nach Slot, freie Items wiegen nichts)', async () => {
@@ -75,6 +79,20 @@ describe('Gewichtsmodus', () => {
         const res = await request(app).get('/api/campaigns/c1/inventory/players/player/capacity').set('Authorization', tokenFor('dm', 'dm'));
         expect(res.status).toBe(200);
         expect(res.body).toMatchObject({ capacity: null, mode: 'weight', weight: { total: 36.5, limit: 40, unit: 'kg', overweight: 0 } });
+    });
+
+    it('getragener Rucksack erhöht das Tragegewicht um `carryWeight`', async () => {
+        state.grimoire = grimoire = fakeDb([[/isCurrentBackpack = 1/, [{ metadata: '{"slots": 4, "carryWeight": 7.5}' }]], ...rules()]);
+        const res = await request(app).get('/api/campaigns/c1/inventory/players/player/capacity').set('Authorization', tokenFor('player'));
+        expect(res.body).toMatchObject({ backpackSlots: 4, backpackWeight: 7.5, weight: { limit: 37.5, overweight: 0 } });
+    });
+
+    it('Rucksäcke abgeschaltet: anlegen 403, beim Speichern bleibt nur `false`', async () => {
+        settings = { ...settings, backpack: false };
+        const res = await request(app).put('/api/campaigns/c1/inventory/players/player/backpack').set('Authorization', tokenFor('player')).send({ itemId: 'i-rope' });
+        expect(res.status).toBe(403);
+        expect(sanitizeInventorySettings({ backpack: false })).toEqual({ backpack: false });
+        expect(sanitizeInventorySettings({ backpack: true })).toEqual({});
     });
 
     it('kein Tragegewicht, aber Plätze begrenzt: es gelten die Plätze, ein eigener Wert je Spieler bleibt Gewicht', async () => {

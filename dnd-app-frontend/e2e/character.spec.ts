@@ -39,6 +39,24 @@ test.describe('Charakterbogen (Spielerin)', () => {
         await page.getByTestId('toggle-edit').click();
     });
 
+    test('Design wählen: gilt sofort und nach dem Neuladen', async ({ page, seed }) => {
+        await openCharacter(page, seed.campaignId);
+        await page.getByTestId('design-picker').click();
+        await page.getByTestId('design-ranger').click();
+        const html = page.locator('html');
+        await expect(html).toHaveAttribute('data-room', 'ranger');
+        await expect(page.getByTestId('campaign-scene').locator('svg').first()).toBeAttached();
+        await expect.poll(async () => {
+            const anna = await Api.as('anna');
+            const campaign = await anna.get<{ invitedUsernames: { username: string; design: string }[] }>(`campaigns/${seed.campaignId}`);
+            await anna.dispose();
+            return campaign.invitedUsernames.map(u => u.design).filter(d => d !== 'tavern');
+        }).toEqual(['ranger']);
+        await page.reload();
+        await expect(page.getByTestId('design-picker').or(page.getByTestId('tab-character')).first()).toBeVisible();
+        await expect(html).toHaveAttribute('data-room', 'ranger');
+    });
+
     test('Klick auf einen Wert würfelt auf dem Server', async ({ page, seed }) => {
         await openCharacter(page, seed.campaignId);
         await page.getByTestId('sheet-value-ges').getByRole('button').first().click();

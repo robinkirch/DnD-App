@@ -93,9 +93,9 @@ export function RefPickerDialog({ open, onOpenChange, onPick }: {
                     aria-label={t('Search by name...')} data-testid="ref-picker-search"
                     onKeyDown={e => { if (e.key === 'Enter' && results[0]) { e.preventDefault(); pick(results[0]); } }} />
                 <div className="flex flex-wrap gap-1" role="group" aria-label={t('Filter')}>
-                    <Button size="sm" variant={filter === 'all' ? 'default' : 'outline'} onClick={() => setFilter('all')}>{t('All')}</Button>
+                    <Button type="button" size="sm" variant={filter === 'all' ? 'default' : 'outline'} onClick={() => setFilter('all')}>{t('All')}</Button>
                     {TYPES.map(({ type, label, icon: Icon }) => (
-                        <Button key={type} size="sm" variant={filter === type ? 'default' : 'outline'} onClick={() => setFilter(type)} data-testid={`ref-filter-${type}`}>
+                        <Button key={type} type="button" size="sm" variant={filter === type ? 'default' : 'outline'} onClick={() => setFilter(type)} data-testid={`ref-filter-${type}`}>
                             <Icon className="mr-1 h-3.5 w-3.5" />{t(label)}
                         </Button>
                     ))}

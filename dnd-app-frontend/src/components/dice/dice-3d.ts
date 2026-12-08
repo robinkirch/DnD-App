@@ -7,23 +7,29 @@ import {
     type DieGeometry, type Quat, type RolledFace,
 } from '@tavern/shared';
 import { logger } from '@/lib/logger';
+import type { DiceView } from './dice-view';
 
 const log = logger.scope('dice3d');
 
 export const DICE_ASSET_PATH = '/assets/dice-box/';
 /** Seitenverhältnis des (unsichtbaren) Würfelbereichs – auf allen Clients gleich, sonst passen Aufzeichnungen nicht. */
 const ARENA_ASPECT = 16 / 9;
+/** Größe der Würfel: im Fenster größer, sonst sind die Zahlen nicht lesbar. */
+const SCALE: Record<DiceView, number> = { screen: 8, window: 11 };
 const DIE_TYPES = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
+
+/** Eigenes Würfel-Theme mit „?“ auf allen Seiten (`public/dice-themes/question`). */
+const QUESTION_THEME = 'question';
 
 type Geometries = Record<string, DieGeometry>;
 
 /** Einzelwürfel eines Server-Wurfs als Notation des Pakets (aufeinanderfolgende gleiche Würfel als Gruppe). */
-function toNotation(faces: RolledFace[], color: string): RollObject[] {
+function toNotation(faces: RolledFace[], color: string, theme?: string): RollObject[] {
     const groups: RollObject[] = [];
     for (const face of faces) {
         const last = groups[groups.length - 1];
         if (last && last.sides === face.sides) last.qty = (last.qty ?? 1) + 1;
-        else groups.push({ sides: face.sides, qty: 1, themeColor: color });
+        else groups.push({ sides: face.sides, qty: 1, themeColor: color, ...(theme ? { theme } : {}) });
     }
     return groups;
 }
@@ -40,6 +46,8 @@ const orientation = (frames: Float32Array, final: number[] | null): Quat | null 
  * Paket vor der Wiedergabe). Die fertige Aufzeichnung geht an die anderen Clients, die sie abspielen.
  */
 export class Dice3D {
+    /** „?“-Wurf: nichts vorgeben, nur die Aufzeichnung weitergeben. */
+    private secretRecording: ((recording: string) => void) | null = null;
     private forcing: { faces: RolledFace[]; seed: number; ok: boolean; onRecording?: (recording: string) => void } | null = null;
     private encoded: string | null = null;
     /** Aufrufe nacheinander: ein Wurf darf nie während eines anderen starten (sonst greift die Vorgabe beim falschen). */
@@ -53,7 +61,7 @@ export class Dice3D {
 
     private constructor(private box: DiceBoxType, private geometries: Geometries, private DiceBox: typeof DiceBoxType) {}
 
-    static async create(containerSelector: string): Promise<Dice3D> {
+    static async create(containerSelector: string, view: DiceView): Promise<Dice3D> {
         const { default: DiceBox } = await import('@robinkirch/dice-box');
         const themeRes = await fetch(`${DICE_ASSET_PATH}themes/default/default.json`);
         if (!themeRes.ok) throw new Error(`Würfel-Theme nicht gefunden (${themeRes.status})`);
@@ -69,8 +77,9 @@ export class Dice3D {
             container: containerSelector,
             assetPath: DICE_ASSET_PATH,
             arenaAspect: ARENA_ASPECT,
-            scale: 8,
+            scale: SCALE[view],
             theme: 'default',
+            externalThemes: { [QUESTION_THEME]: `${window.location.origin}/dice-themes/${QUESTION_THEME}` },
             onRollRecorded: recording => engine?.onRecorded(recording),
         });
         await box.init();
@@ -78,8 +87,17 @@ export class Dice3D {
         return engine;
     }
 
+    /** Würfelgröße mitschicken: Mit einer anderen Größe abgespielt lägen die Würfel ineinander oder schwebten. */
+    private encode(recording: Recording): string { return this.DiceBox.encodeRecording({ ...recording, scale: this.box.config.scale } as Recording); }
+
+    private fits(recording: Recording): boolean { return (recording as Recording & { scale?: number }).scale === this.box.config.scale; }
+
     /** Läuft synchron im Paket, bevor die Aufzeichnung abgespielt wird: Server-Werte einsetzen. */
     private onRecorded(recording: Recording) {
+        if (this.secretRecording) {
+            try { this.secretRecording(this.encode(recording)); } catch (error) { log.warn('Aufzeichnung nicht kodierbar', { error }); }
+            return;
+        }
         const forcing = this.forcing;
         if (!forcing) return;
         let ok = true;
@@ -116,7 +134,7 @@ export class Dice3D {
         forcing.ok = ok;
         log.debug('Würfelwerte vorgegeben', { trace, rolls: recording.rolls.map(r => `${r.dieType}:${r.dieId}`) });
         if (!ok) log.warn('Würfelwerte konnten nicht vollständig vorgegeben werden', { faces: forcing.faces.length });
-        try { this.encoded = this.DiceBox.encodeRecording(recording); } catch (error) { log.warn('Aufzeichnung nicht kodierbar', { error }); this.encoded = null; }
+        try { this.encoded = this.encode(recording); } catch (error) { log.warn('Aufzeichnung nicht kodierbar', { error }); this.encoded = null; }
         // Sofort weitergeben (vor der Wiedergabe), damit die anderen nicht auf das Ende der Animation warten
         if (ok && this.encoded) forcing.onRecording?.(this.encoded);
     }
@@ -141,6 +159,27 @@ export class Dice3D {
         }
     }
 
+    /** „?“-Wurf: Würfel mit Fragezeichen auf allen Seiten, die Augenzahl der Physik ist bedeutungslos. */
+    rollSecret(faces: RolledFace[], color: string, onRecording: (recording: string) => void = () => undefined): Promise<void> {
+        return this.serial(async () => {
+            this.box.clear();
+            this.secretRecording = onRecording;
+            try { await this.box.roll(toNotation(faces.slice(0, MAX_SHOWN_DICE), color, QUESTION_THEME)); } finally { this.secretRecording = null; }
+        });
+    }
+
+    /** Aufzeichnung eines „?“-Wurfs abspielen (nur, wenn wirklich alle Würfel Fragezeichen tragen). */
+    playSecret(encoded: string): Promise<boolean> {
+        return this.serial(async () => {
+            let recording: Recording;
+            try { recording = this.DiceBox.decodeRecording(encoded); } catch { return false; }
+            if (!this.fits(recording) || recording.dice.some(die => !die.virtual && die.theme !== QUESTION_THEME)) return false;
+            this.box.clear();
+            await this.box.playRecording(recording);
+            return true;
+        });
+    }
+
     /**
      * Aufzeichnung eines anderen abspielen – nur wenn sie zu den Server-Werten passt (die Aufzeichnung ist nicht
      * vertrauenswürdig: oben liegende Zahlen werden geprüft). Sonst `false` (dann selbst mit `rollForced` würfeln).
@@ -153,7 +192,7 @@ export class Dice3D {
         let recording: Recording;
         try { recording = this.DiceBox.decodeRecording(encoded); } catch { return false; }
         const shown = faces.slice(0, MAX_SHOWN_DICE);
-        if (recording.rolls.length !== shown.length) return false;
+        if (!this.fits(recording) || recording.rolls.length !== shown.length) return false;
         const byId = new Map(recording.dice.map(d => [d.dieId, d]));
         const top = (dieId: string | undefined, type: string) => {
             const die = dieId ? byId.get(dieId) : undefined;
@@ -173,6 +212,10 @@ export class Dice3D {
         this.box.clear();
         await this.box.playRecording(recording);
         return true;
+    }
+
+    setView(view: DiceView): Promise<void> {
+        return this.serial(async () => { if (this.box.config.scale !== SCALE[view]) { this.box.clear(); await this.box.updateConfig({ scale: SCALE[view] }); } });
     }
 
     clear(): Promise<void> { return this.serial(async () => { this.box.clear(); }); }

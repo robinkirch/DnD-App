@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
+    FOG_DIRECTIONS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
 } from './maps';
 
 /** API-Schemas der Karten (über `@tavern/shared/schemas`). Fachliche Regeln: `maps.ts`. */
@@ -11,11 +11,26 @@ const mapRef = z.object({ type: z.enum(MAP_REF_TYPES), id: z.string().min(1).max
 /** Verknüpfte Questbretter einer Karte (ersetzt die bisherigen; leer = keine). */
 const questBoardIds = z.array(z.string().min(1).max(255)).max(MAX_QUESTBOARDS_PER_MAP);
 
+/** Stempelgröße als Anteil der Kartenbreite; null = feste Größe am Bildschirm. */
+const stampSize = z.number().min(MAP_STAMP_SIZE_MIN).max(MAP_STAMP_SIZE_MAX).nullable();
+
+/** Aussehen des Nebels für Spieler. */
+export const fogStyleSchema = z.object({
+    hue: z.number().min(0).max(360),
+    saturation: z.number().min(0).max(100),
+    lightness: z.number().min(8).max(85),
+    direction: z.literal(FOG_DIRECTIONS),
+    softness: z.number().min(0.2).max(1),
+});
+
 /** POST /campaigns/:id/maps – Bild als Data-URI (Pflicht). */
 export const mapCreateSchema = z.object({
     name: z.string().trim().min(1).max(100),
     image: z.string().startsWith('data:image', 'Upload an image.'),
     hidden: z.boolean().optional(),
+    stampSize: stampSize.optional(),
+    /** Mit Kriegsnebel anlegen (alles verdeckt). */
+    fog: z.boolean().optional(),
     questBoardIds: questBoardIds.optional(),
 });
 
@@ -25,6 +40,10 @@ export const mapUpdateSchema = z.object({
     image: z.string().startsWith('data:image').optional(),
     hidden: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
+    stampSize: stampSize.optional(),
+    /** Kriegsnebel an/aus. Beim ersten Einschalten ist alles verdeckt, danach gilt der letzte Stand. */
+    fog: z.boolean().optional(),
+    fogStyle: fogStyleSchema.optional(),
     questBoardIds: questBoardIds.optional(),
 });
 
@@ -36,7 +55,8 @@ export const mapSettingsSchema = z.object({
 
 /** POST /campaigns/:id/maps/:mapId/markers */
 export const mapMarkerSchema = z.object({
-    type: z.enum(MAP_STAMPS),
+    /** `player` = Spielerfigur: nur der DM, `ref` muss auf einen Spieler zeigen. */
+    type: z.enum(MAP_MARKER_TYPES),
     x: coordinate,
     y: coordinate,
     label: z.string().trim().max(MAP_MARKER_LABEL_MAX).nullish(),
@@ -56,6 +76,14 @@ export const mapStrokeSchema = z.object({
         .refine(points => points.length % 2 === 0, 'Expected pairs of coordinates.'),
 });
 
+/** POST /campaigns/:id/maps/:mapId/fog – Pinselstrich (`width` + `points`) oder die ganze Karte (`all`). */
+export const mapFogSchema = z.object({
+    mode: z.enum(MAP_FOG_MODES),
+    all: z.boolean().optional(),
+    width: z.number().min(MAP_FOG_BRUSH_MIN).max(MAP_FOG_BRUSH_MAX).optional(),
+    points: z.array(coordinate).min(2).max(MAX_STROKE_POINTS * 2).refine(points => points.length % 2 === 0, 'Expected pairs of coordinates.').optional(),
+}).refine(input => input.all || (input.width !== undefined && input.points !== undefined), 'Expected a brush stroke or "all".');
+
 /** POST /campaigns/:id/maps/:mapId/strokes/erase – Striche entfernen (jedes Mitglied, auch fremde Striche). */
 export const mapStrokeEraseSchema = z.object({ ids: z.array(z.string().min(1).max(255)).min(1).max(MAX_ERASE_STROKES) });
 
@@ -71,6 +99,12 @@ export const mapResponseSchema = z.object({
     image: z.string().nullable(),
     hidden: z.boolean(),
     sortOrder: z.number(),
+    /** Stempelgröße als Anteil der Kartenbreite; null = feste Größe am Bildschirm. */
+    stampSize: z.number().nullable(),
+    /** Kriegsnebel an; `fogVersion` steigt mit jeder Änderung. Für Spieler ist der Nebel schon in `image` eingerechnet. */
+    fog: z.boolean(),
+    fogVersion: z.number(),
+    fogStyle: fogStyleSchema,
     markerCount: z.number(),
     /** Verknüpfte Questbretter (Aufträge daraus lassen sich auf der Karte markieren). */
     questBoardIds: z.array(z.string()),
@@ -96,7 +130,7 @@ export const mapMarkerRefSchema = z.object({
 export const mapMarkerResponseSchema = z.object({
     id: z.string(),
     mapId: z.string(),
-    type: z.enum(MAP_STAMPS),
+    type: z.enum(MAP_MARKER_TYPES),
     x: z.number(),
     y: z.number(),
     label: z.string().nullable(),
@@ -107,6 +141,8 @@ export const mapMarkerResponseSchema = z.object({
     mine: z.boolean(),
     /** Darf der Betrachter die Markierung ändern (DM oder Ersteller)? */
     editable: z.boolean(),
+    /** Liegt für Spieler unter dem Nebel (Spielerfiguren und alles vom DM); Markierungen von Spielern stehen darüber. */
+    underFog: z.boolean(),
     ref: mapMarkerRefSchema.nullable(),
     updatedAt: z.number(),
 });
@@ -131,6 +167,11 @@ export const mapPresenceResponseSchema = z.array(z.object({
     isDm: z.boolean(),
 }));
 
+/** Form des Nebels: PNG als Data-URI, Deckkraft = Nebel. */
+export const mapFogResponseSchema = z.object({ version: z.number(), image: z.string() });
+
+export type MapFog = z.output<typeof mapFogResponseSchema>;
+export type MapFogInput = z.input<typeof mapFogSchema>;
 export type MapInfo = z.output<typeof mapResponseSchema>;
 export type MapsResponse = z.output<typeof mapsResponseSchema>;
 export type MapMarker = z.output<typeof mapMarkerResponseSchema>;

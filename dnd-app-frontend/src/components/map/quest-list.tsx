@@ -15,7 +15,7 @@ const STATUS_ORDER: Record<string, number> = { accepted: 0, none: 1, done: 2, de
  * Aufträge der mit der Karte verknüpften Questbretter. Noch nicht markierte Aufträge lassen sich auf die Karte ziehen
  * (Klick = Mitte), markierte springen zur Markierung. Jeder Auftrag öffnet auch das Questbrett.
  */
-export function MapQuestList({ boards, markers, canPlace, onPlaceDown, onPlaceKey, onSelectMarker, onOpenQuestboard }: {
+export function MapQuestList({ boards, markers, canPlace, onPlaceDown, onPlaceKey, onSelectMarker, onOpenQuestboard, narrow = false }: {
     /** Nur die verknüpften Bretter. */
     boards: Questboard[];
     markers: MapMarker[];
@@ -25,6 +25,8 @@ export function MapQuestList({ boards, markers, canPlace, onPlaceDown, onPlaceKe
     onPlaceKey: (quest: Quest) => void;
     onSelectMarker: (markerId: string) => void;
     onOpenQuestboard: (boardId: string, questId?: string) => void;
+    /** Schmale Spalte: Bretter untereinander. */
+    narrow?: boolean;
 }) {
     const { t } = useI18n();
     const labels = useQuestLabels();
@@ -34,11 +36,11 @@ export function MapQuestList({ boards, markers, canPlace, onPlaceDown, onPlaceKe
         <section className="rounded-lg border bg-card p-3" data-testid="map-quests" aria-label={t('Quests of the linked boards')}>
             <h4 className="mb-2 flex items-center gap-2 font-headline text-lg"><ScrollText className="h-5 w-5" />{t('Quests of the linked boards')}</h4>
             {canPlace && <p className="mb-2 text-xs text-muted-foreground">{t('Drag a quest onto the map to mark where it takes place.')}</p>}
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className={cn('grid gap-3', !narrow && 'md:grid-cols-2 xl:grid-cols-3')}>
                 {boards.map(board => {
                     const quests = [...board.quests].sort((a, b) => (STATUS_ORDER[a.status ?? 'none'] ?? 9) - (STATUS_ORDER[b.status ?? 'none'] ?? 9));
                     return (
-                        <div key={board.id} className="space-y-1">
+                        <div key={board.id} className="min-w-0 space-y-1">
                             <button type="button" onClick={() => onOpenQuestboard(board.id)} className="text-sm font-bold text-primary hover:underline" data-testid="map-quests-board">
                                 {board.cityName}
                             </button>

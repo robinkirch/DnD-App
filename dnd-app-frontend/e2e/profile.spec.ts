@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { TOUR_IDS } from '@tavern/shared';
 import { test, expect, asUser, openCharacterSection } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api, storageStateFor } from './fixtures/api';
@@ -102,8 +103,8 @@ test.describe('Profil', () => {
             await expect(tab.locator('img[src*="/characters/"]')).toBeVisible({ timeout: 20_000 });
 
             await dmPage.getByRole('tab', { name: T("DM's Campaign Log") }).click();
-            const entry = dmPage.locator('div.rounded', { hasText: 'E2E Notiz mit Charakterbild' }).last();
-            await expect(entry.getByTestId('log-creator')).toHaveText(`— ${characterName}`);
+            const entry = dmPage.getByTestId('log-entry').filter({ hasText: 'E2E Notiz mit Charakterbild' }).last();
+            await expect(entry.getByTestId('log-creator')).toHaveText(characterName);
             // Verfasser-Bild und Bild im Spieler-Verweis → mindestens eines sichtbar
             await expect(entry.locator('img[src*="/characters/"]').first()).toBeVisible();
             await ctx.close();
@@ -113,7 +114,9 @@ test.describe('Profil', () => {
             const dialog = await openProfile(page, USERS.anna.username);
             await dialog.getByPlaceholder(T('Required to save any changes')).fill('falsch');
             await dialog.getByRole('button', { name: T('Save Settings') }).click();
-            await expect(page.getByText(T('Profile updated'))).toHaveCount(0);
+            await expect(dialog.getByText(T('The password is not correct.'))).toBeVisible();
+            // weiterhin angemeldet
+            await expect(page).not.toHaveURL(/\/login/);
             await expect(dialog).toBeVisible();
         });
     });
@@ -162,5 +165,31 @@ test.describe('Profil', () => {
             await carl.patch('me', { currentPassword: 'Neu-Passwort-456', username: USERS.carl.username, newPassword: PASSWORD });
             await carl.dispose();
         });
+    });
+});
+
+test.describe('Konto löschen', () => {
+    test('fragt nach dem Passwort, meldet danach ab, Anmelden geht nicht mehr', async ({ page }) => {
+        const name = 'e2e-loeschmich';
+        const anonymous = await Api.anonymous();
+        await anonymous.post('auth/register', { username: name, password: PASSWORD, role: 'player' });
+        await anonymous.dispose();
+        const self = await Api.login(name, PASSWORD);
+        await self.patch('me/onboarding', { completedTours: [...TOUR_IDS] });
+        await self.dispose();
+        await loginViaUi(page, name, PASSWORD);
+        await expect(page.getByTestId('dashboard-title')).toBeVisible({ timeout: 20_000 });
+        await openProfile(page, name);
+        await page.getByTestId('delete-account').click();
+        const dialog = page.getByTestId('delete-account-dialog');
+        await expect(dialog.getByTestId('delete-account-confirm')).toBeDisabled();
+        await dialog.getByLabel(T('Enter your password to confirm')).fill(PASSWORD);
+        await dialog.getByTestId('delete-account-confirm').click();
+        await expect(page).toHaveURL(/\/login/);
+        await expect(page.getByText(T('Your account has been deleted')).first()).toBeVisible();
+
+        const api = await Api.anonymous();
+        expect((await api.get('auth/username-exists?username=' + name)).exists).toBe(false);
+        await api.dispose();
     });
 });

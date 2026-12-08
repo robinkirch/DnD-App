@@ -5,6 +5,7 @@ import { customLogger, entityRef, userRef } from '../../logService';
 import { HttpError, notFound } from '../../httpError';
 import { assertCanEditEntry, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFactory, processImageField, removeImage } from '../../services/images';
+import { withMarkdownRefs } from '../../services/refs';
 import { documentedRouter } from '../../http/documentedRouter';
 import { schemas } from '../../docs/openapi';
 
@@ -24,12 +25,13 @@ async function loadNotes(req: Request, ctx: CampaignContext, noteId?: string) {
     );
     const creators = await getUsersByIds(ctx.pool, rows.map((row: any) => row.creatorId));
     const toUrl = imageUrlFactory(baseUrlOf(req));
-    return rows.map(({ imageKey, ...row }: any) => ({
+    const entries = rows.map(({ imageKey, ...row }: any) => ({
         ...row,
         image: toUrl(imageKey),
         creatorUsername: creators.get(row.creatorId)?.name ?? '',
         tags: parseJson(row.tags, []),
     }));
+    return withMarkdownRefs({ pool: ctx.pool, baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username }, entries as any[], 'content');
 }
 
 async function findNote(ctx: CampaignContext, id: string): Promise<{ campaignId: string; creatorId: string } | undefined> {

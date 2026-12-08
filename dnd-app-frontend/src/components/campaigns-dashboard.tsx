@@ -117,13 +117,14 @@ export default function CampaignsDashboard() {
                 </div>
                 <div className="tv-bar">
                     <div className="tv-wrap">
-                        <TabsPrimitive.List className="tv-tabs">
-                            {TABS.filter(x => isDm || x.value === 'campaigns').map(({ value, label, icon: Icon }) => (
+                        {/* Spieler haben nur die Kampagnen, ohne Reiter */}
+                        {isDm && <TabsPrimitive.List className="tv-tabs">
+                            {TABS.map(({ value, label, icon: Icon }) => (
                                 <TabsPrimitive.Trigger key={value} value={value} className="tv-tab" data-testid={`${value}-tab`} data-tour={`${value}-tab`}>
                                     <Icon className="h-5 w-5" aria-hidden="true" />{t(label)}
                                 </TabsPrimitive.Trigger>
                             ))}
-                        </TabsPrimitive.List>
+                        </TabsPrimitive.List>}
                         <div className="tv-actions" ref={setActionSlot}>
                             {isDm && tab === 'campaigns' && (
                                 <button type="button" className="tv-cta" onClick={() => setCreateDialogOpen(true)} data-tour="create-campaign">
@@ -139,7 +140,7 @@ export default function CampaignsDashboard() {
                     {isLoading ? (
                         <div className="tv-wrap tv-seats">
                             {[0, 1, 2].map(i => (
-                                <div key={i} className="tv-table"><Skeleton className="aspect-square w-3/4 rounded-full opacity-40" /><Skeleton className="h-20 w-full opacity-60" /></div>
+                                <div key={i} className="tv-table"><Skeleton className="h-20 w-full opacity-60" /><Skeleton className="aspect-square w-3/4 rounded-full opacity-40" /></div>
                             ))}
                         </div>
                     ) : campaigns.length > 0 ? (

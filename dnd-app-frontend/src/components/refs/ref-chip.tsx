@@ -7,12 +7,12 @@ import { thumbnailUrl } from '@/lib/image-url';
 import { cn } from '@/lib/utils';
 import { useRefOpener } from './ref-context';
 
-/** Symbol und Farbe je Typ (dunkler Hintergrund: Protokoll und Session-Notizen). */
+/** Symbol und Farbe je Typ (auf Pergament und auf dunklem Grund). */
 const STYLE = {
-    recipe: { icon: Package, className: 'bg-amber-500/15 text-amber-200 ring-amber-400/40 hover:bg-amber-500/25' },
-    monster: { icon: Skull, className: 'bg-rose-500/15 text-rose-200 ring-rose-400/40 hover:bg-rose-500/25' },
-    note: { icon: BookOpen, className: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/40 hover:bg-emerald-500/25' },
-    quest: { icon: ScrollText, className: 'bg-violet-500/15 text-violet-200 ring-violet-400/40 hover:bg-violet-500/25' },
+    recipe: { icon: Package, className: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 ring-amber-700/40 dark:ring-amber-400/40 hover:bg-amber-500/25' },
+    monster: { icon: Skull, className: 'bg-rose-500/15 text-rose-900 dark:text-rose-200 ring-rose-700/40 dark:ring-rose-400/40 hover:bg-rose-500/25' },
+    note: { icon: BookOpen, className: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 ring-emerald-700/40 dark:ring-emerald-400/40 hover:bg-emerald-500/25' },
+    quest: { icon: ScrollText, className: 'bg-violet-500/15 text-violet-900 dark:text-violet-200 ring-violet-700/40 dark:ring-violet-400/40 hover:bg-violet-500/25' },
 } as const;
 
 const base = 'mx-0.5 inline-flex items-center gap-1 rounded px-1.5 py-px align-baseline text-[0.95em] font-medium ring-1 not-prose';
@@ -34,7 +34,7 @@ export function RefChip({ refData }: { refData: ResolvedRef }) {
     }
     if (refData.type === 'user') {
         return (
-            <span {...common} className={cn(base, 'bg-sky-500/20 text-sky-100 ring-sky-400/40')}>
+            <span {...common} className={cn(base, 'bg-sky-500/20 text-sky-950 dark:text-sky-100 ring-sky-700/40 dark:ring-sky-400/40')}>
                 {refData.image && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={thumbnailUrl(refData.image)} alt="" className="h-4 w-4 rounded-full object-cover" />

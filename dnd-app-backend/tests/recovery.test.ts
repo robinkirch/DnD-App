@@ -67,7 +67,7 @@ describe('Registrierung mit Wiederherstellungs-Methode', () => {
         expect(res.status).toBe(201);
         expect(res.body.recovery).toEqual({ method: 'email', email: null, pendingEmail: 'neu@example.org' });
         const insert = main.callsMatching(/INSERT INTO Users/)[0];
-        expect(insert.params.slice(4)).toEqual(['email', 'neu@example.org']);
+        expect(insert.params.slice(4, 6)).toEqual(['email', 'neu@example.org']);
         expect(state.mails).toHaveLength(1);
         expect(state.mails[0]).toMatchObject({ to: 'neu@example.org', purpose: 'verify_email' });
         expect(state.mails[0].link).toMatch(/\/verify-email\?token=/);
@@ -243,10 +243,16 @@ describe('Methode im Profil ändern', () => {
             [{ username: 'player', password_hash: await bcrypt.hash('passwort-123', 4), role: 'player', recoveryMethod: 'dm', email: null, pendingEmail: null, ...row }]]]);
     };
 
-    it('falsches Passwort → 401', async () => {
+    it('falsches Passwort → 403 (401 würde im Frontend abmelden)', async () => {
         await withUser({});
         const res = await request(app).patch('/api/me/recovery').set('Authorization', tokenFor('player')).send({ currentPassword: 'falsch', method: 'dm' });
-        expect(res.status).toBe(401);
+        expect(res.status).toBe(403);
+    });
+
+    it('PATCH /me mit falschem Passwort → 403', async () => {
+        state.main = main = fakeDb([[/SELECT username, password_hash, role, avatarKey FROM Users/, [{ username: 'player', password_hash: await bcrypt.hash('passwort-123', 4), role: 'player', avatarKey: null }]]]);
+        const res = await request(app).patch('/api/me').set('Authorization', tokenFor('player')).send({ currentPassword: 'falsch' });
+        expect(res.status).toBe(403);
     });
 
     it('DM-Accounts können nicht auf die DM-Methode wechseln', async () => {

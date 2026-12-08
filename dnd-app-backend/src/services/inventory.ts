@@ -29,6 +29,8 @@ export interface InventorySettings {
     weightDefault?: number;
     /** Gewichtsmodus: Tragegewicht je Spieler (Key = Username). */
     playerWeights?: Record<string, number>;
+    /** Rucksäcke anlegen erlaubt? Nur `false` schaltet es ab. */
+    backpack?: boolean;
     /** Inventargröße je Spieler (Key = Username). */
     playerSizes?: Record<string, number>;
     additionalInventories?: { name: string; size?: number; [key: string]: unknown }[];
@@ -81,15 +83,15 @@ export function assertGroupInventoryExists(settings: InventorySettings, name: st
     }
 }
 
-/** Zusätzliche Slots durch den aktiven Rucksack eines Spielers. */
-export async function backpackSlots(db: Queryable, campaignId: string, userId: string): Promise<number> {
+/** Was der getragene Rucksack bringt: Plätze (`slots`) und Tragegewicht (`carryWeight`) aus den Rezept-Metadaten. */
+export async function backpackBonus(db: Queryable, campaignId: string, userId: string): Promise<{ slots: number; weight: number }> {
     const [rows]: any = await db.execute(
         `SELECT r.metadata FROM InventoryItems i JOIN Recipes r ON i.recipeId = r.id
          WHERE i.campaignId = ? AND i.userId = ? AND i.isCurrentBackpack = 1 LIMIT 1`,
         [campaignId, userId],
     );
-    if (!rows[0]) return 0;
-    return Number(parseJson<any>(rows[0].metadata, {})?.slots) || 0;
+    const meta = parseJson<any>(rows[0]?.metadata, {});
+    return { slots: Number(meta?.slots) || 0, weight: Math.max(0, Number(meta?.carryWeight) || 0) };
 }
 
 /**
@@ -129,7 +131,8 @@ export async function getWeightStatus(db: Queryable, campaignId: string, userId:
         [campaignId, userId]);
     const recipeIds = [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))];
     const data = await effectiveItemData(db, campaignId, templateId, recipeIds);
-    const limit = playerWeightLimit(s, username);
+    const base = playerWeightLimit(s, username);
+    const limit = base === null ? null : base + (await backpackBonus(db, campaignId, userId)).weight;
     const field = rule.weightField;
     const { ids, total } = overweightItems(rows as { id: string; recipeId: string | null; slotNumber: number; quantity: number }[],
         item => (item.recipeId ? Number(data.get(item.recipeId)?.fields?.[field]) || 0 : 0), limit);
@@ -153,7 +156,7 @@ export async function getCapacity(db: Queryable, campaignId: string, container: 
         if (isFreeInventory(s)) return Number.POSITIVE_INFINITY;
         const username = await usernameForSettings(db, container.userId, s);
         if (playerUsesWeight((await campaignInventoryRule(db, campaignId)).rule.mode, s, username)) return Number.POSITIVE_INFINITY;
-        return playerBaseSize(s, username) + await backpackSlots(db, campaignId, container.userId);
+        return playerBaseSize(s, username) + (await backpackBonus(db, campaignId, container.userId)).slots;
     }
     const group = s.additionalInventories?.find(inv => inv.name === container.name);
     return Number(group?.size ?? s.defaultSize) || 0;
@@ -278,11 +281,81 @@ export async function normalizeBags(db: Queryable, campaignId: string, userId: s
 /** Anzahl belegter Slots (ein Beutel zählt einmal, da sich seine Items einen Slot teilen). */
 export const countUsedSlots = (occupied: number[]) => new Set(occupied).size;
 
-/** Ist der Slot frei und innerhalb der Kapazität? */
+/** Ist der Slot frei und innerhalb der Kapazität? Ohne Grenze höchstens `MAX_PLAYER_INVENTORY_SIZE`, weil der Browser alle Plätze davor zeichnet. */
 export async function isSlotFree(db: Queryable, campaignId: string, container: Container, slot: number, settings?: InventorySettings): Promise<boolean> {
     const capacity = await getCapacity(db, campaignId, container, settings);
-    if (slot >= capacity) return false;
+    if (slot >= (Number.isFinite(capacity) ? capacity : MAX_PLAYER_INVENTORY_SIZE)) return false;
     return !(await getOccupiedSlots(db, campaignId, container)).includes(slot);
+}
+
+/**
+ * Rucksack eines Spielers anlegen/wechseln (`itemId`) oder ablegen (null), danach die Plätze neu verteilen
+ * (Überhang wird temporär). In einer Transaktion aufrufen.
+ */
+export async function changeBackpack(connection: PoolConnection, campaignId: string, userId: string, itemId: string | null): Promise<void> {
+    const container = playerContainer(userId);
+    const where = containerWhere(container);
+
+    const [currentRows]: any = await connection.execute(
+        'SELECT id FROM InventoryItems WHERE isCurrentBackpack = 1 AND campaignId = ? AND userId = ? LIMIT 1 FOR UPDATE', [campaignId, userId]);
+    const current = currentRows[0];
+    let droppedId: string | null = null;
+
+    if (itemId === null) {
+        if (!current) throw badRequest('No backpack active');
+        await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 0 WHERE id = ?', [current.id]);
+        droppedId = current.id;
+    } else {
+        const [rows]: any = await connection.execute('SELECT slotNumber FROM InventoryItems WHERE id = ? AND campaignId = ? AND userId = ?', [itemId, campaignId, userId]);
+        if (!rows[0]) throw notFound('Item not found');
+        if (current) await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 0, slotNumber = ? WHERE id = ?', [rows[0].slotNumber, current.id]);
+        await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 1, slotNumber = -1, isTemporary = 0 WHERE id = ?', [itemId]);
+    }
+
+    const settings = await loadInventorySettings(connection, campaignId);
+    const capacity = await getCapacity(connection, campaignId, container, settings);
+    // Frei oder Gewichtsmodus: keine Platzgrenze (temporär im Gewichtsmodus berechnet das Lesen)
+    if (isFreeInventory(settings) || !Number.isFinite(capacity)) {
+        if (droppedId) {
+            const slot = firstFreeSlot(await getOccupiedSlots(connection, campaignId, container), Number.POSITIVE_INFINITY) ?? 0;
+            await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
+        }
+        await connection.execute(`UPDATE InventoryItems SET isTemporary = 0 WHERE campaignId = ? AND ${where.sql}`, [campaignId, ...where.params]);
+        return;
+    }
+
+    const occupied = await getOccupiedSlots(connection, campaignId, container, { excludeTemporary: true });
+    const used = new Set(occupied);
+    const freeSlots = Array.from({ length: capacity }, (_, i) => i).filter(s => !used.has(s));
+
+    if (droppedId) {
+        const slot = freeSlots.shift();
+        if (slot !== undefined) {
+            await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
+        } else {
+            const highest = occupied.length > 0 ? Math.max(...occupied) : capacity - 1;
+            await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 1 WHERE id = ?', [highest + 1, droppedId]);
+        }
+    }
+    if (freeSlots.length > 0) {
+        const [tempRows]: any = await connection.execute(
+            `SELECT id FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND isCurrentBackpack = 0 AND isTemporary = 1 ${droppedId ? 'AND id <> ?' : ''} ORDER BY slotNumber ASC`,
+            droppedId ? [campaignId, ...where.params, droppedId] : [campaignId, ...where.params],
+        );
+        for (let i = 0; i < Math.min(freeSlots.length, tempRows.length); i++) {
+            await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [freeSlots[i], tempRows[i].id]);
+        }
+    }
+    await connection.execute(
+        `UPDATE InventoryItems SET isTemporary = 1 WHERE campaignId = ? AND ${where.sql} AND isCurrentBackpack = 0 AND isTemporary = 0 AND slotNumber >= ?`,
+        [campaignId, ...where.params, capacity],
+    );
+}
+
+/** Rucksäcke abgeschaltet: alle getragenen zurück ins Inventar legen. In einer Transaktion aufrufen. */
+export async function dropAllBackpacks(connection: PoolConnection, campaignId: string): Promise<void> {
+    const [rows]: any = await connection.execute('SELECT DISTINCT userId FROM InventoryItems WHERE campaignId = ? AND isCurrentBackpack = 1', [campaignId]);
+    for (const row of rows) await changeBackpack(connection, campaignId, row.userId, null);
 }
 
 /** Positive Ganzzahl oder 400. */
@@ -535,6 +608,7 @@ export function sanitizeInventorySettings(settings: unknown): InventorySettings 
         }
         if (Object.keys(weights).length > 0) s.playerWeights = weights; else delete s.playerWeights;
     }
+    if (s.backpack !== false) delete s.backpack;
     const ammo = ammoOf(s);
     if (!ammo) return s;
     const categoryIds = [...new Set((Array.isArray(ammo.categoryIds) ? ammo.categoryIds : []).filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 255))];

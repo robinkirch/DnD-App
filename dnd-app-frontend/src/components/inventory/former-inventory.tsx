@@ -81,7 +81,7 @@ export function FormerInventory({ campaignId, former, players, groupNames }: Pro
     if (query.isPending) return <Skeleton className="h-64" />;
 
     return (
-        <div className="space-y-4" data-testid="former-inventory">
+        <section className="cr-pan" data-testid="former-inventory"><div className="cr-in space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p>{t('{{name}} is no longer part of this campaign. You can hand their items to others.', { name: former.characterName || former.username })}</p>
@@ -107,6 +107,6 @@ export function FormerInventory({ campaignId, former, players, groupNames }: Pro
                         ))}
                     </ul>
                 )}
-        </div>
+        </div></section>
     );
 }

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { handleImageError } from '@/lib/image-expiry';
 import { queryKeys, useDamageTypes, useInvalidate, useMonsters } from '@/lib/queries';
 import { errorText } from '@/lib/api-error';
@@ -9,16 +9,18 @@ import { useI18n } from '@/context/i18n-context';
 import { deleteMonster, saveMonster } from '@/lib/data-service';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
-import { PlusCircle, Trash2, Pencil, Filter, Search } from 'lucide-react';
+import { PageHead } from './character/sheet-art';
+import { Swords, PlusCircle, Trash2, Pencil } from 'lucide-react';
 import { MonsterFormDialog } from './dialogs/monster-form-dialog';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import Image from 'next/image';
 import { Badge } from './ui/badge';
-import { Input } from './ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { ListBody, ListToolbar, NameCell, TileContent, useList } from './list/list-view';
+import { thumbnailUrl } from '@/lib/image-url';
 import monsterplaceholder from '../images/monster_placeholder.png'
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
-import { isCampaignDm } from '@tavern/shared';
+import { isCampaignDm, markdownPlainText, markdownSearchText } from '@tavern/shared';
+import { RichText } from './refs/ref-editor';
 import { logger } from '@/lib/logger';
 
 const log = logger.scope('bestiary');
@@ -37,8 +39,7 @@ export function Bestiary({ campaign }: BestiaryProps) {
 
     const [isFormOpen, setFormOpen] = useState(false);
     const [editingMonster, setEditingMonster] = useState<Monster | null>(null);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [typeFilter, setTypeFilter] = useState<'all' | 'monster' | 'npc'>('all');
+    const [detailId, setDetailId] = useState<string | null>(null);
 
     // Ohne Grimoire gibt es keine Inhalte-DB (Backend: 404).
     const hasGrimoire = !!campaign.grimoireId;
@@ -49,6 +50,7 @@ export function Bestiary({ campaign }: BestiaryProps) {
 
     const handleOpenForm = (monster?: Monster) => {
         setEditingMonster(monster || null);
+        setDetailId(null);
         setFormOpen(true);
     };
 
@@ -119,32 +121,93 @@ export function Bestiary({ campaign }: BestiaryProps) {
         }
     }
 
-    const filteredBestiary = useMemo(() => {
-        if (!bestiary) return [];
-        
-        const lowerTerm = searchTerm.toLowerCase();
+    const list = useList<Monster>({
+        id: 'bestiary',
+        items: bestiary ?? [],
+        matcher: term => monster => monster.name.toLowerCase().includes(term)
+            || markdownSearchText(monster.description).includes(term) || !!monster.location?.toLowerCase().includes(term),
+        filters: [
+            { key: 'type', label: t('Type'), options: [{ value: 'monster', label: t('Monster') }, { value: 'npc', label: t('NPC') }], values: m => [m.isNPC ? 'npc' : 'monster'] },
+            { key: 'behavior', label: t('Behavior'), options: (['aggressive', 'neutral', 'friendly'] as const).map(value => ({ value, label: t(value) })), values: m => [m.behavior] },
+            { key: 'location', label: t('Place'), values: m => [m.location ?? ''] },
+        ],
+        columns: [
+            {
+                key: 'name', label: t('Name'), sort: m => m.name,
+                cell: m => <NameCell name={m.name} fallback={null} image={<img src={m.image ? thumbnailUrl(m.image) : monsterplaceholder.src} onError={handleImageError} alt="" loading="lazy" className="h-full w-full object-cover" />} />,
+            },
+            { key: 'type', label: t('Type'), sort: m => m.isNPC ? t('NPC') : t('Monster'), cell: m => m.isNPC ? t('NPC') : t('Monster') },
+            { key: 'behavior', label: t('Behavior'), className: 'hidden sm:table-cell', sort: m => m.behavior && t(m.behavior), cell: m => m.behavior && <Badge variant={getBehaviorVariant(m.behavior)}>{t(m.behavior)}</Badge> },
+            { key: 'hp', label: t('HP'), className: 'hidden sm:table-cell', sort: m => m.hitPoints, cell: m => m.hitPoints },
+            { key: 'location', label: t('Place'), className: 'hidden md:table-cell', sort: m => m.location, cell: m => m.location },
+        ],
+    });
 
-        return bestiary.filter(monster => {
-            // 1. Text-Filter (Name, Beschreibung, Ort)
-            const matchesSearch = 
-                monster.name.toLowerCase().includes(lowerTerm) ||
-                monster.description.toLowerCase().includes(lowerTerm) ||
-                (monster.location && monster.location.toLowerCase().includes(lowerTerm));
+    const actions = (monster: Monster) => (monster.creatorUsername === user?.username || canEditAll) && (
+        <div className="flex gap-1">
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('Edit')} onClick={() => handleOpenForm(monster)}><Pencil className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={t('Delete')} onClick={() => handleDeleteMonster(monster.id)}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+    );
 
-            // 2. Typ-Filter (NPC vs Monster)
-            const matchesType = 
-                typeFilter === 'all' || 
-                (typeFilter === 'npc' && monster.isNPC) || 
-                (typeFilter === 'monster' && !monster.isNPC);
-
-            return matchesSearch && matchesType;
-        });
-    }, [bestiary, searchTerm, typeFilter]);
+    /** Karte im Detailraster und (`open`) als geöffneter Eintrag. */
+    const card = (monster: Monster, open = false) => (
+        <Card key={monster.id} className="flex flex-col shadow-sm hover:shadow-md transition-shadow relative">
+            <div className="relative h-48 w-full">
+                <Image onError={handleImageError} src={monster.image ?? monsterplaceholder} alt={monster.name} fill className="object-cover rounded-t-lg" />
+                <Badge variant="secondary" className="absolute top-2 left-2"style={{ backgroundColor: "hsla(196.8, 100%, 25.9%, 0.97)", color: 'white' }}>
+                    {monster.isNPC ? t('NPC') : t('Monster')}
+                </Badge>
+            </div>
+            
+            <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                    <CardTitle className="font-headline text-xl">{monster.name}</CardTitle>
+                    <div>
+                    <Badge variant={getBehaviorVariant(monster.behavior)}>{t(monster.behavior as any)}</Badge>
+                    {monster.location && (
+                        <Badge variant="outline" className="bg-background/80 backdrop-blur-sm">
+                            {monster.location}
+                        </Badge>
+                    )}
+                    </div>
+                </div>
+                {monster.hitPoints && (
+                    <CardDescription className="flex items-center text-red-600 font-bold">
+                        ❤️ {monster.hitPoints} {t('HP')}
+                    </CardDescription>
+                )}
+            </CardHeader>
+            <CardContent className="flex-grow space-y-4">
+                {monster.description && <RichText markdown={monster.description} refs={monster.refs} clamp={!open} />}
+                
+                <div className="grid grid-cols-1 gap-2 text-xs border-t pt-2">
+                    {[
+                        { label: 'Resistances', ids: monster.resistances },
+                        { label: 'Immunities', ids: monster.immunities },
+                        { label: 'Vulnerabilities', ids: monster.vulnerabilities }
+                    ].map(group => {
+                        const formatted = formatDamageTypes(group.ids);
+                        return formatted ? (
+                            <div key={group.label}>
+                                <span className="font-bold text-primary block">{t(group.label as any)}:</span>
+                                <span className="text-muted-foreground">{formatted}</span>
+                            </div>
+                        ) : null;
+                    })}
+                </div>
+            </CardContent>
+            <CardFooter className="flex justify-between items-center bg-muted/10 py-2 border-t">
+                <p className="text-xs text-muted-foreground">{t('Added by')} {monster.creatorUsername}</p>
+                {actions(monster)}
+            </CardFooter>
+        </Card>
+    );
 
     return (
         <>
             {confirmDialog}
-            <MonsterFormDialog 
+            <MonsterFormDialog
                 isOpen={isFormOpen}
                 onOpenChange={setFormOpen}
                 onSave={handleSaveMonster}
@@ -153,110 +216,23 @@ export function Bestiary({ campaign }: BestiaryProps) {
             />
 
             <div>
-                <div className="flex flex-col gap-4 mb-6">
-                    <div className="flex justify-between items-center">
-                        <h3 className="font-headline text-2xl">{t('Bestiary')}</h3>
-                        <Button onClick={() => handleOpenForm()}>
-                            <PlusCircle className="mr-2 h-4 w-4"/>
-                            {t('Add Creature')}
-                        </Button>
-                    </div>
+                <PageHead icon={Swords} title={t('Bestiary')}><Button className="cr-btn" onClick={() => handleOpenForm()}><PlusCircle className="h-4 w-4"/>{t('Add Creature')}</Button></PageHead>
+                <ListToolbar
+                    list={list}
+                    placeholder={t('Search by name, description or location...')}
+                />
 
-                    {/* Such- und Filterleiste */}
-                    <div className="flex flex-col md:flex-row gap-3">
-                        <div className="relative flex-grow">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder={t('Search by name, description or location...')}
-                                className="pl-9"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
-                        
-                        <div className="w-full md:w-[200px]">
-                            <Select 
-                                value={typeFilter} 
-                                onValueChange={(val: any) => setTypeFilter(val)}
-                            >
-                                <SelectTrigger>
-                                    <Filter className="mr-2 h-4 w-4 opacity-50" />
-                                    <SelectValue placeholder={t('Filter by type')} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">{t('All Entries')}</SelectItem>
-                                    <SelectItem value="monster">{t('Monsters Only')}</SelectItem>
-                                    <SelectItem value="npc">{t('NPCs Only')}</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                </div>
-
-                {filteredBestiary.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {filteredBestiary.map(monster => (
-                            <Card key={monster.id} className="flex flex-col shadow-sm hover:shadow-md transition-shadow relative">
-                                <div className="relative h-48 w-full">
-                                    <Image onError={handleImageError} src={monster.image ?? monsterplaceholder} alt={monster.name} fill className="object-cover rounded-t-lg" />
-                                    <Badge variant="secondary" className="absolute top-2 left-2"style={{ backgroundColor: "hsla(196.8, 100%, 25.9%, 0.97)", color: 'white' }}>
-                                        {monster.isNPC ? t('NPC') : t('Monster')}
-                                    </Badge>
-                                </div>
-                                
-                                <CardHeader className="pb-2">
-                                    <div className="flex justify-between items-start">
-                                        <CardTitle className="font-headline text-xl">{monster.name}</CardTitle>
-                                        <div>
-                                        <Badge variant={getBehaviorVariant(monster.behavior)}>{t(monster.behavior as any)}</Badge>
-                                        {monster.location && (
-                                            <Badge variant="outline" className="bg-background/80 backdrop-blur-sm">
-                                                {monster.location}
-                                            </Badge>
-                                        )}
-                                        </div>
-                                    </div>
-                                    {monster.hitPoints && (
-                                        <CardDescription className="flex items-center text-red-600 font-bold">
-                                            ❤️ {monster.hitPoints} {t('HP')}
-                                        </CardDescription>
-                                    )}
-                                </CardHeader>
-                                <CardContent className="flex-grow space-y-4">
-                                    <p className="text-sm text-muted-foreground line-clamp-3 italic">"{monster.description}"</p>
-                                    
-                                    <div className="grid grid-cols-1 gap-2 text-xs border-t pt-2">
-                                        {[
-                                            { label: 'Resistances', ids: monster.resistances },
-                                            { label: 'Immunities', ids: monster.immunities },
-                                            { label: 'Vulnerabilities', ids: monster.vulnerabilities }
-                                        ].map(group => {
-                                            const formatted = formatDamageTypes(group.ids);
-                                            return formatted ? (
-                                                <div key={group.label}>
-                                                    <span className="font-bold text-primary block">{t(group.label as any)}:</span>
-                                                    <span className="text-muted-foreground">{formatted}</span>
-                                                </div>
-                                            ) : null;
-                                        })}
-                                    </div>
-                                </CardContent>
-                                <CardFooter className="flex justify-between items-center bg-muted/10 py-2 border-t">
-                                    <p className="text-[10px] text-muted-foreground tracking-wider">{t('Added by')} {monster.creatorUsername}</p>
-                                    {(monster.creatorUsername === user?.username || canEditAll) && (
-                                        <div className="flex gap-1">
-                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenForm(monster)}><Pencil className="h-3 w-3" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteMonster(monster.id)}><Trash2 className="h-3 w-3" /></Button>
-                                        </div>
-                                    )}
-                                </CardFooter>
-                            </Card>
-                        ))}
-                    </div>
+                {list.visible.length > 0 ? (
+                    <ListBody list={list} rowKey={m => m.id} rowName={m => m.name} opened={detailId} onOpen={setDetailId} actions={actions}
+                        tile={m => <TileContent name={m.name} image={m.image ? thumbnailUrl(m.image) : monsterplaceholder.src} fallback={null}
+                            meta={<><Badge variant={getBehaviorVariant(m.behavior)}>{t(m.behavior as any)}</Badge><Badge variant="outline">{m.isNPC ? t('NPC') : t('Monster')}</Badge>{m.hitPoints ? <span>{m.hitPoints} {t('HP')}</span> : null}{m.location && <span>{m.location}</span>}</>}
+                            text={markdownPlainText(m.description)} />}
+                        detail={m => card(m, true)}
+                        card={m => card(m)} />
                 ) : (
-                    <div className="text-center py-16 border-2 border-dashed rounded-lg bg-muted/5">
+                    <div className="cr-plain text-center py-16">
                         <p className="text-muted-foreground">
-                            {searchTerm || typeFilter !== 'all' ? t('No creatures found matching your filters.') : t('The bestiary is empty. Add the first creature!')}
+                            {list.isFiltered ? t('No creatures found matching your filters.') : t('The bestiary is empty. Add the first creature!')}
                         </p>
                     </div>
                 )}

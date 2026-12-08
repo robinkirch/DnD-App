@@ -9,6 +9,71 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.10.0 – 2026-12-08 (Shared 0.38.0, Frontend 1.37.0)
+
+🟢 **Verdeckt würfeln für alle:** `POST /campaigns/:id/rolls` mit `hidden: true` geht jetzt auch für Spieler (bisher 403). Den Wurf sehen nur der Würfelnde und der DM, kein Protokolleintrag.
+
+🔴 **Würfel-Ansicht entfernt** (war nie deployt): `PUT /campaigns/:id/rolls/view` und `view` in `GET /rolls/feed` gibt es nicht mehr, auch `mapSettings.diceView` nicht. Fenster oder ganzer Bildschirm stellt jeder im Browser ein.
+
+## 3.9.1 – 2026-12-08 (Shared 0.37.0, Frontend 1.36.0)
+
+🟢 Keine API-Änderung. `npm run dev:seed` legt zusätzlich Aufträge, Kreaturen, Notizen und Sessions an. Shared: `markdownPlainText` (Markdown als reiner Text, für Kurzbeschreibungen).
+
+## 3.9.0 – 2026-12-08 (Shared 0.36.0, Frontend 1.35.0)
+
+🟢 **Design der Kampagnenseiten** (Grimoire-Migration 021: `Users.design`, vorher die Grimoire-DB(s) sichern): `PUT /campaigns/:id/design` `{ design }` setzt das eigene Design (`tavern`, `barbar`, `ranger`, `cleric`), 204. `invitedUsernames[]` enthält `design` (nicht gewählt = `tavern`).
+
+## 3.8.0 – 2026-12-08 (Shared 0.35.0, Frontend 1.34.0)
+
+🟢 **Würfelfenster:** `GET /rolls/feed` liefert zusätzlich `view` (`window` = Standard, `screen` = ganzer Bildschirm). `PUT /rolls/view` `{ view }` stellt für die ganze Kampagne um (nur DM, 204). Keine Migration (`Campaigns.mapSettings`).
+
+## 3.7.0 – 2026-12-08 (Shared 0.34.0, Frontend 1.33.0)
+
+🟢 **„?“-Wurf:** `POST /rolls` nimmt `secret: true` an. Alle bekommen den Wurf, das Ergebnis nur der DM. 🟡 Wurf-Antworten enthalten `secret`; `total` ist dann für alle außer dem DM `null` (auch für den Würfelnden), ebenso `outcome` und `detail`, `faces` nennt nur die Würfelart. Keine Migration (`Rolls.hidden = 2`).
+
+🟢 **Rucksack im Gewichtsmodus:** `carryWeight` in den Rezept-Metadaten erhöht `weight.limit`; `GET …/capacity` liefert zusätzlich `backpackWeight`.
+
+🟢 `inventorySettings.backpack: false` schaltet Rucksäcke für alle ab (anlegen → 403, getragene wandern beim Speichern ins Inventar). 🟡 `PUT /inventory/items/:itemId` ändert `isCurrentBackpack` nicht mehr.
+
+## 3.6.1 – 2026-12-08 (Frontend 1.32.0)
+
+🟡 **Absturz beim Öffnen eines Spielerinventars behoben** (Grimoire-Migration 020, vorher die Grimoire-DB(s) sichern): Das „+“ im Essens-/Schlüsselbeutel schickte Platz 99999. Ohne Platzgrenze nimmt `POST /inventory/items` jetzt höchstens Platz 999 an, sonst den nächsten freien. Die Migration holt vorhandene Items zurück.
+
+## 3.6.0 – 2026-12-07 (Shared 0.33.0, Frontend 1.31.0)
+
+🟢 **Aussehen des Kriegsnebels** (Grimoire-Migration 019: `Maps.fogStyle`). Vor dem Deployment die Grimoire-DB(s) sichern. `PATCH /maps/:mapId` nimmt `fogStyle` an (`hue`, `saturation`, `lightness`, `direction` in 45°-Schritten, `softness`), Karten-Antworten enthalten es immer.
+
+🟢 `GET /maps/:mapId/fog` jetzt für alle Mitglieder (nur die Form des Nebels, für die Animation). Malen weiter nur DM.
+
+🟡 Spielerfiguren, die ganz im Nebel stehen, bekommen Spieler nicht mehr. Markierungen enthalten `underFog` (für Spieler unter dem Nebel zeichnen); Markierungen von Spielern bleiben sichtbar.
+
+## 3.5.0 – 2026-12-07 (Shared 0.32.0, Frontend 1.30.0)
+
+🟡 **Falsches aktuelles Passwort → 403 statt 401** bei `PATCH /me` und `PATCH /me/recovery`. 401 heißt nur noch „Sitzung ungültig“ (das Frontend meldet dabei ab).
+
+🟢 **Verweise in Bestiarium und Notizen:** `description` (Monster/NPC) und `content` (Notizen) sind jetzt Markdown wie Session-Notizen; Antworten enthalten `refs` (Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst). Keine Migration, alte Texte bleiben lesbar.
+
+🟡 Username-Änderung und Konto löschen ziehen Spieler-Verweise in Monster-, Notiz- und Session-Texten nach.
+
+## 3.4.0 – 2026-12-07 (Shared 0.31.0, Frontend 1.29.0)
+
+🟢 **Kriegsnebel** (Grimoire-Migration 018: `Maps.fog`, Tabelle `MapFog`). Vor dem Deployment die Grimoire-DB(s) sichern.
+- `POST /maps` und `PATCH /maps/:mapId` nehmen `fog` an (beim ersten Einschalten ist alles verdeckt, später gilt der letzte Stand). Karten-Antworten enthalten `fog` und `fogVersion` (steigt mit jeder Änderung).
+- Nur DM: `GET /maps/:mapId/fog` und `POST /maps/:mapId/fog` mit `{ mode: 'cover' | 'reveal', width, points }` oder `{ mode, all: true }` → `{ version, image }` (PNG, Deckkraft = Nebel).
+- 🟡 Spieler bekommen auf Karten mit Nebel statt des Originals ein Bild mit eingerechnetem Nebel (neue URL nach jeder Änderung, `null`, wenn es sich nicht erzeugen lässt). Markierungen und Zeichnungen des DM unter dem Nebel fehlen in ihren Antworten, auch in `markerCount` und `questIds`. Spielerfiguren und alles von Spielern bleiben sichtbar. Änderungen unter dem Nebel stehen nicht im Kampagnenprotokoll.
+
+🟢 **Konto löschen:** `POST /me/delete` `{ currentPassword }` → 204. Falsches Passwort → 403 (nicht 401, sonst meldet das Frontend ab), eigene Kampagnen oder Grimoires → 409 mit deren Namen, Datenbank einer aktuellen Kampagne nicht erreichbar → 503 (nichts geändert). In den Grimoire-DBs wird der Username durch `deleted-<hex>` ersetzt.
+
+🟡 Registrierung setzt `passwordChangedAt`: Ein altes Token eines gelöschten Kontos gilt nicht für ein neues mit demselben Namen.
+
+## 3.3.0 – 2026-12-07 (Shared 0.30.0, Frontend 1.28.0)
+
+🟢 **Stempelgröße je Karte** (Grimoire-Migration 017: `Maps.stampSize`). Vor dem Deployment die Grimoire-DB(s) sichern. `POST /maps` und `PATCH /maps/:mapId` nehmen `stampSize` an (Anteil der Kartenbreite, 0,005 bis 0,5; `null` = feste Größe am Bildschirm, wie bisher), Karten-Antworten enthalten es.
+
+🟢 **Spielerfiguren:** Markierungsart `player` (`MAP_MARKER_TYPES`). Nur der DM (Spieler → 403), `ref` muss `{ type: 'user', id: <username> }` eines Spielers der Kampagne sein (sonst 400). `playerStamps` nimmt `player` nicht an.
+
+🟡 Eine Username-Änderung zieht jetzt auch Verweise auf Spieler in Karten-Markierungen nach.
+
 ## 3.2.0 – 2026-12-07 (Shared 0.29.0, Frontend 1.27.0)
 
 🟢 **Inventare entfernter Spieler:** `GET /campaigns/:id/inventory/former-players` (nur DM) → `[{ username, characterName, items, money }]`, nur Spieler mit Items oder Geld. Items lesen und verschieben über die vorhandenen Routen; ein getragener Rucksack muss vorher abgelegt werden (`PUT …/players/:username/backpack` mit `itemId: null`).

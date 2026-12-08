@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import { MAP_STAMPS, type MapStamp } from '@tavern/shared';
+import { DEFAULT_MAP_STAMP_SIZE, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, type MapStamp } from '@tavern/shared';
 import type { MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { errorText } from '@/lib/api-error';
@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MapCanvas, type SamplePlayer, type StampSample } from './map-canvas';
 import { STAMP_LABELS, StampIcon } from './stamps';
 
 /** Bild im Browser verkleinern (längste Kante 4096 px) und als WebP schicken – große Karten passen so ins Upload-Limit. */
@@ -37,27 +38,45 @@ export function mapImageToDataUri(file: File, maxEdge = 4096): Promise<string> {
 }
 
 /** Karte anlegen (Name + Bild + verborgen) oder ändern (Name, optional neues Bild); jeweils mit verknüpften Questbrettern. */
-export function MapFormDialog({ campaignId, open, onOpenChange, map, onSubmit }: {
+export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlayer, onSubmit }: {
     campaignId: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** Vorhandene Karte = bearbeiten. */
     map: MapInfo | null;
-    onSubmit: (input: { name: string; image?: string; hidden?: boolean; questBoardIds: string[] }) => Promise<void>;
+    /** Figur für die Vorschau der Stempelgröße. */
+    samplePlayer?: SamplePlayer;
+    onSubmit: (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[] }) => Promise<void>;
 }) {
     const { t } = useI18n();
     const [name, setName] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [hidden, setHidden] = useState(false);
+    const [fog, setFog] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [boardIds, setBoardIds] = useState<string[]>([]);
     const boards = useQuestboards(campaignId, open);
+    // Stempelgröße: Muster-Figur auf der Vorschau (neue Karte: an, vorhandene ohne Größe: aus)
+    const [scaled, setScaled] = useState(true);
+    const [sample, setSample] = useState<StampSample>({ x: 0.4, y: 0.4, size: DEFAULT_MAP_STAMP_SIZE });
+    const [fileUrl, setFileUrl] = useState<string | null>(null);
+    useEffect(() => {
+        if (!file) { setFileUrl(null); return; }
+        const url = URL.createObjectURL(file);
+        setFileUrl(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
+    const preview = fileUrl ?? map?.image ?? null;
 
     useEffect(() => {
         if (!open) return;
-        setName(map?.name ?? ''); setFile(null); setHidden(false); setError(null); setBusy(false); setBoardIds(map?.questBoardIds ?? []);
-    }, [open, map]);
+        setName(map?.name ?? ''); setFile(null); setHidden(false); setFog(false); setError(null); setBusy(false); setBoardIds(map?.questBoardIds ?? []);
+        setScaled(!map || map.stampSize !== null);
+        setSample({ x: 0.4, y: 0.4, size: map?.stampSize ?? DEFAULT_MAP_STAMP_SIZE });
+        // Nur beim Öffnen bzw. für eine andere Karte: die regelmäßige Abfrage darf Eingaben nicht zurücksetzen
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, map?.id]);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -67,7 +86,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, onSubmit }:
         try {
             const image = file ? await mapImageToDataUri(file) : undefined;
             const known = new Set((boards.data ?? []).map(b => b.id));
-            await onSubmit({ name: name.trim(), image, questBoardIds: boardIds.filter(id => known.has(id)), ...(map ? {} : { hidden }) });
+            await onSubmit({ name: name.trim(), image, stampSize: scaled ? sample.size : null, questBoardIds: boardIds.filter(id => known.has(id)), ...(map ? {} : { hidden, fog }) });
             onOpenChange(false);
         } catch (err) {
             setError(errorText(err) ?? t('Error'));
@@ -78,7 +97,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, onSubmit }:
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[460px]" data-testid="map-form-dialog">
+            <DialogContent className="max-h-[94dvh] overflow-y-auto sm:max-w-[720px]" data-testid="map-form-dialog">
                 <form onSubmit={submit} className="space-y-4">
                     <DialogHeader>
                         <DialogTitle className="font-headline">{map ? t('Edit map') : t('Add map')}</DialogTitle>
@@ -92,11 +111,32 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, onSubmit }:
                         <Label htmlFor="map-file">{map ? t('Replace image (optional)') : t('Image')}</Label>
                         <Input id="map-file" type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] ?? null)} data-testid="map-file" />
                     </div>
+                    {preview && (
+                        <div className="space-y-2">
+                            <label className="flex items-center gap-2 text-sm font-medium">
+                                <Checkbox checked={scaled} onCheckedChange={v => setScaled(v === true)} data-testid="map-stamps-scaled" />
+                                {t('Fit the stamp size to the map')}
+                            </label>
+                            {scaled ? (
+                                <>
+                                    <p className="text-xs text-muted-foreground">{t('Drag the token to a suitable spot and pull the red dot until it fits, e.g. one square of the grid. Zoom with the mouse wheel or the buttons.')}</p>
+                                    <MapCanvas key={fileUrl ?? map?.id} imageUrl={preview} markers={[]} selectedId={null} onSelect={() => {}} onMove={() => {}} sample={sample} samplePlayer={samplePlayer} onSample={setSample} className="h-[min(44dvh,400px)]" />
+                                    <StampsAcross size={sample.size} onChange={size => setSample(prev => ({ ...prev, size }))} />
+                                </>
+                            ) : <p className="text-xs text-muted-foreground">{t('Stamps keep the same size on the screen, no matter how far you zoom.')}</p>}
+                        </div>
+                    )}
                     {!map && (
-                        <label className="flex items-center gap-2 text-sm">
-                            <Checkbox checked={hidden} onCheckedChange={v => setHidden(v === true)} data-testid="map-hidden" />
-                            {t('Hidden from players for now')}
-                        </label>
+                        <div className="space-y-2">
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox checked={hidden} onCheckedChange={v => setHidden(v === true)} data-testid="map-hidden" />
+                                {t('Hidden from players for now')}
+                            </label>
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox checked={fog} onCheckedChange={v => setFog(v === true)} data-testid="map-fog-start" />
+                                {t('Start with fog of war (everything covered)')}
+                            </label>
+                        </div>
                     )}
                     {(boards.data ?? []).length > 0 && (
                         <fieldset className="space-y-1">
@@ -121,6 +161,24 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, onSubmit }:
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/** Stempelgröße als Zahl: so viele Stempel passen nebeneinander auf die Karte (bei Kampfkarten = Felder in der Breite). */
+function StampsAcross({ size, onChange }: { size: number; onChange: (size: number) => void }) {
+    const { t } = useI18n();
+    const [draft, setDraft] = useState<string | null>(null);
+    return (
+        <div className="flex items-center gap-2 text-sm">
+            <Label htmlFor="map-stamps-across" className="font-normal">{t('Stamps side by side across the map (grid squares)')}</Label>
+            <Input id="map-stamps-across" type="number" step="any" min={1 / MAP_STAMP_SIZE_MAX} max={1 / MAP_STAMP_SIZE_MIN} className="h-8 w-24" data-testid="map-stamps-across"
+                value={draft ?? String(Math.round(10 / size) / 10)} onBlur={() => setDraft(null)}
+                onChange={e => {
+                    setDraft(e.target.value);
+                    const next = 1 / Number(e.target.value);
+                    if (next >= MAP_STAMP_SIZE_MIN && next <= MAP_STAMP_SIZE_MAX) onChange(next);
+                }} />
+        </div>
     );
 }
 

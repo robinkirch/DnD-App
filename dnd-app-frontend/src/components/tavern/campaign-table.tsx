@@ -240,6 +240,29 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
 
     return (
         <article className={`tv-table${wide ? ' tv-wide' : ''}`} data-testid="campaign-table" data-campaign-id={campaign.id} data-wide={wide}>
+            <div className="tv-sign">
+                <Tooltip>
+                    <TooltipTrigger asChild><h2 className="font-headline"><Link href={href}>{campaign.name}</Link></h2></TooltipTrigger>
+                    {campaign.description && <TooltipContent className="max-w-sm"><p className="line-clamp-4 whitespace-pre-line break-words">{campaign.description}</p></TooltipContent>}
+                </Tooltip>
+                <p className="sr-only">{t('Players')}: {people.map(p => p.label).join(', ')}</p>
+                <div className="tv-meta">
+                    <span className="tv-tag" data-dm={isDm} data-testid="campaign-role">{t(isDm ? 'Dungeon Master' : 'Player')}</span>
+                    <span className="tv-date">{date}</span>
+                    {isDm && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button type="button" className="tv-icon-btn -mx-2" aria-label={`${t('More')}: ${campaign.name}`} data-testid="campaign-menu"><MoreHorizontal className="h-5 w-5" /></button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onSelect={onInvite}><UserPlus className="mr-2 h-4 w-4" />{t('Invite players')}</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={onCopy}><Copy className="mr-2 h-4 w-4" />{t('Copy Campaign')}</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={onDelete}><Trash2 className="mr-2 h-4 w-4" />{t('Remove Campaign')}</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
+            </div>
             <Link href={href} className="tv-ring" aria-label={`${t('Open Campaign')}: ${campaign.name}`}>
                 <svg viewBox={`${left} ${-MARGIN} ${width} ${height}`} aria-hidden="true">
                     {round ? round.stools.map(([x, y], i) => <Stool key={i} x={x} y={y} />) : <Stool x={700} y={180} />}
@@ -298,29 +321,6 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
                     );
                 })}
             </Link>
-            <div className="tv-sign">
-                <Tooltip>
-                    <TooltipTrigger asChild><h2 className="font-headline"><Link href={href}>{campaign.name}</Link></h2></TooltipTrigger>
-                    {campaign.description && <TooltipContent className="max-w-sm whitespace-pre-line">{campaign.description}</TooltipContent>}
-                </Tooltip>
-                <p className="sr-only">{t('Players')}: {people.map(p => p.label).join(', ')}</p>
-                <div className="tv-meta">
-                    <span className="tv-tag" data-dm={isDm} data-testid="campaign-role">{t(isDm ? 'Dungeon Master' : 'Player')}</span>
-                    <span className="tv-date">{date}</span>
-                    {isDm && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button type="button" className="tv-icon-btn -mx-2" aria-label={`${t('More')}: ${campaign.name}`} data-testid="campaign-menu"><MoreHorizontal className="h-5 w-5" /></button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={onInvite}><UserPlus className="mr-2 h-4 w-4" />{t('Invite players')}</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={onCopy}><Copy className="mr-2 h-4 w-4" />{t('Copy Campaign')}</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={onDelete}><Trash2 className="mr-2 h-4 w-4" />{t('Remove Campaign')}</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                </div>
-            </div>
         </article>
     );
 }

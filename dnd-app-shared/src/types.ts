@@ -1,5 +1,6 @@
 import type { LogPart, ResolvedRef } from './refs';
 import type { TabSettings } from './tabs';
+import type { CampaignDesign } from './designs';
 import type { GrimoireColor, GrimoireSymbol } from './grimoireLook';
 import type { AmmoSettings, DbLogLevel, RecoveryMethod, UserRole } from './constants';
 
@@ -12,6 +13,8 @@ export interface User {
   /** Nur in Spielerlisten einer Kampagne: Charaktername und -bild (signierte URL) dieser Kampagne. */
   characterName?: string | null;
   characterImage?: string | null;
+  /** Nur in Spielerlisten einer Kampagne: gewähltes Design der Kampagnenseiten. */
+  design?: CampaignDesign;
   characterData: Record<string, {
     campaignName: string;
     characterName: string;
@@ -64,6 +67,8 @@ export interface Monster {
     immunities: number[];
     vulnerabilities: number[];
     creatorUsername: string;
+    /** Aufgelöste Verweise im Text (Markdown), Schlüssel `<typ>:<id>`. */
+    refs?: Record<string, ResolvedRef>;
 }
 
 export interface Note {
@@ -74,6 +79,8 @@ export interface Note {
     location: string;
     tags: string[];
     creatorUsername: string;
+    /** Aufgelöste Verweise im Text (Markdown), Schlüssel `<typ>:<id>`. */
+    refs?: Record<string, ResolvedRef>;
 }
 
 export interface InventoryItem {
@@ -172,6 +179,8 @@ export interface Campaign {
     weightDefault?: number;
     /** Gewichtsmodus: Tragegewicht pro Spieler (Key = Username), überschreibt `weightDefault`. */
     playerWeights?: Record<string, number>;
+    /** Dürfen Spieler einen Rucksack anlegen? Nur `false` schaltet es ab. */
+    backpack?: boolean;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;
@@ -227,6 +236,8 @@ export interface CreateCampaign {
     playerSizes?: Record<string, number>;
     weightDefault?: number;
     playerWeights?: Record<string, number>;
+    /** Dürfen Spieler einen Rucksack anlegen? Nur `false` schaltet es ab. */
+    backpack?: boolean;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;

@@ -50,23 +50,23 @@ export function MoneyControl({ campaignId, coins }: { campaignId: string; coins:
     };
 
     const COINS: { key: keyof Coins; label: string; color: string }[] = [
-        { key: 'gold', label: t('GoldLabel'), color: '#F5A623' },
-        { key: 'silver', label: t('SilverLabel'), color: '#C0C0C0' },
-        { key: 'copper', label: t('CopperLabel'), color: '#B87333' },
+        { key: 'gold', label: t('GoldLabel'), color: '#8a5a00' },
+        { key: 'silver', label: t('SilverLabel'), color: '#55606b' },
+        { key: 'copper', label: t('CopperLabel'), color: '#8c4a1c' },
     ];
 
     return (
-        <div className="flex flex-col items-center justify-center border-r border-slate-700 px-2" data-tour="inventory-money">
-            <p className="text-[10px] uppercase tracking-wider text-slate-500 mt-1">{t('Money')}</p>
+        <div className="flex flex-col items-center justify-center border-r border-input px-2" data-tour="inventory-money">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{t('Money')}</p>
             <div className="flex items-center gap-1 mb-1">
                 {COINS.map(({ key, label, color }) => (
-                    <div key={key} className="flex flex-col items-center rounded border border-slate-700 overflow-hidden" style={{ borderColor: `${color}33` }}>
-                        <button className="w-full text-[10px] text-slate-500 hover:text-white transition-colors" onClick={() => change(key, local[key] + 1)}> + </button>
+                    <div key={key} className="flex flex-col items-center rounded border border-input overflow-hidden" style={{ borderColor: `${color}33` }}>
+                        <button className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors" onClick={() => change(key, local[key] + 1)}> + </button>
                         <div className="flex items-center px-1.5 gap-0.5">
                             <input
                                 type="number"
                                 aria-label={label}
-                                className="w-7 bg-transparent text-right text-sm font-mono font-bold outline-none text-slate-100 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-7 bg-transparent text-right text-sm font-mono font-bold outline-none text-foreground [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                 style={{ color }}
                                 value={String(local[key])}
                                 onChange={(e) => {
@@ -75,9 +75,9 @@ export function MoneyControl({ campaignId, coins }: { campaignId: string; coins:
                                     if (!isNaN(parsed)) change(key, parsed);
                                 }}
                             />
-                            <span className="inline-block text-[10px] font-black opacity-70" style={{ color }}>{label[0]}</span>
+                            <span className="inline-block text-xs font-black opacity-70" style={{ color }}>{label[0]}</span>
                         </div>
-                        <button className="w-full text-[10px] text-slate-500 hover:text-white transition-colors" onClick={() => change(key, local[key] - 1)}> − </button>
+                        <button className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors" onClick={() => change(key, local[key] - 1)}> − </button>
                     </div>
                 ))}
             </div>

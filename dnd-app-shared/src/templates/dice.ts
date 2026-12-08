@@ -226,6 +226,15 @@ export function rollFaces(roll: Pick<DiceRoll, 'terms'> | null | undefined): Rol
     return faces;
 }
 
+/** Würfel eines „?“-Wurfs ohne Ergebnis: nur Art und Anzahl aus der Notation (explodierende Würfel würden sonst etwas verraten). */
+export function maskedFaces(roll: Pick<DiceRoll, 'terms'> | null | undefined): RolledFace[] {
+    return (roll?.terms ?? []).flatMap(term => {
+        const match = /(\d*)d(\d+)/i.exec(term.notation);
+        if (!match || term.rolls.length === 0) return [];
+        return Array.from({ length: Math.min(Number(match[1] || 1), term.rolls.length) }, () => ({ sides: Number(match[2]), value: 0, dropped: false }));
+    });
+}
+
 /** Parst und würfelt. */
 export const rollDice = (input: string, rng: DiceRng): DiceRoll => rollDiceExpression(parseDice(input), rng);
 

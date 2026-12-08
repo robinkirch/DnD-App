@@ -5,10 +5,9 @@ import type { Campaign, TimeOfDay } from '@/lib/types';
 import { updateCampaignTracking } from '@/lib/data-service';
 import { useI18n } from '@/context/i18n-context';
 
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Sun, Moon, Sunrise, Sunset, Wind, Cloud, CloudRain, CloudSun, CloudSnow, CloudLightning, ArrowRight } from 'lucide-react';
+import { Sun, Moon, Sunrise, Sunset, Wind, Cloud, CloudRain, CloudSun, CloudSnow, CloudLightning, ArrowRight, CalendarDays } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
 import { errorText } from '@/lib/api-error';
@@ -28,20 +27,20 @@ const timeOfDayIcons: { [key in TimeOfDay]: React.JSX.Element } = {
 const timeOfDayOrder: TimeOfDay[] = ['morning', 'noon', 'evening', 'night'];
 
 const weatherIcons: { [key: string]: React.JSX.Element } = {
-    'sunny': <Sun className="h-5 w-5 text-yellow-400" />,
-    'cloudy': <Cloud className="h-5 w-5 text-gray-400" />,
-    'rain': <CloudRain className="h-5 w-5 text-blue-400" />,
-    'sun-cloud': <CloudSun className="h-5 w-5 text-yellow-400" />,
-    'windy': <Wind className="h-5 w-5 text-gray-400" />,
-    'snow': <CloudSnow className="h-5 w-5 text-white" />,
-    'storm': <CloudLightning className="h-5 w-5 text-yellow-400" />,
+    'sunny': <Sun className="h-5 w-5" />,
+    'cloudy': <Cloud className="h-5 w-5" />,
+    'rain': <CloudRain className="h-5 w-5" />,
+    'sun-cloud': <CloudSun className="h-5 w-5" />,
+    'windy': <Wind className="h-5 w-5" />,
+    'snow': <CloudSnow className="h-5 w-5" />,
+    'storm': <CloudLightning className="h-5 w-5" />,
 };
 
 const getWeatherIcon = (weatherName: string | null) => {
-    if (!weatherName) return <Cloud className="h-5 w-5 text-gray-400" />;
+    if (!weatherName) return <Cloud className="h-5 w-5" />;
     const lowerCaseName = weatherName.toLowerCase();
     const key = Object.keys(weatherIcons).find(k => lowerCaseName.includes(k));
-    return key ? weatherIcons[key] : <Cloud className="h-5 w-5 text-gray-400" />;
+    return key ? weatherIcons[key] : <Cloud className="h-5 w-5" />;
 }
 
 export function CampaignTracker({ campaign, setCampaign }: CampaignTrackerProps) {
@@ -140,9 +139,7 @@ export function CampaignTracker({ campaign, setCampaign }: CampaignTrackerProps)
   // ist aber sicherer.
   if (!campaign.tracking) {
     return (
-        <Card className="mb-8 p-6 text-center text-muted-foreground border-dashed">
-            {t('Tracking data is not available for this campaign.')}
-        </Card>
+        <p className="cr-soft">{t('Tracking data is not available for this campaign.')}</p>
     );
   }
   const { day, month, year } = campaign.tracking.currentDate;
@@ -151,58 +148,25 @@ export function CampaignTracker({ campaign, setCampaign }: CampaignTrackerProps)
     || (!!user && campaign.userPermissions?.[user.username]?.canEditTracking === true);
 
   return (
-    <Card className="mb-8">
-      <CardHeader>
-        <CardTitle className="font-headline">{t('Campaign Tracker')}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col sm:flex-row gap-6 justify-between items-start sm:items-center">
-         <div className='flex items-center gap-6 flex-wrap'>
-            {campaign.tracking.visibility.showTimeOfDay && (
-              <div className='flex items-center gap-2'>
-                  {timeOfDayIcons[campaign.tracking.currentTimeOfDay]}
-                  <span className='font-semibold text-lg'>{t(campaign.tracking.currentTimeOfDay)}</span>
-              </div>
-            )}
-            
-            {campaign.tracking.visibility.showWeather && (
-              <>
-                <div className="h-10 w-px bg-border hidden sm:block" />
-                <div className='flex items-center gap-2'>
-                    {getWeatherIcon(campaign.tracking.currentWeather)}
-                    <span className='font-semibold text-lg'>{campaign.tracking.currentWeather || t('N/A')}</span>
-                </div>
-              </>
-            )}
-
-             {campaign.tracking.visibility.showDate && (
-                <>
-                  <div className="h-10 w-px bg-border hidden sm:block" />
-                  <div className='flex items-center gap-2'>
-                      <span className='font-semibold text-lg'>{`${t('Day')} ${day}, ${t('Month')} ${month}, ${year} ${campaign.calendarSettings.yearName}`}</span>
-                  </div>
-                </>
-             )}
-         </div>
-         {canEditTracking && (
-            <div className='flex items-center gap-2 w-full sm:w-auto'>
-                {campaign.tracking.visibility.showRegion && (
-                    <Select onValueChange={handleRegionChange} value={selectedRegion ?? ''} disabled={campaign.weatherSettings.regions?.length === 0}>
-                        <SelectTrigger className="w-full sm:w-[180px]">
-                            <SelectValue placeholder={t('Select a region...')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {campaign.weatherSettings.regions?.map(region => (
-                                <SelectItem key={region.id} value={region.id}>{region.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
-                <Button onClick={handleAdvanceTime}>
-                    {t('Advance Time')} <ArrowRight className='ml-2 h-4 w-4' />
-                </Button>
-            </div>
-         )}
-      </CardContent>
-    </Card>
+    <section aria-label={t('Campaign Tracker')} className="cr-side" data-testid="campaign-tracker">
+      <div className="cr-now">
+        {campaign.tracking.visibility.showTimeOfDay && <span>{timeOfDayIcons[campaign.tracking.currentTimeOfDay]}<span>{t(campaign.tracking.currentTimeOfDay)}</span></span>}
+        {campaign.tracking.visibility.showWeather && <span>{getWeatherIcon(campaign.tracking.currentWeather)}<span>{campaign.tracking.currentWeather || t('N/A')}</span></span>}
+        {campaign.tracking.visibility.showDate && <span><CalendarDays className="h-5 w-5" /><span>{`${t('Day')} ${day}, ${t('Month')} ${month}, ${year} ${campaign.calendarSettings.yearName}`}</span></span>}
+      </div>
+      {canEditTracking && (
+        <div className="cr-row">
+          {campaign.tracking.visibility.showRegion && (
+            <Select onValueChange={handleRegionChange} value={selectedRegion ?? ''} disabled={campaign.weatherSettings.regions?.length === 0}>
+              <SelectTrigger className="w-[180px]"><SelectValue placeholder={t('Select a region...')} /></SelectTrigger>
+              <SelectContent>
+                {campaign.weatherSettings.regions?.map(region => <SelectItem key={region.id} value={region.id}>{region.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          <Button className="cr-btn" onClick={handleAdvanceTime}>{t('Advance Time')}<ArrowRight className="h-4 w-4" /></Button>
+        </div>
+      )}
+    </section>
   );
 }

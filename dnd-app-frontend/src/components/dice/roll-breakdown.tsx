@@ -30,8 +30,8 @@ function keptFlags(term: Term): boolean[] {
  */
 export function RollBreakdown({ roll, className, showTotal = true }: { roll: RollRecord; className?: string; showTotal?: boolean }) {
     const terms = termsOf(roll);
-    if (!terms) {
-        return <span className={className} data-testid="roll-breakdown">{roll.dice}{showTotal && <> = <b className="tabular-nums">{roll.total}</b></>}</span>;
+    if (!terms || roll.total === null) {
+        return <span className={className} data-testid="roll-breakdown">{roll.dice}{showTotal && <> = <b className="tabular-nums">{roll.total ?? '?'}</b></>}</span>;
     }
     const counting = terms.some(term => term.successes !== undefined);
     const bonus = counting ? 0 : roll.total - terms.reduce((sum, term) => sum + term.subtotal, 0);

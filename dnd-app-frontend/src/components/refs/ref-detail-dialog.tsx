@@ -10,6 +10,7 @@ import { useQuestLabels } from '@/components/questboard/quest-note';
 import { useMonsters, useNotes, useQuestboards } from '@/lib/queries';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
+import { RichText } from './ref-editor';
 import monsterplaceholder from '../../images/monster_placeholder.png';
 
 interface Props {
@@ -62,7 +63,7 @@ export function RefDetailDialog({ refData, campaign, grimoire, onClose }: Props)
                     {monster.hitPoints != null && <Badge variant="outline" className="text-red-600">❤️ {monster.hitPoints} {t('HP')}</Badge>}
                 </div>
                 {monster.location && <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{monster.location}</p>}
-                {monster.description && <p className="whitespace-pre-wrap text-sm">{monster.description}</p>}
+                {monster.description && <RichText markdown={monster.description} refs={monster.refs} />}
             </>
         );
     } else if (type === 'note') {
@@ -76,7 +77,7 @@ export function RefDetailDialog({ refData, campaign, grimoire, onClose }: Props)
                     </div>
                 )}
                 {note.location && <p className="flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{note.location}</p>}
-                {note.content && <p className="whitespace-pre-wrap text-sm">{note.content}</p>}
+                {note.content && <RichText markdown={note.content} refs={note.refs} />}
                 {note.tags?.length > 0 && <div className="flex flex-wrap gap-1">{note.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
             </>
         );
@@ -99,7 +100,7 @@ export function RefDetailDialog({ refData, campaign, grimoire, onClose }: Props)
 
     return (
         <Dialog open={open} onOpenChange={close}>
-            <DialogContent className="max-w-lg" data-testid="ref-detail">
+            <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto" data-testid="ref-detail">
                 <DialogHeader>
                     <DialogTitle className="font-headline text-2xl">{refData?.name}</DialogTitle>
                     <DialogDescription className="sr-only">{refData?.name}</DialogDescription>

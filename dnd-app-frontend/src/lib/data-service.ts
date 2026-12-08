@@ -3,8 +3,8 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import type { MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
+import { SPECIAL_ITEM_IDS, type CampaignDesign, type FogStyle, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
@@ -544,6 +544,11 @@ export async function getRollFeed(campaignId: string, after?: number): Promise<{
     return (await api.get(campaignPath(campaignId, '/rolls/feed'), { params: after === undefined ? {} : { after } })).data;
 }
 
+/** Eigenes Design der Kampagnenseiten in dieser Kampagne. */
+export async function setCampaignDesign(campaignId: string, design: CampaignDesign): Promise<void> {
+    await api.put(campaignPath(campaignId, '/design'), { design });
+}
+
 /** Aufzeichnung der 3D-Würfel eines Wurfs hochladen (nur der Würfelnde, einmalig). */
 export async function uploadRollAnimation(campaignId: string, rollId: string, recording: string): Promise<void> {
     await api.put(campaignPath(campaignId, `/rolls/${enc(rollId)}/animation`), { recording });
@@ -622,12 +627,12 @@ export async function getMaps(campaignId: string): Promise<MapsResponse> {
 }
 
 /** Karte anlegen (nur DM, Bild als Data-URI). */
-export async function createMap(campaignId: string, input: { name: string; image: string; hidden?: boolean; questBoardIds?: string[] }): Promise<MapInfo> {
+export async function createMap(campaignId: string, input: { name: string; image: string; hidden?: boolean; fog?: boolean; stampSize?: number | null; questBoardIds?: string[] }): Promise<MapInfo> {
     return (await api.post(campaignPath(campaignId, '/maps'), input)).data;
 }
 
-/** Karte ändern (nur DM): Name, Bild (Data-URI), verborgen, Reihenfolge, verknüpfte Questbretter (ersetzt alle). */
-export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; hidden?: boolean; sortOrder?: number; questBoardIds?: string[] }): Promise<MapInfo> {
+/** Karte ändern (nur DM): Name, Bild (Data-URI), verborgen, Reihenfolge, Stempelgröße, verknüpfte Questbretter (ersetzt alle). */
+export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; hidden?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[] }): Promise<MapInfo> {
     return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}`), input)).data;
 }
 
@@ -638,6 +643,16 @@ export async function deleteMap(campaignId: string, mapId: string): Promise<void
 /** Hervorgehobene Karte und Spieler-Stempel (nur DM). */
 export async function updateMapSettings(campaignId: string, input: { highlightedMapId?: string | null; playerStamps?: MapStamp[] }): Promise<MapsResponse> {
     return (await api.patch(campaignPath(campaignId, '/maps/settings'), input)).data;
+}
+
+/** Kriegsnebel einer Karte (nur DM). */
+export async function getMapFog(campaignId: string, mapId: string): Promise<MapFog> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/fog`))).data;
+}
+
+/** Nebel malen, wegwischen oder die ganze Karte füllen (nur DM). Antwort: neuer Stand. */
+export async function paintMapFog(campaignId: string, mapId: string, input: MapFogInput): Promise<MapFog> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/fog`), input)).data;
 }
 
 export async function getMapMarkers(campaignId: string, mapId: string): Promise<MapMarker[]> {

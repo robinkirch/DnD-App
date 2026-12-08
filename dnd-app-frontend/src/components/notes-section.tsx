@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { handleImageError } from '@/lib/image-expiry';
 import { queryKeys, useInvalidate, useNotes } from '@/lib/queries';
 import { errorText } from '@/lib/api-error';
@@ -9,16 +9,19 @@ import { useI18n } from '@/context/i18n-context';
 import { deleteNote, saveNote } from '@/lib/data-service';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
-import { PlusCircle, Trash2, Pencil, Search, MapPin, Tag, ScanSearch } from 'lucide-react';
+import { PageHead } from './character/sheet-art';
+import { BookMarked, PlusCircle, Trash2, Pencil, MapPin, ScanSearch, StickyNote } from 'lucide-react';
 import { NoteFormDialog } from './dialogs/note-form-dialog';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import Image from 'next/image';
 import { Badge } from './ui/badge';
-import { Input } from './ui/input';
-import { Dialog, DialogContent, DialogTrigger } from './ui/dialog';
+import { ListBody, ListToolbar, NameCell, TileContent, useList } from './list/list-view';
+import { thumbnailUrl } from '@/lib/image-url';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './ui/dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { Skeleton } from './ui/skeleton';
-import { isCampaignDm } from '@tavern/shared';
+import { RichText } from './refs/ref-editor';
+import { isCampaignDm, markdownPlainText, markdownSearchText } from '@tavern/shared';
 
 interface NotesSectionProps {
     campaign: Campaign;
@@ -31,7 +34,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 
     const [isFormOpen, setFormOpen] = useState(false);
     const [editingNote, setEditingNote] = useState<Note | null>(null);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [detailId, setDetailId] = useState<string | null>(null);
 
     // Ohne Grimoire gibt es keine Inhalte-DB (Backend: 404).
     const notes = useNotes(campaign.id, !!campaign.grimoireId).data ?? null;
@@ -40,6 +43,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 
     const handleOpenForm = (note?: Note) => {
         setEditingNote(note || null);
+        setDetailId(null);
         setFormOpen(true);
     };
 
@@ -80,26 +84,29 @@ export function NotesSection({ campaign }: NotesSectionProps) {
         ); 
     };
 
-    const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
-
-    useEffect(() => {
-        const timer = setTimeout(() => setDebouncedSearch(searchTerm), 300);
-        return () => clearTimeout(timer);
-    }, [searchTerm]);
-
-    const filteredNotes = useMemo(() => {
-        if (!notes) return [];
-        const lowercasedTerm = searchTerm.toLowerCase();
-        
-        return notes
-            .filter(note => 
-                note.title.toLowerCase().includes(lowercasedTerm) ||
-                note.content.toLowerCase().includes(lowercasedTerm) ||
-                note.location.toLowerCase().includes(lowercasedTerm) ||
-                note.tags.some(tag => tag.toLowerCase().includes(lowercasedTerm))
-            )
-            .reverse();
-    }, [notes, debouncedSearch]);
+    // Neueste zuerst
+    const items = useMemo(() => [...notes ?? []].reverse(), [notes]);
+    const list = useList<Note>({
+        id: 'notes',
+        items,
+        defaultOrder: t('Newest first'),
+        matcher: term => note => note.title.toLowerCase().includes(term) || markdownSearchText(note.content).includes(term)
+            || note.location.toLowerCase().includes(term) || note.tags.some(tag => tag.toLowerCase().includes(term)),
+        filters: [
+            { key: 'tag', label: t('Tags'), values: n => n.tags },
+            { key: 'location', label: t('Place'), values: n => [n.location] },
+            { key: 'creator', label: t('Added by'), values: n => [n.creatorUsername] },
+        ],
+        columns: [
+            {
+                key: 'title', label: t('Title'), sort: n => n.title,
+                cell: n => <NameCell name={n.title} fallback={<StickyNote className="h-4 w-4" />}
+                    image={n.image ? <img src={thumbnailUrl(n.image)} onError={handleImageError} alt="" loading="lazy" className="h-full w-full object-cover" /> : undefined} />,
+            },
+            { key: 'location', label: t('Place'), className: 'hidden sm:table-cell', sort: n => n.location, cell: n => n.location },
+            { key: 'tags', label: t('Tags'), className: 'hidden md:table-cell', sort: n => n.tags.join(', '), cell: n => <span className="flex flex-wrap gap-1">{n.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</span> },
+        ],
+    });
 
     if (notes === null) {
         return (
@@ -113,91 +120,89 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 		);
     }
 
+    const actions = (note: Note) => (note.creatorUsername === user?.username || isCampaignDm(campaign, user?.username)) && (
+        <div className="flex gap-1">
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('Edit')} onClick={() => handleOpenForm(note)}><Pencil className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={t('Delete')} onClick={() => handleDeleteNote(note.id)}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+    );
+
+    /** Karte im Detailraster und als geöffneter Eintrag. */
+    const card = (note: Note) => (
+        <Card key={note.id} className="flex flex-col">
+            {note.image && (
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <button className="relative h-48 w-full cursor-pointer overflow-hidden rounded-t-lg group">
+                            <Image onError={handleImageError}
+                                src={note.image} 
+                                alt={note.title} 
+                                fill 
+                                className="object-cover transition-transform duration-300 group-hover:scale-105" 
+                                loading="lazy"
+                            />
+                            <ScanSearch className="absolute right-2 top-2 h-7 w-7 rounded bg-background/70 p-1" />
+                        </button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl h-auto p-2">
+                        <div className="relative w-full h-[80vh]">
+                            <Image onError={handleImageError} src={note.image} alt={note.title} fill className="object-contain rounded-md" />
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            )}
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <CardTitle className="font-headline text-2xl">{note.title}</CardTitle>
+                </div>
+                <CardDescription className="flex items-center gap-2 pt-1 text-xs">
+                    <MapPin className="h-4 w-4" />
+                    <span>{note.location}</span>
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="flex-grow">
+                {note.content && <RichText markdown={note.content} refs={note.refs} />}
+            </CardContent>
+            <CardFooter className="flex-col items-start gap-4 mt-4">
+                 <div className="flex flex-wrap gap-2">
+                    {note.tags.map(tag => (
+                        <Badge key={tag} variant="secondary">{tag}</Badge>
+                    ))}
+                 </div>
+                 <div className="flex justify-between items-center w-full">
+                    <p className="text-xs text-muted-foreground">{t('Added by')}: {note.creatorUsername}</p>
+                    {actions(note)}
+                 </div>
+            </CardFooter>
+        </Card>
+    );
+
     return (
         <>
             {confirmDialog}
-            <NoteFormDialog 
+            <NoteFormDialog
                 isOpen={isFormOpen}
                 onOpenChange={setFormOpen}
                 onSave={handleSaveNote}
                 note={editingNote}
             />
             <div>
-                <div className="flex flex-col md:flex-row gap-4 justify-between items-center mb-6">
-                    <div className="relative w-full md:max-w-md">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                        <Input
-                            placeholder={t('Search by title, content, location, or tag...')}
-                            className="pl-10"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
-                    <Button onClick={() => handleOpenForm()} className='w-full mt-2 md:mt-0 md:w-auto flex-shrink-0'>
-                        <PlusCircle className="mr-2 h-4 w-4"/>
-                        {t('Add Note')}
-                    </Button>
-                </div>
+                <PageHead icon={BookMarked} title={t('Books & Notes')}><Button className="cr-btn" onClick={() => handleOpenForm()}><PlusCircle className="h-4 w-4"/>{t('Add Note')}</Button></PageHead>
+                <ListToolbar
+                    list={list}
+                    placeholder={t('Search by title, content, location, or tag...')}
+                />
 
-                {filteredNotes.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {filteredNotes.map(note => (
-                            <Card key={note.id} className="flex flex-col">
-                                {note.image && (
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <button className="relative h-48 w-full cursor-pointer overflow-hidden rounded-t-lg group">
-                                                <Image onError={handleImageError}
-                                                    src={note.image} 
-                                                    alt={note.title} 
-                                                    fill 
-                                                    className="object-cover transition-transform duration-300 group-hover:scale-105" 
-                                                    loading="lazy"
-                                                />
-                                                <ScanSearch className='h-7 w-7' style={{zIndex: "99", position: "absolute", marginLeft: "395px", marginTop: "65px", color: "#000"}}/>
-                                            </button>
-                                        </DialogTrigger>
-                                        <DialogContent className="max-w-4xl h-auto p-2">
-                                            <div className="relative w-full h-[80vh]">
-                                                <Image onError={handleImageError} src={note.image} alt={note.title} fill className="object-contain rounded-md" />
-                                            </div>
-                                        </DialogContent>
-                                    </Dialog>
-                                )}
-                                <CardHeader>
-                                    <div className="flex justify-between items-start">
-                                        <CardTitle className="font-headline text-2xl">{note.title}</CardTitle>
-                                    </div>
-                                    <CardDescription className="flex items-center gap-2 pt-1 text-xs">
-                                        <MapPin className="h-4 w-4" />
-                                        <span>{note.location}</span>
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="flex-grow">
-                                    <p className="text-sm text-muted-foreground whitespace-pre-line">{note.content}</p>
-                                </CardContent>
-                                <CardFooter className="flex-col items-start gap-4 mt-4">
-                                     <div className="flex flex-wrap gap-2">
-                                        {note.tags.map(tag => (
-                                            <Badge key={tag} variant="secondary">{tag}</Badge>
-                                        ))}
-                                     </div>
-                                     <div className="flex justify-between items-center w-full">
-                                        <p className="text-xs text-muted-foreground">{t('Added by')}: {note.creatorUsername}</p>
-                                        {(note.creatorUsername === user?.username || isCampaignDm(campaign, user?.username)) && (
-                                            <div className="flex gap-1">
-                                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpenForm(note)}><Pencil className="h-4 w-4" /></Button>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeleteNote(note.id)}><Trash2 className="h-4 w-4" /></Button>
-                                            </div>
-                                        )}
-                                     </div>
-                                </CardFooter>
-                            </Card>
-                        ))}
-                    </div>
+                {list.visible.length > 0 ? (
+                    <ListBody list={list} rowKey={n => n.id} rowName={n => n.title} opened={detailId} onOpen={setDetailId} actions={actions}
+                        tile={n => <TileContent name={n.title} image={n.image ? thumbnailUrl(n.image) : undefined} fallback={<StickyNote />}
+                            meta={<>{n.location && <span>{n.location}</span>}{n.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</>}
+                            text={markdownPlainText(n.content)} />}
+                        detail={n => card(n)}
+                        card={n => card(n)} />
                 ) : (
-                    <div className="text-center py-16 border-2 border-dashed rounded-lg">
-                        <p className="text-muted-foreground">{searchTerm ? t('No notes match your search.') : t('No notes have been added yet. Add the first one!')}</p>
+                    <div className="cr-plain text-center py-16">
+                        <p className="text-muted-foreground">{list.isFiltered ? t('No notes match your search.') : t('No notes have been added yet. Add the first one!')}</p>
                     </div>
                 )}
             </div>

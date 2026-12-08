@@ -1,12 +1,14 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Hammer, Minus, Plus, Search, FlaskConical, ArrowRight, Users } from 'lucide-react';
+import { Fragment } from 'react';
+import { ArrowDown, Hammer, Minus, Plus, Search, FlaskConical, ArrowRight, Users } from 'lucide-react';
 import type { Grimoire, InventoryItem, Recipe } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
 import { thumbnailUrl } from '@/lib/image-url';
 import { cn } from '@/lib/utils';
+import { PageHead } from '../character/sheet-art';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -110,7 +112,7 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
 
     if (entries.length === 0) {
         return (
-            <div className="p-12 text-center text-slate-500 border-2 border-dashed border-slate-800 rounded-xl">
+            <div className="cr-plain p-12 text-center">
                 <Hammer className="mx-auto mb-4 opacity-20" size={48} />
                 <p>{t('You do not know any recipes with ingredients yet.')}</p>
             </div>
@@ -123,30 +125,28 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
         .find(e => e && e.info.max > 0);
 
     return (
-        <div className="grid gap-5 md:grid-cols-[minmax(260px,330px)_1fr] items-start" data-testid="crafting-bench">
+        <div data-testid="crafting-bench">
+            <PageHead icon={Hammer} title={t('Workbench')} />
+            <div className="cr-split">
             {/* Rezepte */}
-            <aside className="rounded-lg border border-slate-700 bg-slate-900/60 p-3 space-y-3 md:sticky md:top-20">
+            <aside className="cr-frame space-y-3">
                 <div className="relative">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                         value={search} onChange={e => setSearch(e.target.value)} className="pl-8"
                         placeholder={t('Search recipe or ingredient...')} aria-label={t('Search recipe or ingredient...')}
                     />
                 </div>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Filter')}>
+                <div className="cr-seg cr-fill" role="group" aria-label={t('Filter')}>
                     {([['craftable', t('Craftable')], ['near', t('Almost')], ['all', t('All')]] as [Filter, string][]).map(([key, label]) => (
-                        <button
-                            key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}
-                            className={cn('rounded-full border px-3 py-0.5 text-sm transition-colors',
-                                filter === key ? 'border-amber-500 bg-amber-500/10 text-amber-400' : 'border-slate-700 text-slate-400 hover:text-slate-200')}
-                        >
+                        <button key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}>
                             {label} <span className="tabular-nums opacity-70">{counts[key]}</span>
                         </button>
                     ))}
                 </div>
-                <div className="grid gap-1 max-h-[420px] overflow-y-auto pr-1">
+                <div className="grid gap-1 max-h-[60vh] overflow-y-auto pr-1">
                     {shown.length === 0 && (
-                        <p className="px-2 py-3 text-sm text-slate-500">{t('No recipes in this filter. “All” shows every recipe you know.')}</p>
+                        <p className="px-2 py-3 text-sm">{t('No recipes in this filter. “All” shows every recipe you know.')}</p>
                     )}
                     {shown.map(({ recipe, info }) => {
                         const rarity = rarityOf(recipe);
@@ -155,20 +155,18 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                             <button
                                 key={recipe.id} type="button" onClick={() => select(recipe.id)} aria-current={active}
                                 data-testid="craft-recipe" data-recipe-id={recipe.id} data-state={info.state}
-                                className={cn('grid grid-cols-[36px_1fr_auto] items-center gap-2.5 rounded-md border px-2 py-1.5 text-left transition-colors',
-                                    active ? 'border-amber-500 bg-slate-800' : 'border-transparent hover:bg-slate-800/70')}
+                                className="cr-item"
                             >
-                                <ItemThumb recipe={recipe} color={rarity?.color} size="sm" dim={info.state === 'no'} />
-                                <span className="min-w-0">
-                                    <span className="block truncate font-bold leading-tight text-slate-100">{recipe.name}</span>
-                                    <span className="block truncate text-xs text-slate-500">
+                                <ItemThumb recipe={recipe} color={rarity?.color} dim={info.state === 'no'} />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-bold leading-tight">{recipe.name}</span>
+                                    <span className="block truncate text-sm">
                                         {recipe.components.map(c => byId.get(c.recipeId)?.name ?? t('Unknown Ingredient')).join(' · ')}
                                     </span>
                                 </span>
                                 {info.state === 'ok' && (
                                     <span
-                                        className={cn('inline-flex items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums',
-                                            info.ownMax < 1 ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400')}
+                                        className={"inline-flex items-center gap-1 font-bold tabular-nums"}
                                         title={info.ownMax < 1 ? t('Uses ingredients from a group inventory') : undefined}
                                         data-testid="craft-uses-group" data-uses-group={info.ownMax < 1}
                                     >
@@ -176,8 +174,8 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                                         {info.max}×
                                     </span>
                                 )}
-                                {info.state === 'near' && <span className="rounded-full bg-amber-500/15 px-2 text-xs font-bold text-amber-400">{t('1 missing')}</span>}
-                                {info.state === 'no' && <span className="text-xs text-slate-500">{t('{{count}} missing', { count: info.missing.length })}</span>}
+                                {info.state === 'near' && <span className="text-sm font-bold">{t('1 missing')}</span>}
+                                {info.state === 'no' && <span className="text-sm">{t('{{count}} missing', { count: info.missing.length })}</span>}
                             </button>
                         );
                     })}
@@ -186,24 +184,13 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
 
             {/* Werkbank */}
             {selected && (
-                <div ref={benchRef} className="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900/60 p-5 md:p-7 space-y-6" aria-live="polite">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <div ref={resultRef}>
-                            <ItemThumb recipe={selected.recipe} color={rarityOf(selected.recipe)?.color} size="lg" />
-                        </div>
-                        <div className="min-w-0">
-                            {rarityOf(selected.recipe) && (
-                                <div className="text-xs font-bold uppercase tracking-widest" style={{ color: rarityOf(selected.recipe)?.color }}>{rarityOf(selected.recipe)?.name}</div>
-                            )}
-                            <h3 className="font-headline text-2xl md:text-3xl text-slate-100">{selected.recipe.name}</h3>
-                            {selected.recipe.description && <p className="mt-1 max-w-prose text-sm text-slate-400 line-clamp-3">{selected.recipe.description}</p>}
-                        </div>
-                    </div>
+                <section ref={benchRef} className="cr-pan relative" aria-live="polite"><div className="cr-in space-y-5">
+                    <h3 className="cr-rib"><Hammer />{selected.recipe.name}</h3>
+                    {selected.recipe.description && <p className="line-clamp-3">{selected.recipe.description}</p>}
 
-                    <div className="space-y-3">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t('Required Materials')}</p>
-                        <div className="flex flex-wrap gap-3">
-                            {selected.info.parts.map(part => {
+                    <div className="cr-bench">
+                        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-4" aria-label={t('Required Materials')}>
+                            {selected.info.parts.map((part, index) => {
                                 const ingredient = byId.get(part.recipeId);
                                 const need = ingredientTotal(part.quantity, amount);
                                 const ok = part.have >= need;
@@ -214,43 +201,51 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                                 const Tag = craftable ? 'button' : 'div';
                                 const groupNames = groupNeed?.options.map(o => o.name) ?? [];
                                 return (
+                                    <Fragment key={part.recipeId}>
+                                    {index > 0 && <Plus className="cr-plus" aria-hidden="true" />}
                                     <Tag
-                                        key={part.recipeId} type={craftable ? 'button' : undefined}
+                                        type={craftable ? 'button' : undefined}
                                         onClick={craftable ? () => select(part.recipeId, true) : undefined}
                                         data-testid="craft-part" data-ok={ok} data-from-group={fromGroup}
                                         title={fromGroup
                                             ? `${ingredient?.name ?? t('Unknown Ingredient')}: ${part.have} / ${need} – ${t('rest from {{inventory}}', { inventory: groupNames.join(', ') })}`
                                             : `${ingredient?.name ?? t('Unknown Ingredient')}: ${part.have} / ${need}`}
-                                        className={cn('grid w-[104px] justify-items-center gap-1.5 text-center', craftable && 'cursor-pointer group')}
+                                        className={cn('grid w-28 justify-items-center gap-1.5 text-center', craftable && 'cursor-pointer group')}
                                     >
-                                        <span className={cn('relative grid h-[84px] w-[84px] place-items-center rounded-lg border-2 bg-slate-800',
-                                            ok ? 'border-emerald-500' : fromGroup ? 'border-amber-500 bg-amber-500/10' : 'border-red-500 bg-red-500/10',
-                                            craftable && 'group-hover:ring-4 group-hover:ring-amber-500/20')}>
+                                        <span className={cn('relative grid h-[84px] w-[84px] place-items-center rounded-lg border-2 bg-card',
+                                            ok ? 'border-emerald-500' : fromGroup ? 'border-primary bg-primary/10' : 'border-red-500 bg-red-500/10',
+                                            craftable && 'group-hover:ring-4 group-hover:ring-primary/20')}>
                                             <ItemImage recipe={ingredient} className={cn('h-12 w-12', !ok && !fromGroup && 'opacity-50')} />
-                                            {fromGroup && <Users className="absolute right-1 top-1 h-4 w-4 text-amber-400" aria-hidden />}
-                                            <span className={cn('absolute -bottom-2.5 rounded-full border bg-slate-950 px-2 text-xs font-bold tabular-nums',
-                                                ok ? 'border-emerald-500 text-emerald-400' : fromGroup ? 'border-amber-500 text-amber-400' : 'border-red-500 text-red-400')}>
+                                            {fromGroup && <Users className="absolute right-1 top-1 h-4 w-4 text-primary" aria-hidden />}
+                                            <span className={cn('absolute -bottom-2.5 rounded-full border bg-card px-2 text-xs font-bold tabular-nums',
+                                                ok ? 'border-emerald-500 text-emerald-800' : fromGroup ? 'border-primary text-primary' : 'border-red-500 text-destructive')}>
                                                 {part.have}/{need}
                                             </span>
                                         </span>
-                                        <span className="mt-2 text-[13px] leading-tight text-slate-200">{ingredient?.name ?? t('Unknown Ingredient')}</span>
+                                        <span className="mt-2 text-sm leading-tight text-foreground">{ingredient?.name ?? t('Unknown Ingredient')}</span>
                                         {fromGroup && groupNeed && (
-                                            <span className="text-[11px] leading-tight text-amber-400">
+                                            <span className="text-xs leading-tight text-primary">
                                                 {groupNames.length === 1
                                                     ? t('+{{count}} from {{inventory}}', { count: groupNeed.missing, inventory: groupNames[0] })
                                                     : t('+{{count}} from a group inventory', { count: groupNeed.missing })}
                                             </span>
                                         )}
-                                        {craftable && <span className="text-[11px] text-amber-400">{t('craftable')} →</span>}
+                                        {craftable && <span className="text-xs text-primary">{t('craftable')} →</span>}
                                     </Tag>
+                                    </Fragment>
                                 );
                             })}
+                        </div>
+                        <ArrowDown className="cr-arrow" aria-hidden="true" />
+                        <div ref={resultRef} className="cr-result" style={rarityOf(selected.recipe)?.color ? { borderColor: rarityOf(selected.recipe)?.color } : undefined} title={rarityOf(selected.recipe)?.name}>
+                            <ItemImage recipe={selected.recipe} className="h-20 w-20" />
+                            <b>{selected.recipe.name}</b><span>×{amount}</span>
                         </div>
                     </div>
 
                     {subRecipe && (
-                        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500 bg-amber-500/10 px-4 py-2.5 text-sm">
-                            <Hammer className="h-4 w-4 text-amber-400" />
+                        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary bg-primary/10 px-4 py-2.5 text-sm">
+                            <Hammer className="h-4 w-4 text-primary" />
                             <span><b>{subRecipe.recipe.name}</b> {t('is missing but can be crafted from your inventory.')}</span>
                             <Button variant="outline" size="sm" className="ml-auto" onClick={() => select(subRecipe.recipe.id, true)}>
                                 {t('Craft first')} <ArrowRight className="ml-1 h-4 w-4" />
@@ -259,8 +254,8 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                     )}
 
                     {max > 0 && needs.length > 0 && (
-                        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-500/60 bg-amber-500/10 px-4 py-2.5 text-sm" data-testid="craft-group-hint">
-                            <Users className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-primary/60 bg-primary/10 px-4 py-2.5 text-sm" data-testid="craft-group-hint">
+                            <Users className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                             <span>
                                 {t('{{count}} ingredient(s) will be taken from group inventories:', { count: needs.length })}{' '}
                                 <b>{needs.map(n => `${byId.get(n.part.recipeId)?.name ?? t('Unknown Ingredient')} (${n.missing}×)`).join(', ')}</b>.{' '}
@@ -269,17 +264,17 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                         </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-4 border-t border-slate-700 pt-5">
-                        <div className="inline-flex items-center overflow-hidden rounded-md border border-slate-700" role="group" aria-label={t('Quantity')}>
-                            <button type="button" className="grid h-9 w-9 place-items-center bg-slate-800 disabled:opacity-30" onClick={() => setQuantity(amount - 1)} disabled={amount <= 1} aria-label={t('Less')}>
+                    <div className="flex flex-wrap items-center gap-4 border-t border-input pt-5">
+                        <div className="inline-flex items-center overflow-hidden rounded-md border border-input" role="group" aria-label={t('Quantity')}>
+                            <button type="button" className="grid h-9 w-9 place-items-center bg-card disabled:opacity-30" onClick={() => setQuantity(amount - 1)} disabled={amount <= 1} aria-label={t('Less')}>
                                 <Minus className="h-4 w-4" />
                             </button>
                             <output className="min-w-[44px] text-center font-bold tabular-nums" data-testid="craft-quantity">{amount}</output>
-                            <button type="button" className="grid h-9 w-9 place-items-center bg-slate-800 disabled:opacity-30" onClick={() => setQuantity(amount + 1)} disabled={amount >= max} aria-label={t('More')}>
+                            <button type="button" className="grid h-9 w-9 place-items-center bg-card disabled:opacity-30" onClick={() => setQuantity(amount + 1)} disabled={amount >= max} aria-label={t('More')}>
                                 <Plus className="h-4 w-4" />
                             </button>
                         </div>
-                        <span className="text-sm text-slate-500">
+                        <span className="text-sm text-muted-foreground">
                             {max > 0
                                 ? (max > selected.info.ownMax
                                     ? t('at most {{count}}× including group inventories', { count: max })
@@ -288,20 +283,21 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                         </span>
                         <Button
                             onClick={craft} disabled={max < 1 || busy}
-                            className="w-full sm:w-auto sm:ml-auto bg-amber-600 hover:bg-amber-500 text-white font-bold shadow-lg shadow-amber-900/30"
+                            className="cr-btn w-full sm:ml-auto sm:w-auto"
                         >
                             <Hammer className="mr-2 h-4 w-4" />
                             {max < 1 ? t('Missing Materials') : t('Craft {{count}}×', { count: amount })}
                         </Button>
                     </div>
-                </div>
+                </div></section>
             )}
+            </div>
 
             {/* Auswahl: aus welchem Gruppeninventar fehlende Zutaten kommen */}
             <Dialog open={!!sourcePick} onOpenChange={open => { if (!open) setSourcePick(null); }}>
                 <DialogContent className="sm:max-w-md" data-testid="craft-source-dialog">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-amber-400" />{t('Take ingredients from group inventory')}</DialogTitle>
+                        <DialogTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-primary" />{t('Take ingredients from group inventory')}</DialogTitle>
                         <DialogDescription>
                             {t('Your own inventory is used first. Choose where the missing rest should come from.')}
                         </DialogDescription>
@@ -312,9 +308,9 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                             const labelId = `craft-source-${need.part.recipeId}`;
                             return (
                                 <fieldset key={need.part.recipeId} className="space-y-2">
-                                    <legend id={labelId} className="text-sm font-semibold text-slate-200">
+                                    <legend id={labelId} className="text-sm font-semibold text-foreground">
                                         {name}: {t('{{count}} from a group inventory', { count: need.missing })}
-                                        {need.part.have > 0 && <span className="font-normal text-slate-500"> · {t('{{count}} from your inventory', { count: need.part.have })}</span>}
+                                        {need.part.have > 0 && <span className="font-normal text-muted-foreground"> · {t('{{count}} from your inventory', { count: need.part.have })}</span>}
                                     </legend>
                                     <RadioGroup
                                         aria-labelledby={labelId}
@@ -327,7 +323,7 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                                                 <div key={option.name} className="flex items-center gap-2">
                                                     <RadioGroupItem value={option.name} id={id} />
                                                     <Label htmlFor={id} className="font-normal">
-                                                        {option.name} <span className="text-slate-500">({t('{{count}} available', { count: option.have })})</span>
+                                                        {option.name} <span className="text-muted-foreground">({t('{{count}} available', { count: option.have })})</span>
                                                     </Label>
                                                 </div>
                                             );
@@ -342,7 +338,7 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
                         <Button
                             onClick={confirmSources}
                             disabled={!sourcePick || sourcePick.needs.some(n => !sourcePick.choice[n.part.recipeId])}
-                            className="bg-amber-600 hover:bg-amber-500 text-white font-bold"
+                            className="cr-btn"
                         >
                             <Hammer className="mr-2 h-4 w-4" />{t('Craft {{count}}×', { count: amount })}
                         </Button>
@@ -356,18 +352,13 @@ export function CraftingPanel({ grimoire, inventory, groupInventories = [], onCr
 function ItemImage({ recipe, className }: { recipe: Recipe | undefined; className?: string }) {
     return recipe?.image
         ? <img onError={handleImageError} src={thumbnailUrl(recipe.image)} alt="" className={cn('object-contain', className)} />
-        : <FlaskConical className={cn('text-amber-500/50', className)} strokeWidth={1.5} />;
+        : <FlaskConical className={cn('text-primary', className)} strokeWidth={1.5} />;
 }
 
-function ItemThumb({ recipe, color, size, dim }: { recipe: Recipe; color?: string | null; size: 'sm' | 'lg'; dim?: boolean }) {
-    const border = color || 'rgb(51 65 85)';
-    return size === 'sm' ? (
-        <span className={cn('grid h-9 w-9 place-items-center rounded-md border-2 bg-slate-800', dim && 'opacity-50')} style={{ borderColor: border }}>
+function ItemThumb({ recipe, color, dim }: { recipe: Recipe; color?: string | null; dim?: boolean }) {
+    return (
+        <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-md border-2 bg-[#fff6dd]', dim && 'opacity-60')} style={{ borderColor: color || '#a67b49' }}>
             <ItemImage recipe={recipe} className="h-6 w-6" />
-        </span>
-    ) : (
-        <span className="grid h-[104px] w-[104px] place-items-center rounded-xl border-[3px] bg-slate-800" style={{ borderColor: border, boxShadow: `0 0 0 4px rgb(0 0 0 / .25), 0 0 26px -6px ${border}` }}>
-            <ItemImage recipe={recipe} className="h-16 w-16" />
         </span>
     );
 }
@@ -379,7 +370,7 @@ function sparkle(target: HTMLElement | null, container: HTMLElement | null) {
     const c = container.getBoundingClientRect();
     for (let i = 0; i < 14; i++) {
         const spark = document.createElement('span');
-        spark.className = 'pointer-events-none absolute h-2 w-2 rounded-full bg-amber-400';
+        spark.className = 'pointer-events-none absolute h-2 w-2 rounded-full bg-primary';
         spark.style.left = `${t.left - c.left + t.width / 2}px`;
         spark.style.top = `${t.top - c.top + t.height / 2}px`;
         container.appendChild(spark);

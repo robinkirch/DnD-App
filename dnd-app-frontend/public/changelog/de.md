@@ -5,13 +5,42 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.27.0 – 2026-12-07
+## 1.37.0 – 2026-12-08
+
+### Neu
+- **Kampagnen im neuen Look:** Alle Reiter liegen jetzt auf Pergament in einer gezeichneten Stube, vom Charakterbogen bis zum Protokoll. Hell und dunkel schaltest du wie auf der Startseite um.
+- **Wähle dein Design:** Taverne, Barbar, Waldläufer oder Kleriker. Du findest die Auswahl im Charakter-Reiter, als Spielleiter oben in der Kampagne. Sie gilt nur für dich, unabhängig von der Klasse deines Charakters.
+- **Schwarzes Brett:** Aufträge hängen jetzt an einem Anschlagbrett mit Dach und Ortsschild.
+- **Karten aufgeräumt (Spielleiter):** Bearbeiten, Stempel für Spieler und Löschen findest du jetzt im Menü „…“ an der Karte.
+- **Die Karte liegt auf dem Tisch:** Öffnest du eine Karte im eigenen Tab, liegt sie auf eurem Stammtisch. Zoom heraus, bis du den ganzen Tisch siehst, oder viel näher heran als bisher. Hell oder dunkel wie auf der Startseite, und die Werkzeuge lassen sich ausblenden.
+- **Würfelfenster:** Die Würfel rollen jetzt in einem eigenen Fenster unten rechts. Verschiebe es an der Leiste, zieh es an den Ecken größer oder kleiner. Lieber wie bisher über den ganzen Bildschirm? Das stellst du für dich im Profil oder am Würfel-Knopf ein, für Kampagne und Kartentisch getrennt.
+- **Nur für dich würfeln:** Wähle am Würfel-Knopf oder über deinem Bogen, wer deine Würfe sieht: alle oder nur du und der Spielleiter.
+- **„?“-Wurf:** An derselben Stelle kannst du „?“ wählen. Dann rollen Würfel voller Fragezeichen, und das Ergebnis sieht nur der Spielleiter in seinem Würfelprotokoll.
+- **Rucksack als Ausrüstungsplatz:** Du legst ihn jetzt auch bei der aktiven Ausrüstung an. Wird nach Gewicht gespielt, erhöht er dein Tragegewicht.
+- **Rucksäcke einstellen (Spielleiter):** In den Inventar-Einstellungen legst du fest, ob deine Runde Rucksäcke anlegen kann. Wie viel ein Rucksack bringt, steht in den Metadaten des Rezepts, zum Beispiel `{ "slots": 4, "carryWeight": 15 }`.
+- **Tabelle, Raster oder Detailraster:** Für Grimoire, Bestiarium und Notizen wählst du zwischen einer sortierbaren Tabelle, kleinen Kacheln und den bisherigen großen Karten. Ein Klick auf eine Zeile oder Kachel öffnet den Eintrag. Deine Ansicht bleibt gemerkt.
+- **Bessere Filter:** Suche, Filter und Sortierung stehen zusammen über der Liste. Du kannst mehrere Werte gleichzeitig wählen, zum Beispiel zwei Kategorien, und siehst die Zahl der Treffer.
+- **Kampagnenprotokoll durchsuchen:** Suche in Sessions und Notizen. Als Spielleiter findest du auch einzelne Ereignisse und filterst nach Person oder Session, als Chronik oder als Liste: links die Sessions, rechts der Inhalt.
+
+### Behoben
+- Das Öffnen mancher Spielerinventare konnte den Browser zum Absturz bringen.
+- Session-Notizen gehen nicht mehr verloren, wenn du direkt nach dem Tippen den Reiter wechselst.
+- Auf dem Handy lassen sich die Reiter einer Kampagne jetzt seitlich verschieben, alle sind erreichbar.
+
+## 1.31.0 – 2026-12-07
 
 ### Neu
 - **Einladung per Link (Spielleiter):** Statt Benutzernamen einzutippen, schickst du deiner Runde einen Link. Du bestimmst, wie viele Tage er gilt, und kannst ihn jederzeit deaktivieren. Du findest ihn im Menü „…“ am Tisch und in den Kampagnen-Einstellungen.
 - **Einer Kampagne beitreten:** Öffne den Link, melde dich an oder leg ein Konto an, und schon sitzt du mit am Tisch.
 - **Spieler entfernen (Spielleiter):** In den Kampagnen-Einstellungen unter „Grimoire & Spieler“. Charakter und Inventar bleiben für eine Rückkehr erhalten.
 - **Items ehemaliger Spieler (Spielleiter):** Hat ein entfernter Spieler noch etwas im Inventar, findest du ihn im Reiter „Charakter“ in der Auswahl unter „Ehemalige Spieler“ und kannst seine Items weitergeben.
+- **Spieler auf der Karte (Spielleiter):** Unter den Stempeln stehen jetzt die Bilder deiner Spieler. Zieh sie auf die Karte und versetze sie, wie du magst. Ein Spieler darf auch mehrere Figuren haben, zum Beispiel für Begleiter.
+- **Kriegsnebel (Spielleiter):** Verdecke eine Karte mit Nebel und wische frei, was deine Runde schon entdeckt hat. Für die Spieler zieht er langsam über die Karte und verdeckt auch Spielerfiguren und deine Markierungen. Farbe, Richtung und Rand stellst du unter „Aussehen“ ein.
+- **Karte im eigenen Tab:** „In neuem Tab öffnen“ zeigt die Karte im ganzen Fenster, mit Stempeln, Malen und Würfeln. Praktisch für einen zweiten Bildschirm.
+- **Passende Stempelgröße (Spielleiter):** Beim Hochladen oder Bearbeiten einer Karte liegt eine Spielerfigur auf der Vorschau. Zieh sie auf die richtige Größe, zum Beispiel auf ein Feld des Rasters. Die Stempel wachsen dann beim Zoomen mit.
+- **Würfelprotokoll (Spielleiter):** Am rechten Rand klappst du die letzten 50 Würfe deiner Runde ein und aus, auch neben der Karte.
+- **Bestiarium und Notizen schöner schreiben:** Beschreibungen haben jetzt denselben Editor wie das Kampagnenprotokoll, mit Formatierung, Hinweiskästen und Verweisen auf Spieler, Items, Kreaturen und Aufträge.
+- **Konto löschen:** Ganz unten in deinem Profil. Du bestätigst es mit deinem Passwort. Charakter und Items bleiben deiner Gruppe erhalten, aber ohne deinen Benutzernamen.
 - **Die Startseite ist jetzt eine Taverne:** Der Wirt begrüßt dich, und jede Kampagne ist ein Tisch, an dem deine Runde sitzt. Jeder Spieler hat eine feste Figur. Große Runden bekommen einen langen Tisch.
 - **Hell oder dunkel:** Startseite und Vorlagen-Builder richten sich nach deinem Gerät. Ein Klick auf Sonne oder Mond in der Kopfzeile schaltet um.
 - **Bibliothek (Spielleiter):** Grimoires stehen als Bücher im Regal, das gewählte liegt aufgeschlagen darunter. Farbe, Symbol und Text des Einbands suchst du selbst aus.
@@ -20,6 +49,9 @@
 - **Willkommen in der Taverne:** Neben dem Lager steht jetzt eine kleine Taverne mit Licht im Fenster. Beim Anmelden geht die Tür auf, und du trittst ein.
 
 ### Verbessert
+- Der Name der Kampagne steht jetzt über dem Tisch.
+- Kriegsnebel: Der Spielleiter sieht eine klare Linie, wo der Nebel endet.
+- Karten lassen sich doppelt so weit vergrößern wie bisher.
 - Fehlt dir in einer Kampagne der Charaktername, zeigt das gelbe Ausrufezeichen jetzt auch im Menü und im Profil, wo du ihn einträgst.
 - Kampagne kopieren und löschen findest du jetzt im Menü „…“ am Tisch.
 - Das Licht beim Betreten der Taverne ist dunkler und blendet nicht mehr.
@@ -30,6 +62,10 @@
 - Niemand kann dich mehr ohne deine Zustimmung in eine Kampagne eintragen.
 
 ### Behoben
+- Eigene Würfe rollen jetzt immer sofort los, statt manchmal erst nach ein paar Sekunden.
+- Ein falsches aktuelles Passwort im Profil meldet dich nicht mehr ab, du siehst nur noch den Hinweis.
+- Auf Karten mit eigener Stempelgröße wächst und schrumpft jetzt auch die Beschriftung mit.
+- Verschobene Markierungen springen auf der Karte nicht mehr kurz an die alte Stelle zurück.
 - Rezepte mit Mengen wie „1/2“ oder „Etwas“ lassen sich wieder speichern. Die Werkbank rechnet jetzt damit: Verbraucht werden ganze Stücke, zwei Tränke mit je „1/2“ Kraut brauchen also ein Kraut. „Etwas“ zählt als ein Stück.
 - Ist kein Tragegewicht eingestellt, gelten wieder die Inventarplätze der Kampagne, und das Inventar zeigt die belegten Plätze.
 - Ab neun Personen (mit Spielleiter) sitzt die Runde am langen Tisch.

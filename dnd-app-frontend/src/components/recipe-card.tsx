@@ -206,7 +206,7 @@ function RecipeCard({ recipe, grimoire, canEdit, canOpenMore = true, permissionL
 
                 <CardContent className="flex-grow">
                     {!hasPartialAccess && (
-                        <Accordion type="single" collapsible>
+                        <Accordion type="single" collapsible defaultValue={canOpenMore ? undefined : 'ingredients'}>
                             {recipe.components && recipe.components.length > 0 && (
                                 <AccordionItem value="ingredients">
                                     <AccordionTrigger>{t('Ingredients')}</AccordionTrigger>

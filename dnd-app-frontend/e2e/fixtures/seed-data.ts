@@ -103,7 +103,7 @@ export const RECIPES = {
     tasche: {
         id: 'e2e-magische-tasche', name: 'Kleine Magische Tasche', rarityId: R.selten.id, categoryIds: [C.rezept.id, C.gegenstand.id],
         description: 'Ein handtellergroßer Beutel aus tiefblauem Samt, innen deutlich größer als außen.',
-        value: '100', isBackpack: true, metadata: { slots: 2 }, aliases: 'Beutel, Tasche',
+        value: '100', isBackpack: true, metadata: { slots: 2, carryWeight: 10 }, aliases: 'Beutel, Tasche',
     },
     schluessel: {
         id: 'e2e-kellerschluessel', name: 'Alter Kellerschlüssel', rarityId: R.gewoehnlich.id, categoryIds: [C.relikt.id],

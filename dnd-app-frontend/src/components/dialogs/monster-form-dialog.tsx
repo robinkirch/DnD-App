@@ -25,7 +25,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { RefEditor } from '@/components/refs/ref-editor';
 import {
   Select,
   SelectContent,
@@ -152,8 +152,8 @@ export function MonsterFormDialog({ isOpen, onOpenChange, onSave, monster, campa
     onOpenChange(false);
   }
 
-  // Hilfskomponente für die Checkbox-Listen
-  const DamageTypeList = ({ title, fieldName }: { title: string, fieldName: keyof FormData }) => (
+  // Checkbox-Listen (Funktion statt Komponente: sonst bei jedem Rendern neu eingehängt, das nimmt dem Editor den Fokus)
+  const damageTypeList = (title: string, fieldName: keyof FormData) => (
     <FormField
       control={form.control}
       name={fieldName as any}
@@ -187,7 +187,7 @@ export function MonsterFormDialog({ isOpen, onOpenChange, onSave, monster, campa
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="font-headline">{monster ? t('Edit Creature') : t('Add New Creature')}</DialogTitle>
           <DialogDescription>{t('Detail a new creature for the bestiary.')}</DialogDescription>
@@ -291,15 +291,16 @@ export function MonsterFormDialog({ isOpen, onOpenChange, onSave, monster, campa
             <FormField control={form.control} name="description" render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('Description')}</FormLabel>
-                <FormControl><Textarea rows={3} {...field} /></FormControl>
+                <RefEditor key={monster?.id ?? 'new'} initial={monster?.description ?? ''} refs={monster?.refs} onChange={field.onChange} emptyText={t('No text yet.')} label={t('Description')} className="max-h-80" />
+                <FormMessage />
               </FormItem>
             )} />
 
             {/* Hier kommen die drei neuen ID-Listen */}
             <div className="space-y-6">
-                <DamageTypeList title="Resistances" fieldName="resistances" />
-                <DamageTypeList title="Immunities" fieldName="immunities" />
-                <DamageTypeList title="Vulnerabilities" fieldName="vulnerabilities" />
+                {damageTypeList("Resistances", "resistances")}
+                {damageTypeList("Immunities", "immunities")}
+                {damageTypeList("Vulnerabilities", "vulnerabilities")}
             </div>
 
             <DialogFooter>

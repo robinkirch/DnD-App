@@ -24,7 +24,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { RefEditor } from '@/components/refs/ref-editor';
 import { Upload } from 'lucide-react';
 import Image from 'next/image';
 import { logger } from '@/lib/logger';
@@ -126,7 +126,7 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl">
             <DialogHeader>
               <DialogTitle className="font-headline">{note ? t('Edit Note') : t('Add New Note')}</DialogTitle>
               <DialogDescription>
@@ -177,7 +177,7 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
                 <FormField control={form.control} name="content" render={({ field }) => (
                     <FormItem>
                         <FormLabel>{t('Content')}</FormLabel>
-                        <FormControl><Textarea className="min-h-32" placeholder={t('Transcribe the content of the note here.')} {...field} /></FormControl>
+                        <RefEditor key={note?.id ?? 'new'} initial={note?.content ?? ''} refs={note?.refs} onChange={field.onChange} emptyText={t('No text yet.')} label={t('Content')} className="max-h-80" />
                         <FormMessage />
                     </FormItem>
                 )} />

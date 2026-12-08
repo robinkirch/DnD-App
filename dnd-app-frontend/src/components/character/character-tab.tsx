@@ -6,7 +6,7 @@ import {
     computeSheet, isCampaignDm, trackStatus,
     type Campaign, type CharacterData, type RollSource, type TrackStatus,
 } from '@tavern/shared';
-import { Award, BookOpen, Check, Dices, EyeOff, Loader2, Pencil, SlidersHorizontal } from 'lucide-react';
+import { Award, Check, Loader2, Pencil, ScrollText, SlidersHorizontal, Sparkle } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
@@ -18,6 +18,7 @@ import {
     startPhase, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
+import { RollAudienceSelect, audienceFlags } from '@/components/dice/roll-audience';
 import { RollBreakdown } from '@/components/dice/roll-breakdown';
 import {
     queryKeys, useCampaignTemplate, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories, useProgression, useRolls,
@@ -25,10 +26,11 @@ import {
 } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { designOf } from '@/components/campaign-room/campaign-room';
 import { CharacterSheet } from './character-sheet';
+import { D20, NameRibbon } from './sheet-art';
 import { useTourPage } from '@/components/tour/tour-provider';
 import {
     AdvanceDialog, AwardDialog, BonusDialog, EquipmentSlots, PhasePanel, SpellDetailDialog, SpellPickerDialog,
@@ -156,7 +158,6 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     }, [template, lang]);
     const [variant, setVariant] = useState('none');
     const [target, setTarget] = useState('');
-    const [hidden, setHidden] = useState(false);
     const diceOverlay = useDiceOverlay();
 
     const onRoll = async (source: RollSource) => {
@@ -164,10 +165,10 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
         try {
             const result = await rollDice(campaign.id, {
                 source, username: selected, variant: variant === 'none' ? undefined : variant,
-                target: target.trim() ? Number(target) : undefined, hidden: isDm && hidden,
+                target: target.trim() ? Number(target) : undefined, ...audienceFlags(diceOverlay?.audience),
             });
             if (diceOverlay) diceOverlay.show(result);
-            else toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
+            else toast({ title: `${result.label}: ${result.total ?? '?'}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
             await invalidate(queryKeys.rolls(campaign.id));
         } catch (error) {
             toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });
@@ -199,53 +200,54 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
 
     // ---------------------------------------------------------------- Darstellung
     if (!campaign.grimoireId) {
-        return <div className="text-center py-10 border-2 border-dashed rounded-lg text-muted-foreground">{t('Character sheets need a linked grimoire.')}</div>;
+        return <div className="cr-plain text-center">{t('Character sheets need a linked grimoire.')}</div>;
     }
     if (templateQuery.isError || charactersQuery.isError) {
-        return <div className="text-center py-10 border-2 border-dashed rounded-lg text-muted-foreground">{t('The character sheet could not be loaded.')}</div>;
+        return <div className="cr-plain text-center">{t('The character sheet could not be loaded.')}</div>;
     }
     if (!info || !template || charactersQuery.isPending) {
         return <div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-64" /><Skeleton className="h-64" /><Skeleton className="h-64" /></div>;
     }
     if (isDm && characters.length === 0) {
-        return <div className="text-center py-10 border-2 border-dashed rounded-lg text-muted-foreground">{t('No players in this campaign yet.')}</div>;
+        return <div className="cr-plain text-center">{t('No players in this campaign yet.')}</div>;
     }
 
+    const member = campaign.invitedUsernames.find(u => u.username === selected);
     const spells = spellsQuery.data ?? [];
     const updateAvailable = info.latestVersion !== null && info.latestVersion > info.version;
     const ownSpellKeys = (list: string) => Object.values((draft?.lists?.[list] ?? {}) as Record<string, any>).map(e => String(e?.spell ?? ''));
 
     return (
-        <div className="flex flex-col gap-4" data-testid="character-tab">
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3" data-tour="character-toolbar" data-testid="character-toolbar">
+        <div className="cr-glass" data-testid="character-tab">
+            <div className="cr-ban" data-tour="character-toolbar" data-testid="character-toolbar">
+                <div className="cr-name">
+                <NameRibbon /><Sparkle className="h-5 w-5" aria-hidden="true" />
                 {isDm && !controlled ? (
                     <Select value={selected ?? characters[0]?.username ?? ''} onValueChange={username => { if (timer.current) { clearTimeout(timer.current); timer.current = null; void flush(); } setSelected(username); }}>
                         <SelectTrigger className="w-56" aria-label={t('Character')} data-testid="character-select"><SelectValue /></SelectTrigger>
                         <SelectContent>{characters.map(c => <SelectItem key={c.username} value={c.username}>{c.characterName || c.username}</SelectItem>)}</SelectContent>
                     </Select>
                 ) : (
-                    <h2 className="font-headline text-xl font-semibold">{record?.characterName || record?.username}</h2>
+                    <h2 title={record?.characterName || record?.username}>{record?.characterName || record?.username}</h2>
                 )}
-                <span className="text-xs text-muted-foreground">{info.name} · v{info.version}</span>
+                {isDm && <span className="cr-ver">{info.name} · v{info.version}</span>}
+                </div>
                 {isDm && updateAvailable && (
-                    <span className="text-xs rounded bg-amber-100 dark:bg-amber-950 px-1.5 py-0.5" data-testid="template-update-hint">
+                    <span className="rounded bg-card px-2 py-1 text-sm text-foreground" data-testid="template-update-hint">
                         {t('Template update available – see campaign settings')}
                     </span>
                 )}
-                <span className="text-xs text-muted-foreground flex items-center gap-1" aria-live="polite" data-testid="save-status">
-                    {saving === 'saving' || saving === 'pending' ? <><Loader2 className="h-3 w-3 animate-spin" />{t('Saving…')}</> : saving === 'saved' ? <><Check className="h-3 w-3" />{t('Saved')}</> : null}
-                </span>
-                <div className="ml-auto flex flex-wrap gap-2">
-                    <Button variant={editing ? 'default' : 'outline'} size="sm" onClick={() => setEditing(!editing)} data-testid="toggle-edit" data-tour="character-edit">
-                        <Pencil className="mr-1 h-4 w-4" />{editing ? t('Done') : t('Edit')}
+                <div className="flex flex-wrap gap-2.5">
+                    <Button className="cr-btn" data-on={editing} onClick={() => setEditing(!editing)} data-testid="toggle-edit" data-tour="character-edit">
+                        {editing ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}{editing ? t('Done') : t('Edit')}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setBonusOpen(true)} data-tour="character-bonuses"><SlidersHorizontal className="mr-1 h-4 w-4" />{t('Bonuses')}</Button>
-                    {isDm && <Button variant="outline" size="sm" onClick={() => setAwardOpen(true)} data-testid="open-award" data-tour="character-award"><Award className="mr-1 h-4 w-4" />{t('Award')}</Button>}
+                    <Button className="cr-btn" onClick={() => setBonusOpen(true)} data-tour="character-bonuses"><SlidersHorizontal className="h-4 w-4" />{t('Bonuses')}</Button>
+                    {isDm && <Button className="cr-btn" onClick={() => setAwardOpen(true)} data-testid="open-award" data-tour="character-award"><Award className="h-4 w-4" />{t('Award')}</Button>}
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="roll-options" data-tour="character-roll-options">
-                <Dices className="h-4 w-4 text-muted-foreground" />
+            <section className="cr-pan cr-gap"><div className="cr-in cr-opts" data-testid="roll-options" data-tour="character-roll-options">
+                <D20 />
                 {variants.length > 0 && (
                     <Select value={variant} onValueChange={setVariant}>
                         <SelectTrigger className="h-8 w-36" aria-label={t('Roll mode')}><SelectValue /></SelectTrigger>
@@ -258,19 +260,21 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                 {(template.checks ?? []).some(c => c.target) && (
                     <Input className="h-8 w-24" type="number" placeholder={t('Target')} value={target} onChange={e => setTarget(e.target.value)} aria-label={t('Target number (optional)')} />
                 )}
-                {isDm && (
-                    <label className="flex items-center gap-2"><Switch checked={hidden} onCheckedChange={setHidden} /><EyeOff className="h-4 w-4" />{t('Hidden')}</label>
-                )}
-                <span className="text-xs text-muted-foreground">{t('Click a value to roll. The server rolls.')}</span>
-            </div>
+                <RollAudienceSelect isDm={isDm} className="h-8 w-48" />
+                <span className="text-sm">{t('Click a value to roll. The server rolls.')}</span>
+                <span className="ml-auto flex items-center gap-1 text-sm" aria-live="polite" data-testid="save-status">
+                    {saving === 'saving' || saving === 'pending' ? <><Loader2 className="h-4 w-4 animate-spin" />{t('Saving…')}</> : saving === 'saved' ? <><Check className="h-4 w-4" />{t('Saved')}</> : null}
+                </span>
+            </div></section>
 
-            <PhasePanel template={template} state={progression.data} isDm={isDm}
+            <div className="my-3 empty:hidden"><PhasePanel template={template} state={progression.data} isDm={isDm}
                 onStart={track => run(async () => { await startPhase(campaign.id, track); await invalidate(queryKeys.progression(campaign.id)); })}
-                onConfirm={apply => run(async () => { await confirmPhase(campaign.id, apply); await invalidate(queryKeys.progression(campaign.id), queryKeys.characters(campaign.id)); }, apply ? t('Results applied') : t('Results discarded'))} />
+                onConfirm={apply => run(async () => { await confirmPhase(campaign.id, apply); await invalidate(queryKeys.progression(campaign.id), queryKeys.characters(campaign.id)); }, apply ? t('Results applied') : t('Results discarded'))} /></div>
 
             {draft && sheet && (
                 <CharacterSheet
                     template={template} data={draft} sheet={sheet} tracks={tracks} editing={editing} isDm={isDm} spells={spells}
+                    design={designOf(campaign, user?.username)} portrait={{ image: member?.characterImage || member?.avatar, name: record?.characterName || record?.username }}
                     onChange={onChange} onRoll={onRoll}
                     onEvent={event => selected && run(() => applyCharacterEvent(campaign.id, selected, event))}
                     onAdvance={track => setAdvanceTrack(track)}
@@ -289,22 +293,23 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                 />
             )}
 
-            <section className="rounded-lg border bg-card p-3" data-testid="roll-log" data-tour="character-rolls">
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1"><BookOpen className="h-3.5 w-3.5" />{t('Recent rolls')}</h3>
-                <ul className="flex flex-col gap-1 text-sm">
+            <section className="cr-pan cr-above" data-testid="roll-log" data-tour="character-rolls"><div className="cr-in">
+                <h3 className="cr-rib"><ScrollText />{t('Recent rolls')}</h3>
+                <ul className="cr-log">
                     {(rolls.data ?? []).slice(0, 10).map(r => (
-                        <li key={r.id} className="flex flex-wrap items-baseline gap-x-2" data-testid="roll-entry">
-                            <span className="text-xs text-muted-foreground tabular-nums">{new Date(r.createdAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</span>
-                            <span className="font-medium">{r.characterName || r.username}</span>
+                        <li key={r.id} data-testid="roll-entry">
+                            <span className="cr-soft tabular-nums">{new Date(r.createdAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</span>
+                            <span className="font-bold">{r.characterName || r.username}</span>
                             <span>{r.label}</span>
-                            <RollBreakdown roll={r} className="text-xs" />
-                            {r.outcome && <span className={cn('text-xs', toneClass(r.outcome.tone))}>{r.outcome.label}</span>}
+                            <RollBreakdown roll={r} />
+                            {r.outcome && <span className={cn('text-sm', toneClass(r.outcome.tone))}>{r.outcome.label}</span>}
                             {r.hidden && <span className="text-xs rounded bg-muted px-1">{t('hidden')}</span>}
+                            {r.secret && <span className="text-xs rounded bg-muted px-1">{t('only for the DM')}</span>}
                         </li>
                     ))}
                     {(rolls.data ?? []).length === 0 && <li className="text-muted-foreground">{t('No rolls yet.')}</li>}
                 </ul>
-            </section>
+            </div></section>
 
             {advanceTrack && draft && sheet && (
                 <AdvanceDialog open={!!advanceTrack} onOpenChange={open => !open && setAdvanceTrack(null)} template={template} data={draft} sheet={sheet}

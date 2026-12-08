@@ -16,13 +16,16 @@ import { useI18n } from '@/context/i18n-context';
 import type { UserDTO } from '@/lib/types';
 import { thumbnailUrl } from '@/lib/image-url';
 import { resizeImage } from '../../lib/utils'
+import { ApiError, errorText } from '@/lib/api-error';
+import { DiceViewSettings } from '../dice/dice-view';
+import { DeleteAccount } from '../account/delete-account';
 import { RecoverySettings } from '../account/recovery-settings';
 
 const profileSchema = z.object({
   oldUsername:  z.string(),
   newUsername: z.string().min(1, 'Username too short'),
   avatar: z.string().nullable().optional(),
-  oldPassword: z.string().min(8, 'Current password is required for verification'),
+  oldPassword: z.string().min(1, 'Current password is required for verification'),
   newPassword: z.string().optional().or(z.literal('')),
   confirmPassword: z.string().optional().or(z.literal('')),
   characterData: z.record(z.string(), z.object({
@@ -113,7 +116,7 @@ export function UserProfileDialog({ user, isOpen, onOpenChange, onSave }: any) {
       await onSave(dto);
       onOpenChange(false);
     } catch (error) {
-      form.setError('oldPassword', { message: 'Verification failed' });
+      form.setError('oldPassword', { message: error instanceof ApiError && error.status === 403 ? t('The password is not correct.') : errorText(error) ?? t('Error') });
     } finally {
       setIsPending(false);
     }
@@ -240,7 +243,13 @@ export function UserProfileDialog({ user, isOpen, onOpenChange, onSave }: any) {
           </form>
         </Form>
 
+        <section className="space-y-2 border-t pt-4">
+          <h3 className="text-xs font-medium uppercase text-muted-foreground">{t('Where the dice roll')}</h3>
+          <DiceViewSettings />
+          <p className="text-xs text-muted-foreground">{t('Applies right away, only to you in this browser.')}</p>
+        </section>
         <RecoverySettings />
+        <DeleteAccount />
       </DialogContent>
     </Dialog>
   );

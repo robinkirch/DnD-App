@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import sharp from 'sharp';
 import { normalizeMapSettings } from '@tavern/shared';
@@ -19,6 +19,8 @@ vi.mock('../src/grimoirePoolManager', () => ({
 
 const { app } = await import('../src/app');
 const { signToken } = await import('../src/middleware/auth');
+const { applyFogStroke, coveredAt, ensureFog, fillFog, renderFogged } = await import('../src/services/mapFog');
+const { storage } = await import('../src/services/images');
 
 const tokenFor = (username: string, role: 'dm' | 'player' = 'player') => `Bearer ${signToken({ username, role })}`;
 const CAMPAIGN = { id: 'c1', name: 'Kampagne', description: '', creatorUsername: 'dm', imageKey: null, grimoireId: 'g1' };
@@ -41,6 +43,7 @@ let strokeCount = 0;
 let main: FakeDb;
 let grimoire: FakeDb;
 let settings: string | null;
+let fog: { mask: string; version: number; renderedKey?: string; renderedFor?: string } | null;
 let dataUri = '';
 
 beforeAll(async () => {
@@ -49,6 +52,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+    fog = null;
     settings = JSON.stringify({ highlightedMapId: 'm1', playerStamps: ['flag', 'question'] });
     STROKES = [
         { id: 's1', mapId: 'm1', color: '#8a1c2b', width: 'medium', points: '[0.1,0.1,0.2,0.2]', creatorId: 'u-dm', createdAt: 1 },
@@ -63,8 +67,13 @@ beforeEach(() => {
         [/SELECT id, username, characterName, characterImageKey FROM Users WHERE id IN/, (p: unknown[]) => (p as string[]).map(id => ({ id, username: id.slice(2), characterName: id === 'u-other' ? 'Kael' : null, characterImageKey: null }))],
         [/SELECT mapSettings FROM Campaigns/, () => [{ mapSettings: settings }]],
         [/UPDATE Campaigns SET mapSettings/, (p: unknown[]) => { settings = String(p[0]); return { affectedRows: 1 }; }],
-        [/FROM Maps m WHERE m\.campaignId = \?/, MAPS],
-        [/SELECT id, name, imageKey, hidden, sortOrder FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
+        [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.campaignId = \?/, () => MAPS.map(m => ({ ...m, fog: fog && m.id === 'm1' ? 1 : 0, fogVersion: fog?.version ?? null }))],
+        [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0]).map(m => ({ ...m, fog: fog && m.id === 'm1' ? 1 : 0, fogVersion: fog?.version ?? null }))],
+        [/SELECT mapId, type, x, y, refType, refId, creatorId FROM MapMarkers/, () => MARKERS.filter(k => k.mapId === 'm1' && k.visibility === 'all')],
+        [/FROM MapFog WHERE mapId = \?/, () => (fog ? [fog] : [])],
+        [/UPDATE MapFog SET mask = \?, version = \?/, (p: unknown[]) => { fog = { ...fog!, mask: String(p[0]), version: Number(p[1]) }; return { affectedRows: 1 }; }],
+        [/UPDATE MapFog SET renderedKey = \?/, (p: unknown[]) => { fog = { ...fog!, renderedKey: String(p[0]), renderedFor: String(p[1]) }; return { affectedRows: 1 }; }],
+        [/INSERT IGNORE INTO MapFog/, (p: unknown[]) => { fog = { mask: String(p[1]), version: 1 }; return { affectedRows: 1 }; }],
         [/SELECT COUNT\(\*\) AS n, COALESCE\(MAX\(sortOrder\), -1\) AS maxOrder FROM Maps/, [{ n: 2, maxOrder: 1 }]],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \?/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && (p[2] === undefined || k.id === p[2]))],
         [/SELECT id, type, x, y, label, color, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
@@ -121,6 +130,17 @@ describe('Karten', () => {
         expect(insert.params[2]).toBe('Weltkarte');
         expect(String(insert.params[3])).toMatch(/^grimoires\/g1\/maps\/[0-9a-f]+-[0-9a-f]{16}$/);
         expect(insert.params[5]).toBe(2); // ans Ende
+        expect(insert.params[7]).toBeNull(); // feste Stempelgröße
+    });
+
+    it('Stempelgröße: Anteil der Kartenbreite, null = feste Größe, außerhalb der Grenzen → 400', async () => {
+        const dm = tokenFor('dm', 'dm');
+        const patch = (stampSize: unknown) => request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ stampSize });
+        expect((await patch(0.001)).status).toBe(400);
+        expect((await patch(0.9)).status).toBe(400);
+        expect((await patch(0.02)).status).toBe(200);
+        expect((await patch(null)).status).toBe(200);
+        expect(grimoire.callsMatching(/UPDATE Maps SET stampSize = \?/).map(c => c.params[0])).toEqual([0.02, null]);
     });
 
     it('verborgene Karte lässt sich nicht hervorheben; Verbergen hebt die Hervorhebung auf', async () => {
@@ -178,6 +198,19 @@ describe('Markierungen', () => {
         expect(k1.editable).toBe(false);
         const k3 = res.body.find((k: any) => k.id === 'k3');
         expect(k3).toMatchObject({ creatorName: 'Kael', mine: false, ref: { type: 'note', name: 'Der alte Turm', exists: true, access: true } });
+    });
+
+    it('Spielerfigur: nur der DM, nur mit Verweis auf einen Spieler', async () => {
+        const post = (auth: string, body: object) => request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'player', x: 0.5, y: 0.5, ...body });
+        const ref = { type: 'user', id: 'player' };
+        expect((await post(tokenFor('player'), { ref })).status).toBe(403);
+        const dm = tokenFor('dm', 'dm');
+        expect((await post(dm, {})).status).toBe(400);
+        expect((await post(dm, { ref: { type: 'note', id: 'n1' } })).status).toBe(400);
+        expect((await post(dm, { ref })).status).toBe(201);
+        expect(grimoire.callsMatching(/INSERT INTO MapMarkers/)).toHaveLength(1);
+        // Ein normaler Stempel wird nicht ohne Spieler zur Figur
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k1').set('Authorization', dm).send({ type: 'player' })).status).toBe(400);
     });
 
     it('Spieler setzen nur erlaubte Stempel, Sichtbarkeit immer „alle“', async () => {
@@ -327,5 +360,99 @@ describe('Zeichnungen', () => {
     it('Karte löschen entfernt auch die Zeichnungen', async () => {
         await request(app).delete('/api/campaigns/c1/maps/m1').set('Authorization', tokenFor('dm', 'dm'));
         expect(grimoire.callsMatching(/DELETE FROM MapStrokes WHERE mapId = \?$/)).toHaveLength(1);
+    });
+});
+
+describe('Kriegsnebel', () => {
+    /** Rote Karte 200×100; Nebel beginnt ganz verdeckt. */
+    let image: Buffer;
+    const pixel = async (buffer: Buffer, x: number, y: number) => {
+        const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        const i = (Math.floor(y * info.height) * info.width + Math.floor(x * info.width)) * info.channels;
+        return [...data.subarray(i, i + 3)];
+    };
+    const isRed = ([r, g, b]: number[]) => r > 180 && g < 60 && b < 60;
+    beforeEach(async () => {
+        image = await sharp({ create: { width: 200, height: 100, channels: 3, background: { r: 220, g: 20, b: 20 } } }).webp().toBuffer();
+        vi.spyOn(storage, 'read').mockImplementation(async () => image);
+        vi.spyOn(storage, 'put').mockImplementation(async () => undefined);
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('Maske hat das Seitenverhältnis der Karte; aufdecken, verdecken und alles füllen', async () => {
+        await ensureFog(grimoire as any, 'm1', 'grimoires/g1/maps/m1-abc');
+        let mask: Buffer = Buffer.from(fog!.mask, 'base64');
+        expect(await sharp(mask).metadata()).toMatchObject({ width: 1024, height: 512 });
+        const check = async (x: number, y: number) => {
+            fog = { mask: mask.toString('base64'), version: (fog?.version ?? 0) + 1 };
+            return (await coveredAt(grimoire as any, { id: 'm1', imageKey: 'k', fog: 1, fogVersion: fog.version }))(x, y);
+        };
+        expect(await check(0.5, 0.5)).toBe(true);
+        mask = await applyFogStroke(mask, { mode: 'reveal', width: 0.1, points: [0.5, 0.5] }); // Klick = Punkt
+        expect([await check(0.5, 0.5), await check(0.54, 0.5), await check(0.6, 0.5)]).toEqual([false, false, true]);
+        mask = await applyFogStroke(mask, { mode: 'cover', width: 0.2, points: [0.4, 0.5, 0.6, 0.5] });
+        expect(await check(0.5, 0.5)).toBe(true);
+        mask = await fillFog(mask, 'reveal');
+        expect(await check(0.1, 0.9)).toBe(false);
+    });
+
+    it('Bild für Spieler: Verdecktes ist nur grau, Aufgedecktes zeigt die Karte (groß und Vorschau)', async () => {
+        await ensureFog(grimoire as any, 'm1', 'k');
+        const mask = await applyFogStroke(Buffer.from(fog!.mask, 'base64'), { mode: 'reveal', width: 0.3, points: [0.2, 0.5] });
+        const { full, thumb } = await renderFogged(image, mask);
+        for (const variant of [full, thumb]) {
+            expect(isRed(await pixel(variant, 0.2, 0.5))).toBe(true);
+            const [r, g, b] = await pixel(variant, 0.8, 0.5);
+            expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(20);
+        }
+    });
+
+    it('nur der DM malt; Spieler bekommen weder Originalbild noch verdeckte Markierungen des DM', async () => {
+        const dm = tokenFor('dm', 'dm');
+        const player = tokenFor('player');
+        const paint = (auth: string, body: object) => request(app).post('/api/campaigns/c1/maps/m1/fog').set('Authorization', auth).send(body);
+        expect((await paint(dm, { mode: 'cover', all: true })).status).toBe(404); // noch kein Nebel
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', dm).send({ fog: true })).status).toBe(200);
+        expect((await paint(player, { mode: 'reveal', all: true })).status).toBe(403);
+        // Die Form des Nebels dürfen Spieler laden (Animation), verborgene Karten nicht; das Aussehen ändert nur der DM
+        expect((await request(app).get('/api/campaigns/c1/maps/m1/fog').set('Authorization', player)).status).toBe(200);
+        const style = { hue: 150, saturation: 45, lightness: 35, direction: 90, softness: 0.5 };
+        const restyle = (auth: string, fogStyle: object) => request(app).patch('/api/campaigns/c1/maps/m1').set('Authorization', auth).send({ fogStyle });
+        expect((await restyle(player, style)).status).toBe(403);
+        expect((await restyle(dm, { ...style, direction: 17 })).status).toBe(400);
+        expect((await restyle(dm, style)).status).toBe(200);
+        expect(grimoire.callsMatching(/UPDATE Maps SET fogStyle = \?/)).toHaveLength(1);
+        expect((await paint(dm, { mode: 'reveal' })).status).toBe(400);
+
+        const labels = async (auth: string) => (await request(app).get('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth)).body.map((m: any) => m.label);
+        // k1 (DM) liegt verdeckt, k3 stammt von einem Mitspieler
+        expect(await labels(player)).toEqual(['Turm?']);
+        expect(await labels(dm)).toEqual(['Velmar', 'Kultisten', 'Turm?']);
+        const seen = (await request(app).get('/api/campaigns/c1/maps').set('Authorization', player)).body.maps[0];
+        expect(seen).toMatchObject({ fog: true, fogStyle: { hue: 220, direction: 0 }, markerCount: 1, questIds: [] });
+        expect(seen.image).toMatch(/maps\/m1-fog-[0-9a-f]{16}\.webp/);
+        expect((await request(app).get('/api/campaigns/c1/maps').set('Authorization', dm)).body.maps[0].image).toMatch(/maps\/m1-abc\.webp/);
+        // Zeichnung des DM liegt verdeckt, die des Mitspielers bleibt
+        expect((await request(app).get('/api/campaigns/c1/maps/m1/strokes').set('Authorization', player)).body.map((s: any) => s.id)).toEqual(['s2']);
+
+        const revealed = await paint(dm, { mode: 'reveal', width: 0.2, points: [0.2, 0.6] });
+        expect(revealed.body).toMatchObject({ version: 2, image: expect.stringMatching(/^data:image\/png;base64,/) });
+        expect(await labels(player)).toEqual(['Velmar', 'Turm?']);
+    });
+
+    it('Kreis gilt erst als verdeckt, wenn er ganz im Nebel liegt (Spielerfiguren)', async () => {
+        await ensureFog(grimoire as any, 'm1', 'k');
+        const mask = await applyFogStroke(Buffer.from(fog!.mask, 'base64'), { mode: 'reveal', width: 0.2, points: [0.5, 0.5] });
+        fog = { mask: mask.toString('base64'), version: 99 };
+        const covered = await coveredAt(grimoire as any, { id: 'm1', imageKey: 'k', fog: 1, fogVersion: 99 });
+        expect(covered(0.62, 0.5)).toBe(true);
+        expect(covered(0.62, 0.5, 0.04)).toBe(false);
+        expect(covered(0.7, 0.5, 0.04)).toBe(true);
+    });
+
+    it('lässt sich das Bild nicht erzeugen, bekommen Spieler keins statt des Originals', async () => {
+        await ensureFog(grimoire as any, 'm1', 'k');
+        vi.spyOn(storage, 'put').mockRejectedValue(new Error('Platte voll'));
+        expect((await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('player'))).body.maps[0].image).toBeNull();
     });
 });

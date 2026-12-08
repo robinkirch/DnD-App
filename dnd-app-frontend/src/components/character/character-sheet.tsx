@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-    indexTemplate, optionKey, optionLabel, resolveDiceText, scopeFromSheet,
-    type CharacterData, type ComputedSheet, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
+    campaignDesign, indexTemplate, optionKey, optionLabel, resolveDiceText, scopeFromSheet,
+    type CampaignDesign, type CharacterData, type ComputedSheet, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
     type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
 import { Check, Minus, Plus, Sparkles, X } from 'lucide-react';
@@ -16,10 +16,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { SpellRecord } from '@/lib/data-service';
+import { designImage } from '@/components/campaign-room/campaign-room';
+import { blockIcon, D20, LevelShield, Portrait, softHyphens, valueIcon } from './sheet-art';
 import { bonusOf, canEditValue, derivationLines, display, edit, L, newEntryKey, signed, valueText, type Lang } from './sheet-utils';
 
 /**
  * Charakterbogen aus dem Layout der Vorlage (Spalten mit Blöcken, auf dem Handy untereinander).
+ * Pergament-Aussehen aus components/campaign-room/room.css (`cr-…`), die Breite des Bogens bestimmt die Spaltenzahl.
  * Reine Darstellung: Änderungen gehen als Funktion an `onChange`, Würfe als Quelle an `onRoll` (der Server würfelt).
  */
 export interface CharacterSheetProps {
@@ -41,6 +44,9 @@ export interface CharacterSheetProps {
     onPickSpell?: (list: string) => void;
     onShowSpell?: (spell: SpellRecord) => void;
     renderEquipment?: () => ReactNode;
+    design?: CampaignDesign;
+    /** Charakterbild im Rahmen neben den Angaben; `undefined` = kein Rahmen (Vorschau im Builder). */
+    portrait?: { image?: string | null; name?: string };
     /** Immer eine Spalte (Handy-Vorschau im Builder). */
     singleColumn?: boolean;
 }
@@ -48,16 +54,25 @@ export interface CharacterSheetProps {
 export function CharacterSheet(props: CharacterSheetProps) {
     const { template, isDm } = props;
     const columns = template.layout?.columns ?? [[]];
+    const design = campaignDesign(props.design);
+    // Das Bild sitzt neben den Angaben im ersten Block, sonst in einem eigenen Feld darüber
+    const first = columns[0]?.find(block => !block.dmOnly || isDm);
+    const beside = first?.block === 'valueList' && first.style !== 'tiles';
     return (
         <TooltipProvider delayDuration={150}>
-            <div data-tour="character-sheet" className={cn('grid gap-4 grid-cols-1', !props.singleColumn && (columns.length >= 3 ? 'lg:grid-cols-3' : columns.length === 2 ? 'lg:grid-cols-2' : ''))} data-testid="character-sheet">
-                {columns.map((column, c) => (
-                    <div key={c} className="flex flex-col gap-4 min-w-0">
-                        {column.filter(block => !block.dmOnly || isDm).map((block, b) => (
-                            <Block key={`${c}-${b}`} block={block} {...props} />
-                        ))}
-                    </div>
-                ))}
+            <div data-tour="character-sheet" className="cr-sheet" data-testid="character-sheet">
+                <div className="cr-cols" data-cols={props.singleColumn ? 1 : Math.min(3, columns.length)}>
+                    {columns.map((column, c) => (
+                        <div key={c} className="cr-col">
+                            {c === 0 && props.portrait && !beside && (
+                                <Card><div className="cr-info"><Portrait design={design} {...props.portrait} /><b className="self-center text-xl">{props.portrait.name}</b></div></Card>
+                            )}
+                            {column.filter(block => !block.dmOnly || isDm).map((block, b) => (
+                                <Block key={`${c}-${b}`} block={block} {...props} design={design} portrait={block === first && beside ? props.portrait : undefined} />
+                            ))}
+                        </div>
+                    ))}
+                </div>
             </div>
         </TooltipProvider>
     );
@@ -65,11 +80,14 @@ export function CharacterSheet(props: CharacterSheetProps) {
 
 const sources = (block: LayoutBlock): string[] => (block.source === undefined ? [] : Array.isArray(block.source) ? block.source : [block.source]);
 
-function Card({ title, children, testId, tour }: { title?: string; children: ReactNode; testId?: string; tour?: string }) {
+function Card({ title, block, children, testId, tour }: { title?: string; block?: LayoutBlock; children: ReactNode; testId?: string; tour?: string }) {
+    const Icon = block && blockIcon(block);
     return (
-        <section className="rounded-lg border bg-card p-3 min-w-0" data-testid={testId} data-tour={tour}>
-            {title && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>}
-            {children}
+        <section className="cr-pan" data-testid={testId} data-tour={tour}>
+            <div className="cr-in">
+                {title && <h3 className="cr-rib">{Icon && <Icon />}{title}</h3>}
+                {children}
+            </div>
         </section>
     );
 }
@@ -82,7 +100,7 @@ function Derived({ parts, children }: { parts?: { op: string }[]; children: Reac
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <span className="underline decoration-dotted decoration-amber-500 underline-offset-4 cursor-help">{children}</span>
+                <span className="cr-derived">{children}</span>
             </TooltipTrigger>
             <TooltipContent className="max-w-xs">
                 <p className="font-semibold mb-1">{t('How this value is made up')}</p>
@@ -119,7 +137,7 @@ function Block(props: CharacterSheetProps & { block: LayoutBlock }) {
         case 'counters': return <CountersBlock {...props} title={title} lang={lang} />;
         case 'bar': return <BarBlock {...props} title={title} lang={lang} />;
         case 'progress': return <ProgressBlock {...props} title={title} lang={lang} />;
-        case 'equipment': return <Card title={title} testId="sheet-equipment" tour="sheet-equipment">{props.renderEquipment?.() ?? null}</Card>;
+        case 'equipment': return <Card title={title} block={block} testId="sheet-equipment" tour="sheet-equipment">{props.renderEquipment?.() ?? null}</Card>;
         case 'text': return <TextBlock {...props} title={title} lang={lang} />;
         default: return null;
     }
@@ -155,30 +173,39 @@ function ValueInput({ def, value, onValue, lang, disabled }: { def: TemplateValu
     );
 }
 
+const boxes = (n: number) => ({ '--n': n }) as CSSProperties;
+
+function BoxCaption({ def, lang }: { def: TemplateValue; lang: Lang }) {
+    const label = def.short || L(def.label, lang);
+    const Icon = valueIcon(def.key);
+    const long = label.length > 8;
+    return <span className={cn('cr-cap', long && 'cr-long')}>{Icon && !long && <Icon />}{long ? softHyphens(label) : label}</span>;
+}
+
 function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang }: BlockProps) {
     const idx = indexTemplate(template);
     const defs = sources(block).map(key => idx.values.get(key)).filter((d): d is TemplateValue => !!d);
     return (
-        <Card title={title}>
-            <div className={cn('grid gap-2', defs.length > 4 ? 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3' : 'grid-cols-2')}>
+        <Card title={title} block={block}>
+            <div className="cr-boxes" style={boxes(defs.length > 4 ? 3 : Math.max(2, defs.length))}>
                 {defs.map(def => {
                     const computed = sheet.values[def.key];
                     const big = block.show === 'mod' ? signed(bonusOf(template, sheet, def)) : display(computed?.value);
                     const rollable = !!def.check && !!onRoll && !readOnly;
                     const content = (
                         <>
-                            <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{def.short || L(def.label, lang)}</span>
-                            <span className="text-2xl font-semibold leading-tight"><Derived parts={computed?.parts}>{big}</Derived></span>
-                            {block.show === 'mod' && <span className="text-xs text-muted-foreground">{display(computed?.value)}</span>}
+                            <BoxCaption def={def} lang={lang} />
+                            <b><Derived parts={computed?.parts}>{big}</Derived></b>
+                            {block.show === 'mod' && <span className="block text-sm leading-tight">({display(computed?.value)})</span>}
                         </>
                     );
                     return (
-                        <div key={def.key} className="flex flex-col items-center gap-1 rounded-md bg-muted/40 p-2 text-center" data-testid={`sheet-value-${def.key}`}>
+                        <div key={def.key} data-testid={`sheet-value-${def.key}`}>
                             {rollable ? (
-                                <button type="button" className="flex flex-col items-center w-full rounded hover:bg-muted" onClick={() => onRoll!({ type: 'value', key: def.key })} title={L(def.label, lang)}>
+                                <button type="button" onClick={() => onRoll!({ type: 'value', key: def.key })} title={L(def.label, lang)}>
                                     {content}
                                 </button>
-                            ) : <div className="flex flex-col items-center">{content}</div>}
+                            ) : content}
                             {editing && def.kind === 'input' && (
                                 <ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} />
                             )}
@@ -190,13 +217,13 @@ function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onCh
     );
 }
 
-function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang }: BlockProps) {
+function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang, design, portrait }: BlockProps) {
     const idx = indexTemplate(template);
     const defs = sources(block).map(key => idx.values.get(key)).filter((d): d is TemplateValue => !!d);
     if (block.style === 'tiles') {
         return (
-            <Card title={title}>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <Card title={title} block={block}>
+                <div className="cr-boxes" style={boxes(Math.max(2, Math.min(4, defs.length)))}>
                     {defs.map(def => {
                         const computed = sheet.values[def.key];
                         const rollable = !!def.check && !!onRoll && !readOnly;
@@ -204,13 +231,13 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                         const value = def.check && !def.checkBonus && def.kind === 'derived' && typeof computed?.value === 'number' ? signed(computed.value) : valueText(def, computed?.value, lang);
                         const inner = (
                             <>
-                                <span className="text-[11px] uppercase tracking-wide text-muted-foreground line-clamp-1">{def.short || L(def.label, lang)}</span>
-                                <span className="text-xl font-semibold"><Derived parts={computed?.parts}>{value}</Derived></span>
+                                <BoxCaption def={def} lang={lang} />
+                                <b className={cn(String(value).length > 5 && 'cr-word')}><Derived parts={computed?.parts}>{value}</Derived></b>
                             </>
                         );
                         return (
-                            <div key={def.key} className="rounded-md border p-2 text-center" data-testid={`sheet-value-${def.key}`} title={L(def.label, lang)}>
-                                {rollable ? <button type="button" className="w-full flex flex-col items-center hover:bg-muted rounded" onClick={() => onRoll!({ type: 'value', key: def.key })}>{inner}</button> : <div className="flex flex-col items-center">{inner}</div>}
+                            <div key={def.key} data-testid={`sheet-value-${def.key}`} title={L(def.label, lang)}>
+                                {rollable ? <button type="button" onClick={() => onRoll!({ type: 'value', key: def.key })}>{inner}</button> : inner}
                                 {editing && def.kind === 'input' && <div className="mt-1"><ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>}
                             </div>
                         );
@@ -219,27 +246,38 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
             </Card>
         );
     }
-    return (
-        <Card title={title}>
-            <dl className="flex flex-col gap-1.5">
+    const rows = (
+            <dl>
                 {defs.map(def => {
                     const computed = sheet.values[def.key];
                     return (
-                        <div key={def.key} className="flex items-center justify-between gap-3 text-sm" data-testid={`sheet-value-${def.key}`}>
-                            <dt className="text-muted-foreground">
+                        <div key={def.key} className="cr-kv" data-testid={`sheet-value-${def.key}`}>
+                            <dt>
                                 {def.check && onRoll && !readOnly
                                     ? <button type="button" className="hover:underline" onClick={() => onRoll({ type: 'value', key: def.key })}>{L(def.label, lang)}</button>
                                     : L(def.label, lang)}
                             </dt>
-                            <dd className="font-medium text-right min-w-0">
+                            <dd>
                                 {editing && def.kind === 'input'
-                                    ? <div className="w-40"><ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>
+                                    ? <div className="cr-field"><ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>
                                     : <Derived parts={computed?.parts}>{valueText(def, computed?.value, lang)}</Derived>}
                             </dd>
                         </div>
                     );
                 })}
             </dl>
+    );
+    return (
+        <Card title={title} block={block}>
+            {portrait ? (
+                <div className="cr-info">
+                    <Portrait design={campaignDesign(design)} {...portrait} />
+                    <div>
+                        {!editing && defs.length < 6 && <img className="cr-wm" src={designImage(campaignDesign(design), 'wm1')} alt="" />}
+                        {rows}
+                    </div>
+                </div>
+            ) : rows}
         </Card>
     );
 }
@@ -251,9 +289,9 @@ function Dots({ field, value, onValue, disabled }: { field: ListField; value: un
     const max = options.length - 1;
     const next = () => onValue(options[(index + 1) % options.length]);
     return (
-        <button type="button" disabled={disabled} onClick={next} className={cn('font-mono text-xs tracking-tighter w-6 text-left', disabled ? 'cursor-default' : 'hover:text-amber-600')}
+        <button type="button" disabled={disabled} onClick={next} className={cn('cr-dots', disabled && 'cursor-default')}
             aria-label={String(value ?? '')}>
-            {max > 0 ? '●'.repeat(index) + '○'.repeat(Math.max(0, max - index)) : ''}
+            {Array.from({ length: Math.max(0, max) }, (_, i) => <i key={i} data-on={i < index} />)}
         </button>
     );
 }
@@ -268,7 +306,10 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
     const flagFields = (list.fields ?? []).filter(f => f.type === 'flag' && !f.fixed);
     const numberFields = (list.fields ?? []).filter(f => f.type === 'number' && !f.fixed);
     const textFields = (list.fields ?? []).filter(f => (f.type === 'text' || f.type === 'dice') && !f.fixed);
-    const showSigned = (list.fields ?? []).some(f => f.type === 'valueRef');
+    const refField = (list.fields ?? []).find(f => f.type === 'valueRef');
+    const showSigned = !!refField;
+    const idx = indexTemplate(template);
+    const rollable = !!list.check && !!onRoll && !readOnly;
     const spellMap = useMemo(() => new Map((spells ?? []).map(s => [s.key, s])), [spells]);
 
     const addCustom = () => {
@@ -278,17 +319,17 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
     };
 
     return (
-        <Card title={title} testId={`sheet-list-${list.key}`}>
-            <div className={cn('grid gap-1', block.columns === 2 ? 'sm:grid-cols-2 gap-x-4' : '')}>
+        <Card title={title} block={block} testId={`sheet-list-${list.key}`}>
+            <div>
                 {entries.map(entry => {
                     const spell = spellField ? spellMap.get(String(entry.fields[spellField.key] ?? '')) : undefined;
                     const label = spell ? spell.label : entry.label;
                     const highlight = list.highlightFrom !== undefined && typeof entry.value === 'number' && entry.value >= list.highlightFrom;
                     return (
-                        <div key={entry.key} className="flex items-center gap-2 min-h-8 text-sm" data-testid="sheet-entry" data-entry={entry.key}>
+                        <div key={entry.key} className="cr-entry" data-roll={rollable && !spell} data-testid="sheet-entry" data-entry={entry.key}>
                             {list.checkmarks && (
                                 <button type="button" disabled={readOnly} onClick={() => onChange(edit.entryField(list.key, entry.key, 'check', entry.check ? undefined : true))}
-                                    className={cn('h-5 w-5 shrink-0 rounded border flex items-center justify-center', entry.check ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-muted-foreground/40')}
+                                    className="cr-check"
                                     aria-label={t('Experience check')} aria-pressed={entry.check}>
                                     {entry.check && <Check className="h-3.5 w-3.5" />}
                                 </button>
@@ -296,16 +337,17 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                             {dotFields.map(f => (
                                 <Dots key={f.key} field={f} value={entry.fields[f.key]} disabled={locked || !editing} onValue={v => onChange(edit.entryField(list.key, entry.key, f.key, v))} />
                             ))}
-                            <span className="flex-1 min-w-0 truncate">
+                            {refField && <span className="cr-ab">{idx.values.get(String(entry.fields[refField.key] ?? ''))?.short}</span>}
+                            <span className="cr-n">
                                 {spell && onShowSpell ? (
                                     <button type="button" className="hover:underline text-left" onClick={() => onShowSpell(spell)}>
                                         {label}{spell.data.grad !== undefined && <span className="ml-1 text-xs text-muted-foreground">({String(spell.data.grad)})</span>}
                                     </button>
-                                ) : list.check && onRoll && !readOnly ? (
-                                    <button type="button" className={cn('hover:underline text-left', highlight && 'font-semibold text-amber-800 dark:text-amber-400')} onClick={() => onRoll({ type: 'entry', list: list.key, entry: entry.key })}>
+                                ) : rollable ? (
+                                    <button type="button" className={cn(highlight && 'cr-hot')} onClick={() => onRoll!({ type: 'entry', list: list.key, entry: entry.key })}>
                                         {label}
                                     </button>
-                                ) : <span className={cn(highlight && 'font-semibold text-amber-800 dark:text-amber-400')}>{label}</span>}
+                                ) : <span className={cn(highlight && 'cr-hot')}>{label}</span>}
                             </span>
                             {flagFields.map(f => (
                                 <label key={f.key} className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -321,9 +363,12 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                                 <Input key={f.key} type="number" className="h-7 w-16" aria-label={L(f.label, lang)} value={entry.fields[f.key] === null || entry.fields[f.key] === undefined ? '' : String(entry.fields[f.key])}
                                     min={f.min} max={f.max} onChange={e => onChange(edit.entryField(list.key, entry.key, f.key, e.target.value === '' ? null : Number(e.target.value)))} />
                             )) : entry.value !== null && !spellField && (
-                                <span className={cn('font-semibold tabular-nums', highlight && 'text-amber-800 dark:text-amber-400')}>
+                                <span className="font-bold tabular-nums">
                                     <Derived parts={entry.parts}>{showSigned ? signed(entry.value) : display(entry.value)}</Derived>
                                 </span>
+                            )}
+                            {rollable && !spell && (
+                                <button type="button" className="cr-die" tabIndex={-1} aria-hidden="true" onClick={() => onRoll!({ type: 'entry', list: list.key, entry: entry.key })}><D20 /></button>
                             )}
                             {(entry.custom && (editing || spellField) && !locked) && (
                                 <button type="button" onClick={() => onChange(edit.removeEntry(list.key, entry.key))} aria-label={t('Remove')} className="text-muted-foreground hover:text-destructive">
@@ -336,7 +381,7 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                 {entries.length === 0 && <p className="text-sm text-muted-foreground">{t('No entries yet.')}</p>}
             </div>
             {spellField && onPickSpell && !locked && (
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => onPickSpell(list.key)} data-testid="add-spell"><Plus className="mr-1 h-4 w-4" />{t('Add spell')}</Button>
+                <Button variant="outline" size="sm" className="cr-btn cr-sm mt-2" onClick={() => onPickSpell(list.key)} data-testid="add-spell"><Plus className="mr-1 h-4 w-4" />{t('Add spell')}</Button>
             )}
             {list.allowCustom && editing && !locked && !spellField && (
                 <div className="mt-2 flex gap-2">
@@ -348,33 +393,32 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
     );
 }
 
-function PairsBlock({ list, sheet, editing, isDm, readOnly, onChange, onRoll, title }: BlockProps & { list: TemplateList }) {
+function PairsBlock({ block, list, sheet, editing, isDm, readOnly, onChange, onRoll, title }: BlockProps & { list: TemplateList }) {
     const { t } = useI18n();
     const sum = list.sum ?? 20;
     const locked = readOnly || (list.editableBy === 'dm' && !isDm);
     const CheckBox = ({ on, onToggle }: { on: boolean; onToggle: () => void }) => list.checkmarks ? (
-        <button type="button" disabled={readOnly} onClick={onToggle} aria-pressed={on} aria-label={t('Experience check')}
-            className={cn('h-5 w-5 shrink-0 rounded border flex items-center justify-center', on ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-muted-foreground/40')}>
+        <button type="button" disabled={readOnly} onClick={onToggle} aria-pressed={on} aria-label={t('Experience check')} className="cr-check">
             {on && <Check className="h-3.5 w-3.5" />}
         </button>
-    ) : null;
+    ) : <span />;
     return (
-        <Card title={title} testId={`sheet-pairs-${list.key}`}>
-            <div className="flex flex-col gap-1.5">
+        <Card title={title} block={block} testId={`sheet-pairs-${list.key}`}>
+            <div>
                 {(sheet.pairs[list.key] ?? []).map(pair => {
                     const hl = (v: number) => list.highlightFrom !== undefined && v >= list.highlightFrom;
                     const roll = (side: 'left' | 'right') => onRoll && !readOnly && onRoll({ type: 'entry', list: list.key, entry: pair.key, side });
                     return (
-                        <div key={pair.key} className="grid grid-cols-[20px_minmax(0,1fr)_36px_minmax(40px,90px)_36px_minmax(0,1fr)_20px] items-center gap-1.5 text-sm" data-testid="sheet-pair" data-entry={pair.key}>
+                        <div key={pair.key} className="cr-pair" data-testid="sheet-pair" data-entry={pair.key}>
                             <CheckBox on={pair.check} onToggle={() => onChange(edit.pair(list.key, pair.key, { check: !pair.check || undefined }))} />
-                            <button type="button" className={cn('text-left truncate hover:underline', hl(pair.left) && 'font-semibold text-amber-800 dark:text-amber-400')} onClick={() => roll('left')}>{pair.leftLabel}</button>
+                            <button type="button" className={cn('text-left', hl(pair.left) && 'cr-hot font-bold')} onClick={() => roll('left')}>{pair.leftLabel}</button>
                             {editing && !locked
                                 ? <Input type="number" className="h-7 px-1 text-right" min={0} max={sum} value={pair.left} aria-label={pair.leftLabel}
                                     onChange={e => onChange(edit.pair(list.key, pair.key, { left: Math.max(0, Math.min(sum, Number(e.target.value) || 0)) }))} />
                                 : <span className="text-right font-semibold tabular-nums"><Derived parts={pair.parts}>{pair.left}</Derived></span>}
-                            <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full bg-amber-500" style={{ width: `${(pair.left / sum) * 100}%` }} /></div>
+                            <div className="cr-meter"><i style={{ width: `${(pair.left / sum) * 100}%` }} /></div>
                             <span className="font-semibold tabular-nums">{pair.right}</span>
-                            <button type="button" className={cn('text-right truncate hover:underline', hl(pair.right) && 'font-semibold text-amber-800 dark:text-amber-400')} onClick={() => roll('right')}>{pair.rightLabel}</button>
+                            <button type="button" className={cn('text-right', hl(pair.right) && 'cr-hot font-bold')} onClick={() => roll('right')}>{pair.rightLabel}</button>
                             <CheckBox on={pair.checkRight} onToggle={() => onChange(edit.pair(list.key, pair.key, { checkRight: !pair.checkRight || undefined }))} />
                         </div>
                     );
@@ -384,22 +428,22 @@ function PairsBlock({ list, sheet, editing, isDm, readOnly, onChange, onRoll, ti
     );
 }
 
-function TableBlock({ list, sheet, editing, isDm, readOnly, onChange, title, lang }: BlockProps & { list: TemplateList }) {
+function TableBlock({ block, list, sheet, editing, isDm, readOnly, onChange, title, lang }: BlockProps & { list: TemplateList }) {
     const { t } = useI18n();
     const rows = sheet.tables[list.key] ?? [];
     const columns = list.columns ?? [];
     const locked = readOnly || (list.editableBy === 'dm' && !isDm);
     const setRows = (next: Record<string, unknown>[]) => onChange(edit.listArray(list.key, next));
     return (
-        <Card title={title} testId={`sheet-table-${list.key}`}>
+        <Card title={title} block={block} testId={`sheet-table-${list.key}`}>
             <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                    <thead><tr className="text-left text-xs text-muted-foreground">{columns.map(c => <th key={c.key} className="font-medium pb-1 pr-2">{L(c.label, lang) || c.key}</th>)}{editing && !locked && <th />}</tr></thead>
+                <table className="cr-table">
+                    <thead><tr>{columns.map(c => <th key={c.key}>{L(c.label, lang) || c.key}</th>)}{editing && !locked && <th />}</tr></thead>
                     <tbody>
                         {rows.map((row, i) => (
-                            <tr key={i} className="border-t">
+                            <tr key={i}>
                                 {columns.map(c => (
-                                    <td key={c.key} className="py-1 pr-2">
+                                    <td key={c.key}>
                                         {editing && !locked ? (
                                             <Input className="h-7" type={c.type === 'number' ? 'number' : 'text'} aria-label={L(c.label, lang) || c.key} value={row[c.key] === null || row[c.key] === undefined ? '' : String(row[c.key])}
                                                 onChange={e => setRows(rows.map((r, j) => (j === i ? { ...r, [c.key]: c.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value } : r)))} />
@@ -415,18 +459,19 @@ function TableBlock({ list, sheet, editing, isDm, readOnly, onChange, title, lan
                 </table>
                 {rows.length === 0 && !editing && <p className="text-sm text-muted-foreground">{t('No entries yet.')}</p>}
             </div>
-            {editing && !locked && <Button size="sm" variant="outline" className="mt-2" onClick={() => setRows([...rows, {}])}><Plus className="mr-1 h-4 w-4" />{t('Add row')}</Button>}
+            {editing && !locked && <Button size="sm" variant="outline" className="cr-btn cr-sm mt-2" onClick={() => setRows([...rows, {}])}><Plus className="mr-1 h-4 w-4" />{t('Add row')}</Button>}
         </Card>
     );
 }
 
-function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, title, lang }: BlockProps) {
+function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, title, lang, design }: BlockProps) {
     const { t } = useI18n();
     const [free, setFree] = useState<Record<string, string>>({});
     const idx = indexTemplate(template);
     const lists = sources(block).map(key => idx.lists.get(key)).filter((l): l is TemplateList => !!l && l.type === 'chips');
     return (
-        <Card title={title}>
+        <Card title={title} block={block}>
+            {lists.length > 1 && !editing && <img className="cr-wm bottom-0 right-0 w-24" src={designImage(campaignDesign(design), 'wm2')} alt="" />}
             <div className="flex flex-col gap-3">
                 {lists.map(list => {
                     const own = Array.isArray(data.lists?.[list.key]) ? (data.lists[list.key] as string[]) : [];
@@ -435,11 +480,11 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
                     const available = (list.entries ?? []).filter(e => !own.includes(e.key));
                     return (
                         <div key={list.key} data-testid={`sheet-chips-${list.key}`}>
-                            {lists.length > 1 && <p className="text-xs text-muted-foreground mb-1">{L(list.label, lang)}</p>}
+                            {lists.length > 1 && <p className="cr-soft mb-1">{L(list.label, lang)}</p>}
                             <div className="flex flex-wrap gap-1.5">
                                 {chips.map((chip, i) => (
-                                    <span key={`${chip.key}-${i}`} className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs', chip.source ? 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200' : 'bg-muted')}>
-                                        {chip.label}{chip.source && <span className="opacity-70">· {chip.source}</span>}
+                                    <span key={`${chip.key}-${i}`} className="cr-chip">
+                                        {chip.label}{chip.source && <span className="font-normal">· {chip.source}</span>}
                                         {!chip.source && editing && !locked && (
                                             <button type="button" aria-label={t('Remove')} onClick={() => onChange(edit.listArray(list.key, own.filter(o => o !== chip.key)))}><X className="h-3 w-3" /></button>
                                         )}
@@ -477,7 +522,7 @@ function EventButtons({ events, template, onEvent, readOnly, lang }: { events?: 
     if (!defs.length || !onEvent || readOnly) return null;
     return (
         <div className="mt-3 flex flex-wrap gap-2">
-            {defs.map(e => <Button key={e.key} size="sm" variant="outline" className="flex-1" onClick={() => onEvent(e.key)} data-testid={`event-${e.key}`}>{L(e.label, lang)}</Button>)}
+            {defs.map(e => <Button key={e.key} size="sm" variant="outline" className="cr-btn cr-sm flex-1" onClick={() => onEvent(e.key)} data-testid={`event-${e.key}`}>{L(e.label, lang)}</Button>)}
         </div>
     );
 }
@@ -488,27 +533,27 @@ function CountersBlock({ block, template, sheet, readOnly, onChange, onEvent, ti
     const visible = resources.filter(r => (sheet.resources[r.key]?.max ?? 0) > 0);
     if (!visible.length && !(block.events ?? []).length) return null;
     return (
-        <Card title={title}>
-            <div className="flex flex-col gap-2">
+        <Card title={title} block={block}>
+            <div>
                 {visible.map(r => {
                     const state = sheet.resources[r.key];
                     const set = (current: number) => onChange(edit.resource(r.key, { current: Math.max(0, Math.min(state.max, current)) }));
                     return (
-                        <div key={r.key} className="flex items-center justify-between gap-2 text-sm" data-testid={`sheet-resource-${r.key}`}>
-                            <span className="min-w-0 truncate">{L(r.label, lang)}{r.type === 'pool' && r.dice && <span className="ml-1 text-xs text-muted-foreground">({diceText(r.dice, template, sheet)})</span>}</span>
+                        <div key={r.key} className="cr-line" data-testid={`sheet-resource-${r.key}`}>
+                            <span className="min-w-0">{L(r.label, lang)}{r.type === 'pool' && r.dice && <span className="ml-1 text-xs text-muted-foreground">({diceText(r.dice, template, sheet)})</span>}</span>
                             {r.type === 'counter' && state.max <= 12 ? (
-                                <span className="flex gap-0.5" role="group" aria-label={L(r.label, lang)}>
+                                <span className="cr-pips" role="group" aria-label={L(r.label, lang)}>
                                     {Array.from({ length: state.max }, (_, i) => (
                                         <button key={i} type="button" disabled={readOnly} onClick={() => set(i < state.current ? i : i + 1)}
-                                            className={cn('h-4 w-4 rounded-full border-2', i < state.current ? 'bg-amber-500 border-amber-500' : 'border-muted-foreground/40')}
+                                            className="cr-pip" data-on={i < state.current}
                                             aria-label={`${i + 1}`} />
                                     ))}
                                 </span>
                             ) : (
                                 <span className="flex items-center gap-1">
-                                    {!readOnly && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => set(state.current - 1)} aria-label="−"><Minus className="h-3.5 w-3.5" /></Button>}
+                                    {!readOnly && <Button size="icon" variant="ghost" className="cr-btn cr-sm" onClick={() => set(state.current - 1)} aria-label="−"><Minus className="h-3.5 w-3.5" /></Button>}
                                     <span className="tabular-nums font-medium">{state.current} / {state.max}</span>
-                                    {!readOnly && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => set(state.current + 1)} aria-label="+"><Plus className="h-3.5 w-3.5" /></Button>}
+                                    {!readOnly && <Button size="icon" variant="ghost" className="cr-btn cr-sm" onClick={() => set(state.current + 1)} aria-label="+"><Plus className="h-3.5 w-3.5" /></Button>}
                                 </span>
                             )}
                         </div>
@@ -545,22 +590,20 @@ function BarBlock({ block, template, sheet, readOnly, onChange, onEvent, title, 
         return { label: L(m.label, lang), at };
     }).filter(m => Number.isFinite(m.at));
     return (
-        <Card title={title || L(resource.label, lang)} testId={`sheet-bar-${resource.key}`}>
+        <Card title={title || L(resource.label, lang)} block={block} testId={`sheet-bar-${resource.key}`}>
             <div className="flex items-baseline justify-between text-sm">
-                <span className="text-2xl font-semibold tabular-nums" data-testid="bar-value">{state.current} / {state.max}</span>
-                {resource.temp && state.temp > 0 && <span className="text-sky-600 dark:text-sky-400">+{state.temp} {t('temporary')}</span>}
+                <span className="text-3xl font-bold tabular-nums" data-testid="bar-value">{state.current} / {state.max}</span>
+                {resource.temp && state.temp > 0 && <span>+{state.temp} {t('temporary')}</span>}
             </div>
-            <div className="mt-1 h-3 rounded-full bg-muted overflow-hidden relative">
-                <div className={cn('h-full', pct > 50 ? 'bg-emerald-500' : pct > 25 ? 'bg-amber-500' : 'bg-red-500')} style={{ width: `${pct}%` }} />
-            </div>
-            {markers.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{markers.map(m => `${m.label}: ${m.at}`).join(' · ')}</p>}
+            <div className="cr-meter"><i style={{ width: `${pct}%`, background: pct > 50 ? '#3f8a55' : pct > 25 ? '#c98a24' : '#b03030' }} /></div>
+            {markers.length > 0 && <p className="cr-soft">{markers.map(m => `${m.label}: ${m.at}`).join(' · ')}</p>}
             {!readOnly && (
                 <div className="mt-2 flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={damage} className="text-red-700 dark:text-red-400" aria-label={t('Damage')}><Minus className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="outline" onClick={damage} className="cr-btn cr-sm" aria-label={t('Damage')}><Minus className="h-4 w-4" /></Button>
                     <Input type="number" min={1} className="h-8 w-16 text-center" value={amount} onChange={e => setAmount(e.target.value)} aria-label={t('Amount')} />
-                    <Button size="sm" variant="outline" onClick={heal} className="text-emerald-700 dark:text-emerald-400" aria-label={t('Heal')}><Plus className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="outline" onClick={heal} className="cr-btn cr-sm" aria-label={t('Heal')}><Plus className="h-4 w-4" /></Button>
                     {resource.temp && (
-                        <Button size="sm" variant="ghost" onClick={() => onChange(edit.resource(resource.key, { temp: n }))} title={t('Set temporary hit points')}>
+                        <Button size="sm" variant="ghost" className="cr-btn cr-sm" onClick={() => onChange(edit.resource(resource.key, { temp: n }))} title={t('Set temporary hit points')}>
                             {t('Temp.')}
                         </Button>
                     )}
@@ -578,7 +621,7 @@ function ProgressBlock({ block, template, sheet, tracks, isDm, readOnly, onAdvan
     const track = idx.tracks.get(key);
     if (!track) {
         const def = idx.values.get(key);
-        return def ? <Card title={title || L(def.label, lang)}><p className="text-xl font-semibold">{display(sheet.values[key]?.value)}</p></Card> : null;
+        return def ? <Card title={title || L(def.label, lang)} block={block}><p className="text-xl font-semibold">{display(sheet.values[key]?.value)}</p></Card> : null;
     }
     const status = tracks[key];
     const valueLabel = track.value ? L(idx.values.get(track.value)?.label, lang) : '';
@@ -587,44 +630,51 @@ function ProgressBlock({ block, template, sheet, tracks, isDm, readOnly, onAdvan
     const next = status?.nextThreshold;
     const pct = status?.points !== null && status?.points !== undefined && next ? Math.min(100, Math.max(0, ((status.points - prev) / Math.max(1, next - prev)) * 100)) : status?.available ? 100 : 0;
     const requested = !!data.progression?.[key]?.requested;
-    return (
-        <Card title={title || L(track.label, lang)} testId={`sheet-progress-${key}`} tour="sheet-progress">
+    // Mit Stufe: Schild statt Überschrift (die Stufe nennt der Text daneben)
+    const level = track.mode !== 'checkmarks' ? status?.level : undefined;
+    const body = (
+        <div className="min-w-0">
             {track.mode === 'checkmarks' ? (
                 <p className="text-sm text-muted-foreground">{t('Experience checks are rolled in the phase started by the DM.')}</p>
             ) : (
                 <>
-                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                         {status?.level !== null && status?.level !== undefined && <span className="font-semibold">{levelLabel} {status.level}</span>}
                         {status?.points !== null && status?.points !== undefined && (
-                            <span className="text-muted-foreground tabular-nums">{valueLabel} {status.points.toLocaleString(lang)}{next ? ` / ${next.toLocaleString(lang)}` : ''}</span>
+                            <span className="tabular-nums">{valueLabel} {status.points.toLocaleString(lang)}{next ? ` / ${next.toLocaleString(lang)}` : ''}</span>
                         )}
                     </div>
                     {(track.mode === 'xp' || track.mode === 'thresholds') && (
-                        <div className="mt-1 h-2.5 rounded-full bg-muted overflow-hidden"><div className={cn('h-full', status?.available ? 'bg-emerald-500' : 'bg-amber-500')} style={{ width: `${pct}%` }} /></div>
+                        <div className="cr-meter"><i style={{ width: `${pct}%`, ...(status?.available ? { background: '#3f8a55' } : {}) }} /></div>
                     )}
                     {!readOnly && status?.available ? (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                             {status.canAdvance && onAdvance && (
-                                <Button size="sm" onClick={() => onAdvance(key)} className="bg-emerald-600 hover:bg-emerald-700 text-white" data-testid="advance-button">
+                                <Button size="sm" onClick={() => onAdvance(key)} className="cr-btn cr-sm" data-testid="advance-button">
                                     <Sparkles className="mr-1 h-4 w-4" />{t('Advance')}
                                 </Button>
                             )}
                             {status.awaitingApproval && !isDm && (
                                 requested
                                     ? <span className="text-sm text-muted-foreground">{t('Waiting for the DM')}</span>
-                                    : <Button size="sm" variant="outline" onClick={() => onRequestApproval?.(key)}>{t('Ask for approval')}</Button>
+                                    : <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRequestApproval?.(key)}>{t('Ask for approval')}</Button>
                             )}
                             {status.awaitingApproval && isDm && onApprove && (
                                 <>
                                     <span className="text-sm text-muted-foreground">{requested ? t('Player asks for approval') : t('Advancement possible')}</span>
-                                    <Button size="sm" variant="outline" onClick={() => onApprove(key, false)}>{t('Later')}</Button>
-                                    <Button size="sm" onClick={() => onApprove(key, true)} data-testid="approve-advance">{t('Approve')}</Button>
+                                    <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onApprove(key, false)}>{t('Later')}</Button>
+                                    <Button size="sm" className="cr-btn cr-sm" onClick={() => onApprove(key, true)} data-testid="approve-advance">{t('Approve')}</Button>
                                 </>
                             )}
                         </div>
                     ) : null}
                 </>
             )}
+        </div>
+    );
+    return (
+        <Card title={title || (typeof level === 'number' ? '' : L(track.label, lang))} block={block} testId={`sheet-progress-${key}`} tour="sheet-progress">
+            {typeof level === 'number' ? <div className="cr-level"><LevelShield level={level} />{body}</div> : body}
         </Card>
     );
 }
@@ -635,12 +685,12 @@ function TextBlock({ block, data, editing, readOnly, onChange, title }: BlockPro
     const value = data.notes?.[key] ?? '';
     const extra = Object.entries(data.notes ?? {}).filter(([k, v]) => key === 'notes' && k.startsWith('advancement_') && v);
     return (
-        <Card title={title}>
+        <Card title={title} block={block}>
             {editing && !readOnly
                 ? <Textarea rows={5} value={value} onChange={e => onChange(edit.note(key, e.target.value))} aria-label={title || t('Notes')} />
-                : <p className="text-sm whitespace-pre-wrap">{value || <span className="text-muted-foreground">–</span>}</p>}
+                : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{value || <span className="text-muted-foreground">–</span>}</p>}
             {extra.map(([k, v]) => (
-                <div key={k} className="mt-2 rounded bg-muted/50 p-2 text-xs whitespace-pre-wrap"><span className="font-semibold">{t('Advancement notes')}</span>{'\n'}{v}</div>
+                <div key={k} className="mt-2 rounded bg-muted/50 p-2 text-sm whitespace-pre-wrap"><span className="font-semibold">{t('Advancement notes')}</span>{'\n'}{v}</div>
             ))}
         </Card>
     );

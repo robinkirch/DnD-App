@@ -20,12 +20,23 @@ test.describe('Notizen', () => {
         await page.getByRole('button', { name: T('Add Note') }).first().click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel(T('Title')).fill('E2E Brief mit Blutfleck');
-        await dialog.getByLabel(T('Content')).fill('Triff mich um Mitternacht an der alten Mühle.');
+        // Editor wie im Kampagnenprotokoll: fett, Verweis auf einen Spieler
+        await dialog.locator('[contenteditable="true"]').click();
+        await page.keyboard.press('Control+b');
+        await page.keyboard.type('Mitternacht');
+        await page.keyboard.press('Control+b');
+        await page.keyboard.type(' an der alten Mühle, sagt ');
+        await dialog.getByTestId('insert-ref').click();
+        await page.getByTestId('ref-picker').getByTestId('ref-filter-user').click();
+        await page.getByTestId('ref-picker-results').getByRole('button').first().click();
+        await expect(page.getByTestId('ref-picker')).toHaveCount(0);
         await dialog.getByLabel(T('Location Found')).fill('Im Geheimfach des Schreibtischs');
         await dialog.getByRole('button', { name: T('Add Note') }).click();
 
         const note = page.locator('div.rounded-lg', { hasText: 'E2E Brief mit Blutfleck' }).last();
         await expect(note).toBeVisible();
+        await expect(note.locator('strong')).toHaveText('Mitternacht');
+        await expect(note.locator('[data-testid="ref-chip"][data-ref-type="user"]')).toBeVisible();
         await expect(note.getByText('Im Geheimfach des Schreibtischs')).toBeVisible();
 
         await note.getByRole('button').filter({ has: page.locator('svg.lucide-trash2, svg.lucide-trash-2') }).click();
@@ -42,7 +53,8 @@ test.describe('Bestiarium', () => {
         await page.getByRole('button', { name: T('Add Creature') }).first().click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel(T('Monster/NPC Name')).fill('E2E Höhlentroll');
-        await dialog.getByLabel(T('Description')).fill('Groß, grün und schlecht gelaunt.');
+        await dialog.locator('[contenteditable="true"]').click();
+        await page.keyboard.type('Groß, grün und schlecht gelaunt.');
         await dialog.getByLabel(T('Hit Points (HP)')).fill('84');
         await dialog.getByRole('button', { name: T('Add Creature') }).click();
 

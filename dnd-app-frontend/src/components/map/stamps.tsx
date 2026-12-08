@@ -1,4 +1,7 @@
-import type { MapStamp } from '@tavern/shared';
+import type { MapMarkerType, MapStamp } from '@tavern/shared';
+import type { MapMarker } from '@tavern/shared/schemas';
+import { handleImageError } from '@/lib/image-expiry';
+import { thumbnailUrl } from '@/lib/image-url';
 import type { TranslationKey } from '@/context/i18n-context';
 
 /**
@@ -8,7 +11,8 @@ import type { TranslationKey } from '@/context/i18n-context';
 const INK = '#3a2414';
 const PAPER = '#f1e6c8';
 
-export const STAMP_LABELS: Record<MapStamp, TranslationKey> = {
+export const STAMP_LABELS: Record<MapMarkerType, TranslationKey> = {
+    player: 'stamp_player',
     flag: 'stamp_flag',
     city: 'stamp_city',
     castle: 'stamp_castle',
@@ -107,4 +111,24 @@ export function StampIcon({ stamp, color = '#8a1c2b', size = 38, className }: { 
             <Shape stamp={stamp} color={color || '#8a1c2b'} />
         </svg>
     );
+}
+
+/** Spielerfigur: rundes Charakterbild (sonst Initiale) mit farbigem Rand. */
+export function PlayerToken({ name, image, color, size = 38 }: { name: string; image?: string | null; color?: string | null; size?: number }) {
+    return (
+        <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f4e8cb] font-bold leading-none text-[#2b1d12]"
+            style={{ width: size, height: size, border: `${Math.max(1, size * 0.07)}px solid ${color || '#8a1c2b'}`, fontSize: size * 0.45 }} aria-hidden="true">
+            {image
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={thumbnailUrl(image)} alt="" draggable={false} className="h-full w-full object-cover" onError={handleImageError} />
+                : (name || '?').slice(0, 1).toUpperCase()}
+        </span>
+    );
+}
+
+/** Grafik einer Markierung: Stempel oder Spielerfigur. */
+export function MarkerIcon({ marker, size }: { marker: Pick<MapMarker, 'type' | 'color' | 'label' | 'ref'>; size?: number }) {
+    return marker.type === 'player'
+        ? <PlayerToken name={marker.ref?.name || marker.label || ''} image={marker.ref?.image} color={marker.color} size={size} />
+        : <StampIcon stamp={marker.type} color={marker.color} size={size} />;
 }

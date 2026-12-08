@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { SPECIAL_ITEM_IDS } from '@tavern/shared';
 import type { InventoryItem } from '@/lib/types';
 import {
     addItemToInventory, addItemToInventoryToPlayer, changeAmountInventoryItem, craftItem, deleteInventoryItem, moveItem, moveItemToAmmo,
@@ -91,9 +92,9 @@ export function useInventoryActions({ campaignId, username, otherInventories }: 
                 { title: t('Quantity changed'), description: t('{{item}}: new quantity {{amount}}.', { item: item.name, amount: quantity }) },
                 t('Error while changing the quantity')),
 
-        selectBackpack: (backpack: InventoryItem) =>
-            run(() => updateBackPack(campaignId, backpack.id, username),
-                { title: t('Backpack updated'), description: t('{{item}} is now equipped.', { item: backpack.name }) },
+        selectBackpack: (backpack: InventoryItem, owner = username) =>
+            run(() => updateBackPack(campaignId, backpack.id, owner),
+                { title: t('Backpack updated'), description: backpack.id === SPECIAL_ITEM_IDS.StandardBag ? t('No backpack') : t('{{item}} is now equipped.', { item: backpack.name }) },
                 t('Error while updating the backpack')),
 
         craft: (recipeId: string, quantity = 1, name = '', sources?: Record<string, string>) =>

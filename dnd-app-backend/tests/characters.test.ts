@@ -125,17 +125,24 @@ describe('Würfe', () => {
         expect(grimoire.callsMatching(/INSERT INTO Logs/).length).toBe(1);
     });
 
-    it('verdeckt nur DM, fremde Charaktere nur DM, unbekannte Quelle 400', async () => {
-        expect((await request(app).post('/api/campaigns/c1/rolls').set('Authorization', tokenFor('player'))
-            .send({ source: { type: 'dice', dice: '1d6' }, hidden: true })).status).toBe(403);
+    it('verdeckt für DM und Spieler ohne Protokolleintrag, fremde Charaktere nur DM, unbekannte Quelle 400', async () => {
         expect((await request(app).post('/api/campaigns/c1/rolls').set('Authorization', tokenFor('player'))
             .send({ source: { type: 'dice', dice: '1d6' }, username: 'other' })).status).toBe(403);
         expect((await request(app).post('/api/campaigns/c1/rolls').set('Authorization', tokenFor('player'))
             .send({ source: { type: 'value', key: 'gibtsnicht' } })).status).toBe(400);
-        const hidden = await request(app).post('/api/campaigns/c1/rolls').set('Authorization', tokenFor('dm', 'dm'))
-            .send({ source: { type: 'dice', dice: '1d6' }, hidden: true });
-        expect(hidden.status).toBe(201);
+        for (const token of [tokenFor('dm', 'dm'), tokenFor('player')]) {
+            expect((await request(app).post('/api/campaigns/c1/rolls').set('Authorization', token).send({ source: { type: 'dice', dice: '1d6' }, hidden: true })).status).toBe(201);
+        }
+        expect(grimoire.callsMatching(/INSERT INTO Rolls/).map(c => c.params![10])).toEqual([1, 1]);
         expect(grimoire.callsMatching(/INSERT INTO Logs/).length).toBe(0);
+    });
+
+    it('„?“-Wurf eines Spielers: eigene Kennung, kein Protokolleintrag, nicht zugleich verdeckt', async () => {
+        const post = (user: string, body: object, role?: 'dm') => request(app).post('/api/campaigns/c1/rolls').set('Authorization', tokenFor(user, role)).send({ source: { type: 'dice', dice: '1d6' }, ...body });
+        expect((await post('player', { secret: true })).status).toBe(201);
+        expect(grimoire.callsMatching(/INSERT INTO Rolls/)[0].params[10]).toBe(2);
+        expect(grimoire.callsMatching(/INSERT INTO Logs/).length).toBe(0);
+        expect((await post('dm', { secret: true, hidden: true }, 'dm')).status).toBe(400);
     });
 
     it('Wurf speichert einen Startwert für die Animation und liefert die Einzelwürfel', async () => {
@@ -167,6 +174,15 @@ describe('Würfel-Warteschlange (Feed)', () => {
         expect(res.body).toEqual({ cursor: 7, rolls: [] });
     });
 
+    it('Design: jeder setzt nur sein eigenes, unbekannte Werte und Fremde abgelehnt', async () => {
+        withRolls();
+        const put = (user: string, design: string) => request(app).put('/api/campaigns/c1/design').set('Authorization', tokenFor(user)).send({ design, username: 'other' });
+        expect((await put('player', 'pirat')).status).toBe(400);
+        expect((await put('stranger', 'ranger')).status).toBe(404);
+        expect((await put('player', 'ranger')).status).toBe(204);
+        expect(grimoire.callsMatching(/UPDATE Users SET design/).map(c => c.params)).toEqual([['ranger', 'u-player']]);
+    });
+
     it('mit after: neuere Würfe in Reihenfolge, nur bis zum Höchststand, mit Einzelwürfeln; verdeckte gefiltert', async () => {
         withRolls(
             [/SELECT COALESCE\(MAX\(seq\), 0\) AS seq FROM Rolls/, [{ seq: 9 }]],
@@ -181,8 +197,19 @@ describe('Würfel-Warteschlange (Feed)', () => {
         const query = grimoire.callsMatching(/FROM Rolls r JOIN Users u.*r\.seq > \?/s)[0];
         expect(query.sql).toMatch(/r\.seq <= \?/);
         expect(query.sql).toMatch(/ORDER BY r\.seq ASC/);
-        expect(query.sql).toMatch(/r\.hidden = 0 OR r\.userId = \?/);
+        expect(query.sql).toMatch(/r\.hidden <> 1 OR r\.userId = \?/);
         expect(query.params).toEqual(['c1', 7, 9, 'u-other']);
+    });
+
+    it('„?“-Wurf: Spieler (auch der Würfelnde) bekommen kein Ergebnis, der DM schon', async () => {
+        const exploded = JSON.stringify({ roll: { terms: [{ notation: '1d6!', sign: 1, rolls: [6, 6, 2], kept: [6, 6, 2], subtotal: 14 }] } });
+        withRolls(
+            [/SELECT COALESCE\(MAX\(seq\), 0\) AS seq FROM Rolls/, [{ seq: 8 }]],
+            [/FROM Rolls r JOIN Users u.*r\.seq > \?/s, [row(8, { hidden: 2, detail: exploded, total: 14, outcome: 'Erfolg', tone: 'good' })]],
+        );
+        const feed = async (user: string, role?: 'dm') => (await request(app).get('/api/campaigns/c1/rolls/feed?after=7').set('Authorization', tokenFor(user, role))).body.rolls[0];
+        expect(await feed('player')).toMatchObject({ secret: true, hidden: false, total: null, outcome: null, detail: null, faces: [{ sides: 6, value: 0, dropped: false }] });
+        expect(await feed('dm', 'dm')).toMatchObject({ secret: true, total: 14, outcome: { label: 'Erfolg' } });
     });
 
     it('Cursor wandert auch über verdeckte Würfe (leere Liste, Höchststand)', async () => {

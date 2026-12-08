@@ -7,7 +7,7 @@ import { THEME_COOKIE } from '@/lib/config';
 import { Button } from '@/components/ui/button';
 
 /**
- * Heller/dunkler Modus von Startseite und Vorlagen-Builder. Standard ist die Einstellung des Geräts,
+ * Heller/dunkler Modus von Startseite, Vorlagen-Builder, Kampagnenseite und Kartentisch (Karte im eigenen Tab). Standard ist die Einstellung des Geräts,
  * ein Klick auf Sonne/Mond merkt sich die Wahl im Cookie.
  * `useTavernTheme()` setzt `data-tavern` auf <html>, solange eine dieser Seiten offen ist; alle anderen Seiten bleiben
  * unverändert dunkel. Beim Neuladen setzt ein kleines Skript im Layout (lib/config.ts) denselben Wert vorab.
@@ -45,26 +45,33 @@ function subscribe(listener: () => void) {
 /** Zurück zum Aussehen der übrigen App. */
 export function clearTavernTheme() {
     delete document.documentElement.dataset.tavern;
+    delete document.documentElement.dataset.room;
+    delete document.documentElement.dataset.paper;
     document.documentElement.classList.add('dark');
 }
 
-export function useTavernTheme() {
+/** `paper` (Kampagnenseite): Pergament ist in beiden Modi hell → Tailwinds `dark:` aus; `false` = dunkle Fläche in beiden Modi. */
+export function useTavernTheme({ paper }: { paper?: boolean } = {}) {
     useLayoutEffect(() => {
         const apply = () => {
             const mode = currentMode();
             document.documentElement.dataset.tavern = mode;
-            document.documentElement.classList.toggle('dark', mode === 'dark');
+            document.documentElement.classList.toggle('dark', paper === undefined ? mode === 'dark' : !paper);
+            if (paper) document.documentElement.dataset.paper = '';
+            else delete document.documentElement.dataset.paper;
         };
         apply();
         const unsubscribe = subscribe(apply);
         return () => { unsubscribe(); clearTavernTheme(); };
-    }, []);
+    }, [paper]);
 }
+
+export const useTavernMode = (): TavernMode => useSyncExternalStore(subscribe, currentMode, () => 'dark' as const);
 
 /** Sonne/Mond in der Kopfzeile: zeigt den Modus, in den ein Klick wechselt. */
 export function TavernThemeToggle() {
     const { t } = useI18n();
-    const dark = useSyncExternalStore(subscribe, currentMode, () => 'dark' as const) === 'dark';
+    const dark = useTavernMode() === 'dark';
     const label = dark ? t('Switch to light mode') : t('Switch to dark mode');
     return (
         <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={label} title={label} onClick={() => setMode(dark ? 'light' : 'dark')} data-testid="theme-toggle" data-tour="header-theme">

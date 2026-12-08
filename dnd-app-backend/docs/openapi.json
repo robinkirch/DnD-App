@@ -482,6 +482,16 @@
                     "null"
                   ],
                   "description": "Signierte Bild-URL des Charakterbilds dieser Kampagne"
+                },
+                "design": {
+                  "type": "string",
+                  "enum": [
+                    "tavern",
+                    "barbar",
+                    "ranger",
+                    "cleric"
+                  ],
+                  "description": "Design der Kampagnenseiten, das dieser Spieler gewählt hat"
                 }
               },
               "required": [
@@ -1375,6 +1385,53 @@
           },
           "creatorUsername": {
             "type": "string"
+          },
+          "refs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "recipe",
+                    "monster",
+                    "note",
+                    "quest"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "exists": {
+                  "type": "boolean",
+                  "description": "Eintrag existiert noch"
+                },
+                "access": {
+                  "type": "boolean",
+                  "description": "Betrachter darf den Eintrag sehen (sonst nur Text)"
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Nur Spieler: Charakter- bzw. Benutzerbild"
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "name",
+                "exists",
+                "access"
+              ]
+            },
+            "description": "Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst"
           }
         },
         "required": [
@@ -1436,6 +1493,53 @@
           },
           "creatorUsername": {
             "type": "string"
+          },
+          "refs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "recipe",
+                    "monster",
+                    "note",
+                    "quest"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "exists": {
+                  "type": "boolean",
+                  "description": "Eintrag existiert noch"
+                },
+                "access": {
+                  "type": "boolean",
+                  "description": "Betrachter darf den Eintrag sehen (sonst nur Text)"
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Nur Spieler: Charakter- bzw. Benutzerbild"
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "name",
+                "exists",
+                "access"
+              ]
+            },
+            "description": "Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst"
           }
         },
         "required": [
@@ -2275,7 +2379,12 @@
             "type": "number"
           },
           "backpackSlots": {
-            "type": "number"
+            "type": "number",
+            "description": "Zusätzliche Plätze des getragenen Rucksacks (`slots` in den Rezept-Metadaten)"
+          },
+          "backpackWeight": {
+            "type": "number",
+            "description": "Zusätzliches Tragegewicht des getragenen Rucksacks (`carryWeight` in den Rezept-Metadaten), in `weight.limit` enthalten"
           },
           "mode": {
             "type": "string",
@@ -2998,7 +3107,10 @@
             "type": "string"
           },
           "total": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "outcome": {
             "type": [
@@ -3020,6 +3132,9 @@
           },
           "detail": {},
           "hidden": {
+            "type": "boolean"
+          },
+          "secret": {
             "type": "boolean"
           },
           "createdAt": {
@@ -3072,6 +3187,7 @@
           "total",
           "outcome",
           "hidden",
+          "secret",
           "createdAt",
           "seq",
           "seed",
@@ -3108,7 +3224,10 @@
                   "type": "string"
                 },
                 "total": {
-                  "type": "number"
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 },
                 "outcome": {
                   "type": [
@@ -3130,6 +3249,9 @@
                 },
                 "detail": {},
                 "hidden": {
+                  "type": "boolean"
+                },
+                "secret": {
                   "type": "boolean"
                 },
                 "createdAt": {
@@ -3182,6 +3304,7 @@
                 "total",
                 "outcome",
                 "hidden",
+                "secret",
                 "createdAt",
                 "seq",
                 "seed",
@@ -4014,6 +4137,56 @@
           "sortOrder": {
             "type": "number"
           },
+          "stampSize": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fog": {
+            "type": "boolean"
+          },
+          "fogVersion": {
+            "type": "number"
+          },
+          "fogStyle": {
+            "type": "object",
+            "properties": {
+              "hue": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              },
+              "saturation": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "lightness": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 85
+              },
+              "direction": {
+                "type": "number",
+                "enum": [
+                  0
+                ]
+              },
+              "softness": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "hue",
+              "saturation",
+              "lightness",
+              "direction",
+              "softness"
+            ]
+          },
           "markerCount": {
             "type": "number"
           },
@@ -4036,6 +4209,10 @@
           "image",
           "hidden",
           "sortOrder",
+          "stampSize",
+          "fog",
+          "fogVersion",
+          "fogStyle",
           "markerCount",
           "questBoardIds",
           "questIds"
@@ -4067,6 +4244,56 @@
                 "sortOrder": {
                   "type": "number"
                 },
+                "stampSize": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fog": {
+                  "type": "boolean"
+                },
+                "fogVersion": {
+                  "type": "number"
+                },
+                "fogStyle": {
+                  "type": "object",
+                  "properties": {
+                    "hue": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 360
+                    },
+                    "saturation": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "lightness": {
+                      "type": "number",
+                      "minimum": 8,
+                      "maximum": 85
+                    },
+                    "direction": {
+                      "type": "number",
+                      "enum": [
+                        0
+                      ]
+                    },
+                    "softness": {
+                      "type": "number",
+                      "minimum": 0.2,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "hue",
+                    "saturation",
+                    "lightness",
+                    "direction",
+                    "softness"
+                  ]
+                },
                 "markerCount": {
                   "type": "number"
                 },
@@ -4089,6 +4316,10 @@
                 "image",
                 "hidden",
                 "sortOrder",
+                "stampSize",
+                "fog",
+                "fogVersion",
+                "fogStyle",
                 "markerCount",
                 "questBoardIds",
                 "questIds"
@@ -4151,7 +4382,8 @@
               "cave",
               "ship",
               "tower",
-              "star"
+              "star",
+              "player"
             ]
           },
           "x": {
@@ -4186,6 +4418,9 @@
             "type": "boolean"
           },
           "editable": {
+            "type": "boolean"
+          },
+          "underFog": {
             "type": "boolean"
           },
           "ref": {
@@ -4248,8 +4483,24 @@
           "creatorName",
           "mine",
           "editable",
+          "underFog",
           "ref",
           "updatedAt"
+        ]
+      },
+      "MapFog": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "image": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "image"
         ]
       },
       "MapStroke": {
@@ -5020,6 +5271,16 @@
               }
             }
           },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Nicht gefunden (oder kein Zugriff)",
             "content": {
@@ -5119,6 +5380,16 @@
           },
           "401": {
             "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
             "content": {
               "application/json": {
                 "schema": {
@@ -5297,6 +5568,113 @@
           },
           "404": {
             "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/delete": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Eigenes Konto endgültig löschen",
+        "description": "Falsches Passwort → 403. Eigene Kampagnen oder Grimoires müssen vorher gelöscht sein (409, Namen in der Meldung). Account, Mitgliedschaften, eigene Spielvorlagen und Benutzerbilder werden gelöscht. Charakter, Inventar und Beiträge bleiben der Gruppe erhalten, aber ohne Benutzernamen. 503, wenn die Datenbank einer aktuellen Kampagne nicht erreichbar ist.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "currentPassword"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Zu viele Anfragen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Fehler",
             "content": {
               "application/json": {
                 "schema": {
@@ -9144,7 +9522,7 @@
           "Inventory"
         ],
         "summary": "Rucksack anlegen, wechseln oder ablegen",
-        "description": "Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Danach werden die Slots neu verteilt (Überhang wird temporär).",
+        "description": "Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Danach werden die Slots neu verteilt (Überhang wird temporär).",
         "security": [
           {
             "bearerAuth": []
@@ -9955,6 +10333,88 @@
           },
           "409": {
             "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/design": {
+      "put": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Eigenes Design der Kampagnenseiten",
+        "description": "Gilt nur für den angemeldeten User in dieser Kampagne. Der DM sieht den Charakter eines Spielers in dessen Design (`invitedUsernames[].design`).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "design": {
+                    "type": "string",
+                    "enum": [
+                      "tavern",
+                      "barbar",
+                      "ranger",
+                      "cleric"
+                    ]
+                  }
+                },
+                "required": [
+                  "design"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11007,7 +11467,7 @@
           "Characters"
         ],
         "summary": "Letzte Würfe der Kampagne",
-        "description": "Verdeckte Würfe sehen nur der DM und der Würfelnde.",
+        "description": "Verdeckte Würfe sehen nur der DM und der Würfelnde. „?“-Würfe (`secret`) sehen alle, das Ergebnis (`total`, `outcome`, `detail`) nur der DM.",
         "security": [
           {
             "bearerAuth": []
@@ -11084,7 +11544,7 @@
           "Characters"
         ],
         "summary": "Würfeln (Server)",
-        "description": "`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter. `username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt) nur DM – dann kein Protokolleintrag.",
+        "description": "`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter. `username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt): nur der Würfelnde und der DM sehen den Wurf, kein Protokolleintrag. `secret` („?“-Wurf): alle sehen die Würfel, das Ergebnis nur der DM – auch die Antwort enthält es für Spieler nicht; kein Protokolleintrag. Schließt `hidden` aus.",
         "security": [
           {
             "bearerAuth": []
@@ -11235,6 +11695,9 @@
                     ]
                   },
                   "hidden": {
+                    "type": "boolean"
+                  },
+                  "secret": {
                     "type": "boolean"
                   }
                 },
@@ -11605,7 +12068,7 @@
           "Maps"
         ],
         "summary": "Karte anlegen",
-        "description": "Nur der DM. Bild als Data-URI (Pflicht), gespeichert als WebP bis 4096 px. Optional verknüpfte Questbretter (`questBoardIds`).",
+        "description": "Nur der DM. Bild als Data-URI (Pflicht), gespeichert als WebP bis 4096 px. Optional verknüpfte Questbretter (`questBoardIds`) und Stempelgröße (`stampSize`, Anteil der Kartenbreite; null oder weggelassen = feste Größe am Bildschirm). `fog`: mit Kriegsnebel anlegen, alles verdeckt.",
         "security": [
           {
             "bearerAuth": []
@@ -11636,6 +12099,17 @@
                     "type": "string"
                   },
                   "hidden": {
+                    "type": "boolean"
+                  },
+                  "stampSize": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0.005,
+                    "maximum": 0.5
+                  },
+                  "fog": {
                     "type": "boolean"
                   },
                   "questBoardIds": {
@@ -11831,7 +12305,7 @@
           "Maps"
         ],
         "summary": "Karte ändern",
-        "description": "Nur der DM. Name, Bild (Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle). Verbergen hebt eine Hervorhebung auf.",
+        "description": "Nur der DM. Name, Bild (Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`). Verbergen hebt eine Hervorhebung auf.",
         "security": [
           {
             "bearerAuth": []
@@ -11876,6 +12350,55 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10000
+                  },
+                  "stampSize": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0.005,
+                    "maximum": 0.5
+                  },
+                  "fog": {
+                    "type": "boolean"
+                  },
+                  "fogStyle": {
+                    "type": "object",
+                    "properties": {
+                      "hue": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 360
+                      },
+                      "saturation": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "lightness": {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 85
+                      },
+                      "direction": {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      "softness": {
+                        "type": "number",
+                        "minimum": 0.2,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "hue",
+                      "saturation",
+                      "lightness",
+                      "direction",
+                      "softness"
+                    ]
                   },
                   "questBoardIds": {
                     "type": "array",
@@ -12215,7 +12738,7 @@
           "Maps"
         ],
         "summary": "Markierung setzen",
-        "description": "DM: alle Stempel. Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
+        "description": "DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
         "security": [
           {
             "bearerAuth": []
@@ -12259,7 +12782,8 @@
                       "cave",
                       "ship",
                       "tower",
-                      "star"
+                      "star",
+                      "player"
                     ]
                   },
                   "x": {
@@ -12443,7 +12967,8 @@
                       "cave",
                       "ship",
                       "tower",
-                      "star"
+                      "star",
+                      "player"
                     ]
                   },
                   "x": {
@@ -12603,6 +13128,191 @@
         "responses": {
           "204": {
             "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/fog": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Form des Kriegsnebels einer Karte",
+        "description": "PNG als Data-URI, Deckkraft = Nebel. Alle Mitglieder: Spieler zeichnen damit den animierten Nebel über das Kartenbild, in dem der Nebel schon eingerechnet ist.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapFog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Kriegsnebel malen oder entfernen (nur DM)",
+        "description": "`mode: cover|reveal` mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "cover",
+                      "reveal"
+                    ]
+                  },
+                  "all": {
+                    "type": "boolean"
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0.005,
+                    "maximum": 0.4
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 3000
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapFog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           },
           "401": {
             "description": "Nicht angemeldet / Token abgelaufen",

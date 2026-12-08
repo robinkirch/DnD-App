@@ -1,10 +1,10 @@
 import {
     FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText,
-    resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
+    resolveRollSource, rollCheck, rollCheckmarkPhase, maskedFaces, rollDice, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
     type AdvancementChoice, type CharacterData, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
-    advanceSchema, approveAdvanceSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
+    advanceSchema, approveAdvanceSchema, campaignDesignSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
     requestAdvanceSchema, rollAnimationSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
@@ -219,6 +219,17 @@ r.post('/inventory/items/:itemId/equip', {
 });
 
 // ============================================================================= Charaktere
+
+r.put('/design', {
+    summary: 'Eigenes Design der Kampagnenseiten',
+    description: 'Gilt nur für den angemeldeten User in dieser Kampagne. Der DM sieht den Charakter eines Spielers in dessen Design (`invitedUsernames[].design`).',
+    body: campaignDesignSchema,
+    response: { status: 204 },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    await ctx.pool.execute('UPDATE Users SET design = ? WHERE id = ?', [(req.body as z.output<typeof campaignDesignSchema>).design, ctx.user.id]);
+    res.status(204).end();
+});
 
 r.get('/characters', {
     summary: 'Charaktere der Kampagne',
@@ -498,8 +509,12 @@ r.post('/progression/phase/confirm', {
 
 // ============================================================================= Würfe
 
+/** Werte der Spalte `Rolls.hidden`. `SECRET` = „?“-Wurf: alle sehen ihn, das Ergebnis nur der DM. */
+const HIDDEN = 1;
+const SECRET = 2;
+
 /**
- * Würfe der Kampagne für den Betrachter (verdeckte nur DM und Würfelnder). Standard: neueste zuerst;
+ * Würfe der Kampagne für den Betrachter (verdeckte nur DM und Würfelnder, „?“-Würfe ohne Ergebnis außer für den DM). Standard: neueste zuerst;
  * mit `after` (laufende Nummer) die neueren in Wurfreihenfolge (Würfel-Warteschlange).
  */
 async function rollsFor(ctx: CampaignContext, limit: number, id?: string, opts: { after?: number; upTo?: number; baseUrl?: string } = {}) {
@@ -508,34 +523,40 @@ async function rollsFor(ctx: CampaignContext, limit: number, id?: string, opts: 
     const [rows]: any = await ctx.pool.execute(
         `SELECT r.*, u.username, COALESCE(cu.characterName, u.characterName) AS characterName
          FROM Rolls r JOIN Users u ON u.id = r.userId LEFT JOIN Users cu ON cu.id = r.characterUserId
-         WHERE r.campaignId = ? ${id ? 'AND r.id = ?' : ''} ${after !== undefined ? 'AND r.seq > ?' : ''} ${upTo !== undefined ? 'AND r.seq <= ?' : ''} ${ctx.isDm ? '' : 'AND (r.hidden = 0 OR r.userId = ?)'}
+         WHERE r.campaignId = ? ${id ? 'AND r.id = ?' : ''} ${after !== undefined ? 'AND r.seq > ?' : ''} ${upTo !== undefined ? 'AND r.seq <= ?' : ''} ${ctx.isDm ? '' : `AND (r.hidden <> ${HIDDEN} OR r.userId = ?)`}
          ORDER BY ${after !== undefined ? 'r.seq ASC' : 'r.createdAt DESC'} LIMIT ${Math.max(1, Math.min(100, Math.floor(limit)))}`,
         [ctx.campaignId, ...(id ? [id] : []), ...(after !== undefined ? [after] : []), ...(upTo !== undefined ? [upTo] : []), ...(ctx.isDm ? [] : [ctx.user.id])],
     );
     const people = opts.baseUrl
         ? await loadPeople(ctx.pool, rows.map((row: any) => row.characterUserId ?? row.userId), opts.baseUrl)
         : new Map<string, { image: string | null }>();
-    return rows.map((row: any) => ({
+    return rows.map((row: any) => {
+      const secret = Number(row.hidden) === SECRET;
+      const masked = secret && !ctx.isDm;
+      const roll = parseJson<{ roll?: any }>(row.detail, {})?.roll;
+      return {
         id: row.id,
         username: row.username,
         characterName: row.characterName ?? null,
         label: row.label,
         dice: row.dice,
-        total: Number(row.total),
-        outcome: row.outcome ? { label: row.outcome, tone: row.tone ?? 'neutral' } : null,
-        detail: parseJson(row.detail, null),
-        hidden: Boolean(row.hidden),
+        total: masked ? null : Number(row.total),
+        outcome: row.outcome && !masked ? { label: row.outcome, tone: row.tone ?? 'neutral' } : null,
+        detail: masked ? null : parseJson(row.detail, null),
+        hidden: Number(row.hidden) === HIDDEN,
+        secret,
         createdAt: Number(row.createdAt),
         seq: Number(row.seq ?? 0),
         seed: row.seed === null || row.seed === undefined ? null : Number(row.seed),
-        faces: rollFaces(parseJson<{ roll?: { terms?: any[] } }>(row.detail, {})?.roll as any),
+        faces: masked ? maskedFaces(roll) : rollFaces(roll),
         image: people.get(row.characterUserId ?? row.userId)?.image ?? null,
-    }));
+      };
+    });
 }
 
 r.get('/rolls', {
     summary: 'Letzte Würfe der Kampagne',
-    description: 'Verdeckte Würfe sehen nur der DM und der Würfelnde.',
+    description: 'Verdeckte Würfe sehen nur der DM und der Würfelnde. „?“-Würfe (`secret`) sehen alle, das Ergebnis (`total`, `outcome`, `detail`) nur der DM.',
     query: rollsQuerySchema,
     response: { schema: schemas.Roll.array() },
 }, async (req, res) => {
@@ -571,7 +592,7 @@ r.get('/rolls/feed', {
 async function visibleRoll(ctx: CampaignContext, rollId: string) {
     const [rows]: any = await ctx.pool.execute('SELECT id, userId, hidden, animation IS NOT NULL AS hasAnimation FROM Rolls WHERE id = ? AND campaignId = ?', [rollId, ctx.campaignId]);
     const row = rows[0];
-    if (!row || (row.hidden && !ctx.isDm && row.userId !== ctx.user.id)) throw notFound('Roll not found.');
+    if (!row || (Number(row.hidden) === HIDDEN && !ctx.isDm && row.userId !== ctx.user.id)) throw notFound('Roll not found.');
     return { userId: String(row.userId), hasAnimation: Boolean(row.hasAnimation) };
 }
 
@@ -609,7 +630,8 @@ r.post('/rolls', {
     summary: 'Würfeln (Server)',
     description: [
         '`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter.',
-        '`username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt) nur DM – dann kein Protokolleintrag.',
+        '`username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt): nur der Würfelnde und der DM sehen den Wurf, kein Protokolleintrag.',
+        '`secret` („?“-Wurf): alle sehen die Würfel, das Ergebnis nur der DM – auch die Antwort enthält es für Spieler nicht; kein Protokolleintrag. Schließt `hidden` aus.',
     ].join(' '),
     body: rollRequestSchema,
     response: { status: 201, schema: schemas.Roll },
@@ -617,7 +639,7 @@ r.post('/rolls', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const input = req.body as z.output<typeof rollRequestSchema>;
-    if (input.hidden && !ctx.isDm) throw forbidden('Only the DM can roll hidden.');
+    if (input.hidden && input.secret) throw badRequest('A roll is either hidden or secret.');
     const character = await userOf(ctx, input.username ?? ctx.username);
     assertSelfOrDm(ctx, character);
 
@@ -651,8 +673,8 @@ r.post('/rolls', {
         `INSERT INTO Rolls (id, campaignId, userId, characterUserId, label, dice, total, outcome, tone, detail, hidden, createdAt, seed)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [id, ctx.campaignId, ctx.user.id, character.id, resolved.label.slice(0, 255), dice.slice(0, 255), Math.round(total),
-            outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.hidden ? 1 : 0, Date.now(), randomInt(0, 2 ** 31)]);
-    if (!input.hidden) {
+            outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.secret ? SECRET : input.hidden ? HIDDEN : 0, Date.now(), randomInt(0, 2 ** 31)]);
+    if (!input.hidden && !input.secret) {
         const forOther = character.id !== ctx.user.id ? ` (${userRef(character.id)})` : '';
         await customLogger({
             level: 'info',

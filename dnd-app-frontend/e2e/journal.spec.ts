@@ -28,19 +28,44 @@ test.describe('Bestiarium', () => {
         await page.getByRole('button', { name: T('Add Creature') }).first().click();
         let dialog = page.getByRole('dialog');
         await dialog.getByLabel(T('Monster/NPC Name')).fill('E2E Wirtin Mirella');
-        await dialog.getByLabel(T('Description')).fill('Führt den Gasthof „Zum Grünen Drachen“.');
+        await dialog.locator('[contenteditable="true"]').click();
+        await page.keyboard.type('Führt den Gasthof „Zum Grünen Drachen“.');
         await dialog.getByRole('switch').first().click(); // NPC
         await dialog.getByRole('button', { name: T('Add Creature') }).click();
         const npc = page.locator('div.rounded-lg', { hasText: 'E2E Wirtin Mirella' }).last();
         await expect(npc).toBeVisible();
 
         // Filter: nur Monster → NPC verschwindet, Höhlentroll (aus content.spec) bleibt
-        await page.getByRole('combobox').filter({ hasText: T('All Entries') }).click();
-        await page.getByRole('option', { name: T('Monsters Only') }).click();
+        await page.getByTestId('list-filter-type').click();
+        await page.getByRole('menuitemcheckbox', { name: T('Monster') }).click();
+        await page.keyboard.press('Escape');
         await expect(page.getByText('E2E Wirtin Mirella')).toHaveCount(0);
         await expect(page.getByText('E2E Höhlentroll')).toBeVisible();
-        await page.getByRole('combobox').filter({ hasText: T('Monsters Only') }).click();
-        await page.getByRole('option', { name: T('All Entries') }).click();
+        await page.getByTestId('list-reset').click();
+
+        // Tabelle: sortieren per Spaltenkopf, Zeile öffnet die Kreatur, Ansicht bleibt nach dem Neuladen
+        await page.getByTestId('list-view-table').click();
+        const table = page.getByTestId('list-table');
+        const nameHead = table.getByRole('columnheader', { name: T('Name') });
+        await nameHead.getByRole('button').click();
+        await expect(nameHead).toHaveAttribute('aria-sort', 'ascending');
+        const names = () => table.getByTestId('list-row').evaluateAll(rows => rows.map(r => r.getAttribute('data-name')));
+        const up = await names();
+        await nameHead.getByRole('button').click();
+        await expect(nameHead).toHaveAttribute('aria-sort', 'descending');
+        expect(await names()).toEqual([...up].reverse());
+        await table.locator('[data-name="E2E Wirtin Mirella"]').click();
+        await expect(page.getByTestId('list-detail')).toContainText('Zum Grünen Drachen');
+        await page.keyboard.press('Escape');
+        await page.reload();
+        await page.getByRole('tab', { name: T('Bestiary') }).click();
+        await expect(page.getByTestId('list-table')).toBeVisible();
+        // Raster: kleine Kachel öffnet die Kreatur; Detailraster zeigt die großen Karten
+        await page.getByTestId('list-view-grid').click();
+        await page.getByTestId('list-tile').filter({ hasText: 'E2E Wirtin Mirella' }).click();
+        await expect(page.getByTestId('list-detail')).toContainText('Zum Grünen Drachen');
+        await page.keyboard.press('Escape');
+        await page.getByTestId('list-view-detail').click();
 
         // Bearbeiten
         await npc.locator('button:has(svg[class*="pencil"])').click();
@@ -230,6 +255,23 @@ test.describe('Session-Log', () => {
         await openTab(annaPage, seed.campaignId, "DM's Campaign Log");
         await expect(annaPage.getByText('Die Gruppe hat den Troll besiegt.')).toBeVisible();
         await ctx.close();
+
+        // Ungespeicherter Text übersteht den Wechsel in die Tabelle
+        await editor.click();
+        await page.keyboard.press('Control+End');
+        await page.keyboard.type(' Danach Festmahl.');
+        await page.getByTestId('list-view-table').click();
+        const search = page.getByPlaceholder(T('Search sessions, notes and events...'));
+        await search.fill('festmahl');
+        await expect(page.getByTestId('session-list-item')).toHaveCount(1);
+        await search.fill('E2E Log-Notiz Anna');
+        await expect(page.getByTestId('log-message').first()).toContainText('E2E Log-Notiz Anna');
+        // Klick in der Liste öffnet die Session rechts
+        await search.fill('festmahl');
+        await page.getByTestId('session-list-item').click();
+        await expect(page.getByTestId('session-detail').locator('[contenteditable="true"]')).toContainText('Danach Festmahl.');
+        await page.getByTestId('list-reset').click();
+        await page.getByTestId('list-view-grid').click();
 
         await page.getByRole('button', { name: T('Delete Session') }).first().click();
         await page.getByRole('button', { name: T('Confirm') }).click();

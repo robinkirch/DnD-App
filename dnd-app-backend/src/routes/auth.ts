@@ -87,9 +87,10 @@ r.post('/register', {
     const pendingEmail = recoveryMethod === 'email' ? email ?? null : null;
     const avatarUpdate = await processImageField(avatar, imageKeyPrefix.avatar(await generateId()), 'avatar');
     const avatarKey = avatarUpdate.action === 'set' ? avatarUpdate.key : null;
+    // passwordChangedAt: noch gültige Token eines gelöschten Kontos mit demselben Namen gelten für das neue nicht
     await mainPool.execute(
-        'INSERT INTO Users (username, password_hash, role, avatarKey, recoveryMethod, pendingEmail) VALUES (?, ?, ?, ?, ?, ?)',
-        [username, await bcrypt.hash(password, 10), role, avatarKey, recoveryMethod, pendingEmail],
+        'INSERT INTO Users (username, password_hash, role, avatarKey, recoveryMethod, pendingEmail, passwordChangedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [username, await bcrypt.hash(password, 10), role, avatarKey, recoveryMethod, pendingEmail, nowSeconds()],
     );
     if (pendingEmail) await sendVerificationMail(username, pendingEmail, language);
 

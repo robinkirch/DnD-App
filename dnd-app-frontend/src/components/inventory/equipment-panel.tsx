@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Shield } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -7,6 +8,7 @@ import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
 import { equipItem, rollDice } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
+import { audienceFlags } from '@/components/dice/roll-audience';
 import { queryKeys, useCampaignTemplate, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories } from '@/lib/queries';
 import { EquipmentSlots } from '@/components/character/character-dialogs';
 
@@ -15,7 +17,7 @@ import { EquipmentSlots } from '@/components/character/character-dialogs';
  * aus dem Grimoire bzw. den Ausnahmen der Kampagne. Gleiche Darstellung wie im Charakterbogen.
  * `username` = eigener Charakter oder (DM-Ansicht) ein Spieler.
  */
-export function EquipmentPanel({ campaignId, username }: { campaignId: string; username: string }) {
+export function EquipmentPanel({ campaignId, username, backpack }: { campaignId: string; username: string; /** Rucksack-Platz, steht vor den Plätzen der Vorlage. */ backpack?: ReactNode }) {
     const { t } = useI18n();
     const { user } = useAuth();
     const invalidate = useInvalidate();
@@ -29,7 +31,7 @@ export function EquipmentPanel({ campaignId, username }: { campaignId: string; u
     const [otherItems] = usePlayerInventories(campaignId, hasSlots && !isOwn ? [username] : []);
     const items = (isOwn ? ownItems.data : otherItems?.data?.items) ?? [];
     const character = (characters.data ?? []).find(c => c.username === username);
-    if (!template.data || !hasSlots) return null;
+    if (!template.data || (!hasSlots && !backpack)) return null;
 
     return (
         <div className="p-4 rounded-xl border" data-testid="equipment-panel" data-tour="equipment-panel">
@@ -37,6 +39,7 @@ export function EquipmentPanel({ campaignId, username }: { campaignId: string; u
                 <Shield size={14} /> {t('Active Equipment')}
             </h4>
             <EquipmentSlots
+                extra={backpack}
                 template={template.data.template}
                 equipped={character?.equipped ?? []}
                 items={items}
@@ -51,7 +54,7 @@ export function EquipmentPanel({ campaignId, username }: { campaignId: string; u
                 }}
                 onRoll={async source => {
                     try {
-                        const result = await rollDice(campaignId, { source, username: isOwn ? undefined : username });
+                        const result = await rollDice(campaignId, { source, username: isOwn ? undefined : username, ...audienceFlags(diceOverlay?.audience) });
                         if (diceOverlay) diceOverlay.show(result);
                         else toast({ title: `${result.label}: ${result.total}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
                         await invalidate(queryKeys.rolls(campaignId));

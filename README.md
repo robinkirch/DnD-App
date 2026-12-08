@@ -17,12 +17,13 @@ A companion web app for pen & paper campaigns. A game master (DM) creates campai
 - **Workbench** – crafting from recipe ingredients
 - **Game templates & character sheets** – a template describes a system as data (values, formulas, checks, lists, resources, equipment slots, progression, advancement, sheet layout); step-by-step builder with test character, JSON import/export, fixed version per campaign with update hint; dice are rolled on the server; built-in templates: D&D 5e (SRD 5.2, all 339 spells translated to German), Pendragon, Pendragon (German edition 1988), empty
 - **Carrying capacity** – the game template decides whether inventories are limited by slots or weight; in weight mode the campaign sets a default carrying capacity and one per player, items beyond it are marked as too heavy; without a carrying capacity the slot limit applies
-- **Maps** – the DM uploads several maps per campaign, can show one to everyone or hide it; markers as stamps (flag, city, danger, treasure …) with text, color and links to questboards, quests, items, creatures, documents or players, placed by drag & drop; freehand drawing with pen and eraser for everyone; shows who is looking at which map; maps can be linked to questboards (mark their quests on the map, jump from board or notice to the map); questboards and maps share the tab "Quests & Maps"
-- **Dice for everyone** – the server rolls, the dice roll across the screen for everyone in the campaign (queued in roll order); dice button for free rolls (d4–d100 or notation like `4d6kh3`), hidden rolls for the DM; 3D dice with real physics (`@robinkirch/dice-box`), the server's result always ends up on top and everyone sees the same roll
+- **Maps** – the DM uploads several maps per campaign, can show one to everyone or hide it; markers as stamps (flag, city, danger, treasure …) with text, color and links to questboards, quests, items, creatures, documents or players, placed by drag & drop; player pictures as tokens the DM moves around; stamp size adjustable per map (e.g. to the grid); fog of war the DM paints and wipes away, drifting in an adjustable colour and direction for players (covered areas never reach them); maps open in their own browser tab, lying on a drawn tavern table (light/dark); freehand drawing with pen and eraser for everyone; shows who is looking at which map; maps can be linked to questboards (mark their quests on the map, jump from board or notice to the map); questboards and maps share the tab "Quests & Maps"
+- **Dice for everyone** – the server rolls, the 3D dice roll for everyone in the campaign, in a movable, resizable window or across the whole screen (everyone chooses for themselves, separately for campaign and map table) (queued in roll order); dice button for free rolls (d4–d100 or notation like `4d6kh3`), hidden rolls that only the roller and the DM see, "?" rolls whose result only the DM sees; 3D dice with real physics (`@robinkirch/dice-box`), the server's result always ends up on top and everyone sees the same roll
 - **Sections for players** – the DM chooses which tabs and sub-tabs of the campaign page each player sees (for everyone or per player)
 - **Item packages** – import prepared items with system values into a grimoire (preview with counts per category, choose items by checkbox, rarity mapping, existing items are skipped) or upload your own JSON; map categories and rarities; built-in: weapons, armor & shields, adventuring gear, tools and all 278 magic items for D&D 5e (SRD 5.2, German, weight in kg)
 - **Quest board** – one tab per city, quests with type, reward, status and assignee
-- **Bestiary**, **notes and books**, **campaign log** with sessions, automatic action log and session notes (Markdown)
+- **Bestiary**, **notes and books**, **campaign log** with sessions, automatic action log and session notes; all texts with a formatting editor and references (Markdown)
+- **Dice log** for the DM at the right edge, can be hidden
 - **Campaign tracker** – in-game calendar, time of day, weather by region
 - **Accounts** – avatar, character name and picture per campaign, password recovery via the DM (one-time password) or by e-mail
 - **Onboarding tours** and a "What's new?" changelog, **German and English** UI
@@ -41,9 +42,9 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 | Package | Version | Main technologies |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.27.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 3.2.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.29.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.37.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 3.10.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.38.0 | TypeScript 6.0, zod 4.6 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
@@ -156,14 +157,15 @@ Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kam
 - **Werkbank** – Herstellen aus Rezeptzutaten
 - **Spielvorlagen & Charakterbögen** – eine Vorlage beschreibt ein System als Daten (Werte, Formeln, Proben, Listen, Ressourcen, Ausrüstungsplätze, Fortschritt, Aufstieg, Bogen-Layout); Builder Schritt für Schritt mit Testcharakter, JSON-Import/-Export, feste Version je Kampagne mit Update-Hinweis; gewürfelt wird auf dem Server; mitgeliefert: D&D 5e (SRD 5.2, alle 339 Zauber auf Deutsch), Pendragon, Pendragon (dt. Ausgabe 1988), leer
 - **Tragegewicht** – die Spielvorlage bestimmt, ob Inventare über Plätze oder Gewicht begrenzt werden; im Gewichtsmodus legt die Kampagne ein Standard-Tragegewicht und eines je Spieler fest, was darüber liegt, ist als zu schwer markiert; ohne Tragegewicht gilt die Platzgrenze
-- **Karten** – der DM lädt mehrere Karten je Kampagne hoch, kann eine allen zeigen oder verbergen; Markierungen als Stempel (Fahne, Stadt, Gefahr, Schatz …) mit Text, Farbe und Verweis auf Questbretter, Quests, Items, Kreaturen, Dokumente oder Spieler, gesetzt per Drag & Drop; Freihand-Zeichnen mit Stift und Radierer für alle; zeigt, wer welche Karte ansieht; Karten lassen sich mit Questbrettern verknüpfen (Aufträge auf der Karte markieren, vom Brett oder Aushang zur Karte springen); Questbretter und Karten teilen sich den Reiter „Quests & Karten“
-- **Würfeln für alle** – der Server würfelt, die Würfel rollen bei allen in der Kampagne über den Bildschirm (Warteschlange in Wurfreihenfolge); Würfel-Knopf für freie Würfe (W4–W100 oder Notation wie `4d6kh3`), verdeckte Würfe für den DM; 3D-Würfel mit echter Physik (`@robinkirch/dice-box`), oben liegt immer das Server-Ergebnis, alle sehen denselben Wurf
+- **Karten** – der DM lädt mehrere Karten je Kampagne hoch, kann eine allen zeigen oder verbergen; Markierungen als Stempel (Fahne, Stadt, Gefahr, Schatz …) mit Text, Farbe und Verweis auf Questbretter, Quests, Items, Kreaturen, Dokumente oder Spieler, gesetzt per Drag & Drop; Spielerbilder als Figuren, die der DM versetzt; Stempelgröße je Karte einstellbar (z. B. passend zum Raster); Kriegsnebel, den der DM malt und wegwischt, für Spieler animiert mit einstellbarer Farbe und Richtung (Verdecktes erreicht sie nicht); Karte im eigenen Browser-Tab auf einem gezeichneten Stammtisch (hell/dunkel); Freihand-Zeichnen mit Stift und Radierer für alle; zeigt, wer welche Karte ansieht; Karten lassen sich mit Questbrettern verknüpfen (Aufträge auf der Karte markieren, vom Brett oder Aushang zur Karte springen); Questbretter und Karten teilen sich den Reiter „Quests & Karten“
+- **Würfeln für alle** – der Server würfelt, die 3D-Würfel rollen bei allen in der Kampagne, in einem verschiebbaren, skalierbaren Fenster oder über den ganzen Bildschirm (stellt jeder für sich ein, Kampagne und Kartentisch getrennt) (Warteschlange in Wurfreihenfolge); Würfel-Knopf für freie Würfe (W4–W100 oder Notation wie `4d6kh3`), verdeckte Würfe, die nur der Würfelnde und der DM sehen, „?“-Würfe, deren Ergebnis nur der DM sieht; 3D-Würfel mit echter Physik (`@robinkirch/dice-box`), oben liegt immer das Server-Ergebnis, alle sehen denselben Wurf
 - **Reiter für Spieler** – der DM legt fest, welche Reiter und Unterreiter der Kampagnenseite jeder Spieler sieht (für alle oder je Spieler)
 - **Item-Pakete** – vorgefertigte Items mit Systemwerten in ein Grimoire importieren (Vorschau mit Anzahl je Kategorie, Items per Haken auswählen, Zuordnung der Seltenheiten, vorhandene Items werden übersprungen) oder eigenes JSON hochladen; Kategorien und Seltenheiten zuordnen; mitgeliefert: Waffen, Rüstungen & Schilde, Ausrüstung, Werkzeuge und alle 278 magischen Gegenstände für D&D 5e (SRD 5.2, Deutsch, Gewicht in kg)
 - **Questbrett** – ein Reiter je Stadt, Quests mit Typ, Belohnung, Status und Annehmer
-- **Bestiarium**, **Notizen und Bücher**, **Kampagnenprotokoll** mit Sessions, automatischem Aktionsprotokoll und Session-Notizen (Markdown)
+- **Bestiarium**, **Notizen und Bücher**, **Kampagnenprotokoll** mit Sessions, automatischem Aktionsprotokoll und Session-Notizen; alle Texte mit Editor für Formatierung und Verweise (Markdown)
+- **Würfelprotokoll** für den DM am rechten Rand, ausblendbar
 - **Kampagnen-Tracker** – Ingame-Kalender, Tageszeit, Wetter je Region
-- **Konten** – Avatar, Charaktername und -bild je Kampagne, Passwort-Wiederherstellung über die Spielleitung (Einmal-Passwort) oder per E-Mail
+- **Konten** – Avatar, Charaktername und -bild je Kampagne, Passwort-Wiederherstellung über die Spielleitung (Einmal-Passwort) oder per E-Mail, Konto selbst löschen
 - **Einführungs-Touren** und „Was ist neu?“, Oberfläche auf **Deutsch und Englisch**
 
 ### Aufbau des Repositorys
@@ -180,9 +182,9 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.27.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 3.2.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.29.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.37.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 3.10.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.38.0 | TypeScript 6.0, zod 4.6 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 

@@ -36,6 +36,9 @@ const noBackpackItem = (isCurrent: boolean): InventoryItem => ({
     inventoryName: 'default', slotNumber: Number(SPECIAL_ITEM_IDS.StandardBag), isLocked: true, isTemporary: true, isFood: false,
 });
 
+/** Rucksäcke eines Inventars samt „Kein Rucksack“. */
+const backpackChoices = (items: InventoryItem[]) => [...items.filter(i => i.isBackpack || i.isCurrentBackpack), noBackpackItem(!items.some(i => i.isCurrentBackpack))];
+
 /** Virtueller Sammel-Block für mehrere Essens-Items (zeigt den Nahrungsvorrat). */
 const foodSummaryItem = (name: string, food: number, slotNumber: number | null): InventoryItem => ({
     id: SPECIAL_ITEM_IDS.Food, name, isBackpack: false, isCurrentBackpack: false, image: foodImageSrc,
@@ -109,8 +112,7 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         [settings?.ammo, username, ownItems, ammoDefault],
     );
     const backpacks = useMemo(() => {
-        const owned = ownItems.filter(i => i.isBackpack);
-        return [...owned, noBackpackItem(!ownItems.some(i => i.isCurrentBackpack))];
+        return backpackChoices(ownItems);
     }, [ownItems]);
     const currentBackpack = backpacks.find(b => b.isCurrentBackpack) ?? null;
 
@@ -137,7 +139,7 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
             const limit = query.data.capacity?.capacity;
             // Begrenzt: echte Kapazität (temporäre Items dahinter bleiben sichtbar); "free": belegte Slots plus etwas Platz.
             const size = limit != null ? Math.max(limit, maxSlot + 1) : maxSlot + 3;
-            return [{ name: query.data.username, size, items, type: 'player' as const, ammo, weight: query.data.capacity?.weight }];
+            return [{ name: query.data.username, size, items, type: 'player' as const, ammo, weight: query.data.capacity?.weight, backpacks: backpackChoices(query.data.items) }];
         });
         return [...groupInventories, ...playerInventories];
     }, [groupDefs, groups, players, settings?.ammo, ammoDefault]);

@@ -211,7 +211,7 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-slate-800">
+      <DialogContent className="max-w-md border-input">
         <DialogHeader>
           <DialogTitle className="text-xl font-headline">
             {preset === 'food' ? `${t('Add')} ${t('Food')}` : preset === 'key' ? `${t('Add')} ${t('Key')}` : t('Add Item')}
@@ -226,11 +226,11 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Item Name')}</FormLabel>
+                    <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Item Name')}</FormLabel>
                     <FormControl>
                       <Input 
                         {...field} 
-                        className="border-slate-700 focus:border-blue-500"
+                        className="border-input focus:border-primary"
                         autoComplete="off"
                         onFocus={() => setIsFocused(true)}
                         onBlur={() => setTimeout(() => setIsFocused(false), 200)}
@@ -246,12 +246,12 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
               />
               
               {isFocused && searchTerm.length > 1 && suggestions.length > 0 && isCustom && preset !== 'key' && (
-                <div className="absolute z-50 w-full border border-slate-700 rounded-md mt-1 shadow-2xl overflow-hidden bg-[#3d3d3d]">
+                <div className="absolute z-50 w-full border border-input rounded-md mt-1 shadow-2xl overflow-hidden bg-popover">
                   {suggestions.map(recipe => (
                     <button
                       key={recipe.id}
                       type="button"
-                      className="w-full text-left px-4 py-3 hover:bg-blue-600/20 flex justify-between items-center group transition-all border-b border-slate-700 last:border-0"
+                      className="w-full text-left px-4 py-3 hover:bg-accent flex justify-between items-center group transition-all border-b border-input last:border-0"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         selectRecipe(recipe);
@@ -259,10 +259,10 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
                       }}
                     >
                       <div className="flex flex-col">
-                        <span className="text-sm font-bold text-slate-100">{recipe.name}</span>
-                        <span className="text-[10px] text-slate-500 group-hover:text-blue-300 line-clamp-1">{recipe.description}</span>
+                        <span className="text-sm font-bold text-foreground">{recipe.name}</span>
+                        <span className="text-xs text-muted-foreground group-hover:text-foreground line-clamp-1">{recipe.description}</span>
                       </div>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded border border-slate-700 text-slate-400">{t("Grimoire")}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded border border-input text-muted-foreground">{t("Grimoire")}</span>
                     </button>
                   ))}
                 </div>
@@ -274,20 +274,20 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Description')}</FormLabel>
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Description')}</FormLabel>
                   <FormControl>
                     <Textarea 
                       {...field} 
                       value={field.value ?? ''}
                       readOnly={!isCustom}
-                      className={`h-20 resize-none border-slate-700 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} 
+                      className={`h-20 resize-none border-input ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </FormControl>
                 </FormItem>
               )}
             />
 
-            <div className="flex flex-wrap gap-4 p-3 rounded-lg border border-slate-800/50">
+            <div className="flex flex-wrap gap-4 p-3 rounded-lg border border-input">
               <FormField control={form.control} name="isFood" render={({ field }) => (
                 <FormItem className="flex items-center space-x-2 space-y-0">
                   <Checkbox 
@@ -298,7 +298,7 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
                     }} 
                     disabled={!isCustom || preset === 'food' || preset === 'key'} 
                   />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('Food')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('Food')}</FormLabel>
                 </FormItem>
               )} />
 
@@ -312,14 +312,14 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
                     }} 
                     disabled={!isCustom || preset === 'food' || preset === 'key'} 
                   />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('Key')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('Key')}</FormLabel>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="isQuestItem" render={({ field }) => (
                 <FormItem className="flex items-center space-x-2 space-y-0">
                   <Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('QuestItem')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('QuestItem')}</FormLabel>
                 </FormItem>
               )} />
 
@@ -328,7 +328,7 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
                   <FormControl>
                     <Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} />
                   </FormControl>
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('ForSale')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('ForSale')}</FormLabel>
                 </FormItem>
               )} />
             </div>
@@ -339,12 +339,12 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
                 name="foodValue"
                 render={({ field }) => (
                   <FormItem className="animate-in fade-in slide-in-from-top-1">
-                    <FormLabel className="text-slate-400 text-[10px] uppercase">{t("Food Supply Value")}</FormLabel>
+                    <FormLabel className="text-muted-foreground text-xs uppercase">{t("Food Supply Value")}</FormLabel>
                     <FormControl>
                       <Input 
                         {...field} 
                         type="number"
-                        className={`border-slate-700 h-8 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className={`border-input h-8 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`}
                         readOnly={!isCustom}
                         min={1}
                       />
@@ -357,20 +357,20 @@ export function AddInventoryItemDialog({ isOpen, onOpenChange, onSave, grimoire,
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="quantity" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Quantity')}</FormLabel>
-                  <Input type="number" {...field} className="border-slate-700" onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Quantity')}</FormLabel>
+                  <Input type="number" {...field} className="border-input" onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
                 </FormItem>
               )} />
               <FormField control={form.control} name="value" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Value (Optional)')}</FormLabel>
-                  <Input {...field} value={field.value ?? ''} readOnly={!isCustom} className={`border-slate-700 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} placeholder={t('e.g., 50gp')} />
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Value (Optional)')}</FormLabel>
+                  <Input {...field} value={field.value ?? ''} readOnly={!isCustom} className={`border-input ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} placeholder={t('e.g., 50gp')} />
                 </FormItem>
               )} />
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="submit" className={`w-full ${isCustom ? 'bg-blue-600 hover:bg-blue-500' : 'bg-amber-600 hover:bg-amber-500'}`}>
+              <Button type="submit" className={`w-full ${''}`}>
                 {t('Add to Inventory')}
               </Button>
             </DialogFooter>
@@ -503,7 +503,7 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-slate-800">
+      <DialogContent className="max-w-md border-input">
         <DialogHeader>
           <DialogTitle className="text-xl font-headline">
             {t('Add Item')}
@@ -517,16 +517,16 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
               name="targetUser"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-amber-500 text-xs uppercase tracking-wider font-bold">
+                  <FormLabel className="text-primary text-xs uppercase tracking-wider font-bold">
                     {t('Assign to Player')}
                   </FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="border-amber-600/50 bg-amber-900/10 focus:ring-amber-500">
+                      <SelectTrigger className="border-primary/50 bg-card focus:ring-primary">
                         <SelectValue placeholder={t('Select a player')} />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent className="bg-slate-900 border-slate-700">
+                    <SelectContent className="bg-popover border-input">
                       {users.map((user: any) => (
                         <SelectItem key={user.username} value={user.username}>
                           {user.username}
@@ -538,18 +538,18 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
               )}
             />
 
-            <hr className="border-slate-800 my-4" />
+            <hr className="border-input my-4" />
             <div className="relative">
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Item Name')}</FormLabel>
+                    <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Item Name')}</FormLabel>
                     <FormControl>
                       <Input 
                         {...field} 
-                        className="border-slate-700 focus:border-blue-500"
+                        className="border-input focus:border-primary"
                         autoComplete="off"
                         onFocus={() => setIsFocused(true)}
                         onBlur={() => setTimeout(() => setIsFocused(false), 200)}
@@ -565,12 +565,12 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
               />
               
               {isFocused && searchTerm.length > 1 && suggestions.length > 0 && isCustom && (
-                <div className="absolute z-50 w-full border border-slate-700 rounded-md mt-1 shadow-2xl overflow-hidden bg-[#3d3d3d]">
+                <div className="absolute z-50 w-full border border-input rounded-md mt-1 shadow-2xl overflow-hidden bg-popover">
                   {suggestions.map(recipe => (
                     <button
                       key={recipe.id}
                       type="button"
-                      className="w-full text-left px-4 py-3 hover:bg-blue-600/20 flex justify-between items-center group transition-all border-b border-slate-700 last:border-0"
+                      className="w-full text-left px-4 py-3 hover:bg-accent flex justify-between items-center group transition-all border-b border-input last:border-0"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         selectRecipe(recipe);
@@ -578,10 +578,10 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
                       }}
                     >
                       <div className="flex flex-col">
-                        <span className="text-sm font-bold text-slate-100">{recipe.name}</span>
-                        <span className="text-[10px] text-slate-500 group-hover:text-blue-300 line-clamp-1">{recipe.description}</span>
+                        <span className="text-sm font-bold text-foreground">{recipe.name}</span>
+                        <span className="text-xs text-muted-foreground group-hover:text-foreground line-clamp-1">{recipe.description}</span>
                       </div>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded border border-slate-700 text-slate-400">{t("Grimoire")}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded border border-input text-muted-foreground">{t("Grimoire")}</span>
                     </button>
                   ))}
                 </div>
@@ -593,20 +593,20 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Description')}</FormLabel>
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Description')}</FormLabel>
                   <FormControl>
                     <Textarea 
                       {...field} 
                       value={field.value ?? ''}
                       readOnly={!isCustom}
-                      className={`h-20 resize-none border-slate-700 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} 
+                      className={`h-20 resize-none border-input ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </FormControl>
                 </FormItem>
               )}
             />
 
-            <div className="flex flex-wrap gap-4 p-3 rounded-lg border border-slate-800/50">
+            <div className="flex flex-wrap gap-4 p-3 rounded-lg border border-input">
               <FormField control={form.control} name="isFood" render={({ field }) => (
                 <FormItem className="flex items-center space-x-2 space-y-0">
                   <Checkbox 
@@ -617,7 +617,7 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
                     }} 
                     disabled={!isCustom} 
                   />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('Food')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('Food')}</FormLabel>
                 </FormItem>
               )} />
 
@@ -631,14 +631,14 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
                     }} 
                     disabled={!isCustom} 
                   />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('Key')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('Key')}</FormLabel>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="isQuestItem" render={({ field }) => (
                 <FormItem className="flex items-center space-x-2 space-y-0">
                   <Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('QuestItem')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('QuestItem')}</FormLabel>
                 </FormItem>
               )} />
 
@@ -647,7 +647,7 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
                   <FormControl>
                     <Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} />
                   </FormControl>
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('ForSale')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('ForSale')}</FormLabel>
                 </FormItem>
               )} />
             </div>
@@ -658,12 +658,12 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
                 name="foodValue"
                 render={({ field }) => (
                   <FormItem className="animate-in fade-in slide-in-from-top-1">
-                    <FormLabel className="text-slate-400 text-[10px] uppercase">{t("Food Supply Value")}</FormLabel>
+                    <FormLabel className="text-muted-foreground text-xs uppercase">{t("Food Supply Value")}</FormLabel>
                     <FormControl>
                       <Input 
                         {...field} 
                         type="number"
-                        className={`border-slate-700 h-8 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className={`border-input h-8 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`}
                         readOnly={!isCustom}
                         min={1}
                       />
@@ -676,20 +676,20 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="quantity" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Quantity')}</FormLabel>
-                  <Input type="number" {...field} className="border-slate-700" onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Quantity')}</FormLabel>
+                  <Input type="number" {...field} className="border-input" onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
                 </FormItem>
               )} />
               <FormField control={form.control} name="value" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Value (Optional)')}</FormLabel>
-                  <Input {...field} value={field.value ?? ''} readOnly={!isCustom} className={`border-slate-700 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} placeholder={t('e.g., 50gp')} />
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Value (Optional)')}</FormLabel>
+                  <Input {...field} value={field.value ?? ''} readOnly={!isCustom} className={`border-input ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} placeholder={t('e.g., 50gp')} />
                 </FormItem>
               )} />
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="submit" className={`w-full ${isCustom ? 'bg-blue-600 hover:bg-blue-500' : 'bg-amber-600 hover:bg-amber-500'}`}>
+              <Button type="submit" className={`w-full ${''}`}>
                 {t('Add to Inventory')}
               </Button>
             </DialogFooter>

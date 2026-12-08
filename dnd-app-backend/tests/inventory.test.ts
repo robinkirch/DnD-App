@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, containerWhere, countUsedSlots, findSlot, firstFreeSlot,
-    getCapacity, getOccupiedSlots, normalizeInventoryName, sameContainer, toPositiveInt,
+    getCapacity, getOccupiedSlots, isSlotFree, normalizeInventoryName, sameContainer, toPositiveInt,
 } from '../src/services/inventory';
 import type { CampaignContext } from '../src/campaignAccess';
 import { fakeDb } from './fakeDb';
@@ -53,6 +53,14 @@ describe('Essen & Schlüssel (gemeinsamer Slot)', () => {
         // 3 normale Items, 3 Essen auf Slot 4, 2 Schlüssel auf Slot 6
         expect(countUsedSlots([0, 1, 2, 4, 4, 4, 6, 6])).toBe(5);
         expect(countUsedSlots([])).toBe(0);
+    });
+});
+
+describe('Wunschplatz', () => {
+    it('ohne Platzgrenze höchstens Platz 999 (sonst zeichnet der Browser zu viele Felder)', async () => {
+        const container = { kind: 'player', userId: 'u1' } as const;
+        expect(await isSlotFree(fakeDb() as any, 'c1', container, 99_999, { type: 'free' })).toBe(false);
+        expect(await isSlotFree(fakeDb() as any, 'c1', container, 40, { type: 'free' })).toBe(true);
     });
 });
 

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, asUser, openCampaign } from './fixtures/test';
 import { T } from './fixtures/i18n';
-import { Api } from './fixtures/api';
+import { Api, storageStateFor } from './fixtures/api';
 
 // Reihenfolge zählt (gemeinsamer DB-Stand, 1 Worker): DM legt die Karte an, danach sieht die Spielerin sie.
 test.describe.configure({ mode: 'default' });
@@ -60,6 +60,21 @@ test.describe('Karte (DM)', () => {
         const dialog = page.getByTestId('map-form-dialog');
         await dialog.getByTestId('map-name').fill(MAP_NAME);
         await dialog.getByTestId('map-file').setInputFiles({ name: 'karte.png', mimeType: 'image/png', buffer: PNG });
+
+        // Stempelgröße: Muster-Stempel an der Ecke größer ziehen, danach genau 10 Stempel in der Breite
+        const sample = dialog.getByTestId('map-sample');
+        await expect(sample).toBeVisible();
+        await dialog.getByTestId('map-sample-handle').evaluate(el => el.scrollIntoView({ block: 'center' }));
+        const before = (await sample.boundingBox())!;
+        const grip = (await dialog.getByTestId('map-sample-handle').boundingBox())!;
+        await page.mouse.move(grip.x + 12, grip.y + 12);
+        await page.mouse.down();
+        await page.mouse.move(grip.x + 52, grip.y + 52, { steps: 6 });
+        await page.mouse.up();
+        const after = (await sample.boundingBox())!;
+        expect(after.width - before.width).toBeGreaterThan(30);
+        expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+        await dialog.getByTestId('map-stamps-across').fill('10');
         await dialog.getByTestId('map-form-submit').click();
         await expect(dialog).toBeHidden({ timeout: 20_000 });
         await expect(page.getByTestId('map-card').filter({ hasText: MAP_NAME })).toBeVisible();
@@ -87,6 +102,7 @@ test.describe('Karte (DM)', () => {
         const maps = await dm.get<any>(`campaigns/${seed.campaignId}/maps`);
         const map = maps.maps.find((m: any) => m.name === MAP_NAME);
         expect(maps.highlightedMapId).toBe(map.id);
+        expect(map.stampSize).toBeCloseTo(0.1, 5);
         const markers = await dm.get<any[]>(`campaigns/${seed.campaignId}/maps/${map.id}/markers`);
         expect(markers.map(m => m.label).sort()).toEqual(['Kultistenversteck', 'Velmar']);
         await dm.dispose();
@@ -100,6 +116,7 @@ test.describe('Karte (DM)', () => {
 
         await openMapTab(page, seed.campaignId);
         await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await page.getByTestId('map-more').click();
         await page.getByTestId('map-edit').click();
         const dialog = page.getByTestId('map-form-dialog');
         await dialog.locator('label').filter({ hasText: BOARD_NAME }).getByTestId('map-board-option').click();
@@ -129,6 +146,84 @@ test.describe('Karte (DM)', () => {
         await page.getByTestId('quest-show-on-map').click();
         await expect(page.getByTestId('map-title')).toHaveText(MAP_NAME);
         await expect(page.getByTestId('marker-panel').getByTestId('marker-label')).toHaveValue(QUEST_NAME);
+    });
+
+    test('DM stellt eine Spielerfigur auf die Karte, sie springt beim Verschieben nicht zurück', async ({ page, seed }) => {
+        await openMapTab(page, seed.campaignId);
+        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await page.getByTestId('map-canvas').evaluate(el => el.scrollIntoView({ block: 'center' }));
+        const anna = page.locator('[data-testid="map-player"][data-username="e2e-anna"]');
+        const target = (await page.getByTestId('map-canvas').boundingBox())!;
+        const dragAnna = async (x: number, y: number) => {
+            const source = (await anna.boundingBox())!;
+            await page.mouse.move(source.x + 20, source.y + source.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(target.x + target.width * x, target.y + target.height * y, { steps: 10 });
+            await page.mouse.up();
+        };
+        await dragAnna(0.35, 0.7);
+        const token = page.locator('[data-testid="map-marker"][data-marker-type="player"]');
+        await expect(token).toHaveCount(1);
+
+        // Langsame Antwort: nach dem Loslassen darf kein einziges Bild die alte Stelle zeigen
+        await page.route('**/markers/*', async route => { await new Promise(r => setTimeout(r, 800)); await route.continue(); });
+        const box = (await token.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 - 60, { steps: 8 });
+        await token.evaluate(el => {
+            const holder = el.parentElement!;
+            const seen = ((window as any).seenLeft = new Set<string>());
+            const watch = () => { seen.add(holder.style.left); requestAnimationFrame(watch); };
+            watch();
+        });
+        const saved = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().includes('/markers/'));
+        await page.mouse.up();
+        await saved;
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => (window as any).seenLeft.size)).toBe(1);
+        const moved = (await token.boundingBox())!;
+        expect(Math.abs(moved.x - box.x - 120)).toBeLessThan(3);
+        await page.unroute('**/markers/*');
+
+        // Erneut aus der Leiste ziehen setzt eine zweite Figur desselben Spielers
+        await dragAnna(0.6, 0.75);
+        await expect(token).toHaveCount(2);
+    });
+
+    test('Karte im eigenen Tab: Stempel, Zeichnen und Sprung zum Questbrett', async ({ page, seed, context }) => {
+        await openMapTab(page, seed.campaignId);
+        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        const popupPromise = context.waitForEvent('page');
+        await page.getByTestId('map-open-tab').click();
+        const popup = await popupPromise;
+        await expect(popup.getByTestId('map-page')).toBeVisible();
+        await expect(popup.getByTestId('map-title')).toHaveText(MAP_NAME);
+        await expect(popup.getByTestId('map-stamp-flag')).toBeVisible();
+        await expect(popup.getByTestId('map-draw-toolbar')).toBeVisible();
+        await expect(popup.locator('[data-testid="map-marker"][data-marker-type="player"]')).toHaveCount(2);
+        await expect(popup.getByTestId('app-footer')).toHaveCount(0);
+
+        // Die Karte liegt auf dem Tisch: ganz herauszoomen und zurück, hell/dunkel, Werkzeuge ausblenden
+        const canvas = popup.getByTestId('map-canvas');
+        await expect(canvas).toHaveAttribute('data-table', 'true');
+        await expect(canvas).toHaveAttribute('data-zoom', '1.000');
+        await popup.getByRole('button', { name: T('Show whole table') }).click();
+        await expect.poll(async () => Number(await canvas.getAttribute('data-zoom'))).toBeLessThan(0.7);
+        await popup.getByRole('button', { name: T('Show whole map') }).click();
+        await expect(canvas).toHaveAttribute('data-zoom', '1.000');
+        const mode = await popup.locator('html').getAttribute('data-tavern');
+        await popup.getByTestId('theme-toggle').click();
+        await expect(popup.locator('html')).toHaveAttribute('data-tavern', mode === 'dark' ? 'light' : 'dark');
+        await popup.getByTestId('map-toggle-tools').click();
+        await expect(popup.getByTestId('map-stamp-flag')).toBeHidden();
+        await popup.getByTestId('map-toggle-tools').click();
+        const boardPromise = context.waitForEvent('page');
+        await popup.getByTestId('map-quests-board').filter({ hasText: BOARD_NAME }).click();
+        const board = await boardPromise;
+        await expect(board.getByRole('tab', { name: new RegExp(BOARD_NAME) })).toHaveAttribute('aria-selected', 'true');
+        await board.close();
+        await popup.close();
     });
 
     test('DM malt auf der Karte und nimmt den letzten Strich zurück', async ({ page, seed }) => {
@@ -161,6 +256,9 @@ test.describe('Karte (Spielerin)', () => {
         await expect(page.locator('[data-testid="map-marker"][data-marker-label="Velmar"]')).toBeVisible();
         await expect(page.locator('[data-testid="map-marker"][data-marker-label="Kultistenversteck"]')).toHaveCount(0);
         await expect(page.getByTestId('map-dm-tools')).toHaveCount(0);
+        // Spielerfiguren sieht sie, setzen darf sie nur der DM
+        await expect(page.locator('[data-testid="map-marker"][data-marker-type="player"]')).toHaveCount(2);
+        await expect(page.getByTestId('map-player')).toHaveCount(0);
 
         // Spieler dürfen anfangs nur Fahne und Rätsel
         await expect(page.getByTestId('map-stamp-battle')).toHaveCount(0);
@@ -188,6 +286,46 @@ test.describe('Karte (Spielerin)', () => {
 
         // Präsenz: Anna ist auf der Karte
         await expect(page.locator('[data-testid="map-presence-avatar"][data-username="e2e-anna"]').first()).toBeVisible({ timeout: 15_000 });
+    });
+
+    test('Kriegsnebel: Spielerin sieht nur Aufgedecktes, der DM wischt Stellen frei', async ({ page, browser, seed }) => {
+        const context = await browser.newContext({ storageState: storageStateFor('dm') });
+        const dmPage = await context.newPage();
+        await openMapTab(dmPage, seed.campaignId);
+        await dmPage.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await dmPage.getByTestId('map-fog-toggle').click();
+        await expect(dmPage.getByTestId('map-fog')).toHaveAttribute('data-ready', 'true');
+
+        // Aussehen für die Spieler ändern
+        await dmPage.getByTestId('map-fog-style').click();
+        await dmPage.getByTestId('fog-style-hue').fill('150');
+        await dmPage.getByTestId('fog-style-direction').selectOption('90');
+
+        // Alles verdeckt: Markierung des DM und Spielerfiguren fehlen, die eigene Fahne bleibt; Bild mit eingerechnetem Nebel, darüber die Animation
+        await openMapTab(page, seed.campaignId);
+        const velmar = page.locator('[data-testid="map-marker"][data-marker-label="Velmar"]');
+        await expect(page.locator('[data-testid="map-marker"][data-marker-type="flag"]')).toBeVisible();
+        await expect(page.locator('[data-testid="map-marker"][data-marker-type="player"]')).toHaveCount(0);
+        await expect(page.getByTestId('map-player-fog')).toBeVisible();
+        await expect.poll(async () => { const dm = await Api.as('dm'); const { maps } = await dm.get<any>(`campaigns/${seed.campaignId}/maps`); await dm.dispose(); return maps.find((m: any) => m.name === MAP_NAME).fogStyle; }).toMatchObject({ hue: 150, saturation: 45, direction: 90 });
+        await expect(velmar).toHaveCount(0);
+        await expect(page.getByTestId('map-fog-toolbar')).toHaveCount(0);
+        const image = page.getByTestId('map-canvas').locator('img').first();
+        await expect(image).toHaveAttribute('src', /-fog-/);
+        const before = await image.getAttribute('src');
+
+        // Mitte freiwischen (dort steht „Velmar“) → Spielerin sieht die Markierung und ein neues Bild
+        await dmPage.getByTestId('map-fog-reveal').click();
+        await dmPage.getByTestId('map-fog-brush').fill('20');
+        await dragOnCanvas(dmPage, [0.45, 0.5], [0.55, 0.5]);
+        await expect(velmar).toBeVisible({ timeout: 15_000 });
+        await expect.poll(() => image.getAttribute('src'), { timeout: 15_000 }).not.toBe(before);
+
+        // Wieder verdecken
+        await dmPage.getByTestId('map-fog-cover').click();
+        await dragOnCanvas(dmPage, [0.4, 0.5], [0.6, 0.5]);
+        await expect(velmar).toHaveCount(0, { timeout: 15_000 });
+        await context.close();
     });
 
     test.afterAll(async ({ seed }) => {

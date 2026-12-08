@@ -1,11 +1,11 @@
 import { baseUrlOf } from '../services/images';
 import { characterOf, loadCharacters } from '../services/characters';
 import { Router } from 'express';
-import { campaignDmUsername, DEFAULT_TEMPLATE_ID, isCampaignDm, normalizeRole, sanitizeTabSettings, type PlayerPermissions, type TabSettings } from '@tavern/shared';
+import { campaignDesign, campaignDmUsername, DEFAULT_TEMPLATE_ID, isCampaignDm, normalizeRole, sanitizeTabSettings, type CampaignDesign, type PlayerPermissions, type TabSettings } from '@tavern/shared';
 import { assertCanUseTemplate, loadTemplateVersion, templateAmmoDefault } from '../services/templates';
 import { createCampaignSchema, createInviteSchema, trackingSchema, updateCampaignSchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
-import { releaseAmmoOverflow, sanitizeInventorySettings } from '../services/inventory';
+import { dropAllBackpacks, releaseAmmoOverflow, sanitizeInventorySettings } from '../services/inventory';
 import { generateId, getUserByName, parseJson } from '../util';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import { withTransaction, placeholders } from '../db';
@@ -43,7 +43,7 @@ async function assertOwnGrimoire(grimoireId: string, username: string) {
     if (rows.length === 0) throw forbidden('Grimoire not found or not owned by you.');
 }
 
-type Player = { username: string; role: string; avatar: string | null; characterName: string | null; characterImage: string | null };
+type Player = { username: string; role: string; avatar: string | null; characterName: string | null; characterImage: string | null; design: CampaignDesign };
 
 /** Spieler je Kampagne (Main-DB) samt Charaktername und -bild dieser Kampagne (Grimoire-DB). */
 async function getPlayers(campaigns: { id: string; grimoireId: string | null }[], baseUrl: string): Promise<Map<string, Player[]>> {
@@ -62,6 +62,7 @@ async function getPlayers(campaigns: { id: string; grimoireId: string | null }[]
         result.set(row.campaignId, [...(result.get(row.campaignId) ?? []), {
             username: row.username, role: row.role, avatar: avatarUrl(row.avatarKey),
             characterName: character?.characterName ?? null, characterImage: character?.characterImage ?? null,
+            design: campaignDesign(character?.design),
         }]);
     }
     return result;
@@ -276,6 +277,7 @@ r.put('/:campaignId', {
             calendarSettings = ?, weatherSettings = ?, tracking = ? WHERE id = ?`,
         [...settings, campaignId],
     );
+    if (inventorySettings.backpack === false) await withTransaction(pool, connection => dropAllBackpacks(connection, campaignId));
     // Munition auf weggefallenen Plätzen zurück ins Inventar
     await releaseAmmoOverflow(pool, campaignId, inventorySettings, await templateAmmoDefault(pool, campaignId));
     // Reiter für Spieler: nur aktuelle Spieler (ohne DM) dürfen Abweichungen haben; fehlt das Feld, bleibt es unverändert.

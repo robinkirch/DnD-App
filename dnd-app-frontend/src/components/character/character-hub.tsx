@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PlayerDashboard from '@/components/inventory/player-dashboard';
 import { FormerInventory } from '@/components/inventory/former-inventory';
 import { useFormerPlayers } from '@/lib/queries';
+import { DesignPicker } from '@/components/campaign-room/campaign-room';
 import { CharacterTab } from './character-tab';
 
 /** Auswahl „Gruppeninventare“ in der DM-Spielerauswahl. */
@@ -34,6 +35,7 @@ function writeStored(campaignId: string, value: Stored) {
  * Reiter „Charakter“ der Kampagnenseite mit den Unterreitern Bogen · Inventar · Werkbank.
  * Spieler sehen ihren eigenen Charakter (Inventar inkl. Gruppeninventare). Der DM wählt oben einen Spieler oder
  * „Gruppeninventare“ (bei entfernten Spielern mit Inhalt nur das Inventar); die Auswahl gilt für alle Unterreiter. Unterreiter und Auswahl werden je Kampagne gemerkt.
+ * Spieler wählen hier ihr Design; der DM sieht auch die Bögen der Spieler in seinem eigenen.
  * `sections`: Bereiche, die der DM für diesen Spieler freigibt (DM: alle).
  */
 export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campaign; grimoire: Grimoire | null; sections: readonly TabSection[] }) {
@@ -67,19 +69,20 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
         writeStored(campaign.id, { section: next.section ?? section, subject: next.subject ?? subject });
     };
 
+    const player = players.find(p => p.username === current);
+
     if (isDm && subjects.length === 0) {
-        return <div className="text-center py-10 border-2 border-dashed rounded-lg text-muted-foreground">{t('No players in this campaign yet.')}</div>;
+        return <div className="cr-plain text-center">{t('No players in this campaign yet.')}</div>;
     }
 
-    const player = players.find(p => p.username === current);
     const loadingInventory = <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-64" /><Skeleton className="h-64" /></div>;
 
     return (
         <Tabs value={active} onValueChange={value => choose({ section: value as Section })} className="w-full" data-testid="character-hub">
-            <div className="flex flex-wrap items-center gap-3 mb-4">
+            <div className="cr-subr">
                 {isDm && (
                     <Select value={current} onValueChange={value => choose({ subject: value })}>
-                        <SelectTrigger className="w-64" aria-label={t('Player or group')} data-testid="character-subject" data-tour="character-subject">
+                        <SelectTrigger className="cr-btn cr-who" aria-label={t('Player or group')} data-testid="character-subject" data-tour="character-subject">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -112,17 +115,18 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
                         </SelectContent>
                     </Select>
                 )}
-                <TabsList data-tour="character-sections">
+                <TabsList className="cr-subs" data-tour="character-sections">
                     {available.includes('sheet') && (
-                        <TabsTrigger value="sheet" data-testid="subtab-sheet"><ScrollText className="w-4 h-4 mr-2" />{t('Sheet')}</TabsTrigger>
+                        <TabsTrigger className="cr-tab" value="sheet" data-testid="subtab-sheet"><ScrollText className="w-4 h-4 mr-2" />{t('Sheet')}</TabsTrigger>
                     )}
                     {available.includes('inventory') && (
-                        <TabsTrigger value="inventory" data-testid="subtab-inventory" data-tour="inventory-subtab"><Backpack className="w-4 h-4 mr-2" />{t('Inventory')}</TabsTrigger>
+                        <TabsTrigger className="cr-tab" value="inventory" data-testid="subtab-inventory" data-tour="inventory-subtab"><Backpack className="w-4 h-4 mr-2" />{t('Inventory')}</TabsTrigger>
                     )}
                     {available.includes('crafting') && (
-                        <TabsTrigger value="crafting" data-testid="subtab-crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" />{t('Workbench')}</TabsTrigger>
+                        <TabsTrigger className="cr-tab" value="crafting" data-testid="subtab-crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" />{t('Workbench')}</TabsTrigger>
                     )}
                 </TabsList>
+                {!isDm && user && <DesignPicker campaign={campaign} username={user.username} />}
             </div>
 
             {available.includes('sheet') && (
@@ -131,7 +135,7 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
                 </TabsContent>
             )}
 
-            <TabsContent value="inventory">
+            <TabsContent value="inventory" className="cr-glass">
                 {former ? (
                     <FormerInventory
                         key={former.username}
@@ -155,7 +159,7 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
             </TabsContent>
 
             {available.includes('crafting') && (
-                <TabsContent value="crafting">
+                <TabsContent value="crafting" className="cr-glass">
                     {grimoire ? <PlayerDashboard grimoire={grimoire} campaign={campaign} view="crafting" /> : loadingInventory}
                 </TabsContent>
             )}

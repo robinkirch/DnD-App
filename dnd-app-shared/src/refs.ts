@@ -107,3 +107,10 @@ export function findMarkdownRefs(markdown: string | null | undefined): RefTarget
     }
     return [...seen.values()];
 }
+
+/** Markdown als schlichter Text: ohne Link-Ziele und Formatzeichen. */
+export const markdownPlainText = (markdown: string | null | undefined) =>
+    (markdown ?? '').replace(/\]\([^)\s]*\)/g, '').replace(/<\/?u>|\*\*|==|~~|[\\*_`[]/g, '').replace(/^\s*(#+|>)\s+/gm, '');
+
+/** Markdown für die Textsuche. */
+export const markdownSearchText = (markdown: string | null | undefined) => markdownPlainText(markdown).toLowerCase();

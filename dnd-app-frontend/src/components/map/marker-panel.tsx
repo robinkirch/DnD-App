@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RefChip } from '@/components/refs/ref-chip';
 import { RefPickerDialog } from '@/components/refs/ref-picker-dialog';
-import { STAMP_LABELS, StampIcon } from './stamps';
+import { MarkerIcon, STAMP_LABELS, StampIcon } from './stamps';
 
 /**
  * Details der ausgewählten Markierung: Text, Stempel, Farbe, Verweis (Kampagnen-Inhalt oder Questbrett), Sichtbarkeit.
@@ -47,6 +47,8 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
         );
     }
     const edit = marker.editable;
+    // Spielerfigur: Art und Spieler stehen fest
+    const isPlayer = marker.type === 'player';
     const stamps = MAP_STAMPS.filter(s => allowedStamps.includes(s) || s === marker.type);
     const questBoard = marker.ref?.type === 'quest' ? (boards.data ?? []).find(b => b.quests.some(q => q.id === marker.ref!.id)) : undefined;
     const linkedQuests = linkedBoards.flatMap(b => b.quests.map(q => ({ id: q.id, name: q.name, board: b.cityName })));
@@ -55,7 +57,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
     return (
         <div className="space-y-3 rounded-lg border bg-card p-4" data-testid="marker-panel">
             <div className="flex items-center gap-2">
-                <StampIcon stamp={marker.type} color={marker.color} size={32} />
+                <MarkerIcon marker={marker} size={32} />
                 <div className="min-w-0">
                     <p className="font-headline text-lg leading-tight">{t(STAMP_LABELS[marker.type])}</p>
                     <p className="text-xs text-muted-foreground">{t('Placed by {{name}}', { name: marker.creatorName || '–' })}</p>
@@ -68,7 +70,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                     onChange={e => setLabel(e.target.value)} onBlur={saveLabel} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             </div>
 
-            {edit && (
+            {edit && !isPlayer && (
                 <div className="space-y-1">
                     <Label>{t('Stamp')}</Label>
                     <div className="flex flex-wrap gap-1">
@@ -104,7 +106,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                                 ? !onOpenQuestboard ? <span className="text-sm">{t('Questboard')}: {marker.ref.name}</span> : <Button size="sm" variant="secondary" onClick={() => onOpenQuestboard(marker.ref!.id)} data-testid="marker-open-questboard">{t('Questboard')}: {marker.ref.name}</Button>
                                 : <span className="text-sm text-muted-foreground">{t('This entry no longer exists.')}</span>
                         ) : <RefChip refData={marker.ref as ResolvedRef} />}
-                        {edit && <Button size="icon" variant="ghost" aria-label={t('Remove link')} onClick={() => onChange(marker.id, { ref: null })}><Link2Off className="h-4 w-4" /></Button>}
+                        {edit && !isPlayer && <Button size="icon" variant="ghost" aria-label={t('Remove link')} onClick={() => onChange(marker.id, { ref: null })}><Link2Off className="h-4 w-4" /></Button>}
                     </div>
                 ) : null}
                 {marker.ref && questBoard && onOpenQuestboard ? (
@@ -112,7 +114,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                         <ScrollText className="mr-2 h-4 w-4" />{t('Open in questboard')}
                     </Button>
                 ) : !marker.ref && !edit && <p className="text-sm text-muted-foreground">{t('No link')}</p>}
-                {edit && (
+                {edit && !isPlayer && (
                     <div className="flex flex-col gap-2">
                         {linkedQuests.length > 0 && (
                             <Select value="" onValueChange={id => {

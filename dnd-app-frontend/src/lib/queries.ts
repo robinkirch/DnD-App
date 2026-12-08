@@ -197,7 +197,7 @@ export const useCharacter = (campaignId: string, username: string | undefined, e
 
 /** Letzte Würfe; alle 10 s neu laden, solange der Bogen offen ist (Live-Updates kommen später). */
 export const useRolls = (campaignId: string, enabled = true) =>
-    useQuery({ queryKey: queryKeys.rolls(campaignId), queryFn: () => getRolls(campaignId, 20), enabled, refetchInterval: 10_000, staleTime: 5_000 });
+    useQuery({ queryKey: queryKeys.rolls(campaignId), queryFn: () => getRolls(campaignId, 50), enabled, refetchInterval: 10_000, staleTime: 5_000 });
 
 export const useSpells = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.spells(campaignId), queryFn: () => getSpells(campaignId), enabled, staleTime: 30 * 60 * 1000 });
@@ -220,7 +220,7 @@ export const useGrimoireTemplateData = (grimoireId: string, templateId: string, 
 
 /** Karten der Kampagne; `live` = Hervorhebung durch den DM schnell mitbekommen. */
 export const useMaps = (campaignId: string, enabled = true, live = false) =>
-    useQuery({ queryKey: queryKeys.maps(campaignId), queryFn: () => getMaps(campaignId), enabled, refetchInterval: live ? 8_000 : false, staleTime: 5_000 });
+    useQuery({ queryKey: queryKeys.maps(campaignId), queryFn: () => getMaps(campaignId), enabled, refetchInterval: live ? 4_000 : false, staleTime: 3_000 });
 
 export const useMapMarkers = (campaignId: string, mapId: string | null, enabled = true) =>
     useQuery({ queryKey: queryKeys.mapMarkers(campaignId, mapId ?? ''), queryFn: () => getMapMarkers(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: 6_000, staleTime: 3_000 });

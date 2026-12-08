@@ -1,3 +1,4 @@
+import { campaignDesign, type CampaignDesign } from '@tavern/shared';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import logger from '../logger';
 import { imageUrlFactory } from './images';
@@ -13,6 +14,7 @@ export interface CharacterInfo {
     username: string;
     characterName: string | null;
     characterImage: string | null;
+    design: CampaignDesign;
 }
 
 const key = (campaignId: string, username: string) => `${campaignId}:${username}`;
@@ -28,7 +30,7 @@ export async function loadCharacters(campaigns: { id: string; grimoireId: string
         try {
             const pool = await getGrimoirePoolUnchecked(grimoireId);
             const [rows]: any = await pool.execute(
-                `SELECT id, campaignId, username, characterName, characterImageKey
+                `SELECT id, campaignId, username, characterName, characterImageKey, design
                  FROM Users WHERE campaignId IN (${ids.map(() => '?').join(',')})`,
                 ids,
             );
@@ -38,6 +40,7 @@ export async function loadCharacters(campaigns: { id: string; grimoireId: string
                     username: row.username,
                     characterName: (row.characterName ?? '').trim() || null,
                     characterImage: url(row.characterImageKey),
+                    design: campaignDesign(row.design),
                 });
             }
         } catch (error) {

@@ -10,7 +10,6 @@ import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
-import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../ui/dropdown-menu';
@@ -162,7 +161,7 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
 
     // ------------------------------------------------------------------ Darstellung
     if (boardsQuery.isPending && boardsQuery.fetchStatus !== 'idle') {
-        return <div className="p-20 text-center text-amber-500">{t('Load Quest information')}…</div>;
+        return <div className="cr-plain text-center">{t('Load Quest information')}…</div>;
     }
 
     const linkedMaps = board && onOpenMap ? maps.filter(m => m.questBoardIds.includes(board.id)) : [];
@@ -171,116 +170,90 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
     const openCount = (b: Questboard) => b.quests.filter(q => q.status === 'none' || q.status === 'accepted' || !q.status).length;
 
     return (
-        <div className="qb-root space-y-5 py-6">
+        <div className="qb-root">
             {confirmDialog}
 
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-4">
-                <div>
-                    <h2 className="font-headline text-3xl text-amber-500">{t('Guild Quests')}</h2>
-                    <p className="text-sm italic text-slate-500">{t('Fame and fortune for those who dare.')}</p>
-                </div>
-            </div>
-
-            {boards.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-4 py-2.5 text-sm" data-testid="my-quests">
-                    <b className="mr-1">{t('My quests')}</b>
-                    {mine.length === 0 && <span className="text-slate-500">{t('You have not accepted any quest.')}</span>}
-                    {mine.map(({ quest, town }) => (
-                        <button key={quest.id} type="button" onClick={() => setDialog({ questId: quest.id, editing: false })}
-                            className="rounded-full border border-slate-700 bg-slate-800 px-3 py-0.5 hover:border-amber-500">
-                            {quest.name} · {town}
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t('Questboards')}>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+                <div className="cr-subs flex-wrap" role="tablist" aria-label={t('Questboards')}>
                     {boards.map(b => (
-                        <button key={b.id} type="button" role="tab" aria-selected={b.id === board?.id} onClick={() => setBoardId(b.id)}
-                            className={cn('rounded-t-md border border-b-0 px-4 py-2 font-headline font-bold transition-colors',
-                                b.id === board?.id ? 'border-[hsl(25_38%_30%)] bg-[hsl(25_38%_22%)] text-amber-400' : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200')}>
-                            {b.cityName} <span className="ml-1 font-body text-xs text-slate-400">{openCount(b)}</span>
+                        <button key={b.id} type="button" role="tab" aria-selected={b.id === board?.id} data-state={b.id === board?.id ? 'active' : undefined} onClick={() => setBoardId(b.id)} className="cr-tab">
+                            {b.cityName} <span className="text-sm">{openCount(b)}</span>
                         </button>
                     ))}
-                    {newBoardOpen ? (
-                        <form onSubmit={addBoard} className="flex items-center gap-2">
-                            <Input autoFocus value={newBoardName} onChange={e => setNewBoardName(e.target.value)} className="h-9 w-56"
-                                placeholder={t('Name of the city or region (e.g. Waterdeep)...')} aria-label={t('Name of the city or region (e.g. Waterdeep)...')} />
-                            <Button type="submit" size="sm" className="bg-amber-700 hover:bg-amber-600">{t('Create')}</Button>
-                            <Button type="button" size="sm" variant="ghost" onClick={() => setNewBoardOpen(false)}>{t('Cancel')}</Button>
-                        </form>
-                    ) : (
-                        <button type="button" onClick={() => setNewBoardOpen(true)}
-                            className="inline-flex items-center gap-1 rounded-t-md border border-b-0 border-slate-700 bg-slate-900 px-3 py-2 text-slate-400 hover:text-amber-400">
-                            <Plus className="h-4 w-4" /> {t('New Board')}
-                        </button>
-                    )}
                 </div>
-
-                {board && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        {([['all', t('All')], ['none', t('Open')], ['accepted', t('Accepted')], ['done', t('Done')]] as [Filter, string][]).map(([key, label]) => (
-                            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-                                className={cn('rounded-full border px-3 py-0.5 text-sm transition-colors',
-                                    filter === key ? 'border-amber-500 bg-amber-500/10 text-amber-400' : 'border-slate-700 text-slate-400 hover:text-slate-200')}>
-                                {label} <span className="tabular-nums opacity-70">{count(key)}</span>
-                            </button>
-                        ))}
-                        <Button variant="ghost" size="icon" onClick={() => removeBoard(board)} aria-label={`${t('Delete Questboard')}: ${board.cityName}`} title={t('Delete Questboard')}>
-                            <Trash2 className="h-4 w-4 text-slate-400 hover:text-red-500" />
-                        </Button>
-                    </div>
-                )}
+                {newBoardOpen ? (
+                    <form onSubmit={addBoard} className="flex flex-wrap items-center gap-2">
+                        <Input autoFocus value={newBoardName} onChange={e => setNewBoardName(e.target.value)} className="w-56"
+                            placeholder={t('Name of the city or region (e.g. Waterdeep)...')} aria-label={t('Name of the city or region (e.g. Waterdeep)...')} />
+                        <Button type="submit" className="cr-btn">{t('Create')}</Button>
+                        <Button type="button" className="cr-btn" onClick={() => setNewBoardOpen(false)}>{t('Cancel')}</Button>
+                    </form>
+                ) : <Button type="button" className="cr-btn" onClick={() => setNewBoardOpen(true)}><Plus className="h-4 w-4" />{t('New Board')}</Button>}
             </div>
 
-            {board && maps.length > 0 && (linkedMaps.length > 0 || isDm) && (
-                <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="qb-maps">
-                    <span className="inline-flex items-center gap-1 text-slate-400"><MapIcon className="h-4 w-4" />{t('Maps')}:</span>
-                    {linkedMaps.length === 0 && <span className="text-slate-500">{t('No map linked yet.')}</span>}
-                    {linkedMaps.map(m => (
-                        <button key={m.id} type="button" onClick={() => onOpenMap?.(m.id)} data-testid="qb-map-link" data-map-name={m.name}
-                            className="rounded-full border border-slate-700 bg-slate-800 px-3 py-0.5 hover:border-amber-500">
-                            {m.name}
-                        </button>
-                    ))}
-                    {isDm && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" className="h-7 text-slate-400" data-testid="qb-link-maps"><Link2 className="mr-1 h-4 w-4" />{t('Link maps')}</Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start">
-                                <DropdownMenuLabel>{t('Maps for {{name}}', { name: board.cityName })}</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {maps.map(m => (
-                                    <DropdownMenuCheckboxItem key={m.id} checked={m.questBoardIds.includes(board.id)} data-testid="qb-link-map-option" data-map-name={m.name}
-                                        onSelect={e => e.preventDefault()} onCheckedChange={on => void toggleMapLink(m.id, board.id, on === true)}>
-                                        {m.name}
-                                    </DropdownMenuCheckboxItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                </div>
-            )}
-
-            {board ? (
-                <section className="qb-board" aria-label={board.cityName}>
-                    <h3 className="qb-plate">{board.cityName}</h3>
-                    <div className="qb-notes">
-                        {quests.map(quest => <QuestNote key={quest.id} quest={quest} onOpen={() => setDialog({ questId: quest.id, editing: false })} />)}
-                        {quests.length === 0 && (board.quests.length > 0) && <p className="qb-empty">{t('No notices with this status.')}</p>}
-                        <button type="button" className="qb-add" onClick={() => setDialog({ questId: null, editing: true })}>
-                            <Plus size={36} />
-                            <span>{t('New notice')}</span>
-                        </button>
+            {board ? (<>
+                <section className="cr-pan cr-gap"><div className="cr-in flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <div className="cr-seg" role="group" aria-label={t('Status')}>
+                        {([['all', t('All')], ['none', t('Open')], ['accepted', t('Accepted')], ['done', t('Done')]] as [Filter, string][]).map(([key, label]) => (
+                            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label} <span className="text-sm tabular-nums">{count(key)}</span></button>
+                        ))}
                     </div>
-                </section>
-            ) : (
-                <div className="rounded-3xl border-2 border-dashed border-slate-800 p-16 text-center">
-                    <ScrollText className="mx-auto mb-4 text-slate-700" size={56} />
-                    <p className="text-xl text-slate-500">{t('No quest boards available')}</p>
-                    <Button onClick={() => setNewBoardOpen(true)} variant="link" className="mt-2 italic text-amber-600">{t('Set up the first questboard')}</Button>
+                    <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2" data-testid="my-quests">
+                        <b>{t('My quests')}:</b>
+                        {mine.length === 0 && <span>{t('You have not accepted any quest.')}</span>}
+                        {mine.map(({ quest, town }) => (
+                            <button key={quest.id} type="button" onClick={() => setDialog({ questId: quest.id, editing: false })} className="cr-chip hover:bg-accent">{quest.name} · {town}</button>
+                        ))}
+                    </div>
+                    {maps.length > 0 && (linkedMaps.length > 0 || isDm) && (
+                        <div className="flex flex-wrap items-center gap-2" data-testid="qb-maps">
+                            <MapIcon className="h-5 w-5" aria-label={t('Maps')} />
+                            {linkedMaps.length === 0 && <span>{t('No map linked yet.')}</span>}
+                            {linkedMaps.map(m => (
+                                <button key={m.id} type="button" onClick={() => onOpenMap?.(m.id)} data-testid="qb-map-link" data-map-name={m.name} className="cr-chip hover:bg-accent">{m.name}</button>
+                            ))}
+                            {isDm && (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="outline" size="sm" data-testid="qb-link-maps"><Link2 className="mr-1 h-4 w-4" />{t('Link maps')}</Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="start">
+                                        <DropdownMenuLabel>{t('Maps for {{name}}', { name: board.cityName })}</DropdownMenuLabel>
+                                        <DropdownMenuSeparator />
+                                        {maps.map(m => (
+                                            <DropdownMenuCheckboxItem key={m.id} checked={m.questBoardIds.includes(board.id)} data-testid="qb-link-map-option" data-map-name={m.name}
+                                                onSelect={e => e.preventDefault()} onCheckedChange={on => void toggleMapLink(m.id, board.id, on === true)}>
+                                                {m.name}
+                                            </DropdownMenuCheckboxItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )}
+                        </div>
+                    )}
+                    <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => removeBoard(board)} aria-label={`${t('Delete Questboard')}: ${board.cityName}`} title={t('Delete Questboard')}><Trash2 className="h-4 w-4" /></Button>
+                </div></section>
+
+                {/* Schwarzes Brett: Dach, zwei Pfosten, Bretterwand, das Ortsschild hängt an Ketten */}
+                <div className="qb-stand">
+                    <div className="qb-roof" aria-hidden="true" />
+                    <section className="qb-board" aria-label={board.cityName}>
+                        <h3 className="qb-plate">{board.cityName}</h3>
+                        <div className="qb-notes">
+                            {quests.map(quest => <QuestNote key={quest.id} quest={quest} onOpen={() => setDialog({ questId: quest.id, editing: false })} />)}
+                            {quests.length === 0 && (board.quests.length > 0) && <p className="qb-empty">{t('No notices with this status.')}</p>}
+                            <button type="button" className="qb-add" onClick={() => setDialog({ questId: null, editing: true })}>
+                                <Plus size={36} />
+                                <span>{t('New notice')}</span>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </>) : (
+                <div className="cr-plain p-16 text-center">
+                    <ScrollText className="mx-auto mb-4" size={56} />
+                    <p className="text-xl">{t('No quest boards available')}</p>
+                    <Button onClick={() => setNewBoardOpen(true)} variant="link" className="mt-2">{t('Set up the first questboard')}</Button>
                 </div>
             )}
 

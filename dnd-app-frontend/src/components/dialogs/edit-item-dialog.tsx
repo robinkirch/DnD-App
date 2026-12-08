@@ -101,7 +101,7 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-slate-800">
+      <DialogContent className="max-w-md border-input">
         <DialogHeader>
           <DialogTitle className="text-xl font-headline">
             {t('Edit Item')}
@@ -116,11 +116,11 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Item Name')}</FormLabel>
+                    <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Item Name')}</FormLabel>
                     <FormControl>
                       <Input 
                         {...field} 
-                        className="border-slate-700 focus:border-blue-500"
+                        className="border-input focus:border-primary"
                         autoComplete="off"
                       />
                     </FormControl>
@@ -134,20 +134,20 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Description')}</FormLabel>
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Description')}</FormLabel>
                   <FormControl>
                     <Textarea 
                       {...field} 
                       value={field.value ?? ''}
                       readOnly={!isCustom}
-                      className={`h-20 resize-none border-slate-700 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} 
+                      className={`h-20 resize-none border-input ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} 
                     />
                   </FormControl>
                 </FormItem>
               )}
             />
 
-            <div className="flex flex-wrap gap-4 p-3 rounded-lg border border-slate-800/50">
+            <div className="flex flex-wrap gap-4 p-3 rounded-lg border border-input">
               <FormField control={form.control} name="isFood" render={({ field }) => (
                 <FormItem className="flex items-center space-x-2 space-y-0">
                   <Checkbox 
@@ -158,7 +158,7 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
                     }} 
                     disabled={!isCustom} 
                   />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('Food')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('Food')}</FormLabel>
                 </FormItem>
               )} />
 
@@ -172,14 +172,14 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
                     }} 
                     disabled={!isCustom} 
                   />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('Key')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('Key')}</FormLabel>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="isQuestItem" render={({ field }) => (
                 <FormItem className="flex items-center space-x-2 space-y-0">
                   <Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} />
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('QuestItem')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('QuestItem')}</FormLabel>
                 </FormItem>
               )} />
 
@@ -188,7 +188,7 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
                   <FormControl>
                     <Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} />
                   </FormControl>
-                  <FormLabel className="text-xs text-slate-300 cursor-pointer">{t('ForSale')}</FormLabel>
+                  <FormLabel className="text-xs text-foreground cursor-pointer">{t('ForSale')}</FormLabel>
                 </FormItem>
               )} />
             </div>
@@ -199,12 +199,12 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
                 name="foodValue"
                 render={({ field }) => (
                   <FormItem className="animate-in fade-in slide-in-from-top-1">
-                    <FormLabel className="text-slate-400 text-[10px] uppercase">{t("Food Supply Value")}</FormLabel>
+                    <FormLabel className="text-muted-foreground text-xs uppercase">{t("Food Supply Value")}</FormLabel>
                     <FormControl>
                       <Input 
                         {...field} 
                         type="number"
-                        className={`border-slate-700 h-8 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        className={`border-input h-8 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`}
                         readOnly={!isCustom}
                         min={1}
                       />
@@ -217,20 +217,20 @@ export function EditItemDialog({ item, isOpen, onOpenChange, onSave}: EditItemDi
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="quantity" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Quantity')}</FormLabel>
-                  <Input type="number" {...field} className="border-slate-700" onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Quantity')}</FormLabel>
+                  <Input type="number" {...field} className="border-input" onChange={e => field.onChange(parseInt(e.target.value) || 1)} />
                 </FormItem>
               )} />
               <FormField control={form.control} name="value" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-slate-400 text-xs uppercase tracking-wider">{t('Value (Optional)')}</FormLabel>
-                  <Input {...field} value={field.value ?? ''} readOnly={!isCustom} className={`border-slate-700 ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} placeholder={t('e.g., 50gp')} />
+                  <FormLabel className="text-muted-foreground text-xs uppercase tracking-wider">{t('Value (Optional)')}</FormLabel>
+                  <Input {...field} value={field.value ?? ''} readOnly={!isCustom} className={`border-input ${!isCustom ? 'opacity-60 cursor-not-allowed' : ''}`} placeholder={t('e.g., 50gp')} />
                 </FormItem>
               )} />
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="submit" className={`w-full ${isCustom ? 'bg-blue-600 hover:bg-blue-500' : 'bg-amber-600 hover:bg-amber-500'}`}>
+              <Button type="submit" className={`w-full ${''}`}>
                 {t('Edit Item')}
               </Button>
             </DialogFooter>

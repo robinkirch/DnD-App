@@ -74,6 +74,12 @@ export const asUser = (user: UserKey) => test.use({ storageState: storageStateFo
 
 /** Kampagnenseite öffnen und warten, bis sie geladen ist. */
 export async function openCampaign(page: Page, campaignId: string) {
+    // Die Specs lesen die großen Karten; eine im Test gewählte Ansicht bleibt erhalten
+    await page.addInitScript(() => {
+        for (const id of ['recipes', 'bestiary', 'notes']) {
+            if (!localStorage.getItem(`tavern-list:${id}`)) localStorage.setItem(`tavern-list:${id}`, '{"view":"detail"}');
+        }
+    });
     await page.goto(`/campaigns/${campaignId}`);
     await expect(page.getByRole('tablist').first()).toBeVisible({ timeout: 30_000 });
 }

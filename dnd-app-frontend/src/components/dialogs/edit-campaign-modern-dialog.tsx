@@ -84,6 +84,7 @@ const formSchema = z.object({
     // Leer = Standard der Vorlage, 0 = keine Plätze
     ammoSlots: z.record(z.string(), z.preprocess(v => (v === undefined || v === null || v === '' ? undefined : v), z.coerce.number().int().min(0).max(MAX_AMMO_SLOTS).optional())).default({}),
     // Gewichtsmodus (Spielvorlage): Standard-Tragegewicht und Abweichungen je Spieler (leer = Standard)
+    backpack: z.boolean().default(true),
     weightMode: z.boolean().default(false),
     weightDefault: carryWeightField,
     playerWeights: z.record(z.string(), carryWeightField).default({}),
@@ -159,6 +160,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             additionalInventories: c.inventorySettings?.additionalInventories || [],
             ammoCategoryIds: c.inventorySettings?.ammo?.categoryIds ?? [],
             ammoSlots: c.inventorySettings?.ammo?.slots ?? {},
+            backpack: c.inventorySettings?.backpack !== false,
             weightMode: false,
             weightDefault: c.inventorySettings?.weightDefault,
             playerWeights: c.inventorySettings?.playerWeights ?? {},
@@ -258,6 +260,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 // Ohne Kategorie kein Munitionsbereich; Plätze nur für aktuelle Spieler
                 // Gewichtsmodus: Standard und Abweichungen je Spieler (nur aktuelle Spieler); bleiben auch im Platzmodus erhalten
                 weightDefault: values.weightDefault,
+                backpack: values.backpack ? undefined : false,
                 playerWeights: Object.fromEntries(Object.entries(values.playerWeights).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && typeof n === 'number')) as Record<string, number>,
                 ammo: values.ammoCategoryIds.length > 0 ? {
                     categoryIds: values.ammoCategoryIds,
@@ -335,7 +338,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   value="inventory"
                   icon={<Box className="h-4 w-4" />}
                   label={t("Inventory Settings")}
-                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights'])}
+                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights', 'backpack'])}
                 />
                 <NavTrigger
                   value="calendar"
@@ -635,6 +638,16 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
         />
       )}
       </>)}
+
+      <FormField control={control} name="backpack" render={({ field }) => (
+        <FormItem className="flex items-center justify-between gap-4 space-y-0 rounded-lg border p-4">
+          <div>
+            <FormLabel className="text-base">{t('Players can equip backpacks')}</FormLabel>
+            <FormDescription>{t('A backpack adds slots or carrying capacity, set in the metadata of the recipe: "slots" and "carryWeight". When switched off, all worn backpacks go back into the inventory.')}</FormDescription>
+          </div>
+          <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} data-testid="backpack-enabled" /></FormControl>
+        </FormItem>
+      )} />
 
       <div className="space-y-4">
         <div className="flex justify-between items-center">

@@ -5,13 +5,42 @@
   Keep the same versions as de.md.
 -->
 
-## 1.27.0 – 2026-12-07
+## 1.37.0 – 2026-12-08
+
+### New
+- **Campaigns with a new look:** All tabs now lie on parchment in a drawn parlour, from the character sheet to the log. Switch between light and dark just like on the start page.
+- **Choose your design:** Tavern, barbarian, ranger or cleric. You find it in the character tab, as the DM at the top of the campaign. It only applies to you, whatever class your character has.
+- **Notice board:** Quests now hang on a board with a roof and a town sign.
+- **Tidier maps (Dungeon Master):** Edit, stamps for players and delete are now in the "…" menu of the map.
+- **The map lies on the table:** Open a map in its own tab and it lies on your tavern table. Zoom out until you see the whole table, or much closer in than before. Light or dark like the start page, and the tools can be hidden.
+- **Dice window:** The dice now roll in their own window at the bottom right. Move it by its bar, drag the corners to make it larger or smaller. Prefer the whole screen as before? Set it for yourself in your profile or at the dice button, separately for the campaign and the map table.
+- **Roll just for yourself:** At the dice button or above your sheet, choose who sees your rolls: everyone, or only you and the Dungeon Master.
+- **"?" roll:** Choose "?" in the same place. Dice full of question marks roll, and only the Dungeon Master sees the result in the dice log.
+- **Backpack as an equipment slot:** You can now also equip it in your active equipment. When playing by weight, it raises your carrying capacity.
+- **Backpack settings (Dungeon Master):** Choose in the inventory settings whether your group can equip backpacks. What a backpack adds is set in the metadata of the recipe, for example `{ "slots": 4, "carryWeight": 15 }`.
+- **Table, grid or detail grid:** For the grimoire, bestiary and notes, choose between a sortable table, small tiles and the large cards you know. Click a row or tile to open the entry. Your choice is remembered.
+- **Better filters:** Search, filters and sorting sit together above the list. Pick several values at once, for example two categories, and see how many entries match.
+- **Search the campaign log:** Search sessions and notes. As the Dungeon Master you also find single events and can filter by person or session, as a timeline or a list: sessions on the left, content on the right.
+
+### Fixed
+- Opening some player inventories could crash the browser.
+- Session notes are no longer lost when you switch tabs right after typing.
+- On phones you can now swipe the campaign tabs sideways, so all of them are reachable.
+
+## 1.31.0 – 2026-12-07
 
 ### New
 - **Invite by link (Dungeon Masters):** Instead of typing usernames, you send your group a link. You decide how many days it is valid and can deactivate it at any time. Find it in the "…" menu at the table and in the campaign settings.
 - **Join a campaign:** Open the link, sign in or create an account, and you have a seat at the table.
 - **Remove players (Dungeon Masters):** In the campaign settings under "Grimoire & Players". Character and inventory are kept in case they return.
 - **Items of former players (Dungeon Masters):** If a removed player still has something in their inventory, you find them in the "Character" tab in the selection under "Former players" and can hand their items to others.
+- **Players on the map (Dungeon Masters):** Your players' pictures are now listed below the stamps. Drag them onto the map and move them around as you like. A player can have several tokens, for example for companions.
+- **Fog of war (Dungeon Masters):** Cover a map with fog and wipe away what your group has already discovered. For players it drifts slowly across the map and also hides player tokens and your markers. Set its colour, direction and edge under "Appearance".
+- **Map in its own tab:** "Open in new tab" shows the map in the whole window, with stamps, drawing and dice. Handy for a second screen.
+- **Stamps that fit (Dungeon Masters):** When you upload or edit a map, a player token lies on the preview. Pull it to the right size, for example one square of the grid. Stamps then grow as you zoom in.
+- **Dice log (Dungeon Masters):** Open and close the last 50 rolls of your group at the right edge, next to the map as well.
+- **Nicer bestiary and notes:** Descriptions now have the same editor as the campaign log, with formatting, callout boxes and references to players, items, creatures and quests.
+- **Delete your account:** At the very bottom of your profile. You confirm it with your password. Your character and items stay with your group, but without your username.
 - **The home page is now a tavern:** The innkeeper greets you, and every campaign is a table with your group sitting around it. Each player has a fixed figure. Large groups get a long table.
 - **Light or dark:** The home page and the template builder follow your device. Click the sun or moon in the top bar to switch.
 - **Library (Dungeon Masters):** Grimoires are books on a shelf, and the one you pick lies open below. You choose the colour, symbol and text of the cover.
@@ -20,6 +49,9 @@
 - **Welcome to the tavern:** A small tavern with lit windows now stands next to the camp. When you sign in, the door opens and you step inside.
 
 ### Improved
+- The name of the campaign is now above the table.
+- Fog of war: the Dungeon Master sees a clear line where the fog ends.
+- You can zoom into maps twice as far as before.
 - If a campaign is missing your character name, the yellow exclamation mark now also shows in the menu and in your profile, right where you enter it.
 - Copying and deleting a campaign is now in the "…" menu at the table.
 - The light when you enter the tavern is darker and no longer dazzling.
@@ -30,6 +62,10 @@
 - Nobody can add you to a campaign without your consent any more.
 
 ### Fixed
+- Your own dice now always start rolling right away, not sometimes a few seconds late.
+- A wrong current password in your profile no longer signs you out, you just see the message.
+- On maps with their own stamp size, labels now grow and shrink as well.
+- Markers you move on a map no longer jump back to their old place for a moment.
 - Recipes with quantities like "1/2" or "Some" can be saved again. The workbench now counts them: whole pieces are used up, so two potions with "1/2" herb each need one herb. "Some" counts as one piece.
 - If no carrying capacity is set, the inventory slots of the campaign apply again, and the inventory shows the slots in use.
 - Groups of nine or more (including the Dungeon Master) now sit at the long table.

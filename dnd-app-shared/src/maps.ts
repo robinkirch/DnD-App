@@ -6,14 +6,39 @@
  * - Markierungen sind **vorgegebene Stempel** mit Text, Farbe, optionalem Verweis und Sichtbarkeit (alle / nur DM).
  *   Position relativ zur Karte (0–1), unabhängig von Bildgröße und Zoom.
  * - Spieler dürfen eigene Markierungen setzen, wenn der DM es erlaubt (`playerStamps`), und nur ihre eigenen ändern.
+ * - Spielerfiguren (`PLAYER_MARKER`): rundes Bild eines Spielers (Verweis `user`), setzt und bewegt nur der DM.
+ * - Stempelgröße je Karte (`stampSize`): Anteil der Kartenbreite, wächst beim Zoomen mit; null = feste Größe am Bildschirm.
  * - Zeichnungen: Freihand-Striche (Farbe, Stärke, Punkte relativ zur Karte). Jedes Mitglied darf malen und jeden Strich
  *   entfernen (Entscheidung des Users), „Alles löschen“ je Karte nur der DM.
+ * - Kriegsnebel je Karte (`fog`): malt und entfernt nur der DM; Verdecktes liefert der Server nicht an Spieler aus.
  * - Präsenz: Jeder meldet regelmäßig, welche Karte er gerade ansieht; als „da“ gilt, wer sich innerhalb von
  *   `MAP_PRESENCE_TTL_SECONDS` gemeldet hat.
  */
 
 export const MAP_STAMPS = ['flag', 'city', 'castle', 'camp', 'danger', 'battle', 'treasure', 'question', 'cave', 'ship', 'tower', 'star'] as const;
 export type MapStamp = (typeof MAP_STAMPS)[number];
+
+/** Markierungsart „Spielerfigur“: kein wählbarer Stempel, Verweis `user` (Username) ist Pflicht. */
+export const PLAYER_MARKER = 'player';
+export const MAP_MARKER_TYPES = [...MAP_STAMPS, PLAYER_MARKER] as const;
+export type MapMarkerType = (typeof MAP_MARKER_TYPES)[number];
+
+/** Stempelgröße einer Karte: Anteil der Kartenbreite (2 bis 200 Stempel nebeneinander). */
+export const MAP_STAMP_SIZE_MIN = 0.005;
+export const MAP_STAMP_SIZE_MAX = 0.5;
+export const DEFAULT_MAP_STAMP_SIZE = 0.05;
+
+/** Kriegsnebel: verdecken oder aufdecken; Pinselbreite als Anteil der Kartenbreite. */
+export const MAP_FOG_MODES = ['cover', 'reveal'] as const;
+export type MapFogMode = (typeof MAP_FOG_MODES)[number];
+export const MAP_FOG_BRUSH_MIN = 0.005;
+export const MAP_FOG_BRUSH_MAX = 0.4;
+
+/** Zugrichtung des Nebels in Grad: 0 = nach rechts, 90 = nach unten. */
+export const FOG_DIRECTIONS = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+/** Aussehen des Nebels für Spieler (HSL ohne Deckkraft: Verdecktes bleibt dicht). `softness` = Breite der weichen Kante (0,2–1). */
+export interface FogStyle { hue: number; saturation: number; lightness: number; direction: (typeof FOG_DIRECTIONS)[number]; softness: number }
+export const DEFAULT_FOG_STYLE: FogStyle = { hue: 220, saturation: 4, lightness: 44, direction: 0, softness: 1 };
 
 /** Stempel, die Spieler ohne weitere Einstellung setzen dürfen. */
 export const DEFAULT_PLAYER_STAMPS: MapStamp[] = ['flag', 'question'];
@@ -70,5 +95,5 @@ export function normalizeMapSettings(raw: unknown): MapSettings {
     };
 }
 
-/** Darf der Betrachter diesen Stempel setzen? DM immer, Spieler nur erlaubte. */
-export const canPlaceStamp = (settings: MapSettings, stamp: MapStamp, isDm: boolean) => isDm || settings.playerStamps.includes(stamp);
+/** Darf der Betrachter diesen Stempel setzen? DM immer, Spieler nur erlaubte (nie Spielerfiguren). */
+export const canPlaceStamp = (settings: MapSettings, stamp: MapMarkerType, isDm: boolean) => isDm || (isStamp(stamp) && settings.playerStamps.includes(stamp));

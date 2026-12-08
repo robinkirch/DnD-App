@@ -1,13 +1,13 @@
 import { baseUrlOf, cleanupReplacedImage, imageKeyPrefix, imageUrlFactory, processImageField } from '../services/images';
 import { generateId, parseJson } from '../util';
 import bcrypt from 'bcryptjs';
-import { moneyItemId, normalizeRole, renameTabSettingsUser, sanitizeTabSettings } from '@tavern/shared';
-import { changePasswordSchema, resendVerificationSchema, updateOnboardingSchema, updateProfileSchema, updateRecoverySchema, type z } from '@tavern/shared/schemas';
+import { normalizeRole } from '@tavern/shared';
+import { changePasswordSchema, deleteAccountSchema, resendVerificationSchema, updateOnboardingSchema, updateProfileSchema, updateRecoverySchema, type z } from '@tavern/shared/schemas';
 import logger from '../logger';
-import { renamePlayerInventoryKeys } from '../services/inventory';
+import { deleteAccount, ownedContent, renamePlayerInCampaign } from '../services/accountDeletion';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import { withTransaction } from '../db';
-import { badRequest, forbidden, HttpError, notFound, unauthorized } from '../httpError';
+import { badRequest, forbidden, HttpError, notFound } from '../httpError';
 import { signToken } from '../middleware/auth';
 import { documentedRouter } from '../http/documentedRouter';
 import { schemas } from '../docs/openapi';
@@ -52,7 +52,7 @@ r.patch('/', {
     ].join(' '),
     body: updateProfileSchema,
     response: { schema: schemas.UpdateProfileResponse },
-    errors: [401, 409],
+    errors: [403, 409],
 }, async (req, res) => {
     const input = req.body as z.output<typeof updateProfileSchema>;
     const oldUsername = req.user!.username;
@@ -66,7 +66,7 @@ r.patch('/', {
         const [rows]: any = await connection.execute('SELECT username, password_hash, role, avatarKey FROM Users WHERE username = ? FOR UPDATE', [oldUsername]);
         const dbUser = rows[0];
         if (!dbUser || !(await bcrypt.compare(input.currentPassword, dbUser.password_hash))) {
-            throw unauthorized('Invalid current password');
+            throw forbidden('Invalid current password');
         }
         if (newUsername !== oldUsername) {
             const [existing]: any = await connection.execute('SELECT 1 FROM Users WHERE username = ?', [newUsername]);
@@ -90,19 +90,7 @@ r.patch('/', {
     for (const campaign of await campaignsOf(newUsername)) {
         try {
             const pool = await getGrimoirePoolUnchecked(campaign.grimoireId);
-            if (newUsername !== oldUsername) {
-                // Rechte hängen an Users.id (Tabellen seit Migration 008) und müssen nicht nachgezogen werden.
-                // Geld-Item hängt am Username → ID mitmigrieren.
-                await pool.execute('UPDATE InventoryItems SET id = ? WHERE id = ? AND campaignId = ?',
-                    [moneyItemId(newUsername, campaign.id), moneyItemId(oldUsername, campaign.id), campaign.id]);
-                await pool.execute('UPDATE Users SET username = ? WHERE username = ? AND campaignId = ?', [newUsername, oldUsername, campaign.id]);
-                // Munitionsplätze und Inventargröße je Spieler hängen am Username
-                await renamePlayerInventoryKeys(pool, campaign.id, oldUsername, newUsername);
-                // Abweichungen bei den sichtbaren Reitern ebenso
-                const [tabRows]: any = await pool.execute('SELECT tabSettings FROM Campaigns WHERE id = ?', [campaign.id]);
-                const renamedTabs = renameTabSettingsUser(sanitizeTabSettings(parseJson(tabRows[0]?.tabSettings, {})), oldUsername, newUsername);
-                if (renamedTabs) await pool.execute('UPDATE Campaigns SET tabSettings = ? WHERE id = ?', [JSON.stringify(renamedTabs), campaign.id]);
-            }
+            if (newUsername !== oldUsername) await renamePlayerInCampaign(pool, campaign.id, oldUsername, newUsername);
             const characterName = input.characterNames?.[campaign.id];
             if (typeof characterName === 'string') {
                 await pool.execute('UPDATE Users SET characterName = ? WHERE username = ? AND campaignId = ?', [characterName, newUsername, campaign.id]);
@@ -140,14 +128,14 @@ r.patch('/recovery', {
     ].join(' '),
     body: updateRecoverySchema,
     response: { schema: schemas.Recovery },
-    errors: [401],
+    errors: [403],
 }, async (req, res) => {
     const input = req.body as z.output<typeof updateRecoverySchema>;
     const username = req.user!.username;
     const [rows]: any = await mainPool.execute(
         'SELECT username, password_hash, role, recoveryMethod, email, pendingEmail FROM Users WHERE username = ?', [username]);
     const user = rows[0];
-    if (!user || !(await bcrypt.compare(input.currentPassword, user.password_hash))) throw unauthorized('Invalid current password');
+    if (!user || !(await bcrypt.compare(input.currentPassword, user.password_hash))) throw forbidden('Invalid current password');
 
     if (input.method === 'dm') {
         if (normalizeRole(user.role) === 'dm') throw badRequest('DM accounts must use the email recovery method.');
@@ -213,6 +201,31 @@ r.post('/password', {
     };
     logger.info('Password set after one-time password login', { username, requestId: req.requestId });
     res.json({ user, token: signToken(user) });
+});
+
+// ----------------------------------------------------------------------------- Konto löschen
+
+r.post('/delete', {
+    summary: 'Eigenes Konto endgültig löschen',
+    description: [
+        'Falsches Passwort → 403. Eigene Kampagnen oder Grimoires müssen vorher gelöscht sein (409, Namen in der Meldung).',
+        'Account, Mitgliedschaften, eigene Spielvorlagen und Benutzerbilder werden gelöscht. Charakter, Inventar und Beiträge bleiben',
+        'der Gruppe erhalten, aber ohne Benutzernamen. 503, wenn die Datenbank einer aktuellen Kampagne nicht erreichbar ist.',
+    ].join(' '),
+    body: deleteAccountSchema,
+    response: { status: 204 },
+    errors: [403, 409, 429, 503],
+    middleware: [accountRateLimit('delete-account', 10)],
+}, async (req, res) => {
+    const { currentPassword } = req.body as z.output<typeof deleteAccountSchema>;
+    // Schreibweise aus der DB (Usernames sind dort unabhängig von Groß-/Kleinschreibung)
+    const [rows]: any = await mainPool.execute('SELECT username, password_hash FROM Users WHERE username = ?', [req.user!.username]);
+    if (!rows[0] || !(await bcrypt.compare(currentPassword, rows[0].password_hash))) throw forbidden('Invalid current password');
+    const owned = await ownedContent(rows[0].username);
+    const names = [...owned.campaigns, ...owned.grimoires];
+    if (names.length > 0) throw new HttpError(409, `Delete your campaigns and grimoires first: ${names.join(', ')}`);
+    await deleteAccount(rows[0].username);
+    res.status(204).end();
 });
 
 // ----------------------------------------------------------------------------- Einführung

@@ -26,7 +26,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'header-profile', title: 'Profile', description: 'Change avatar, username and password. You can set a character name and image for each campaign.' },
         { anchor: 'header-changelog', title: "What's new", description: 'Shows the changes since your last visit. A dot means there is something new.' },
         { anchor: 'header-language', title: 'Language', description: 'Switch between German and English.' },
-        { anchor: 'header-theme', title: 'Appearance', description: 'Switch the start page between light and dark. By default it follows your device.' },
+        { anchor: 'header-theme', title: 'Appearance', description: 'Switch the start page and campaigns between light and dark. By default it follows your device.' },
     ],
     campaign: [
         { anchor: 'campaign-title', title: 'Your campaign', description: 'Name and description of the campaign. The top bar shows your character name and image for this campaign.', side: 'bottom' },
@@ -42,7 +42,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
     inventory: [
         { anchor: 'character-subject', title: 'Player or group', description: 'Choose a player or the group inventories. The choice applies to sheet and inventory.', dmOnly: true, side: 'bottom' },
         { anchor: 'inventory-tabs', title: 'Inventories', description: 'Switch between your inventory and the group inventories.', side: 'bottom' },
-        { anchor: 'inventory-backpack', title: 'Backpack', description: 'Your backpack adds slots. Switch backpacks with the small arrow.' },
+        { anchor: 'inventory-backpack', title: 'Backpack', description: 'Your backpack adds slots or carrying capacity. Switch backpacks with the small arrow.' },
         { anchor: 'inventory-capacity', title: 'Slots', description: 'Used and available slots. Items beyond the capacity become temporary.' },
         { anchor: 'inventory-money', title: 'Money', description: 'Gold, silver and copper. Changes are saved automatically.' },
         { anchor: 'inventory-food', title: 'Food', description: 'Your food supply. 30 points are one long rest.' },
@@ -53,6 +53,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
     ],
     character: [
         { anchor: 'character-sections', title: 'Sheet, inventory, workbench', description: 'Your character in three parts. The app remembers the last one you opened.', side: 'bottom' },
+        { anchor: 'campaign-design', title: 'Design of the campaign', description: 'Choose how the campaign looks for you: tavern, barbarian, ranger or cleric.', side: 'bottom' },
         { anchor: 'character-toolbar', title: 'Character sheet', description: 'The sheet comes from the game template of the campaign. Changes are saved automatically.', side: 'bottom' },
         { anchor: 'character-edit', title: 'Edit values', description: 'Switches the sheet to edit mode: enter attributes, skills, notes and more.' },
         { anchor: 'character-roll-options', title: 'Rolling', description: 'Click a value, skill or trait to roll. Choose advantage/disadvantage and an optional target number here. The server rolls.', side: 'bottom' },
@@ -61,7 +62,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'sheet-equipment', title: 'Equipment', description: 'Equip items from your main inventory. Their modifiers apply automatically, actions like attacks can be rolled here.' },
         { anchor: 'character-bonuses', title: 'Other bonuses', description: 'For everything the automation does not know: spells, conditions, house rules – with reason and duration.' },
         { anchor: 'character-award', title: 'Award progress', description: 'Give XP or milestones to the group or single players. Everything is logged.', dmOnly: true },
-        { anchor: 'character-rolls', title: 'Recent rolls', description: 'The latest rolls of the group. Hidden rolls of the DM only appear here for the DM.', side: 'top' },
+        { anchor: 'character-rolls', title: 'Recent rolls', description: 'The latest rolls of the group. Hidden rolls are only visible to the roller and the DM.', side: 'top' },
     ],
     templateBuilder: [
         { anchor: 'builder-steps', title: 'Twelve steps', description: 'The steps are the same for every system. Skip what your system does not need. A red number shows errors in a step.', side: 'right' },

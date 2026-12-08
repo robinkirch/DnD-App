@@ -11,6 +11,8 @@ export interface OtherInventory {
     ammo?: AmmoSlots;
     /** Nur Spielerinventare im Gewichtsmodus: getragenes Gewicht. */
     weight?: { total: number; limit: number | null; unit: string; overweight: number };
+    /** Nur Spielerinventare: Rucksäcke samt „Kein Rucksack“. */
+    backpacks?: InventoryItem[];
 }
 
 /** Munitionsplätze eines Spielers („Köcher“): Anzahl und die Items darauf (Slot -100, -101, …). */
@@ -51,6 +53,9 @@ export function backpackSlots(backpack: InventoryItem | null | undefined): numbe
     if (!backpack || backpack.id === '0') return 0;
     return Number(parseMeta(backpack).slots) || 0;
 }
+
+/** Zusätzliches Tragegewicht eines Rucksacks (Metadaten `carryWeight`, wie im Backend). */
+export const backpackCarryWeight = (backpack: InventoryItem | null | undefined) => Math.max(0, Number(parseMeta(backpack).carryWeight) || 0);
 
 /** Nahrungswert aller Essens-Items im Hauptinventar. */
 export function totalFood(items: InventoryItem[]): number {

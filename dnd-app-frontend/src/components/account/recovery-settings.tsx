@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { errorText } from '@/lib/api-error';
+import { ApiError, errorText } from '@/lib/api-error';
 import { resendVerification, updateRecovery } from '@/lib/authService';
 import { RecoveryChoice } from './recovery-choice';
 
@@ -44,7 +44,7 @@ export function RecoverySettings() {
                 description: next.pendingEmail ? t('We sent you a link to confirm the address.') : undefined,
             });
         } catch (err) {
-            setError(errorText(err) ?? t('Something went wrong during this action.'));
+            setError(err instanceof ApiError && err.status === 403 ? t('The password is not correct.') : errorText(err) ?? t('Something went wrong during this action.'));
         } finally {
             setPending(false);
         }

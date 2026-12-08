@@ -3,6 +3,7 @@ import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, P
 import { isValidIngredientQuantity } from './ingredients';
 import { REF_TYPES } from './refs';
 import { LEGACY_TAB_KEYS, TAB_SECTIONS } from './tabs';
+import { CAMPAIGN_DESIGNS } from './designs';
 import { GRIMOIRE_COLOR_KEYS, GRIMOIRE_SYMBOLS } from './grimoireLook';
 
 /**
@@ -125,6 +126,9 @@ export const resendVerificationSchema = z.object({ language: mailLanguage });
 
 /** POST /me/password – neues Passwort nach Anmeldung mit Einmal-Passwort (ohne altes Passwort). */
 export const changePasswordSchema = z.object({ newPassword: newPasswordField });
+
+/** POST /me/delete – eigenes Konto endgültig löschen. */
+export const deleteAccountSchema = z.object({ currentPassword: z.string().min(1) });
 
 export const usernameQuerySchema = z.object({ username: requiredText() });
 
@@ -480,7 +484,11 @@ export const campaignPlayerSchema = z.object({
     avatar: z.string().nullable().optional(),
     characterName: z.string().nullable().optional().describe('Charaktername in dieser Kampagne'),
     characterImage: z.string().nullable().optional().describe('Signierte Bild-URL des Charakterbilds dieser Kampagne'),
+    design: z.enum(CAMPAIGN_DESIGNS).optional().describe('Design der Kampagnenseiten, das dieser Spieler gewählt hat'),
 });
+
+/** PUT /campaigns/:id/design – eigenes Design in dieser Kampagne. */
+export const campaignDesignSchema = z.object({ design: z.enum(CAMPAIGN_DESIGNS) });
 
 export const campaignSchema = z.object({
     id: z.string(),
@@ -558,6 +566,8 @@ export const monsterResponseSchema = z.object({
     isNPC: z.boolean(),
     creatorId: z.string(),
     creatorUsername: z.string(),
+    refs: z.record(z.string(), z.lazy(() => resolvedRefSchema)).optional()
+        .describe('Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst'),
 }).loose();
 
 export const noteResponseSchema = z.object({
@@ -570,6 +580,8 @@ export const noteResponseSchema = z.object({
     tags: z.array(z.string()),
     creatorId: z.string(),
     creatorUsername: z.string(),
+    refs: z.record(z.string(), z.lazy(() => resolvedRefSchema)).optional()
+        .describe('Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst'),
 }).loose();
 
 export const questResponseSchema = z.object({
@@ -669,7 +681,8 @@ export const capacityResponseSchema = z.object({
     capacity: z.number().nullable().describe('null = unbegrenzt (Modus "free")'),
     freeMode: z.boolean(),
     usedSlots: z.number(),
-    backpackSlots: z.number(),
+    backpackSlots: z.number().describe('Zusätzliche Plätze des getragenen Rucksacks (`slots` in den Rezept-Metadaten)'),
+    backpackWeight: z.number().optional().describe('Zusätzliches Tragegewicht des getragenen Rucksacks (`carryWeight` in den Rezept-Metadaten), in `weight.limit` enthalten'),
     /** Was für diesen Spieler gilt: Plätze oder Tragegewicht (siehe `playerUsesWeight`). */
     mode: z.enum(['slots', 'weight']).optional(),
     /** Nur im Gewichtsmodus: Gesamtgewicht, Limit (null = unbegrenzt), Einheit, Anzahl Items über dem Limit. */

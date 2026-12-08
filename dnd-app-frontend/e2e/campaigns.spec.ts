@@ -109,7 +109,7 @@ test.describe('Kampagnen verwalten (Spieler)', () => {
         await expect(own.getByTestId('campaign-menu')).toHaveCount(0);
     });
 
-    test('Heller und dunkler Modus: folgt dem Gerät, die Wahl bleibt, andere Seiten bleiben dunkel', async ({ page, seed }) => {
+    test('Heller und dunkler Modus: folgt dem Gerät, die Wahl bleibt und gilt auch in der Kampagne', async ({ page, seed }) => {
         const html = page.locator('html');
         const toggle = page.getByTestId('theme-toggle');
         await page.emulateMedia({ colorScheme: 'light' });
@@ -128,11 +128,14 @@ test.describe('Kampagnen verwalten (Spieler)', () => {
 
         await card(page, CAMPAIGN.name).getByRole('link').first().click();
         await expect(page).toHaveURL(new RegExp(`/campaigns/${seed.campaignId}`));
-        await expect(html).not.toHaveAttribute('data-tavern', /.*/);
-        await expect(html).toHaveClass(/dark/);
+        await expect(html).toHaveAttribute('data-room', 'tavern');
+        await expect(html).toHaveAttribute('data-tavern', 'light');
+        // Pergament ist in beiden Modi hell
+        await expect(html).not.toHaveClass(/dark/);
 
         await page.goto('/');
         await expect(card(page, CAMPAIGN.name)).toBeVisible();
+        await expect(html).not.toHaveAttribute('data-room', /.*/);
         await toggle.click();
         await expect(html).toHaveAttribute('data-tavern', 'dark');
     });

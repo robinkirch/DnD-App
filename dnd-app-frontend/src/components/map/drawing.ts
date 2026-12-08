@@ -5,7 +5,8 @@ import { MAP_STROKE_WIDTHS, MAX_STROKE_POINTS, type MapStrokeWidth } from '@tave
  * gerechnet wird in Pixeln der Karte bei Zoom 1 (`w` × `h`), damit Abstände in x und y gleich zählen.
  */
 
-export type MapTool = 'move' | 'pen' | 'eraser';
+/** `fogCover`/`fogReveal`: Kriegsnebel malen bzw. wegwischen (nur DM). */
+export type MapTool = 'move' | 'pen' | 'eraser' | 'fogCover' | 'fogReveal';
 export interface PenSettings { color: string; width: MapStrokeWidth }
 
 /** Strichstärke in Pixeln der Karte (bei Zoom 1). */

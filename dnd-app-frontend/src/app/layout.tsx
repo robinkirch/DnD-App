@@ -9,6 +9,7 @@ import { AccountGate } from '@/components/account/account-gate';
 import './fonts/fonts.css';
 import './globals.css';
 import '@/components/tavern/tavern.css';
+import '@/components/campaign-room/room.css';
 import { appConfig, TAVERN_THEME_SCRIPT } from '@/lib/config';
 
 export const metadata: Metadata = {

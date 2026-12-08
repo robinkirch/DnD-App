@@ -1,11 +1,11 @@
 'use client';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 
-import { useAuth } from '@/context/auth-context';
+import { useCampaignAccess } from '@/hooks/use-campaign-access';
 import { updateCampaignSettings } from '@/lib/data-service';
-import { queryKeys, useCampaign, useCampaignGrimoire, useInvalidate } from '@/lib/queries';
+import { queryKeys, useCampaignGrimoire, useInvalidate } from '@/lib/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CampaignUpdateData } from '@/lib/types';
 import { isCampaignDm, isSectionVisible, isTabVisible, SECTIONS_OF_TAB, TAB_SECTIONS, type CampaignTab } from '@tavern/shared';
@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Pencil, BookHeart, ScrollText, Swords, BookMarked, UserRound, Map as MapIcon, EyeOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { CampaignRoom, DesignPicker, designOf } from '@/components/campaign-room/campaign-room';
 import { CampaignTracker } from '@/components/campaign-tracker';
 import { Bestiary } from '@/components/bestiary';
 import { NotesSection } from '@/components/notes-section';
@@ -27,6 +28,7 @@ import { RefProvider } from '@/components/refs/ref-context';
 import { CharacterHub } from '@/components/character/character-hub';
 import { WorldTab, type WorldFocus, type WorldView } from '@/components/world/world-tab';
 import { DiceOverlayProvider } from '@/components/dice/dice-overlay';
+import { DiceLogLayout } from '@/components/dice/dice-log';
 import { DiceButton } from '@/components/dice/dice-button';
 
 /** Reihenfolge der Reiter. */
@@ -34,11 +36,10 @@ const CAMPAIGN_TAB_ORDER: CampaignTab[] = ['recipes', 'character', 'world', 'bes
 
 export default function CampaignPage() {
 	const params = useParams();
-	const router = useRouter();
-	const { user, loading: authLoading } = useAuth();
 	const { t } = useI18n();
 
 	const campaignId = params.id as string;
+	const { user, campaign, loading } = useCampaignAccess(campaignId);
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidate();
 	const [isEditDialogOpen, setEditDialogOpen] = useState(false);
@@ -52,55 +53,29 @@ export default function CampaignPage() {
 	const openMap = (mapId: string, questId?: string) => { setFocusMap({ id: mapId, questId, at: Date.now() }); setTab('world'); setWorldView('maps'); };
 	const clearFocus = () => { setFocusBoard(null); setFocusMap(null); };
 
-	// Ohne Login zur Anmeldung. Abgelaufene Tokens fängt der 401-Interceptor in lib/api.ts ab.
+	// Sprung aus der Karte im eigenen Tab: `?board=…&quest=…` öffnet das Questbrett
 	useEffect(() => {
-		if (!authLoading && !user) router.push('/login');
-	}, [user, authLoading, router]);
-
-	const campaignQuery = useCampaign(campaignId, !!user);
-	const loadedCampaign = campaignQuery.data ?? null;
-	const hasAccess = !!loadedCampaign && !!user && (
-		isCampaignDm(loadedCampaign, user.username) || (loadedCampaign.invitedUsernames ?? []).some(u => u.username === user.username)
-	);
-	const campaign = hasAccess ? loadedCampaign : null;
+		const query = new URLSearchParams(window.location.search);
+		const board = query.get('board');
+		if (board) openQuestboard(board, query.get('quest') ?? undefined);
+	}, []);
 
 	// Rezepte kommen nach den Rechten des Users gefiltert (DM: alles). Ohne Grimoire keine Abfrage.
 	const grimoireQuery = useCampaignGrimoire(campaignId, !!campaign?.grimoireId);
 	const grimoire = campaign?.grimoireId ? grimoireQuery.data ?? null : null;
 
-	// Kampagne existiert nicht, kein Zugriff oder Fehler → zurück zum Dashboard
-	const noAccess = campaignQuery.isError || (campaignQuery.isSuccess && !hasAccess);
-	useEffect(() => {
-		if (noAccess) router.push('/');
-	}, [noAccess, router]);
-
-	const loading = authLoading || campaignQuery.isPending;
 	// Tour der Kampagnenseite (DM-Schritte nur für den DM dieser Kampagne)
 	useTourPage('campaign', { ready: !!campaign && !!user, isDm: !!campaign && !!user && isCampaignDm(campaign, user.username) });
 
-	if (loading || authLoading || !campaign || !user) {
+	if (loading || !campaign || !user) {
 		return (
 			<div className="min-h-screen flex flex-col">
-				<Header />
-				<main className="flex-grow">
-					<div className="w-full h-64 md:h-80 bg-muted animate-pulse" />
-					<div className="container -mt-16 md:-mt-24 pb-8">
-						<Skeleton className="h-10 w-1/3 mb-2" />
-						<Skeleton className="h-6 w-2/3 mb-8" />
-						<div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-							<div className="lg:col-span-2 space-y-6">
-								<Skeleton className="h-10 w-full" />
-								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-									<Skeleton className="h-96 rounded-lg" />
-									<Skeleton className="h-96 rounded-lg" />
-									<Skeleton className="h-96 rounded-lg" />
-								</div>
-							</div>
-							<div className="lg:col-span-1">
-								<Skeleton className="h-96 rounded-lg" />
-							</div>
-						</div>
-					</div>
+				<CampaignRoom campaignId={campaignId} />
+				<Header tavern />
+				<main className="cr-main flex-grow space-y-4">
+					<Skeleton className="h-36 w-full" />
+					<Skeleton className="h-12 w-full" />
+					<Skeleton className="h-96 w-full" />
 				</main>
 			</div>
 		);
@@ -124,12 +99,12 @@ export default function CampaignPage() {
 		return SECTIONS_OF_TAB[key].length > 1 ? t('Partly hidden for players') : t('Hidden for some players');
 	};
 	const tabMeta: Record<CampaignTab, { icon: React.ReactNode; label: string }> = {
-		recipes: { icon: <BookHeart className="mr-2 h-4 w-4 shrink-0" />, label: t('Grimoires') },
-		character: { icon: <UserRound className="mr-2 h-4 w-4 shrink-0" />, label: t('Character') },
-		world: { icon: <MapIcon className="mr-2 h-4 w-4 shrink-0" />, label: t('Quests & Maps') },
-		bestiary: { icon: <Swords className="mr-2 h-4 w-4 shrink-0" />, label: t('Bestiary') },
-		notes: { icon: <BookMarked className="mr-2 h-4 w-4 shrink-0" />, label: t('Books & Notes') },
-		log: { icon: <ScrollText className="mr-2 h-4 w-4 shrink-0" />, label: t("DM's Campaign Log") },
+		recipes: { icon: <BookHeart className="shrink-0" />, label: t('Grimoires') },
+		character: { icon: <UserRound className="shrink-0" />, label: t('Character') },
+		world: { icon: <MapIcon className="shrink-0" />, label: t('Quests & Maps') },
+		bestiary: { icon: <Swords className="shrink-0" />, label: t('Bestiary') },
+		notes: { icon: <BookMarked className="shrink-0" />, label: t('Books & Notes') },
+		log: { icon: <ScrollText className="shrink-0" />, label: t("DM's Campaign Log") },
 	};
 
 	const handleSaveCampaignSettings = async (id: string, data: CampaignUpdateData) => {
@@ -149,60 +124,49 @@ export default function CampaignPage() {
 				campaign={campaign}
 			/>
 			<DiceOverlayProvider campaignId={campaign.id}>
+			<DiceLogLayout campaignId={campaign.id} enabled={isCreator && !!campaign.grimoireId}>
 			<div className="min-h-screen flex flex-col">
-				<Header campaign={campaign} />
-				<main className="flex-grow">
-					<div className="relative w-full h-64 md:h-80">
-						{campaign.image && (
-							<Image
-								src={campaign.image}
-								alt={campaign.name}
-								fill
-								className="object-cover"
-								priority
-							/>
-						)}
-						<div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent" />
-					</div>
-
-					<div className="w-full max-w-7xl mx-auto px-4 md:px-8 relative -mt-16 md:-mt-24 pb-8 z-10">
-						<div className="flex justify-between items-start mb-1 w-full">
-							<h1 className="font-headline text-4xl lg:text-5xl font-bold" data-tour="campaign-title">{campaign.name}</h1>
-							{isCreator && (
-								<Button variant="outline" onClick={() => setEditDialogOpen(true)} data-tour="campaign-settings">
-									<Pencil className="mr-2 h-4 w-4" />
-									{t('Edit Campaign')}
-								</Button>
+				<CampaignRoom campaignId={campaign.id} design={designOf(campaign, user.username)} />
+				<Header campaign={campaign} tavern />
+				<main className="cr-main flex-grow">
+						<section className="cr-pan"><div className="cr-in cr-camp">
+							{campaign.image && (
+								<div className="cr-pic"><Image src={campaign.image} alt={campaign.name} fill sizes="(max-width: 700px) 100vw, 320px" className="object-cover" priority /></div>
 							)}
-						</div>
-
-						{grimoire && (
-							<p className="text-muted-foreground mb-1">
-								{t('From the {{grimoireName}} grimoire', { grimoireName: grimoire.name })}
-							</p>
-						)}
-						<p className="text-muted-foreground mb-8" style={{border: "1px solid #8f8f8f36", padding: "10px 20px",  borderRadius: "10px",  margin: "20px 0px"}}>{campaign.description}</p>
-
-						<div data-tour="campaign-tracker">
-							<CampaignTracker campaign={campaign} setCampaign={updated => queryClient.setQueryData(queryKeys.campaign(campaign.id), updated)} />
-						</div>
+							<div className="cr-about">
+								<h1 data-tour="campaign-title">{campaign.name}</h1>
+								{grimoire && <span className="cr-soft">{t('From the {{grimoireName}} grimoire', { grimoireName: grimoire.name })}</span>}
+								{campaign.description && <p>{campaign.description}</p>}
+							</div>
+							<div className="cr-side">
+								<div data-tour="campaign-tracker">
+									<CampaignTracker campaign={campaign} setCampaign={updated => queryClient.setQueryData(queryKeys.campaign(campaign.id), updated)} />
+								</div>
+								<div className="cr-row empty:hidden">
+									{(isCreator || !shownTabs.includes('character')) && !!campaign.grimoireId && <DesignPicker campaign={campaign} username={user.username} />}
+									{isCreator && (
+										<Button className="cr-btn" onClick={() => setEditDialogOpen(true)} data-tour="campaign-settings"><Pencil className="h-4 w-4" />{t('Edit Campaign')}</Button>
+									)}
+								</div>
+							</div>
+						</div></section>
 
 						<RefProvider campaign={campaign} grimoire={grimoire}>
 						{!activeTab ? (
-							<div className="mt-8 text-center py-16 border-2 border-dashed rounded-lg text-muted-foreground" data-testid="no-tabs">
+							<div className="cr-plain mt-4 text-center" data-testid="no-tabs">
 								{t('The DM has not shared any sections with you yet.')}
 							</div>
 						) : (
-						<Tabs value={activeTab} onValueChange={v => { setTab(v as CampaignTab); clearFocus(); }} className="w-full mt-8">
-							<TabsList className='w-full'>
+						<Tabs value={activeTab} onValueChange={v => { setTab(v as CampaignTab); clearFocus(); }} className="w-full">
+							<TabsList className="cr-tabs">
 								{shownTabs.map(key => {
 									const hint = hiddenHint(key);
 									return (
-										<TabsTrigger key={key} value={key} className="flex-1" data-tour={`tab-${key}`} data-testid={`tab-${key}`}>
+										<TabsTrigger key={key} value={key} className="cr-tab" data-tour={`tab-${key}`} data-testid={`tab-${key}`}>
 											{tabMeta[key].icon}
 											<span className="truncate">{tabMeta[key].label}</span>
 											{hint && (
-												<span title={hint} aria-label={hint} data-testid="tab-hidden-indicator" className="ml-2 shrink-0 text-muted-foreground">
+												<span title={hint} aria-label={hint} data-testid="tab-hidden-indicator" className="shrink-0">
 													<EyeOff className="h-3.5 w-3.5" />
 												</span>
 											)}
@@ -211,7 +175,7 @@ export default function CampaignPage() {
 								})}
 							</TabsList>
 
-							<TabsContent value="recipes" className="mt-6">
+							<TabsContent value="recipes" className="cr-glass mt-0">
 								{campaign.grimoireId ? (
 									grimoire ? (
 										<RecipeGrid
@@ -228,7 +192,7 @@ export default function CampaignPage() {
 										</div>
 									)
 								) : (
-									<div className="flex flex-col items-center justify-center text-center py-16 border-2 border-dashed rounded-lg">
+									<div className="cr-plain flex flex-col items-center justify-center text-center py-16">
 										<h3 className="font-headline text-2xl">{t('No Grimoire Linked')}</h3>
 										<p className="text-muted-foreground">{t('The Dungeon Master has not linked a recipe book to this campaign yet.')}</p>
 										{isCreator && (
@@ -241,12 +205,12 @@ export default function CampaignPage() {
 							</TabsContent>
 
 							{campaign.grimoireId && (
-								<TabsContent value="character" className="mt-6">
+								<TabsContent value="character" className="mt-0">
 									<CharacterHub campaign={campaign} grimoire={grimoire} sections={sections} />
 								</TabsContent>
 							)}
 
-							<TabsContent value="world" className="mt-6">
+							<TabsContent value="world" className="cr-glass mt-0">
 								<WorldTab
 									campaign={campaign}
 									isDm={isCreator}
@@ -260,23 +224,23 @@ export default function CampaignPage() {
 								/>
 							</TabsContent>
 
-							<TabsContent value="bestiary" className="mt-6">
+							<TabsContent value="bestiary" className="cr-glass mt-0">
 								<Bestiary campaign={campaign} />
 							</TabsContent>
 
-							<TabsContent value="notes" className="mt-6">
+							<TabsContent value="notes" className="cr-glass mt-0">
 								<NotesSection campaign={campaign} />
 							</TabsContent>
 
-							<TabsContent value="log" className="mt-6">
+							<TabsContent value="log" className="cr-glass mt-0">
 								<SessionNoteBoard campaignId={campaign.id} hasGrimoire={!!campaign.grimoireId} isDm={isCreator} />
 							</TabsContent>
 						</Tabs>
 						)}
 						</RefProvider>
-					</div>
 				</main>
 			</div>
+			</DiceLogLayout>
 			{campaign.grimoireId && <DiceButton campaignId={campaign.id} username={user.username} isDm={isCreator} />}
 			</DiceOverlayProvider>
 		</>

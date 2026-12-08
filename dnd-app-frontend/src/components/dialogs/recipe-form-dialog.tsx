@@ -354,7 +354,7 @@ export function RecipeFormDialog({ isOpen, onOpenChange, onSave, recipe, grimoir
                     <FormLabel>{t('Metadata (JSON)')}</FormLabel>
                     <FormControl>
                       <Textarea 
-                        placeholder={'e.g. { "slots": 10, "weight": 2 }'} 
+                        placeholder={'e.g. { "slots": 10, "carryWeight": 15 }'} 
                         className="font-mono text-xs"
                         {...field} 
                         value={field.value ?? ''}

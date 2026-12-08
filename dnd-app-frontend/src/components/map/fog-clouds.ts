@@ -1,0 +1,92 @@
+import type { FogStyle } from '@tavern/shared';
+
+/** Längste Kante der Zeichenfläche. Die Karte vergrößert sie beim Zoomen, Nebel darf weich sein. */
+const EDGE = 1040;
+/** Rand um die Maske, damit die weiche Kante nicht am Kartenrand durchscheint. */
+const PAD = 32;
+const TILE = 512;
+
+type Puff = [x: number, y: number, r: number, light: number];
+const makeCanvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+
+// Fester Startwert: alle sehen dieselben Wolken
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const puffs = (n: number): Puff[] => Array.from({ length: n }, () => [random() * TILE, random() * TILE, 45 + random() * 95, random()]);
+const FAR = puffs(70);
+const NEAR = puffs(46);
+
+/** Nahtlose Wolkenkachel im Farbton des Nebels. */
+function cloudTile(style: FogStyle, list: Puff[], lightness: (v: number) => number) {
+    const canvas = makeCanvas(TILE, TILE);
+    const ctx = canvas.getContext('2d')!;
+    for (const [px, py, r, v] of list) {
+        const color = (alpha: number) => `hsla(${style.hue}, ${style.saturation}%, ${lightness(v)}%, ${alpha})`;
+        for (const x of [px - TILE, px, px + TILE]) for (const y of [py - TILE, py, py + TILE]) {
+            if (x + r < 0 || x - r > TILE || y + r < 0 || y - r > TILE) continue;
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+            gradient.addColorStop(0, color(0.34));
+            gradient.addColorStop(1, color(0));
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+    }
+    return canvas;
+}
+
+/** Weichzeichnen als Mittel aus 17 versetzten Kopien (255/17 geht glatt auf, Dichtes bleibt ganz dicht; `ctx.filter` fehlt in Safari). */
+function smear(source: HTMLCanvasElement, strength: number) {
+    const canvas = makeCanvas(source.width, source.height);
+    const ctx = canvas.getContext('2d')!;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1 / 17;
+    ctx.drawImage(source, 0, 0);
+    for (let i = 0; i < 16; i++) {
+        const r = (1 + i * 0.25) * strength;
+        ctx.drawImage(source, Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r);
+    }
+    return canvas;
+}
+
+/**
+ * Ziehender Nebel für Spieler. Die Kante läuft nur ins Aufgedeckte aus: Die Maske wird erst vergrößert, dann weichgezeichnet,
+ * Verdecktes bleibt dicht. `draw` ist billig (Maske und Wolken sind vorberechnet), alles andere passiert bei neuen Werten.
+ */
+export function createFogPainter(canvas: HTMLCanvasElement, aspect: number, mask: CanvasImageSource, style: FogStyle) {
+    const w = canvas.width = Math.round(aspect >= 1 ? EDGE : EDGE * aspect);
+    const h = canvas.height = Math.round(aspect >= 1 ? EDGE / aspect : EDGE);
+    const ctx = canvas.getContext('2d')!;
+    const L = style.lightness;
+    const far = cloudTile(style, FAR, v => L * (0.56 + v * 0.5));
+    const near = cloudTile(style, NEAR, v => L + (100 - L) * (0.08 + v * 0.46));
+
+    // Maske mit Rand: die äußersten Bildpunkte gelten auch außerhalb der Karte
+    const padded = makeCanvas(w + PAD * 2, h + PAD * 2);
+    const p = padded.getContext('2d')!;
+    p.drawImage(mask, 0, 0, w + PAD * 2, h + PAD * 2);
+    p.clearRect(PAD, PAD, w, h);
+    p.drawImage(mask, PAD, PAD, w, h);
+    const grown = makeCanvas(padded.width / 4, padded.height / 4);
+    const g = grown.getContext('2d')!;
+    for (let i = 0; i < 16; i++) g.drawImage(padded, Math.cos(i * Math.PI / 8) * 4.6 * style.softness, Math.sin(i * Math.PI / 8) * 4.6 * style.softness, grown.width, grown.height);
+    g.drawImage(padded, 0, 0, grown.width, grown.height);
+    const soft = smear(smear(grown, style.softness), style.softness);
+
+    const angle = style.direction * Math.PI / 180;
+    const tile = (image: HTMLCanvasElement, distance: number, size: number) => {
+        const start = (d: number) => { const offset = ((d % size) + size) % size; return offset - size; };
+        for (let x = start(Math.cos(angle) * distance); x < w; x += size) for (let y = start(Math.sin(angle) * distance); y < h; y += size) ctx.drawImage(image, x, y, size, size);
+    };
+    return (seconds: number) => {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = `hsl(${style.hue}, ${style.saturation}%, ${L}%)`;
+        ctx.fillRect(0, 0, w, h);
+        tile(far, seconds * 9, TILE * 1.3);
+        ctx.globalAlpha = 0.75;
+        tile(near, seconds * 16, TILE);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(soft, -PAD, -PAD, w + PAD * 2, h + PAD * 2);
+    };
+}

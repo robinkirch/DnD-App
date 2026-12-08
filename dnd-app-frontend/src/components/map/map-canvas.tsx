@@ -1,12 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { Armchair, Minus, Plus, RotateCcw } from 'lucide-react';
+import { MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, type MapFogMode } from '@tavern/shared';
 import type { MapMarker, MapStroke } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
 import { cn } from '@/lib/utils';
-import { StampIcon } from './stamps';
+import { MarkerIcon, PlayerToken } from './stamps';
+import { FogLayer, type FogState } from './map-fog';
+import { PlayerFogLayer, type PlayerFog } from './player-fog';
 import { simplifyStroke, strokeBox, strokePath, strokePx, strokesHit, type MapTool, type PenSettings } from './drawing';
 
 /** Radierer: Radius in Bildschirm-Pixeln. */
@@ -16,21 +19,45 @@ const ERASER_RADIUS = 10;
 export interface MapCanvasHandle {
     pointAt: (clientX: number, clientY: number) => { x: number; y: number } | null;
     center: () => { x: number; y: number };
+    /** Aktuelle Stempelgröße in Bildschirm-Pixeln. */
+    stampPx: () => number;
 }
 
+/** Muster-Figur zum Einstellen der Stempelgröße: linke obere Ecke (0–1) und Größe als Anteil der Kartenbreite. */
+export interface StampSample { x: number; y: number; size: number }
+export interface SamplePlayer { name: string; image?: string | null; color?: string | null }
+
+/** Feste Stempelgröße (px), wenn die Karte keine eigene hat. */
+const FIXED_STAMP_PX = 36;
+
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 4;
+const MAX_ZOOM = 14;
+
+/** Platz rund um die Karte (px), den schwebende Leisten brauchen; gilt ab `lg`, darunter `TABLE_PADDING`. */
+export interface TableInsets { left: number; right: number; top: number; bottom: number }
+const TABLE_PADDING = 28;
+/** Maße des Tischbilds (public/table, erzeugt mit docs/intern/kartentisch/gezeichnet/export.cjs): Bild mit Teppich, Platz für die Karte, Papierrand. */
+const TABLE = { w: 2700, h: 1960, mapW: 1100, mapH: 700, border: 18 };
+/** Schmaler (Handy) liegt die Karte ohne Tisch im Rahmen. */
+const TABLE_MIN_WIDTH = 640;
 const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
 
 /**
  * Karte mit Markierungen: Mausrad/Pinch/Knöpfe zoomen (um den Zeiger), Ziehen auf freier Fläche verschiebt,
  * Ziehen einer Markierung bewegt sie (nur `editable`), Klick wählt sie aus. Positionen sind relativ (0–1);
- * Markierungen bleiben beim Zoomen gleich groß.
+ * mit `stampSize` (Anteil der Kartenbreite) wachsen Markierungen beim Zoomen mit, sonst bleiben sie gleich groß.
+ * Auch die Beschriftung wächst dann mit; ist sie zu klein zum Lesen, erscheint sie erst an der ausgewählten Markierung.
+ * `sample` legt eine runde Muster-Figur auf die Karte, die sich verschieben und am roten Punkt größer oder kleiner ziehen lässt.
  * Zeichnen: Werkzeug `pen` malt mit einem Finger/der Maus Freihand-Striche, `eraser` entfernt berührte Striche ganz
  * (lokal sofort ausgeblendet, gemeldet beim Loslassen). Zwei Finger zoomen weiterhin (ein angefangener Strich verfällt).
  * Striche liegen unter den Markierungen und wachsen beim Zoomen mit.
+ * Kriegsnebel (nur DM): `fogCover`/`fogReveal` malen wie der Stift mit der Breite `fogBrush`, gemeldet über `onFog`.
+ * Spieler sehen `playerFog`: ziehender Nebel über Figuren und DM-Markierungen (`underFog`); ihre eigenen Markierungen und Zeichnungen liegen darüber.
+ * `table`: Die Karte liegt auf dem gezeichneten Tisch, herauszoomen zeigt ihn ganz (hochkant gedreht). Fertige Bilder statt SVG,
+ * bewegt nur über die eine Transformation der Karte, damit nichts ruckelt; hell/dunkel über `data-tavern`.
+ * Für eine andere Karte einen neuen `key` setzen. Ein neues Bild allein (Nebel geändert) lässt Zoom und Ausschnitt stehen.
  */
-export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, ref }: {
+export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, className, ref }: {
     imageUrl: string | null;
     markers: MapMarker[];
     selectedId: string | null;
@@ -41,12 +68,23 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
     pen?: PenSettings;
     onDraw?: (points: number[]) => void;
     onErase?: (ids: string[]) => void;
+    stampSize?: number | null;
+    sample?: StampSample;
+    samplePlayer?: SamplePlayer;
+    onSample?: (sample: StampSample) => void;
+    fog?: FogState | null;
+    playerFog?: PlayerFog | null;
+    fogBrush?: number;
+    onFog?: (mode: MapFogMode, points: number[]) => void;
+    table?: TableInsets;
+    /** Höhe der Karte (Standard: an die Fensterhöhe angepasst). */
+    className?: string;
     ref?: Ref<MapCanvasHandle>;
 }) {
     const { t } = useI18n();
     const viewport = useRef<HTMLDivElement>(null);
     const [aspect, setAspect] = useState(10 / 7);
-    const [size, setSize] = useState({ w: 0, h: 0 });
+    const [size, setSize] = useState({ w: 0, h: 0, wide: false });
     const [view, setView] = useState({ x: 0, y: 0, z: 1 });
     const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
     const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -55,31 +93,68 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
     const [erased, setErased] = useState<Set<string>>(() => new Set());
 
     // Kartengröße bei Zoom 1: ganz sichtbar (contain)
+    const hasTable = !!tableInsets && size.w >= TABLE_MIN_WIDTH;
+    const pad = !hasTable ? { left: 0, right: 0, top: 0, bottom: 0 } : size.wide ? tableInsets
+        : { left: TABLE_PADDING, right: TABLE_PADDING, top: TABLE_PADDING, bottom: TABLE_PADDING };
+    const area = { w: Math.max(0, size.w - pad.left - pad.right), h: Math.max(0, size.h - pad.top - pad.bottom) };
     const world = (() => {
-        if (!size.w || !size.h) return { w: 0, h: 0 };
-        return size.w / size.h > aspect ? { w: size.h * aspect, h: size.h } : { w: size.w, h: size.w / aspect };
+        if (!area.w || !area.h) return { w: 0, h: 0 };
+        return area.w / area.h > aspect ? { w: area.h * aspect, h: area.h } : { w: area.w, h: area.w / aspect };
     })();
+    // Mitte der freien Fläche zwischen den Leisten
+    const midX = pad.left + area.w / 2;
+    const midY = pad.top + area.h / 2;
+    // Tisch in Pixeln bei Zoom 1; hochkant gedreht, wenn die Karte hochkant ist
+    const portrait = aspect < 1;
+    const unit = world.w ? Math.max(world.w / (portrait ? TABLE.mapH : TABLE.mapW), world.h / (portrait ? TABLE.mapW : TABLE.mapH)) : 0;
+    const boundsW = hasTable ? unit * (portrait ? TABLE.h : TABLE.w) : world.w;
+    const boundsH = hasTable ? unit * (portrait ? TABLE.w : TABLE.h) : world.h;
+    const minZoom = hasTable && boundsW ? Math.min(MIN_ZOOM, size.w / boundsW, size.h / boundsH) : MIN_ZOOM;
+
+    const fogMode: MapFogMode | null = tool === 'fogCover' ? 'cover' : tool === 'fogReveal' ? 'reveal' : null;
+    // Pinsel-Kreis am Zeiger: direkt am Element verschoben, damit nicht bei jeder Bewegung alles neu gezeichnet wird
+    const brushRing = useRef<HTMLDivElement>(null);
+    const moveBrush = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (!brushRing.current) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        brushRing.current.style.transform = `translate(${event.clientX - rect.left}px, ${event.clientY - rect.top}px) translate(-50%, -50%)`;
+        brushRing.current.style.opacity = '1';
+    };
+
+    const iconPx = stampSize ? stampSize * world.w * view.z : FIXED_STAMP_PX * Math.min(1, view.z);
+
+    const labelPx = stampSize ? Math.min(24, iconPx * 0.4) : 13 * Math.min(1, view.z);
 
     const clampView = useCallback((v: { x: number; y: number; z: number }) => {
-        const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.z));
-        const fit = (pos: number, worldSize: number, viewSize: number) => {
-            const s = worldSize * z;
-            return s <= viewSize ? (viewSize - s) / 2 : Math.min(0, Math.max(viewSize - s, pos));
+        const z = Math.min(MAX_ZOOM, Math.max(minZoom, v.z));
+        // Grenze ist der Rand der Karte bzw. des Tischbilds (ragt um `over` über die Karte hinaus)
+        const fit = (pos: number, worldSize: number, bounds: number, viewSize: number) => {
+            const s = bounds * z;
+            const over = (bounds - worldSize) / 2 * z;
+            return over + (s <= viewSize ? (viewSize - s) / 2 : Math.min(0, Math.max(viewSize - s, pos - over)));
         };
-        return { z, x: fit(v.x, world.w, size.w), y: fit(v.y, world.h, size.h) };
-    }, [world.w, world.h, size.w, size.h]);
+        return { z, x: fit(v.x, world.w, boundsW, size.w), y: fit(v.y, world.h, boundsH, size.h) };
+    }, [world.w, world.h, boundsW, boundsH, minZoom, size.w, size.h]);
+    // Erst nach eigenem Zoomen/Verschieben den Ausschnitt halten, vorher die Karte immer ganz zeigen
+    const touched = useRef(false);
+    const home = useCallback(() => clampView({ z: 1, x: midX - world.w / 2, y: midY - world.h / 2 }), [clampView, midX, midY, world.w, world.h]);
 
     useEffect(() => {
         const el = viewport.current;
         if (!el) return;
-        const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+        const observer = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight, wide: window.matchMedia('(min-width: 1024px)').matches }));
         observer.observe(el);
         return () => observer.disconnect();
     }, []);
     // Größe/Seitenverhältnis geändert → Ansicht neu einpassen
-    useEffect(() => { setView(v => clampView(v)); }, [clampView]);
-    // Neue Karte → ganz zeigen
-    useEffect(() => { setView(clampView({ x: 0, y: 0, z: 1 })); }, [imageUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+    const before = useRef({ w: 0, h: 0, midX: 0, midY: 0 });
+    useEffect(() => {
+        const old = before.current;
+        before.current = { w: world.w, h: world.h, midX, midY };
+        if (!hasTable) setView(v => clampView(v));
+        else if (!touched.current || !old.w) setView(home());
+        else setView(v => clampView({ z: v.z, x: midX - (old.midX - v.x) * world.w / old.w, y: midY - (old.midY - v.y) * world.h / old.h }));
+    }, [hasTable, clampView, home, midX, midY, world.w, world.h]);
 
     const toMap = useCallback((clientX: number, clientY: number) => {
         const rect = viewport.current!.getBoundingClientRect();
@@ -96,19 +171,21 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
         },
         center: () => {
             const rect = viewport.current!.getBoundingClientRect();
-            const p = toMap(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            const p = toMap(rect.left + midX, rect.top + midY);
             return { x: clamp01(p.x), y: clamp01(p.y) };
         },
-    }), [toMap]);
+        stampPx: () => iconPx,
+    }), [toMap, iconPx, midX, midY]);
 
     const zoomAt = useCallback((factor: number, px?: number, py?: number) => {
+        touched.current = true;
         setView(v => {
-            const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.z * factor));
-            const cx = px ?? size.w / 2;
-            const cy = py ?? size.h / 2;
+            const z = Math.min(MAX_ZOOM, Math.max(minZoom, v.z * factor));
+            const cx = px ?? midX;
+            const cy = py ?? midY;
             return clampView({ z, x: cx - (cx - v.x) * (z / v.z), y: cy - (cy - v.y) * (z / v.z) });
         });
-    }, [clampView, size.w, size.h]);
+    }, [clampView, minZoom, midX, midY]);
 
     // Mausrad: nicht passiv, sonst scrollt die Seite mit
     useEffect(() => {
@@ -135,7 +212,11 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
         const isFirst = pointers.current.size === 0;
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         const start = { x: event.clientX, y: event.clientY, view };
-        const mode: MapTool = isFirst ? tool : 'move';
+        // Neben der Karte (auf dem Tisch) wird verschoben statt gemalt
+        const at = toMap(event.clientX, event.clientY);
+        const onMap = !hasTable || (at.x >= 0 && at.x <= 1 && at.y >= 0 && at.y <= 1);
+        const mode: MapTool = isFirst && onMap ? tool : 'move';
+        const paints = mode === 'pen' || mode === 'fogCover' || mode === 'fogReveal';
         let moved = false;
         let pinch: { dist: number; z: number } | null = null;
         const el = event.currentTarget;
@@ -158,7 +239,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             for (const id of found) hit.add(id);
             setErased(new Set(hit));
         };
-        if (mode === 'pen' && world.w > 0) { points = []; addPoint(event.clientX, event.clientY); }
+        if (paints && world.w > 0) { points = []; addPoint(event.clientX, event.clientY); }
         if (mode === 'eraser' && world.w > 0) eraseAt(event.clientX, event.clientY);
 
         const move = (e: PointerEvent) => {
@@ -172,17 +253,19 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                 if (!pinch) pinch = { dist, z: view.z };
                 const rect = el.getBoundingClientRect();
                 const mid = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
-                setView(v => { const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch!.z * dist / pinch!.dist)); return clampView({ z, x: mid.x - (mid.x - v.x) * (z / v.z), y: mid.y - (mid.y - v.y) * (z / v.z) }); });
+                touched.current = true;
+                setView(v => { const z = Math.min(MAX_ZOOM, Math.max(minZoom, pinch!.z * dist / pinch!.dist)); return clampView({ z, x: mid.x - (mid.x - v.x) * (z / v.z), y: mid.y - (mid.y - v.y) * (z / v.z) }); });
                 moved = true;
                 return;
             }
             if (pinch) return;
             if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) moved = true;
-            if (mode === 'pen') {
+            if (paints) {
                 if (points && Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 2) { addPoint(e.clientX, e.clientY); last = { x: e.clientX, y: e.clientY }; }
                 return;
             }
             if (mode === 'eraser') { eraseAt(e.clientX, e.clientY); return; }
+            if (moved) touched.current = true;
             if (moved) setView(clampView({ ...start.view, x: start.view.x + e.clientX - start.x, y: start.view.y + e.clientY - start.y }));
         };
         const up = (e: PointerEvent) => {
@@ -191,8 +274,11 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             el.removeEventListener('pointermove', move);
             el.removeEventListener('pointerup', up);
             el.removeEventListener('pointercancel', up);
-            if (mode === 'pen') {
-                if (points && points.length >= 2 && e.type === 'pointerup') onDraw?.(simplifyStroke(points, world.w, world.h, 0.75 / view.z));
+            if (paints) {
+                if (points && points.length >= 2 && e.type === 'pointerup') {
+                    const line = simplifyStroke(points, world.w, world.h, 0.75 / view.z);
+                    if (mode === 'pen') onDraw?.(line); else onFog?.(mode === 'fogCover' ? 'cover' : 'reveal', line);
+                }
                 setDrawing(null);
                 return;
             }
@@ -218,11 +304,14 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
         const start = { x: event.clientX, y: event.clientY };
         let moved = false;
         let last = { x: marker.x, y: marker.y };
+        // Abstand zwischen Griff und Ankerpunkt halten, sonst springt die Markierung beim Anfassen
+        const grab = toMap(event.clientX, event.clientY);
+        const offset = { x: marker.x - grab.x, y: marker.y - grab.y };
         const move = (e: PointerEvent) => {
             if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) moved = true;
             if (!moved) return;
             const p = toMap(e.clientX, e.clientY);
-            last = { x: clamp01(p.x), y: clamp01(p.y) };
+            last = { x: clamp01(p.x + offset.x), y: clamp01(p.y + offset.y) };
             setDragPos({ id: marker.id, ...last });
         };
         const up = () => {
@@ -237,18 +326,63 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
         el.addEventListener('pointercancel', up);
     };
 
+    // Muster-Figur: Fläche verschiebt, Ecke ändert die Größe (linke obere Ecke bleibt stehen)
+    const onSampleDown = (event: ReactPointerEvent<HTMLElement>, mode: 'move' | 'resize') => {
+        if (!sample || !onSample || world.w === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const el = event.currentTarget;
+        el.setPointerCapture(event.pointerId);
+        const start = toMap(event.clientX, event.clientY);
+        const ratio = world.w / world.h;
+        const move = (e: PointerEvent) => {
+            const p = toMap(e.clientX, e.clientY);
+            const dx = p.x - start.x;
+            const dy = p.y - start.y;
+            if (mode === 'resize') {
+                const size = Math.min(MAP_STAMP_SIZE_MAX, Math.max(MAP_STAMP_SIZE_MIN, sample.size + (dx + dy / ratio) / 2));
+                onSample({ ...sample, size });
+            } else {
+                const fit = (value: number, length: number) => Math.max(0, Math.min(1 - Math.min(1, length), value));
+                onSample({ ...sample, x: fit(sample.x + dx, sample.size), y: fit(sample.y + dy, sample.size * ratio) });
+            }
+        };
+        const up = () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', up);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+    };
+
     return (
         <div
             ref={viewport}
             className={cn(
-                'relative h-[clamp(340px,68vh,820px)] w-full overflow-hidden rounded-lg border bg-[#2b2219] touch-none select-none',
-                tool === 'move' ? 'cursor-grab active:cursor-grabbing' : tool === 'pen' ? 'cursor-crosshair' : 'cursor-cell',
+                'relative w-full overflow-hidden rounded-lg border bg-[#2b2219] touch-none select-none',
+                tool === 'move' ? 'cursor-grab active:cursor-grabbing' : tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair',
+                className ?? 'h-[clamp(340px,68vh,820px)]',
             )}
             onPointerDown={onBackgroundDown}
+            onPointerMove={fogMode ? moveBrush : undefined}
+            onPointerLeave={() => { if (brushRing.current) brushRing.current.style.opacity = '0'; }}
             data-testid="map-canvas"
             data-tool={tool}
+            data-table={hasTable}
+            data-zoom={view.z.toFixed(3)}
         >
             <div className="absolute left-0 top-0 origin-top-left" style={{ width: world.w, height: world.h, transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
+                {hasTable && world.w > 0 && (
+                    <div aria-hidden className="pointer-events-none" data-testid="map-table">
+                        <div className="absolute left-1/2 top-1/2 h-0 w-0" style={{ transform: `scale(${unit})` }}>
+                            <div className="tk-floor" />
+                            <div className={cn('tk-table', portrait && 'rotate-90')} style={{ width: TABLE.w, height: TABLE.h, left: -TABLE.w / 2, top: -TABLE.h / 2 }} />
+                        </div>
+                        <div className="absolute bg-[#f6e3bd]" style={{ inset: -TABLE.border * unit, borderRadius: 4 * unit, boxShadow: `0 ${6 * unit}px ${16 * unit}px rgb(40 18 8 / .5)` }} />
+                    </div>
+                )}
                 {imageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -261,22 +395,30 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                     />
                 )}
                 {world.w > 0 && (
-                    <svg className="pointer-events-none absolute inset-0" width={world.w} height={world.h} viewBox={`0 0 ${world.w} ${world.h}`} style={{ zIndex: 1 }} data-testid="map-strokes">
+                    <svg className="pointer-events-none absolute inset-0" width={world.w} height={world.h} viewBox={`0 0 ${world.w} ${world.h}`} style={{ zIndex: playerFog ? 4 : 1 }} data-testid="map-strokes">
                         {strokes.map(s => (
                             <path key={s.id} d={strokePath(s.points, world.w, world.h)} fill="none" stroke={s.color} strokeWidth={strokePx(s.width, world.w)}
                                 strokeLinecap="round" strokeLinejoin="round" opacity={erased.has(s.id) ? 0.25 : 1}
                                 data-testid="map-stroke" data-stroke-mine={s.mine} data-stroke-color={s.color} />
                         ))}
-                        {drawing && pen && (
+                        {drawing && pen && !fogMode && (
                             <path d={strokePath(drawing, world.w, world.h)} fill="none" stroke={pen.color} strokeWidth={strokePx(pen.width, world.w)}
                                 strokeLinecap="round" strokeLinejoin="round" data-testid="map-stroke-drawing" />
                         )}
                     </svg>
                 )}
+                {fog && world.w > 0 && (
+                    <FogLayer fog={fog} live={drawing && fogMode ? { mode: fogMode, width: fogBrush, points: drawing } : null} width={world.w} height={world.h} />
+                )}
+                {playerFog && world.w > 0 && <PlayerFogLayer fog={playerFog} aspect={aspect} zIndex={3} />}
                 {markers.map(marker => {
                     const pos = dragPos?.id === marker.id ? dragPos : marker;
+                    // Spielerfiguren stehen mittig auf dem Punkt, Stempel stecken mit der Spitze darin
+                    const centered = marker.type === 'player';
+                    const active = marker.id === selectedId || dragPos?.id === marker.id;
+                    const fontSize = active ? Math.max(12, labelPx) : labelPx;
                     return (
-                        <div key={marker.id} className="absolute h-0 w-0 origin-top-left" style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: marker.id === selectedId || dragPos?.id === marker.id ? 5 : 2 }}>
+                        <div key={marker.id} className="absolute h-0 w-0 origin-top-left" style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: playerFog ? (marker.underFog ? 2 : 5) : active ? 5 : 2 }}>
                             <button
                                 type="button"
                                 data-marker
@@ -284,34 +426,53 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                                 data-marker-type={marker.type}
                                 data-marker-label={marker.label ?? ''}
                                 data-visibility={marker.visibility}
+                                title={marker.label ?? undefined}
                                 aria-label={marker.label || t(`stamp_${marker.type}` as 'stamp_flag')}
                                 onPointerDown={e => onMarkerDown(e, marker)}
                                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onSelect(marker.id); }}
                                 className={cn(
-                                    'absolute bottom-0 left-0 -translate-x-1/2 rounded-full p-0.5 drop-shadow-[1px_2px_1px_rgba(0,0,0,.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                                    'absolute bottom-0 left-0 -translate-x-1/2 rounded-full drop-shadow-[1px_2px_1px_rgba(0,0,0,.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                                    !stampSize && 'p-0.5',
+                                    centered && 'translate-y-1/2',
                                     marker.editable ? 'cursor-grab' : 'cursor-pointer',
                                     tool !== 'move' && 'pointer-events-none',
                                     marker.id === selectedId && 'ring-2 ring-primary ring-offset-1 ring-offset-transparent',
                                     marker.visibility === 'dm' && 'opacity-80',
                                 )}
                             >
-                                <StampIcon stamp={marker.type} color={marker.color} size={36} />
+                                <MarkerIcon marker={marker} size={iconPx} />
                             </button>
-                            {marker.label && (
-                                <span className={cn(
-                                    'pointer-events-none absolute left-0 top-1 -translate-x-1/2 whitespace-nowrap rounded px-1.5 text-[13px] font-semibold italic leading-5 shadow-sm',
+                            {marker.label && fontSize >= 7 && (
+                                <span style={{ top: (centered ? iconPx / 2 : 0) + Math.min(4, fontSize * 0.3), fontSize }} className={cn(
+                                    'pointer-events-none absolute left-0 -translate-x-1/2 whitespace-nowrap rounded px-[.45em] font-semibold italic leading-[1.5] shadow-sm',
                                     marker.visibility === 'dm' ? 'bg-[#3a0b14]/90 text-[#f3d9a8]' : 'bg-[#f4e8cb]/90 text-[#2b1d12]',
                                 )}>{marker.label}</span>
                             )}
                         </div>
                     );
                 })}
+                {sample && world.w > 0 && (
+                    <div className="absolute cursor-move rounded-full opacity-80" data-marker data-testid="map-sample" onPointerDown={e => onSampleDown(e, 'move')}
+                        style={{ left: sample.x * world.w, top: sample.y * world.h, width: sample.size * world.w, height: sample.size * world.w, zIndex: 5 }}>
+                        <div className="pointer-events-none"><PlayerToken name={samplePlayer?.name || t('Player')} image={samplePlayer?.image} color={samplePlayer?.color} size={sample.size * world.w} /></div>
+                        <div className="absolute left-full top-full h-0 w-0" style={{ transform: `scale(${1 / view.z})` }}>
+                            <span role="presentation" data-testid="map-sample-handle" onPointerDown={e => onSampleDown(e, 'resize')}
+                                className="absolute -left-1 -top-1 h-6 w-6 cursor-nwse-resize rounded-full border-2 border-white bg-[#e5484d] shadow" />
+                        </div>
+                    </div>
+                )}
             </div>
+
+            {fogMode && (
+                <div ref={brushRing} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10 rounded-full border-2 border-white opacity-0 shadow-[0_0_0_1px_rgba(0,0,0,.6)]"
+                    style={{ width: fogBrush * world.w * view.z, height: fogBrush * world.w * view.z }} />
+            )}
 
             <div className="absolute right-2 top-2 z-10 flex flex-col gap-1" data-map-control>
                 <ZoomButton label={t('Zoom in')} onClick={() => zoomAt(1.4)}><Plus className="h-4 w-4" /></ZoomButton>
                 <ZoomButton label={t('Zoom out')} onClick={() => zoomAt(1 / 1.4)}><Minus className="h-4 w-4" /></ZoomButton>
-                <ZoomButton label={t('Show whole map')} onClick={() => setView(clampView({ x: 0, y: 0, z: 1 }))}><RotateCcw className="h-4 w-4" /></ZoomButton>
+                <ZoomButton label={t('Show whole map')} onClick={() => { touched.current = false; setView(home()); }}><RotateCcw className="h-4 w-4" /></ZoomButton>
+                {hasTable && <ZoomButton label={t('Show whole table')} onClick={() => { touched.current = true; setView(clampView({ x: 0, y: 0, z: minZoom })); }}><Armchair className="h-4 w-4" /></ZoomButton>}
             </div>
         </div>
     );

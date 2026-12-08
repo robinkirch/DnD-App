@@ -14,7 +14,7 @@ import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { campaignMemberNames } from '../../services/campaignMembers';
 import { loadPlayerPermissions } from '../../services/permissions';
 import {
-    ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackSlots, containerWhere, findSlot, firstFreeSlot,
+    ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackBonus, changeBackpack, containerWhere, findSlot, firstFreeSlot,
     bagItems, bagKindOf, countUsedSlots, formatMoney, getCapacity, getOccupiedSlots, getWeightStatus, INVENTORY_SELECT, normalizeBags, isFreeInventory, loadInventorySettings, loadItem,
     normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings,
 } from '../../services/inventory';
@@ -138,11 +138,13 @@ r.get('/inventory/players/:username/capacity', {
     const settings = await loadInventorySettings(ctx.pool, ctx.campaignId);
     const capacity = await getCapacity(ctx.pool, ctx.campaignId, container, settings);
     const weight = await getWeightStatus(ctx.pool, ctx.campaignId, user.id, settings);
+    const backpack = await backpackBonus(ctx.pool, ctx.campaignId, user.id);
     res.json({
         capacity: Number.isFinite(capacity) ? capacity : null,
         freeMode: isFreeInventory(settings),
         usedSlots: countUsedSlots(await getOccupiedSlots(ctx.pool, ctx.campaignId, container)),
-        backpackSlots: await backpackSlots(ctx.pool, ctx.campaignId, user.id),
+        backpackSlots: backpack.slots,
+        backpackWeight: backpack.weight,
         mode: weight ? 'weight' : 'slots',
         ...(weight ? { weight: { total: weight.total, limit: weight.limit, unit: weight.unit, overweight: weight.overweight.size } } : {}),
     });
@@ -354,11 +356,11 @@ r.put('/inventory/items/:itemId', {
             `UPDATE InventoryItems SET name = ?, description = ?, quantity = ?, value = ?, isCustom = ?, inventoryName = ?,
                 slotNumber = ?, isLocked = ?, isTemporary = ?, isCurrentBackpack = ?, customMetadata = ? WHERE id = ? AND campaignId = ?`,
             [
-                // Rezept-Verknüpfung, Temporär-Status, aktiver Rucksack und Wert bleiben erhalten, wenn sie nicht mitkommen
+                // Rezept-Verknüpfung, Temporär-Status und Wert bleiben erhalten, wenn sie nicht mitkommen; den Rucksack ändert nur PUT …/backpack
                 input.name, input.description || '', quantity, input.value === undefined ? (item.value ?? '') : (input.value ?? ''), item.recipeId ? 0 : 1, inventoryName,
                 input.slotNumber ?? item.slotNumber ?? 0, (input.isLocked ?? Boolean(item.isLocked)) ? 1 : 0,
                 (input.isTemporary ?? Boolean(item.isTemporary)) ? 1 : 0,
-                (input.isCurrentBackpack ?? Boolean(item.isCurrentBackpack)) ? 1 : 0,
+                item.isCurrentBackpack ? 1 : 0,
                 input.metadata === undefined || input.metadata === null || input.metadata === ''
                     ? null : (typeof input.metadata === 'string' ? input.metadata : JSON.stringify(input.metadata)),
                 item.id, ctx.campaignId,
@@ -618,7 +620,7 @@ r.post('/inventory/items/:itemId/split', {
 
 r.put('/inventory/players/:username/backpack', {
     summary: 'Rucksack anlegen, wechseln oder ablegen',
-    description: 'Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Danach werden die Slots neu verteilt (Überhang wird temporär).',
+    description: 'Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Danach werden die Slots neu verteilt (Überhang wird temporär).',
     body: backpackSchema,
     response: { status: 204 },
     errors: [403],
@@ -630,63 +632,9 @@ r.put('/inventory/players/:username/backpack', {
 
     await withTransaction(ctx.pool, async connection => {
         const owner = await userOf(connection, ctx, username);
-        const container = playerContainer(owner.id);
-        const where = containerWhere(container);
-
-        const [currentRows]: any = await connection.execute(
-            'SELECT id FROM InventoryItems WHERE isCurrentBackpack = 1 AND campaignId = ? AND userId = ? LIMIT 1 FOR UPDATE', [ctx.campaignId, owner.id]);
-        const current = currentRows[0];
-        let droppedId: string | null = null;
-
-        if (itemId === null) {
-            if (!current) throw badRequest('No backpack active');
-            await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 0 WHERE id = ?', [current.id]);
-            droppedId = current.id;
-        } else {
-            const [rows]: any = await connection.execute('SELECT slotNumber FROM InventoryItems WHERE id = ? AND campaignId = ? AND userId = ?', [itemId, ctx.campaignId, owner.id]);
-            if (!rows[0]) throw notFound('Item not found');
-            if (current) await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 0, slotNumber = ? WHERE id = ?', [rows[0].slotNumber, current.id]);
-            await connection.execute('UPDATE InventoryItems SET isCurrentBackpack = 1, slotNumber = -1, isTemporary = 0 WHERE id = ?', [itemId]);
-        }
-
-        const settings = await loadInventorySettings(connection, ctx.campaignId);
-        const capacity = await getCapacity(connection, ctx.campaignId, container, settings);
-        // Frei oder Gewichtsmodus: keine Platzgrenze (temporär im Gewichtsmodus berechnet das Lesen)
-        if (isFreeInventory(settings) || !Number.isFinite(capacity)) {
-            if (droppedId) {
-                const slot = firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), Number.POSITIVE_INFINITY) ?? 0;
-                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
-            }
-            await connection.execute(`UPDATE InventoryItems SET isTemporary = 0 WHERE campaignId = ? AND ${where.sql}`, [ctx.campaignId, ...where.params]);
-            return;
-        }
-
-        const occupied = await getOccupiedSlots(connection, ctx.campaignId, container, { excludeTemporary: true });
-        const used = new Set(occupied);
-        const freeSlots = Array.from({ length: capacity }, (_, i) => i).filter(s => !used.has(s));
-
-        if (droppedId) {
-            const slot = freeSlots.shift();
-            if (slot !== undefined) {
-                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, droppedId]);
-            } else {
-                const highest = occupied.length > 0 ? Math.max(...occupied) : capacity - 1;
-                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 1 WHERE id = ?', [highest + 1, droppedId]);
-            }
-        }
-        if (freeSlots.length > 0) {
-            const [tempRows]: any = await connection.execute(
-                `SELECT id FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND isCurrentBackpack = 0 AND isTemporary = 1 ${droppedId ? 'AND id <> ?' : ''} ORDER BY slotNumber ASC`,
-                droppedId ? [ctx.campaignId, ...where.params, droppedId] : [ctx.campaignId, ...where.params],
-            );
-            for (let i = 0; i < Math.min(freeSlots.length, tempRows.length); i++) {
-                await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [freeSlots[i], tempRows[i].id]);
-            }
-        }
-        await connection.execute(
-            `UPDATE InventoryItems SET isTemporary = 1 WHERE campaignId = ? AND ${where.sql} AND isCurrentBackpack = 0 AND isTemporary = 0 AND slotNumber >= ?`,
-            [ctx.campaignId, ...where.params, capacity],
-        );
+        // Anlegen kann der DM für alle abschalten; ablegen geht immer
+        if (itemId !== null && (await loadInventorySettings(connection, ctx.campaignId)).backpack === false) throw forbidden('Backpacks are disabled in this campaign.');
+        await changeBackpack(connection, ctx.campaignId, owner.id, itemId);
     });
     res.status(204).end();
 });

@@ -217,8 +217,10 @@ export const rollRequestSchema = z.object({
     username: z.string().max(255).optional(),
     variant: z.string().max(64).nullish(),
     target: z.number().nullish(),
-    /** Verdeckt: nur DM (und Würfelnder) sehen das Ergebnis, kein Protokolleintrag. */
+    /** Verdeckt: nur der Würfelnde und der DM sehen den Wurf, kein Protokolleintrag. */
     hidden: z.boolean().optional(),
+    /** „?“-Wurf: alle sehen die Würfel rollen, das Ergebnis bekommt nur der DM (auch nicht der Würfelnde). Kein Protokolleintrag. */
+    secret: z.boolean().optional(),
 });
 
 /** POST /campaigns/:id/characters/:username/events – Ereignis (Rast) anwenden. */
@@ -313,10 +315,13 @@ export const rollResponseSchema = z.object({
     characterName: z.string().nullable(),
     label: z.string(),
     dice: z.string(),
-    total: z.number(),
+    /** null = „?“-Wurf, Ergebnis nur für den DM. */
+    total: z.number().nullable(),
     outcome: z.object({ label: z.string(), tone: z.string() }).nullable(),
     detail: z.unknown(),
     hidden: z.boolean(),
+    /** „?“-Wurf. Für alle außer dem DM ohne `total`, `outcome`, `detail`; `faces` nur mit der Würfelart (`value` 0). */
+    secret: z.boolean(),
     createdAt: z.number(),
     /** Laufende Nummer in der Kampagne (Reihenfolge der Würfel-Warteschlange). */
     seq: z.number(),

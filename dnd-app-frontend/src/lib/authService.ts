@@ -74,6 +74,11 @@ export async function resendVerification(language: MailLanguage): Promise<Recove
     return (await api.post('/me/recovery/resend', { language })).data;
 }
 
+/** Eigenes Konto endgültig löschen. Falsches Passwort → 403, eigene Kampagnen/Grimoires → 409. */
+export async function deleteAccount(currentPassword: string): Promise<void> {
+    await api.post('/me/delete', { currentPassword });
+}
+
 /** Neues Passwort nach Anmeldung mit Einmal-Passwort. */
 export async function setPasswordAfterTemporaryLogin(newPassword: string): Promise<ChangePasswordResponse> {
     return (await api.post('/me/password', { newPassword })).data;

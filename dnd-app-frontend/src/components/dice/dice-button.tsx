@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Dices, X } from 'lucide-react';
+import { Dices, EyeOff, X } from 'lucide-react';
 import { isDiceNotation } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
@@ -9,9 +9,10 @@ import { errorText } from '@/lib/api-error';
 import { rollDice } from '@/lib/data-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import { DieFace, playerColor } from './dice-faces';
 import { useDiceOverlay } from './dice-overlay';
+import { DiceViewSettings } from './dice-view';
+import { RollAudienceSelect, audienceFlags } from './roll-audience';
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
 
@@ -30,14 +31,15 @@ function addDie(notation: string, sides: number): string {
 
 /**
  * Freies Würfeln (unten links auf der Kampagnenseite): Würfel anklicken baut die Notation auf, Eingabe frei (z. B. „2d6+3“,
- * „4d6kh3“), der Server würfelt, das Ergebnis rollt für alle über den Bildschirm. Der DM kann verdeckt würfeln.
+ * „4d6kh3“), der Server würfelt, das Ergebnis rollt für alle. Hier stellt jeder für sich ein, wer seine Würfe sieht
+ * und wo die Würfel rollen. Ein Auge am Knopf erinnert daran, dass gerade nicht alle mitlesen.
  */
 export function DiceButton({ campaignId, username, isDm }: { campaignId: string; username: string; isDm: boolean }) {
     const { t } = useI18n();
     const overlay = useDiceOverlay();
     const [open, setOpen] = useState(false);
     const [notation, setNotation] = useState('');
-    const [hidden, setHidden] = useState(false);
+    const audience = overlay?.audience ?? 'all';
     const [busy, setBusy] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
     const color = playerColor(username);
@@ -54,9 +56,9 @@ export function DiceButton({ campaignId, username, isDm }: { campaignId: string;
         if (!valid || busy) return;
         setBusy(true);
         try {
-            const result = await rollDice(campaignId, { source: { type: 'dice', dice: notation.trim(), label: t('Free roll') }, hidden: isDm && hidden });
+            const result = await rollDice(campaignId, { source: { type: 'dice', dice: notation.trim(), label: t('Free roll') }, ...audienceFlags(audience) });
             if (overlay) overlay.show(result);
-            else toast({ title: `${result.label}: ${result.total}`, description: result.dice });
+            else toast({ title: `${result.label}: ${result.total ?? '?'}`, description: result.dice });
             setNotation('');
         } catch (error) {
             toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });
@@ -77,7 +79,7 @@ export function DiceButton({ campaignId, username, isDm }: { campaignId: string;
                         {DICE.map(sides => (
                             <button key={sides} type="button" onClick={() => setNotation(n => addDie(n, sides))} title={`d${sides}`} aria-label={`d${sides}`}
                                 data-testid={`dice-add-d${sides}`} className="flex flex-col items-center rounded-md p-0.5 hover:bg-muted">
-                                <DieFace sides={sides} value={sides} color={color} size={30} />
+                                <DieFace sides={sides} value={audience === 'secret' ? '?' : sides} color={color} size={30} />
                                 <span className="text-[10px] text-muted-foreground">d{sides}</span>
                             </button>
                         ))}
@@ -88,16 +90,17 @@ export function DiceButton({ campaignId, username, isDm }: { campaignId: string;
                         <Button type="submit" disabled={!valid || busy} data-testid="dice-submit">{t('Roll')}</Button>
                     </form>
                     {notation.trim() !== '' && !valid && <p className="mt-1 text-xs text-destructive">{t('Examples: 1d20+5, 2d6, 4d6kh3')}</p>}
-                    {isDm && (
-                        <label className="mt-2 flex items-center gap-2 text-sm">
-                            <Checkbox checked={hidden} onCheckedChange={v => setHidden(v === true)} data-testid="dice-hidden" />{t('Hidden roll (only you see it)')}
-                        </label>
-                    )}
+                    <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+                        <span>{t('Visible to')}</span>
+                        <RollAudienceSelect isDm={isDm} className="w-48" />
+                    </div>
+                    {overlay && <div className="mt-2 border-t pt-2"><p className="mb-1 text-xs text-muted-foreground">{t('Where the dice roll')}</p><DiceViewSettings only={overlay.place} /></div>}
                 </div>
             )}
             <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={t('Roll dice')} title={t('Roll dice')} data-testid="dice-toggle"
-                className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#6b4426] bg-[#f4e8cb] text-[#2b1d12] shadow-lg hover:bg-white">
+                className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#6b4426] bg-[#f4e8cb] text-[#2b1d12] shadow-lg hover:bg-white">
                 <Dices className="h-6 w-6" />
+                {audience !== 'all' && <span className="absolute -right-1 -top-1 rounded-full border border-[#6b4426] bg-[#ffcb78] p-0.5" title={t('Not everyone sees your rolls')} data-testid="dice-audience-badge"><EyeOff className="h-3.5 w-3.5" /></span>}
             </button>
         </div>
     );
