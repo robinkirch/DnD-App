@@ -57,6 +57,26 @@
    "group": "Grunddaten"
   },
   {
+   "key": "kultur",
+   "label": {
+    "de": "Kultur",
+    "en": "Culture"
+   },
+   "kind": "input",
+   "type": "choice",
+   "group": "Grunddaten"
+  },
+  {
+   "key": "religion",
+   "label": {
+    "de": "Religion",
+    "en": "Religion"
+   },
+   "kind": "input",
+   "type": "choice",
+   "group": "Grunddaten"
+  },
+  {
    "key": "lehnsherr",
    "label": {
     "de": "Lehnsherr",
@@ -1040,6 +1060,8 @@
      "block": "valueList",
      "source": [
       "heimat",
+      "kultur",
+      "religion",
       "lehnsherr",
       "alter"
      ],
@@ -1159,5 +1181,147 @@
     }
    ]
   ]
- }
+ },
+ "catalogs": [
+  {
+   "key": "kultur",
+   "label": {
+    "de": "Kulturen",
+    "en": "Cultures"
+   },
+   "allowCustom": true,
+   "entries": [
+    {
+     "key": "kymrisch",
+     "label": {
+      "de": "Kymrisch",
+      "en": "Cymric"
+     },
+     "icon": "lucide:castle"
+    },
+    {
+     "key": "roemisch",
+     "label": {
+      "de": "Römisch",
+      "en": "Roman"
+     },
+     "icon": "lucide:landmark"
+    },
+    {
+     "key": "saechsisch",
+     "label": {
+      "de": "Sächsisch",
+      "en": "Saxon"
+     },
+     "icon": "lucide:axe"
+    },
+    {
+     "key": "piktisch",
+     "label": {
+      "de": "Piktisch",
+      "en": "Pictish"
+     },
+     "icon": "lucide:trees"
+    },
+    {
+     "key": "irisch",
+     "label": {
+      "de": "Irisch",
+      "en": "Irish"
+     },
+     "icon": "lucide:clover"
+    }
+   ]
+  },
+  {
+   "key": "religion",
+   "label": {
+    "de": "Religionen",
+    "en": "Religions"
+   },
+   "allowCustom": true,
+   "entries": [
+    {
+     "key": "britisches_christentum",
+     "label": {
+      "de": "Britisches Christentum",
+      "en": "British Christian"
+     },
+     "icon": "lucide:cross",
+     "features": [
+      {
+       "key": "religioese_wesenszuege",
+       "label": {
+        "de": "Religiöse Wesenszüge",
+        "en": "Religious traits"
+       },
+       "description": {
+        "de": "keusch, tatkräftig, großzügig, bescheiden, maßvoll"
+       }
+      }
+     ]
+    },
+    {
+     "key": "roemisches_christentum",
+     "label": {
+      "de": "Römisches Christentum",
+      "en": "Roman Christian"
+     },
+     "icon": "lucide:church",
+     "features": [
+      {
+       "key": "religioese_wesenszuege",
+       "label": {
+        "de": "Religiöse Wesenszüge",
+        "en": "Religious traits"
+       },
+       "description": {
+        "de": "keusch, vergebend, gnädig, bescheiden, maßvoll"
+       }
+      }
+     ]
+    },
+    {
+     "key": "heidentum",
+     "label": {
+      "de": "Heidentum",
+      "en": "Pagan"
+     },
+     "icon": "lucide:moon",
+     "features": [
+      {
+       "key": "religioese_wesenszuege",
+       "label": {
+        "de": "Religiöse Wesenszüge",
+        "en": "Religious traits"
+       },
+       "description": {
+        "de": "tatkräftig, großzügig, ehrlich, lüstern, stolz"
+       }
+      }
+     ]
+    },
+    {
+     "key": "wotanismus",
+     "label": {
+      "de": "Wotanismus",
+      "en": "Wotanic"
+     },
+     "icon": "lucide:hammer",
+     "features": [
+      {
+       "key": "religioese_wesenszuege",
+       "label": {
+        "de": "Religiöse Wesenszüge",
+        "en": "Religious traits"
+       },
+       "description": {
+        "de": "großzügig, stolz, weltlich, unbesonnen, genusssüchtig"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

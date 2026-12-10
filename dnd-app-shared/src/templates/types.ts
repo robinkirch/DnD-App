@@ -12,7 +12,7 @@ export const TEMPLATE_FORMAT_VERSION = 1;
 
 /** Builder-Schritte – für alle Systeme gleich (Grundsatz: nie umbenennen/ausblenden). */
 export const TEMPLATE_STEPS = [
-    'meta', 'values', 'derived', 'checks', 'lists', 'resources', 'slots', 'ammo', 'progression', 'advancement', 'layout', 'publish',
+    'meta', 'values', 'catalogs', 'derived', 'checks', 'lists', 'resources', 'slots', 'ammo', 'progression', 'advancement', 'layout', 'publish',
 ] as const;
 export type TemplateStep = typeof TEMPLATE_STEPS[number];
 
@@ -24,7 +24,40 @@ export const DEFAULT_TEMPLATE_ID = BUILTIN_TEMPLATE_IDS.dnd5e;
 export const VALUE_TYPES = ['number', 'text', 'choice', 'flag'] as const;
 export type ValueType = typeof VALUE_TYPES[number];
 
-export interface ChoiceOption { key: string; label?: TemplateLabel }
+/**
+ * Symbole, die eine Vorlage an Auswahl-Optionen hängen kann (`ChoiceOption.icon`), z. B. Klassen-Medaillons.
+ * Die Bilder liefert die App (`/classes/<key>.webp` im Frontend); unbekannte Schlüssel werden ignoriert.
+ */
+export const TEMPLATE_EMBLEMS = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'sorcerer', 'rogue', 'warlock', 'wizard'] as const;
+export type TemplateEmblem = typeof TEMPLATE_EMBLEMS[number];
+export const isTemplateEmblem = (value: unknown): value is TemplateEmblem =>
+    typeof value === 'string' && (TEMPLATE_EMBLEMS as readonly string[]).includes(value);
+
+/**
+ * Symbol in einer Vorlage (Bereiche im Bogen, Auswahl-Optionen, Katalog-Einträge), nur Anzeige:
+ * `lucide:<Name>` (Symbol aus Lucide, z. B. `lucide:Shield`), `emblem:<key>` (gemaltes Medaillon der App, `TEMPLATE_EMBLEMS`)
+ * oder `data:image/webp|png;base64,…` (eigenes Bild, im Browser verkleinert, liegt in der Vorlage → Export/Import).
+ * Ein bloßer Medaillon-Schlüssel (`barbarian`) gilt als `emblem:`.
+ */
+export type TemplateIcon = string;
+/** Höchstlänge eines Symbols (eigene Bilder als Data-URI). */
+export const TEMPLATE_ICON_MAX = 60_000;
+export type IconRef = { kind: 'lucide'; name: string } | { kind: 'emblem'; key: TemplateEmblem } | { kind: 'image'; src: string };
+
+/** Symbol auflösen; ungültige Angaben → `null`. */
+export function parseIcon(icon: unknown): IconRef | null {
+    if (typeof icon !== 'string' || !icon || icon.length > TEMPLATE_ICON_MAX) return null;
+    if (icon.startsWith('lucide:')) {
+        const name = icon.slice(7);
+        return /^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(name) ? { kind: 'lucide', name } : null;
+    }
+    if (icon.startsWith('data:')) return /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(icon) ? { kind: 'image', src: icon } : null;
+    const key = icon.startsWith('emblem:') ? icon.slice(7) : icon;
+    return isTemplateEmblem(key) ? { kind: 'emblem', key } : null;
+}
+
+/** Option eines Auswahlfelds. `icon` = Symbol (`TemplateIcon`, nur Anzeige). */
+export interface ChoiceOption { key: string; label?: TemplateLabel; icon?: TemplateIcon }
 
 export interface TemplateMeta {
     name: TemplateLabel;
@@ -38,6 +71,7 @@ export interface TemplateMeta {
 
 export interface TemplateValue {
     key: string;
+    /** Auswahlwerte: Optionen kommen aus dem Katalog mit demselben Schlüssel (`catalogs`), `options` entfällt dann. */
     label: TemplateLabel;
     short?: string;
     group?: string;
@@ -217,6 +251,8 @@ export type BlockType = typeof BLOCK_TYPES[number];
 export interface LayoutBlock {
     block: BlockType;
     title?: TemplateLabel;
+    /** Symbol am Titel (`TemplateIcon`); ohne Angabe wählt die App eins nach Art des Bereichs. */
+    icon?: TemplateIcon;
     source?: string | string[];
     /** grid: `mod` zeigt groß den Bonus (Formel `checkBonus`), klein den Wert. */
     show?: 'value' | 'mod';
@@ -260,11 +296,57 @@ export interface TemplateSpells {
     entries: ({ key: string; label: TemplateLabel } & Record<string, unknown>)[];
 }
 
+/** Merkmal eines Katalog-Eintrags (z. B. Klassenmerkmal ab Stufe 3). */
+export interface CatalogFeature {
+    key: string;
+    label: TemplateLabel;
+    description?: TemplateLabel;
+    /** Bedingung (Formel), ab wann das Merkmal gilt, z. B. `stufe >= 3`. Ohne Angabe: immer. */
+    if?: string;
+    /** Wirkt, solange das Merkmal gilt. Ziele wie bei Items, zusätzlich `<liste>.<eintrag>.<feld>` (z. B. Übung). */
+    modifiers?: Modifier[];
+}
+
+/** Startgegenstand eines Eintrags: Name (Grimoire-Item gleichen Namens oder freies Item) und Anzahl. */
+export interface CatalogItem { name: string; quantity?: number }
+
+export interface CatalogEntry {
+    key: string;
+    label: TemplateLabel;
+    description?: TemplateLabel;
+    icon?: TemplateIcon;
+    /** Unterkatalog: Schlüssel des Eintrags im Elternkatalog (z. B. Unterklasse → Klasse). */
+    parent?: string;
+    /** Wirkt, solange der Eintrag gewählt ist. */
+    modifiers?: Modifier[];
+    features?: CatalogFeature[];
+    items?: CatalogItem[];
+}
+
+/**
+ * Katalog = Auswahl mit Eigenschaften (Klassen, Unterklassen, Spezies, Hintergründe, Kulturen …). Gehört zum Auswahlwert
+ * mit demselben Schlüssel (`values[].key`, Typ `choice`); dort steht die Wahl des Charakters (Schlüssel des Eintrags).
+ */
+export interface TemplateCatalog {
+    key: string;
+    label: TemplateLabel;
+    /** Ausgeschaltet: Wert erscheint nicht im Bogen, Einträge wirken nicht. */
+    disabled?: boolean;
+    /** Unterkatalog von (Schlüssel eines anderen Katalogs). */
+    parent?: string;
+    /** Spieler dürfen eigenen Text statt eines Eintrags eintragen (auch: alte Freitexte bleiben erhalten). */
+    allowCustom?: boolean;
+    /** Aktive Merkmale erscheinen zusätzlich als Chips in dieser Liste (Typ `chips`, z. B. „Merkmale & Talente“), mit Quelle. */
+    featureList?: string;
+    entries: CatalogEntry[];
+}
+
 export interface GameTemplate {
     format: typeof TEMPLATE_FORMAT;
     formatVersion: number;
     meta: TemplateMeta;
     values: TemplateValue[];
+    catalogs?: TemplateCatalog[];
     functions?: TemplateFunction[];
     tables?: TemplateTable[];
     checks?: TemplateCheck[];
@@ -316,6 +398,8 @@ export interface CharacterData {
     bonuses: CharacterBonus[];
     notes: Record<string, string>;
     progression?: Record<string, CharacterTrackState>;
+    /** Schon übernommene Startausrüstung (`<katalog>:<eintrag>`), setzt nur der Server. */
+    startItems?: string[];
 }
 
 export const emptyCharacterData = (): CharacterData => ({ values: {}, lists: {}, resources: {}, bonuses: [], notes: {}, progression: {} });
@@ -336,6 +420,12 @@ export const labelText = (label: TemplateLabel | undefined | null, language = 'd
 
 export const optionKey = (option: string | number | ChoiceOption): string =>
     typeof option === 'object' ? option.key : String(option);
+
+/** Medaillon einer Option (`emblem:` bzw. bloßer Schlüssel), sonst `null`. */
+export const optionEmblem = (option: string | number | ChoiceOption | undefined): TemplateEmblem | null => {
+    const icon = typeof option === 'object' ? parseIcon(option.icon) : null;
+    return icon?.kind === 'emblem' ? icon.key : null;
+};
 
 export const optionLabel = (option: string | number | ChoiceOption, language = 'de'): string =>
     typeof option === 'object' ? (labelText(option.label, language) || option.key) : String(option);

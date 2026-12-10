@@ -12,8 +12,9 @@ import { RollBreakdown } from './roll-breakdown';
 const STORAGE_KEY = 'tavern-dice-log';
 
 /**
- * Würfelprotokoll für den DM am rechten Rand, ein- und ausblendbar (gemerkt in diesem Browser). Auf breiten Bildschirmen
- * rückt der Inhalt (`children`) zur Seite, auf schmalen liegt das Protokoll darüber. Für Spieler nur der Inhalt.
+ * Würfelprotokoll am rechten Rand für alle Mitglieder, ein- und ausblendbar (gemerkt in diesem Browser). Auf breiten Bildschirmen
+ * rückt der Inhalt (`children`) zur Seite, auf schmalen liegt das Protokoll darüber. Welche Würfe jemand sieht, entscheidet
+ * der Server: verdeckte nur der Würfelnde und der DM, bei „?“-Würfen bekommen Spieler kein Ergebnis (`total` null).
  */
 export function DiceLogLayout({ campaignId, enabled, children }: {
     campaignId: string;
@@ -64,10 +65,10 @@ function DiceLog({ campaignId, onClose }: { campaignId: string; onClose: () => v
                             <div className="break-words">{roll.label}</div>
                             <RollBreakdown roll={roll} showTotal={false} className="text-xs" />
                             {roll.hidden && <div className="flex items-center gap-1 text-xs text-muted-foreground"><EyeOff className="h-3 w-3" />{t('Hidden roll')}</div>}
-                            {roll.secret && <div className="flex items-center gap-1 text-xs text-muted-foreground"><CircleHelp className="h-3 w-3" />{t('Secret roll, only you see the result')}</div>}
+                            {roll.secret && <div className="flex items-center gap-1 text-xs text-muted-foreground"><CircleHelp className="h-3 w-3" />{roll.total === null ? t('"?" roll: only the DM') : t('Secret roll, only you see the result')}</div>}
                         </div>
                         <div className="shrink-0 text-right">
-                            <div className="font-headline text-2xl font-bold leading-tight tabular-nums">{roll.total}</div>
+                            <div className="font-headline text-2xl font-bold leading-tight tabular-nums">{roll.total ?? '?'}</div>
                             {roll.outcome && <div className={cn('max-w-20 text-xs', toneClass(roll.outcome.tone))}>{roll.outcome.label}</div>}
                         </div>
                     </li>

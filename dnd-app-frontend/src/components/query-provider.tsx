@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError } from '@/lib/api-error';
 import { onImagesExpired } from '@/lib/image-expiry';
 import { installGlobalErrorHandlers, logger } from '@/lib/logger';
+import { installImageMenuGuard } from '@/lib/image-menu-guard';
 
 const log = logger.scope('query');
 
@@ -43,6 +44,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
     // Unbehandelte Fehler im Browser protokollieren
     useEffect(() => installGlobalErrorHandlers(), []);
+    useEffect(() => installImageMenuGuard(), []);
 
     // Abgelaufene signierte Bild-URLs → aktive Abfragen neu laden (neue URLs)
     useEffect(() => onImagesExpired(() => {

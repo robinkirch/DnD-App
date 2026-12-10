@@ -7,7 +7,7 @@ import { useI18n } from '@/context/i18n-context';
 
 import { Button } from './ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Sun, Moon, Sunrise, Sunset, Wind, Cloud, CloudRain, CloudSun, CloudSnow, CloudLightning, ArrowRight, CalendarDays } from 'lucide-react';
+import { Sun, Moon, Sunrise, Sunset, Wind, Cloud, CloudRain, CloudSun, CloudSnow, CloudLightning, ArrowRight, CalendarDays, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
 import { errorText } from '@/lib/api-error';
@@ -41,6 +41,31 @@ const getWeatherIcon = (weatherName: string | null) => {
     const lowerCaseName = weatherName.toLowerCase();
     const key = Object.keys(weatherIcons).find(k => lowerCaseName.includes(k));
     return key ? weatherIcons[key] : <Cloud className="h-5 w-5" />;
+}
+
+/**
+ * Nur Anzeige von Tageszeit, Wetter, Datum und Region (Kartentisch), nach den Sichtbarkeits-Einstellungen des Trackers.
+ * Ohne sichtbare Angabe nichts.
+ */
+export function TrackerNow({ campaign, className }: { campaign: Campaign; className?: string }) {
+  const { t } = useI18n();
+  const tracking = campaign.tracking;
+  if (!tracking) return null;
+  const { visibility } = tracking;
+  const { day, month, year } = tracking.currentDate;
+  const region = visibility.showRegion ? campaign.weatherSettings?.regions?.find(r => r.id === tracking.currentRegionId)?.name : undefined;
+  const items = [
+    visibility.showTimeOfDay && <span key="time" data-testid="tracker-now-time" className="flex items-center gap-1.5">{timeOfDayIcons[tracking.currentTimeOfDay]}{t(tracking.currentTimeOfDay)}</span>,
+    visibility.showWeather && <span key="weather" data-testid="tracker-now-weather" className="flex items-center gap-1.5">{getWeatherIcon(tracking.currentWeather)}{tracking.currentWeather || t('N/A')}</span>,
+    visibility.showDate && <span key="date" data-testid="tracker-now-date" className="flex items-center gap-1.5"><CalendarDays className="h-5 w-5" />{`${t('Day')} ${day}, ${t('Month')} ${month}, ${year} ${campaign.calendarSettings?.yearName ?? ''}`.trim()}</span>,
+    region && <span key="region" data-testid="tracker-now-region" className="flex items-center gap-1.5"><MapPin className="h-5 w-5" />{region}</span>,
+  ].filter(Boolean);
+  if (items.length === 0) return null;
+  return (
+    <div aria-label={t('Campaign Tracker')} role="group" data-testid="tracker-now" className={className ?? 'flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold'}>
+      {items}
+    </div>
+  );
 }
 
 export function CampaignTracker({ campaign, setCampaign }: CampaignTrackerProps) {

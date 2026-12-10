@@ -90,9 +90,9 @@ export const useAccountRecovery = (campaignId: string, enabled = true) =>
 export const useCampaigns = (enabled = true) =>
     useQuery({ queryKey: queryKeys.campaigns, queryFn: getCampaignsForUser, enabled });
 
-/** Kampagne; `null`, wenn es sie nicht gibt oder kein Zugriff besteht. */
-export const useCampaign = (campaignId: string | undefined, enabled = true) =>
-    useQuery({ queryKey: queryKeys.campaign(campaignId ?? ''), queryFn: () => getCampaignById(campaignId!), enabled: enabled && !!campaignId });
+/** Kampagne; `null`, wenn es sie nicht gibt oder kein Zugriff besteht. `live` = alle 30 s neu (z. B. Tageszeit am Kartentisch). */
+export const useCampaign = (campaignId: string | undefined, enabled = true, live = false) =>
+    useQuery({ queryKey: queryKeys.campaign(campaignId ?? ''), queryFn: () => getCampaignById(campaignId!), enabled: enabled && !!campaignId, refetchInterval: live ? 30_000 : false });
 
 /** Grimoire aus Sicht der Kampagne (Rezepte nach Rechten gefiltert). Nur wenn die Kampagne ein Grimoire hat. */
 export const useCampaignGrimoire = (campaignId: string, enabled = true) =>

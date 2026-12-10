@@ -15,7 +15,7 @@ import { campaignContext, getCampaignForDm, getCampaignForMember } from '../camp
 import { loadCampaignPermissions, loadPlayerPermissions, saveCampaignPermissions } from '../services/permissions';
 import { badRequest, forbidden, HttpError, notFound } from '../httpError';
 import bcrypt from 'bcryptjs';
-import { accountRateLimit } from '../middleware/rateLimit';
+import { accountRateLimit, isLoginLocked, resetLoginLock } from '../middleware/rateLimit';
 import { generateTemporaryPassword } from '../services/accountRecovery';
 import { customLogger, userRef } from '../logService';
 import { config } from '../config';
@@ -475,17 +475,27 @@ async function recoveryPlayers(campaignId: string, dm: string) {
     }));
 }
 
+/** Spieler dieser Kampagne für den DM (sonst 404). */
+async function recoveryPlayer(campaignId: string, dm: string, target: string) {
+    const campaign = await getCampaignForDm(campaignId, dm);
+    const player = (await recoveryPlayers(campaignId, campaignDmUsername(campaign))).find((p: { username: string }) => p.username === target);
+    if (!player) throw notFound('Player not found in this campaign.');
+    return { campaign, player };
+}
+
 r.get('/:campaignId/account-recovery', {
     summary: 'Passwort-Wiederherstellung der Spieler (nur DM)',
-    description: 'Spieler der Kampagne mit ihrer Methode. `canReset`: der DM kann ein Einmal-Passwort erzeugen (Methode "dm").',
+    description: 'Spieler der Kampagne mit ihrer Methode. `canReset`: der DM kann ein Einmal-Passwort erzeugen (Methode "dm"). `loginLocked`: nach zu vielen Fehlversuchen gesperrt.',
     response: { schema: schemas.CampaignRecoveryList },
 }, async (req, res) => {
     const { campaignId } = req.params as { campaignId: string };
     const campaign = await getCampaignForDm(campaignId, req.user!.username);
     const players = await recoveryPlayers(campaignId, campaignDmUsername(campaign));
     const characters = await loadCharacters([campaign], baseUrlOf(req));
-    res.json(players.map((player: { username: string }) => ({
+    const locked = await Promise.all(players.map((player: { username: string }) => isLoginLocked(player.username)));
+    res.json(players.map((player: { username: string }, index: number) => ({
         ...player,
+        loginLocked: locked[index],
         characterName: characterOf(characters, campaignId, player.username)?.characterName ?? null,
     })));
 });
@@ -495,7 +505,7 @@ r.post('/:campaignId/players/:username/temporary-password', {
     description: [
         'Nur für Spieler mit Methode "dm" (nicht für Accounts mit Rolle "dm"). Das Passwort wird **nur in dieser Antwort** gezeigt,',
         `gilt einmal und läuft nach ${config.recovery.temporaryPasswordHours} h ab. Das bisherige Passwort bleibt gültig.`,
-        'Nach der Anmeldung damit muss der Spieler ein neues Passwort setzen. Der Vorgang steht im Kampagnenprotokoll.',
+        'Nach der Anmeldung damit muss der Spieler ein neues Passwort setzen. Eine Login-Sperre wegen Fehlversuchen wird aufgehoben. Der Vorgang steht im Kampagnenprotokoll.',
     ].join(' '),
     response: { status: 201, schema: schemas.TemporaryPassword },
     errors: [409, 429],
@@ -503,9 +513,7 @@ r.post('/:campaignId/players/:username/temporary-password', {
 }, async (req, res) => {
     const { campaignId, username: target } = req.params as { campaignId: string; username: string };
     const dm = req.user!.username;
-    const campaign = await getCampaignForDm(campaignId, dm);
-    const player = (await recoveryPlayers(campaignId, campaignDmUsername(campaign))).find((p: { username: string }) => p.username === target);
-    if (!player) throw notFound('Player not found in this campaign.');
+    const { campaign, player } = await recoveryPlayer(campaignId, dm, target);
     if (!player.canReset) throw new HttpError(409, 'This player resets the password by email.');
 
     const password = generateTemporaryPassword();
@@ -514,6 +522,7 @@ r.post('/:campaignId/players/:username/temporary-password', {
         'UPDATE Users SET tempPasswordHash = ?, tempPasswordExpiresAt = ?, tempPasswordCreatedBy = ? WHERE username = ?',
         [await bcrypt.hash(password, 10), expiresAt, dm, player.username]);
 
+    await resetLoginLock(player.username);
     logger.info('Temporary password created', { campaignId, by: dm, for: player.username, requestId: req.requestId });
     if (campaign.grimoireId) {
         try {
@@ -531,6 +540,20 @@ r.post('/:campaignId/players/:username/temporary-password', {
         }
     }
     res.status(201).json({ password, expiresAt });
+});
+
+r.delete('/:campaignId/players/:username/login-lock', {
+    summary: 'Login-Sperre eines Spielers aufheben (nur DM)',
+    description: 'Nach zu vielen falschen Anmeldungen ist ein Spieler für einige Minuten gesperrt (je IP). Der DM hebt das auf; Passwörter bleiben unverändert.',
+    response: { status: 204 },
+    errors: [404, 429],
+    middleware: [accountRateLimit('login-unlock', 20)],
+}, async (req, res) => {
+    const { campaignId, username: target } = req.params as { campaignId: string; username: string };
+    const { player } = await recoveryPlayer(campaignId, req.user!.username, target);
+    await resetLoginLock(player.username);
+    logger.info('Login lock reset', { campaignId, by: req.user!.username, for: player.username, requestId: req.requestId });
+    res.status(204).end();
 });
 
 // ----------------------------------------------------------------------------- Inhalte der Kampagne

@@ -1,6 +1,6 @@
 import {
-    evaluateFormula, formulaNumber, labelText, optionKey, optionLabel, progressionControlledValues, scopeFromSheet,
-    type CharacterData, type ComputedSheet, type DerivationPart, type GameTemplate, type TemplateLabel, type TemplateValue,
+    catalogOf, defaultValueOf, evaluateFormula, formulaNumber, labelText, optionKey, optionLabel, parseIcon, progressionControlledValues, scopeFromSheet, valueOptions,
+    type CharacterData, type ComputedSheet, type DerivationPart, type GameTemplate, type TemplateEmblem, type TemplateIcon, type TemplateLabel, type TemplateValue,
 } from '@tavern/shared';
 
 /** Hilfen für den Charakterbogen (Anzeige, Änderungen an CharacterData). */
@@ -22,11 +22,39 @@ export const display = (value: unknown) => {
     return String(value);
 };
 
-/** Anzeigewert eines Werts (Auswahl → Label der Option). */
-export function valueText(def: TemplateValue | undefined, value: unknown, language: Lang): string {
+/** Bild eines Vorlagen-Symbols (Klassen-Medaillon). */
+export const emblemUrl = (emblem: TemplateEmblem) => `/classes/${emblem}.webp`;
+
+/** Option eines Auswahlwerts zum gespeicherten Wert (aus `options` oder dem Katalog gleichen Namens). */
+function selectedOption(template: GameTemplate | undefined, def: TemplateValue | undefined, value: unknown) {
+    if (def?.type !== 'choice' || value === null || value === undefined || value === '') return undefined;
+    const options = template ? valueOptions(template, def) : (def.options ?? []);
+    return options.find(o => optionKey(o) === String(value));
+}
+
+/** Symbol (jede Art, siehe `parseIcon`) der gewählten Option eines Auswahlwerts, sonst `null`. */
+export function choiceIcon(template: GameTemplate | undefined, def: TemplateValue | undefined, value: unknown): TemplateIcon | null {
+    const option = selectedOption(template, def, value);
+    return typeof option === 'object' && parseIcon(option.icon) ? option.icon ?? null : null;
+}
+
+/** Symbol eines Charakters: erster Auswahlwert, dessen gewählte Option ein Symbol hat (z. B. die Klasse). Ausgeschaltete Kataloge zählen nicht. */
+export function sheetEmblem(template: GameTemplate | undefined, data: CharacterData | undefined, language: Lang): { icon: TemplateIcon; label: string } | null {
+    if (!template) return null;
+    for (const def of template.values ?? []) {
+        if (def.kind !== 'input' || def.type !== 'choice' || catalogOf(template, def.key)?.disabled) continue;
+        const value = data?.values?.[def.key] ?? defaultValueOf(def, catalogOf(template, def.key));
+        const icon = choiceIcon(template, def, value);
+        if (icon) return { icon, label: valueText(def, value, language, template) };
+    }
+    return null;
+}
+
+/** Anzeigewert eines Werts (Auswahl → Label der Option bzw. des Katalog-Eintrags, eigener Text bleibt). */
+export function valueText(def: TemplateValue | undefined, value: unknown, language: Lang, template?: GameTemplate): string {
     if (def?.type === 'choice') {
-        const option = (def.options ?? []).find(o => optionKey(o) === String(value));
-        return option ? optionLabel(option, language) : display(value);
+        const option = selectedOption(template, def, value);
+        return option !== undefined ? optionLabel(option, language) : display(value);
     }
     return display(value);
 }

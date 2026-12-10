@@ -387,6 +387,11 @@ export async function createTemporaryPassword(campaignId: string, username: stri
     return (await api.post(campaignPath(campaignId, `/players/${enc(username)}/temporary-password`))).data;
 }
 
+/** Login-Sperre eines Spielers nach zu vielen Fehlversuchen aufheben (nur DM). */
+export async function resetLoginLock(campaignId: string, username: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/players/${enc(username)}/login-lock`));
+}
+
 /** Einführung: gesehene Touren und zuletzt gelesene Changelog-Version (am Account gespeichert). */
 export async function getOnboarding(): Promise<Onboarding> {
     return (await api.get('/me/onboarding')).data;
@@ -501,6 +506,11 @@ export async function getCharacter(campaignId: string, username: string): Promis
 
 export async function saveCharacter(campaignId: string, username: string, data: CharacterData): Promise<CharacterRecord> {
     return (await api.put(campaignPath(campaignId, `/characters/${enc(username)}`), { data })).data;
+}
+
+/** Startausrüstung eines Katalog-Eintrags (`<katalog>:<eintrag>`) einmal ins Hauptinventar übernehmen. */
+export async function takeStartItems(campaignId: string, username: string, id: string): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/start-items`), { id })).data;
 }
 
 export async function applyCharacterEvent(campaignId: string, username: string, event: string): Promise<CharacterRecord> {

@@ -6,6 +6,7 @@
  * - Markierungen sind **vorgegebene Stempel** mit Text, Farbe, optionalem Verweis und Sichtbarkeit (alle / nur DM).
  *   Position relativ zur Karte (0–1), unabhängig von Bildgröße und Zoom.
  * - Spieler dürfen eigene Markierungen setzen, wenn der DM es erlaubt (`playerStamps`), und nur ihre eigenen ändern.
+ * - Eigene Symbole (`ICON_STAMP`): Symbol aus dem Katalog des Frontends, Schlüssel in `icon`.
  * - Spielerfiguren (`PLAYER_MARKER`): rundes Bild eines Spielers (Verweis `user`), setzt und bewegt nur der DM.
  * - Stempelgröße je Karte (`stampSize`): Anteil der Kartenbreite, wächst beim Zoomen mit; null = feste Größe am Bildschirm.
  * - Zeichnungen: Freihand-Striche (Farbe, Stärke, Punkte relativ zur Karte). Jedes Mitglied darf malen und jeden Strich
@@ -15,8 +16,16 @@
  *   `MAP_PRESENCE_TTL_SECONDS` gemeldet hat.
  */
 
-export const MAP_STAMPS = ['flag', 'city', 'castle', 'camp', 'danger', 'battle', 'treasure', 'question', 'cave', 'ship', 'tower', 'star'] as const;
+export const MAP_STAMPS = ['flag', 'city', 'castle', 'camp', 'danger', 'battle', 'treasure', 'question', 'cave', 'ship', 'tower', 'star', 'icon'] as const;
 export type MapStamp = (typeof MAP_STAMPS)[number];
+
+/**
+ * Stempelart „eigenes Symbol“: rundes Siegel mit einem Symbol aus dem Katalog des Frontends (game-icons.net, CC BY 3.0),
+ * gespeichert als Schlüssel in `icon` (Pflicht bei dieser Art). Der Server prüft nur das Format, unbekannte Schlüssel
+ * zeigt das Frontend als leeres Siegel.
+ */
+export const ICON_STAMP = 'icon';
+export const MAP_ICON_KEY_PATTERN = /^[a-z0-9-]{1,64}$/;
 
 /** Markierungsart „Spielerfigur“: kein wählbarer Stempel, Verweis `user` (Username) ist Pflicht. */
 export const PLAYER_MARKER = 'player';

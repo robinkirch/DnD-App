@@ -9,6 +9,36 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.14.1 – 2026-12-10 (Shared 0.43.0, Frontend 1.43.0)
+
+🟢 **Weitere Kampagnen-Designs:** `CAMPAIGN_DESIGNS` (Shared) enthält jetzt alle zwölf Klassen plus Taverne: `tavern`, `barbar`, `bard`, `druid`, `warlock`, `fighter`, `cleric`, `wizard`, `monk`, `paladin`, `rogue`, `ranger`, `sorcerer`. `PUT /campaigns/:id/design` nimmt sie an (Spalte `Users.design` VARCHAR(20) reicht, keine Migration); `docs/openapi.json` neu exportiert.
+
+## 3.14.0 – 2026-12-10 (Shared 0.42.0, Frontend 1.42.1)
+
+🟡 **D&D-Vorlage erweitert** (`dnd5e.json` → neue Version beim Start, Kampagnen per Vorlagen-Update, keine Migration): je Klasse jetzt 4 Unterklassen (SRD + 3 aus dem Spielerhandbuch 2024 als eigene Kurzfassungen mit Merkmalen je Stufe, Werte nur wo eindeutig, z. B. Resistenzen der Aura der Ahnen, Bewegung der Aura der Eile, Initiative des Düsterpirschers), Spezies Aasimar und neuer Eingabewert **`abstammung`** (Typ `choice`, Katalog mit `parent: spezies`, 24 Einträge aus SRD 5.2.1: Drachenarten, Drow/Hochelf/Waldelf, Wald-/Felsgnom, Riesenabstammungen, Tiefling-Vermächtnisse; Resistenzen und Bewegung wirken automatisch). Waldelf und Goliath: Bewegung jetzt `add 1.5` statt `min 10.5` (Boni der Klasse kommen dazu). Lizenztext der Vorlage nennt die Inhalte, die nicht aus dem SRD stammen.
+
+## 3.13.0 – 2026-12-10 (Shared 0.42.0, Frontend 1.42.0)
+
+🟢 **Kataloge in Vorlagen** (`GameTemplate.catalogs`, Typen `TemplateCatalog`/`CatalogEntry`/`CatalogFeature`/`CatalogItem` in `@tavern/shared`): ein Katalog gehört zum Eingabewert gleichen Schlüssels (Typ `choice`, Optionen kommen dann aus `valueOptions(template, def)`). Einträge haben Beschreibung, Symbol, Elterneintrag (Unterkatalog, z. B. Unterklasse → Klasse), Modifikatoren, Merkmale mit Bedingung (`if`, z. B. `stufe >= 3`, eigene Modifikatoren) und Startgegenstände. Katalog-Schalter: `disabled` (Wert ausgeblendet, wirkt nicht), `allowCustom` (eigener Text; alte Freitexte bleiben, ein passender Name wird beim Speichern zum Schlüssel), `featureList` (aktive Merkmale als Chips mit Quelle). Modifikatoren dürfen jetzt auch Felder von Listeneinträgen treffen (`<liste>.<eintrag>.<feld>`, z. B. `fertigkeiten.religion.uebung`). `computeSheet` liefert `catalogs` (gewählter Eintrag, Merkmale aktiv/inaktiv mit Bedingung, Startgegenstände). `append`-Modifikatoren nutzen einen vorhandenen Listeneintrag gleichen Namens.
+
+🟢 **Symbole in Vorlagen:** Optionen, Katalog-Einträge und Layout-Blöcke (`LayoutBlock.icon`) nehmen `icon` als `lucide:<name>`, `emblem:<key>` (bzw. nur der Schlüssel wie bisher) oder kleines Bild als Data-URI (WebP/PNG/JPEG, höchstens `TEMPLATE_ICON_MAX` = 60 000 Zeichen). Prüfung `parseIcon()`.
+
+🟢 **Startausrüstung übernehmen:** `POST /campaigns/:id/characters/:username/start-items` mit `{ id: "<katalog>:<eintrag>" }` (eigener Charakter oder DM). Legt die Startgegenstände einmal ins Hauptinventar (Grimoire-Item gleichen Namens ohne Groß/klein, sonst freies Item), merkt sich das in `CharacterData.startItems` und protokolliert. 400, wenn der Eintrag nicht gewählt ist, keine Gegenstände hat oder schon übernommen wurde. Offene Einträge: `pendingStartItems()`.
+
+🟡 **Mitgelieferte Vorlagen:** `dnd5e.json` hat Kataloge für Klasse (12, mit Rettungswurf-Übung, Merkmalen je Stufe, z. B. Ungerüstete Verteidigung, Schnelle Bewegung), Unterklasse (12 SRD-Unterklassen), Spezies (9) und Hintergrund (4, mit Fertigkeiten und Ausrüstung), alles aus SRD 5.2.1. Unterklasse, Spezies, Hintergrund sind jetzt `choice` statt Text (eigener Text erlaubt). Beide Pendragon-Vorlagen: Kultur und Religion als Kataloge (1988 zusätzlich Stand), nur Namen, keine Regeltexte; keine Spezies. → beim Start neue Versionen, bestehende Kampagnen per Vorlagen-Update. Keine Migration.
+
+## 3.12.1 – 2026-12-10 (Shared 0.41.0, Frontend 1.40.0)
+
+🟢 **Symbole an Auswahl-Optionen:** Optionen eines Auswahlwerts in Vorlagen dürfen `icon` tragen (Schlüssel aus `TEMPLATE_EMBLEMS` in `@tavern/shared`, Bilder liefert das Frontend unter `/classes/<key>.webp`; unbekannte Schlüssel werden ignoriert, `optionEmblem()`). `dnd5e.json` gibt jeder Klasse ihr Medaillon → beim Start neue Version von `builtin-dnd5e`; bestehende Kampagnen bekommen es per Vorlagen-Update. Keine Migration, keine neuen Endpunkte.
+
+## 3.12.0 – 2026-12-10 (Shared 0.40.0, Frontend 1.39.0)
+
+🟢 **Eigene Symbole auf Karten** (Grimoire-Migration 022: `MapMarkers.icon`, vorher die Grimoire-DB(s) sichern): neue Stempelart `icon` in `MAP_STAMPS` (auch in `playerStamps` freigebbar). `POST`/`PATCH …/markers` nehmen `icon` (Schlüssel `^[a-z0-9-]{1,64}$`); bei `type: icon` Pflicht, sonst 400. Markierungen liefern `icon` (nur bei `type: icon`, sonst null). Der Server kennt den Katalog nicht, das Frontend zeigt unbekannte Schlüssel als leeres Siegel.
+
+## 3.11.0 – 2026-12-09 (Shared 0.39.0, Frontend 1.38.0)
+
+🟢 **Anmeldesperre aufheben:** `GET /campaigns/:id/account-recovery` liefert je Spieler zusätzlich `loginLocked` (zu viele Fehlversuche: 5 je IP+Username oder 20 je IP in 15 min). `DELETE /campaigns/:id/players/:username/login-lock` (nur DM, 204, Rate-Limit 20) setzt die Zähler für diesen Username auf allen IPs zurück, von denen Fehlversuche kamen, und die IP-Zähler dieser IPs. Ein Einmal-Passwort (`POST …/temporary-password`) hebt die Sperre ebenfalls auf. Keine Migration (Zähler im Speicher).
+
 ## 3.10.0 – 2026-12-08 (Shared 0.38.0, Frontend 1.37.0)
 
 🟢 **Verdeckt würfeln für alle:** `POST /campaigns/:id/rolls` mit `hidden: true` geht jetzt auch für Spieler (bisher 403). Den Wurf sehen nur der Würfelnde und der DM, kein Protokolleintrag.

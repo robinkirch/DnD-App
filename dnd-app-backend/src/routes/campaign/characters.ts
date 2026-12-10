@@ -1,11 +1,11 @@
 import {
-    FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText,
+    FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText, pendingStartItems,
     resolveRollSource, rollCheck, rollCheckmarkPhase, maskedFaces, rollDice, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
     type AdvancementChoice, type CharacterData, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
     advanceSchema, approveAdvanceSchema, campaignDesignSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
-    requestAdvanceSchema, rollAnimationSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startPhaseSchema,
+    requestAdvanceSchema, rollAnimationSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, requireCampaignDm, type CampaignContext } from '../../campaignAccess';
@@ -18,7 +18,8 @@ import { mainPool } from '../../grimoirePoolManager';
 import { campaignMemberNames } from '../../services/campaignMembers';
 import { documentedRouter } from '../../http/documentedRouter';
 import { schemas } from '../../docs/openapi';
-import { loadItem } from '../../services/inventory';
+import { loadInventorySettings, loadItem, saveItem } from '../../services/inventory';
+import { withTransaction } from '../../db';
 import {
     assertCanUseTemplate, assertEquipPossible, characterDataOf, effectiveItemData, ensureSpellsImported, getCampaignTemplateInfo,
     latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
@@ -307,6 +308,52 @@ r.post('/characters/:username/events', {
     await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, next);
     await customLogger({
         level: 'info', message: `${userRef(user.id)}: ${labelText(eventDef.label, languageOf(t.template))}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/start-items', {
+    summary: 'Startausrüstung übernehmen',
+    description: [
+        'Eigener Charakter oder DM. Legt die Startgegenstände des gewählten Katalog-Eintrags (`id` = `<katalog>:<eintrag>`, z. B. Klasse oder Hintergrund)',
+        'einmal ins Hauptinventar: Grimoire-Item gleichen Namens (ohne Groß/klein), sonst freies Item. 400, wenn der Eintrag nicht gewählt ist,',
+        'keine Startgegenstände hat oder schon übernommen wurde. Steht im Protokoll.',
+    ].join(' '),
+    body: startItemsSchema,
+    response: { schema: schemas.Character },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const { id } = req.body as z.output<typeof startItemsSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const language = languageOf(t.template);
+    const added = await withTransaction(ctx.pool, async connection => {
+        // Zeile sperren: doppelte Klicks legen nichts doppelt an
+        await connection.execute('SELECT userId FROM Characters WHERE userId = ? FOR UPDATE', [user.id]);
+        const { data } = await characterDataOf(connection, user.id, t.template);
+        const pending = pendingStartItems(t.template, data, language).find(p => p.id === id);
+        if (!pending) throw badRequest('This starting equipment is not available.');
+        const settings = await loadInventorySettings(connection, ctx.campaignId);
+        const names = [...new Set(pending.items.map(i => i.name.trim().toLowerCase()))];
+        const [rows]: any = await connection.query('SELECT id, name, value FROM Recipes WHERE LOWER(name) IN (?)', [names]);
+        const recipes = new Map<string, { id: string; name: string; value: string | number | null }>((rows as any[]).map(r => [String(r.name).trim().toLowerCase(), r]));
+        const added: string[] = [];
+        for (const item of pending.items) {
+            const recipe = recipes.get(item.name.trim().toLowerCase());
+            const quantity = Math.max(1, Math.min(999, Math.round(item.quantity ?? 1)));
+            await saveItem(connection, ctx.campaignId, user.id, {
+                name: recipe?.name ?? item.name.trim(), recipeId: recipe?.id ?? null, quantity, value: recipe?.value ?? 0,
+            }, settings);
+            added.push(`${quantity}× ${recipe ? itemRef({ name: recipe.name, recipeId: recipe.id }) : item.name.trim()}`);
+        }
+        await saveCharacterData(connection, ctx.campaignId, user.id, t.version, { ...data, startItems: [...(data.startItems ?? []), id] });
+        return { source: pending.source, added };
+    });
+    await customLogger({
+        level: 'info', message: `${userRef(user.id)} took the starting equipment of ${added.source}: ${added.added.join(', ')}`,
         user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
     });
     res.json(await characterResponse(ctx, user, t));

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    FOG_DIRECTIONS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
+    FOG_DIRECTIONS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
 } from './maps';
 
 /** API-Schemas der Karten (über `@tavern/shared/schemas`). Fachliche Regeln: `maps.ts`. */
@@ -63,6 +63,8 @@ export const mapMarkerSchema = z.object({
     color: hexColor.nullish(),
     ref: mapRef.nullish(),
     visibility: z.enum(MAP_MARKER_VISIBILITY).optional(),
+    /** Schlüssel des Symbols bei `type: icon` (Pflicht), sonst ohne Bedeutung. */
+    icon: z.string().regex(MAP_ICON_KEY_PATTERN).nullish(),
 });
 
 /** PATCH /campaigns/:id/maps/:mapId/markers/:markerId – z. B. nur `x`/`y` beim Verschieben. */
@@ -135,6 +137,8 @@ export const mapMarkerResponseSchema = z.object({
     y: z.number(),
     label: z.string().nullable(),
     color: z.string().nullable(),
+    /** Symbol bei `type: icon`, sonst null. */
+    icon: z.string().nullable(),
     visibility: z.enum(MAP_MARKER_VISIBILITY),
     /** Ersteller (Charaktername, sonst Username) und ob es die eigene Markierung ist. */
     creatorName: z.string(),

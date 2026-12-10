@@ -430,6 +430,8 @@ export const campaignRecoveryListSchema = z.array(z.object({
     canReset: z.boolean(),
     /** Aktives Einmal-Passwort bis (ms seit 1970), sonst null. */
     temporaryPasswordExpiresAt: z.number().nullable(),
+    /** Gerade gesperrt nach zu vielen falschen Anmeldungen (der DM kann das aufheben). */
+    loginLocked: z.boolean(),
 }));
 
 /** Aktiver Einladungslink einer Kampagne (nur DM). Das Frontend baut daraus `/join?token=…`. */

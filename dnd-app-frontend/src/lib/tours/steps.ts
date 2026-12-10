@@ -53,7 +53,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
     ],
     character: [
         { anchor: 'character-sections', title: 'Sheet, inventory, workbench', description: 'Your character in three parts. The app remembers the last one you opened.', side: 'bottom' },
-        { anchor: 'campaign-design', title: 'Design of the campaign', description: 'Choose how the campaign looks for you: tavern, barbarian, ranger or cleric.', side: 'bottom' },
+        { anchor: 'campaign-design', title: 'Design of the campaign', description: 'Choose how the campaign looks for you: the tavern or one of the twelve classes.', side: 'bottom' },
         { anchor: 'character-toolbar', title: 'Character sheet', description: 'The sheet comes from the game template of the campaign. Changes are saved automatically.', side: 'bottom' },
         { anchor: 'character-edit', title: 'Edit values', description: 'Switches the sheet to edit mode: enter attributes, skills, notes and more.' },
         { anchor: 'character-roll-options', title: 'Rolling', description: 'Click a value, skill or trait to roll. Choose advantage/disadvantage and an optional target number here. The server rolls.', side: 'bottom' },

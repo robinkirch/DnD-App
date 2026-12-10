@@ -66,12 +66,18 @@ test.describe('Würfeln', () => {
         await expect(page.locator(`[data-testid="dice-roll"][data-roll-id="${hiddenId}"]`)).toHaveCount(0);
 
         // Ebene klickt durch
-        // Würfelprotokoll am rechten Rand: nur der DM, ein- und ausblendbar, bleibt nach dem Neuladen offen
-        await expect(page.getByTestId('dice-log-toggle')).toHaveCount(0);
+        // Würfelprotokoll am rechten Rand für alle: Anna sieht ihren Wurf, aber nicht den verdeckten des DM
+        await page.getByTestId('dice-log-toggle').press('Enter');
+        await expect(page.getByTestId('dice-log-entry').first()).toContainText(String(total));
+        await expect(page.getByTestId('dice-log').getByText(T('Hidden roll'))).toHaveCount(0);
+        await page.getByTestId('dice-log-toggle').press('Enter');
+        await expect(page.getByTestId('dice-log')).toHaveCount(0);
+        // DM: ein- und ausblendbar, bleibt nach dem Neuladen offen
         await dmPage.getByTestId('dice-log-toggle').click();
         await expect(dmPage.getByTestId('dice-log-entry').first()).toContainText(T('Hidden roll'));
         await dmPage.reload();
-        await expect(dmPage.getByTestId('dice-log-entry').nth(1)).toContainText(String(total));
+        // nach dem Neuladen lädt die Kampagne erst (unter Last > 10 s)
+        await expect(dmPage.getByTestId('dice-log-entry').nth(1)).toContainText(String(total), { timeout: 30_000 });
         await dmPage.getByTestId('dice-log-toggle').click();
         await expect(dmPage.getByTestId('dice-log')).toHaveCount(0);
 
@@ -93,6 +99,10 @@ test.describe('Würfeln', () => {
             await expect(shown).toHaveAttribute('data-source', source);
             await expect(shown.getByTestId('dice-total')).toHaveText('?');
         }
+        await page.getByTestId('dice-log-toggle').press('Enter');
+        await expect(page.getByTestId('dice-log-entry').first()).toContainText(T('"?" roll: only the DM'));
+        await expect(page.getByTestId('dice-log-entry').first()).toContainText('?');
+        await page.getByTestId('dice-log-toggle').press('Enter');
         await dmPage.getByTestId('dice-log-toggle').click();
         await expect(dmPage.getByTestId('dice-log-entry').first()).toContainText(T('Secret roll, only you see the result'));
         await expect(dmPage.getByTestId('dice-log-entry').first()).toContainText(/\d+ \(1d20\)/);

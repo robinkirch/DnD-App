@@ -1,4 +1,4 @@
-import type { Request, Response } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import rateLimit, { type Options } from 'express-rate-limit';
 import type { ApiErrorBody } from '@tavern/shared';
 import { config } from '../config';
@@ -56,19 +56,62 @@ export const authRateLimit = limiter('auth', { windowMs: minutes(limits.authWind
  * Kein Sperren des Accounts selbst – sonst könnte jeder fremde Accounts absichtlich sperren.
  * Erfolgreiche Logins zählen nicht: eine Gruppe im selben WLAN (gleiche IP) wird nicht ausgesperrt.
  */
-export const loginRateLimits = [
-    limiter('login-account', {
+const loginAccount = limiter('login-account', {
         windowMs: minutes(limits.loginWindowMinutes),
         limit: limits.loginPerAccount,
         skipSuccessfulRequests: true,
         keyGenerator: req => `${ipKey(req.ip)}|${lower(req.body?.username)}`,
-    }),
-    limiter('login-ip', {
-        windowMs: minutes(limits.loginWindowMinutes),
-        limit: limits.loginPerIp,
-        skipSuccessfulRequests: true,
-    }),
-];
+});
+const loginIp = limiter('login-ip', {
+    windowMs: minutes(limits.loginWindowMinutes),
+    limit: limits.loginPerIp,
+    skipSuccessfulRequests: true,
+});
+
+/** Von welchen IPs ein Username zuletzt falsch angemeldet wurde (Username → IP-Schlüssel → Zeit), damit der DM eine Sperre aufheben kann. */
+const loginFailures = new Map<string, Map<string, number>>();
+
+function recentFailures(username: string): Map<string, number> | undefined {
+    const ips = loginFailures.get(username);
+    if (!ips) return undefined;
+    const since = Date.now() - minutes(limits.loginWindowMinutes);
+    for (const [ip, at] of ips) if (at < since) ips.delete(ip);
+    if (ips.size === 0) { loginFailures.delete(username); return undefined; }
+    return ips;
+}
+
+const trackLoginFailures: RequestHandler = (req, res, next) => {
+    const username = lower(req.body?.username);
+    if (username) res.on('finish', () => {
+        if (res.statusCode < 400) return;
+        const ips = loginFailures.get(username) ?? new Map<string, number>();
+        ips.set(ipKey(req.ip), Date.now());
+        loginFailures.set(username, ips);
+    });
+    next();
+};
+
+export const loginRateLimits = [trackLoginFailures, loginAccount, loginIp];
+
+/** Ist dieser Username gerade von mindestens einer IP aus gesperrt (zu viele Fehlversuche)? */
+export async function isLoginLocked(username: string): Promise<boolean> {
+    const ips = recentFailures(lower(username));
+    if (!ips) return false;
+    for (const ip of ips.keys()) {
+        const [account, total] = await Promise.all([loginAccount.getKey(`${ip}|${lower(username)}`), loginIp.getKey(ip)]);
+        if ((account?.totalHits ?? 0) >= limits.loginPerAccount || (total?.totalHits ?? 0) >= limits.loginPerIp) return true;
+    }
+    return false;
+}
+
+/** Sperre aufheben: Zähler für diesen Username und die IPs, von denen er sich zuletzt falsch angemeldet hat. */
+export async function resetLoginLock(username: string): Promise<void> {
+    const key = lower(username);
+    const ips = recentFailures(key);
+    if (!ips) return;
+    await Promise.all([...ips.keys()].flatMap(ip => [loginAccount.resetKey(`${ip}|${key}`), loginIp.resetKey(ip)]));
+    loginFailures.delete(key);
+}
 
 /** „Passwort vergessen“: je IP und je eingegebenem Username/E-Mail. */
 export const forgotPasswordRateLimits = [

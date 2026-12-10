@@ -3,6 +3,8 @@ import type { MapMarker } from '@tavern/shared/schemas';
 import { handleImageError } from '@/lib/image-expiry';
 import { thumbnailUrl } from '@/lib/image-url';
 import type { TranslationKey } from '@/context/i18n-context';
+import { cn } from '@/lib/utils';
+import { gameIcon } from './game-icons';
 
 /**
  * Stempel der Karte als SVG (Tinten-Optik, 40×40). `color` färbt den Akzent (Fahne, Dach, Siegel …).
@@ -25,9 +27,10 @@ export const STAMP_LABELS: Record<MapMarkerType, TranslationKey> = {
     ship: 'stamp_ship',
     tower: 'stamp_tower',
     star: 'stamp_star',
+    icon: 'stamp_icon',
 };
 
-function Shape({ stamp, color }: { stamp: MapStamp; color: string }) {
+function Shape({ stamp, color }: { stamp: Exclude<MapStamp, 'icon'>; color: string }) {
     switch (stamp) {
         case 'flag':
             return <>
@@ -104,8 +107,27 @@ function Shape({ stamp, color }: { stamp: MapStamp; color: string }) {
     }
 }
 
-/** Stempel-Grafik. `size` in px (Standard 38). */
-export function StampIcon({ stamp, color = '#8a1c2b', size = 38, className }: { stamp: MapStamp; color?: string | null; size?: number; className?: string }) {
+/** Symbol aus `public/map-icons` (game-icons.net), eingefärbt per CSS-Maske. */
+export function GameIconGlyph({ icon, color, size, className }: { icon: string; color: string; size: number; className?: string }) {
+    const url = `url(/map-icons/${icon}.svg)`;
+    return <span aria-hidden="true" className={cn('block shrink-0', className)}
+        style={{ width: size, height: size, backgroundColor: color, maskImage: url, WebkitMaskImage: url, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }} />;
+}
+
+/** Eigenes Symbol als rundes Siegel (Papier, Tintenrand, Symbol in der Stempelfarbe). Ohne Schlüssel: Funkeln als Platzhalter. */
+export function IconSeal({ icon, color, size = 38 }: { icon?: string | null; color?: string | null; size?: number }) {
+    const known = !!gameIcon(icon);
+    return (
+        <span aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-full"
+            style={{ width: size, height: size, background: PAPER, border: `${Math.max(1, size * 0.06)}px solid ${INK}`, boxShadow: `inset 0 0 0 ${Math.max(1, size * 0.04)}px ${color || '#8a1c2b'}55` }}>
+            <GameIconGlyph icon={known ? icon! : 'sparkles'} color={known ? color || '#8a1c2b' : INK} size={size * 0.68} className={known ? undefined : 'opacity-60'} />
+        </span>
+    );
+}
+
+/** Stempel-Grafik. `size` in px (Standard 38). `icon` nur beim Stempel „eigenes Symbol“. */
+export function StampIcon({ stamp, color = '#8a1c2b', size = 38, className, icon }: { stamp: MapStamp; color?: string | null; size?: number; className?: string; icon?: string | null }) {
+    if (stamp === 'icon') return <span className={className}><IconSeal icon={icon} color={color} size={size} /></span>;
     return (
         <svg viewBox="0 0 40 40" width={size} height={size} className={className} aria-hidden="true">
             <Shape stamp={stamp} color={color || '#8a1c2b'} />
@@ -127,8 +149,8 @@ export function PlayerToken({ name, image, color, size = 38 }: { name: string; i
 }
 
 /** Grafik einer Markierung: Stempel oder Spielerfigur. */
-export function MarkerIcon({ marker, size }: { marker: Pick<MapMarker, 'type' | 'color' | 'label' | 'ref'>; size?: number }) {
+export function MarkerIcon({ marker, size }: { marker: Pick<MapMarker, 'type' | 'color' | 'label' | 'ref' | 'icon'>; size?: number }) {
     return marker.type === 'player'
         ? <PlayerToken name={marker.ref?.name || marker.label || ''} image={marker.ref?.image} color={marker.color} size={size} />
-        : <StampIcon stamp={marker.type} color={marker.color} size={size} />;
+        : <StampIcon stamp={marker.type} color={marker.color} size={size} icon={marker.icon} />;
 }

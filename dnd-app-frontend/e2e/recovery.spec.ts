@@ -115,9 +115,10 @@ test.describe('Einmal-Passwort vom DM', () => {
         const ben = panel.locator(`[data-testid="recovery-player"][data-username="${USERS.ben.username}"]`);
         await ben.getByRole('button', { name: T('Create one-time password') }).click();
         await page.getByRole('button', { name: T('Confirm') }).click();
-        const value = panel.getByTestId('temporary-password-value');
+        const value = page.getByTestId('temporary-password-value');
         await expect(value).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
         const temporary = (await value.textContent())!.trim();
+        await page.getByTestId('temporary-password').getByRole('button', { name: T('Close') }).last().click();
         await expect(ben).toContainText(T('One-time password active until {{time}}').split('{{')[0].trim());
 
         // --- Spieler meldet sich in einem frischen Browser mit dem Einmal-Passwort an

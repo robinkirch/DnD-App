@@ -15,6 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RefChip } from '@/components/refs/ref-chip';
 import { RefPickerDialog } from '@/components/refs/ref-picker-dialog';
 import { MarkerIcon, STAMP_LABELS, StampIcon } from './stamps';
+import { IconPickerDialog } from './icon-picker';
+import { gameIcon } from './game-icons';
 
 /**
  * Details der ausgewählten Markierung: Text, Stempel, Farbe, Verweis (Kampagnen-Inhalt oder Questbrett), Sichtbarkeit.
@@ -32,9 +34,10 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
     /** Mit der Karte verknüpfte Questbretter (ihre Aufträge lassen sich direkt verknüpfen). */
     linkedBoards?: Questboard[];
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const [label, setLabel] = useState(marker?.label ?? '');
     const [pickerOpen, setPickerOpen] = useState(false);
+    const [iconOpen, setIconOpen] = useState(false);
     const boards = useQuestboards(campaignId, !!marker);
     useEffect(() => { setLabel(marker?.label ?? ''); }, [marker?.id, marker?.label]);
 
@@ -59,7 +62,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
             <div className="flex items-center gap-2">
                 <MarkerIcon marker={marker} size={32} />
                 <div className="min-w-0">
-                    <p className="font-headline text-lg leading-tight">{t(STAMP_LABELS[marker.type])}</p>
+                    <p className="font-headline text-lg leading-tight">{marker.type === 'icon' && gameIcon(marker.icon) ? (language === 'de' ? gameIcon(marker.icon)!.de : gameIcon(marker.icon)!.en) : t(STAMP_LABELS[marker.type])}</p>
                     <p className="text-xs text-muted-foreground">{t('Placed by {{name}}', { name: marker.creatorName || '–' })}</p>
                 </div>
             </div>
@@ -76,12 +79,15 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                     <div className="flex flex-wrap gap-1">
                         {stamps.map(s => (
                             <button key={s} type="button" title={t(STAMP_LABELS[s])} aria-label={t(STAMP_LABELS[s])} aria-pressed={s === marker.type}
-                                onClick={() => s !== marker.type && onChange(marker.id, { type: s })}
+                                onClick={() => (s === 'icon' ? setIconOpen(true) : s !== marker.type && onChange(marker.id, { type: s }))} data-testid={`marker-stamp-${s}`}
                                 className={`rounded-md border p-0.5 ${s === marker.type ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border'}`}>
-                                <StampIcon stamp={s} color={marker.color} size={26} />
+                                <StampIcon stamp={s} color={marker.color} size={26} icon={s === 'icon' ? marker.icon : undefined} />
                             </button>
                         ))}
                     </div>
+                    {marker.type === 'icon' && <Button size="sm" variant="secondary" onClick={() => setIconOpen(true)} data-testid="marker-change-icon">{t('Change symbol')}</Button>}
+                    <IconPickerDialog open={iconOpen} onOpenChange={setIconOpen} initialIcon={marker.icon} initialColor={marker.color}
+                        onPick={(icon, color) => onChange(marker.id, { type: 'icon', icon, color })} />
                 </div>
             )}
 

@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RowsEditor, setLabel, type Column } from './rows-editor';
+import { IconField } from './template-icon';
 
 export interface StepProps {
     template: GameTemplate;
@@ -663,8 +664,12 @@ export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepPro
                     </Select>
                     {!readOnly && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => remove(c, b)} aria-label={t('Remove')}><Trash2 className="h-3.5 w-3.5" /></Button>}
                 </div>
-                <Input className="h-8" placeholder={t('Heading (optional)')} value={labelText(block.title, language)} readOnly={readOnly}
-                    onChange={e => update(c, b, { title: setLabel(block.title, e.target.value, language) || undefined })} />
+                <div className="flex items-center gap-1">
+                    <Input className="h-8 flex-1" placeholder={t('Heading (optional)')} value={labelText(block.title, language)} readOnly={readOnly}
+                        onChange={e => update(c, b, { title: setLabel(block.title, e.target.value, language) || undefined })} />
+                    <IconField compact value={block.icon} readOnly={readOnly} label={t('Symbol of the block')} testId="layout-block-icon"
+                        onChange={icon => update(c, b, { icon })} />
+                </div>
                 {invalid.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                         {invalid.map(s => (

@@ -3,7 +3,8 @@ import {
     Award, Backpack, BicepsFlexed, BookOpen, Dumbbell, Eye, Feather, Heart, ListChecks, MessageCircle, Scale, ScrollText, Shield, ShieldCheck, ShieldHalf, Shirt,
     Sparkle, Star, Target, Tent, User, WandSparkles, type LucideIcon,
 } from 'lucide-react';
-import type { CampaignDesign, LayoutBlock } from '@tavern/shared';
+import { parseIcon, type CampaignDesign, type LayoutBlock, type TemplateIcon } from '@tavern/shared';
+import { TemplateIconView } from '@/components/templates/template-icon';
 import { designImage } from '@/components/campaign-room/campaign-room';
 
 /** Weiche Trennstellen für lange Wörter in schmalen Kästchen (Browser trennen Deutsch nicht überall selbst). */
@@ -74,13 +75,39 @@ export function PageHead({ icon: Icon, title, children }: { icon: LucideIcon; ti
     );
 }
 
-/** Charakterbild im Rahmen des Designs, ohne Bild eine neutrale Figur. */
-export function Portrait({ design, image, name }: { design: CampaignDesign; image?: string | null; name?: string }) {
+export interface PortraitProps {
+    image?: string | null;
+    name?: string;
+    /** Symbol aus der Vorlage (z. B. Klasse): Medaillon auf der Flagge unter dem Bild. */
+    emblem?: { icon: TemplateIcon; label: string } | null;
+}
+
+/** Charakterbild im gemeinsamen Goldrahmen (ohne Bild eine neutrale Figur), darunter die Flagge – mit Symbol aus der Vorlage auf der schlichten Flagge des Designs. */
+export function Portrait({ design, image, name, emblem }: PortraitProps & { design: CampaignDesign }) {
     return (
         <div className="cr-por" data-testid="sheet-portrait">
-            <img src={designImage(design, 'por')} alt="" />
-            {image ? <img className="cr-face" src={image} alt={name ?? ''} /> : <span className="cr-face"><User aria-hidden="true" /></span>}
-            <img className="cr-pen" src={designImage(design, 'pen')} alt="" />
+            {/* Bild zuerst, der Rahmen liegt darüber; die Maske hält das Bild im Rahmen */}
+            <span className="cr-face">{image ? <img src={image} alt={name ?? ''} draggable={false} /> : <User aria-hidden="true" />}</span>
+            <img className="cr-por-frame" src="/campaign/portrait-frame.webp" alt="" draggable={false} />
+            {emblem ? (
+                <span className="cr-pen cr-pen-flag" data-testid="sheet-flag">
+                    <img src={designImage(design, 'flag')} alt="" />
+                    <FlagEmblem emblem={emblem} />
+                </span>
+            ) : <img className="cr-pen" src={designImage(design, 'pen')} alt="" />}
         </div>
+    );
+}
+
+/** Symbol auf der Flagge: Medaillon als Bild, Lucide-Symbol oder eigenes Bild in einer runden Plakette. */
+function FlagEmblem({ emblem }: { emblem: { icon: TemplateIcon; label: string } }) {
+    const ref = parseIcon(emblem.icon);
+    if (ref?.kind === 'emblem') {
+        return <img className="cr-pen-emblem" src={`/classes/${ref.key}.webp`} alt={emblem.label} title={emblem.label} data-testid="sheet-emblem" data-emblem={ref.key} />;
+    }
+    return (
+        <span className="cr-pen-emblem cr-pen-glyph" title={emblem.label} data-testid="sheet-emblem" data-emblem={emblem.icon.startsWith('data:') ? 'image' : emblem.icon}>
+            <TemplateIconView icon={emblem.icon} title={emblem.label} />
+        </span>
     );
 }

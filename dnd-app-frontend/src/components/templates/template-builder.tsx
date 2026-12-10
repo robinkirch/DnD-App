@@ -22,6 +22,7 @@ import { CharacterSheet } from '@/components/character/character-sheet';
 import {
     AdvancementStep, AmmoStep, ChecksStep, DerivedStep, InputValuesStep, LayoutStep, ListsStep, MetaStep, ProgressionStep, ResourcesStep, Section, SlotsStep,
 } from './builder-steps';
+import { CatalogsStep } from './catalogs-step';
 import { downloadJson } from './templates-tab';
 import { useTourPage } from '@/components/tour/tour-provider';
 import { sampleCharacterData } from './sample-data';
@@ -166,6 +167,7 @@ export function TemplateBuilder({ detail }: { detail: TemplateDetail }) {
                     <h2 className="font-headline">{t('Step {{n}} · {{name}}', { n: String(TEMPLATE_STEPS.indexOf(step) + 1), name: t(`step_${step}` as any) })}</h2>
                     {step === 'meta' && <MetaStep {...stepProps} />}
                     {step === 'values' && <InputValuesStep {...stepProps} />}
+                    {step === 'catalogs' && <CatalogsStep {...stepProps} />}
                     {step === 'derived' && <DerivedStep {...stepProps} />}
                     {step === 'checks' && <ChecksStep {...stepProps} />}
                     {step === 'lists' && <ListsStep {...stepProps} />}
@@ -295,7 +297,7 @@ function pathStep(path: string, template: GameTemplate): TemplateStep {
         return key === 'input' ? 'values' : 'derived';
     }
     const map: Record<string, TemplateStep> = {
-        functions: 'derived', tables: 'derived', checks: 'checks', lists: 'lists', resources: 'resources', events: 'resources', slots: 'slots',
+        catalogs: 'catalogs', functions: 'derived', tables: 'derived', checks: 'checks', lists: 'lists', resources: 'resources', events: 'resources', slots: 'slots',
         progression: 'progression', advancement: 'advancement', layout: 'layout',
     };
     return map[head] ?? 'publish';

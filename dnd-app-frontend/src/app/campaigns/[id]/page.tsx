@@ -58,6 +58,8 @@ export default function CampaignPage() {
 		const query = new URLSearchParams(window.location.search);
 		const board = query.get('board');
 		if (board) openQuestboard(board, query.get('quest') ?? undefined);
+		// Aus dem Bogen-Fenster am Kartentisch: `?tab=character`
+		else if (query.get('tab') === 'character') setTab('character');
 	}, []);
 
 	// Rezepte kommen nach den Rechten des Users gefiltert (DM: alles). Ohne Grimoire keine Abfrage.
@@ -124,7 +126,7 @@ export default function CampaignPage() {
 				campaign={campaign}
 			/>
 			<DiceOverlayProvider campaignId={campaign.id}>
-			<DiceLogLayout campaignId={campaign.id} enabled={isCreator && !!campaign.grimoireId}>
+			<DiceLogLayout campaignId={campaign.id} enabled={!!campaign.grimoireId}>
 			<div className="min-h-screen flex flex-col">
 				<CampaignRoom campaignId={campaign.id} design={designOf(campaign, user.username)} />
 				<Header campaign={campaign} tavern />

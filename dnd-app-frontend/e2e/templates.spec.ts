@@ -120,6 +120,70 @@ test.describe('Spielvorlagen', () => {
         await expect(col1).toHaveCount(before1 + 1);
     });
 
+    test('Mitgelieferte Kataloge: D&D mit Klassen bis Hintergründen, Pendragon mit Kultur und Religion', async ({ page }) => {
+        await page.goto('/templates/builtin-dnd5e');
+        await page.getByTestId('builder-step-catalogs').click();
+        const cards = page.getByTestId('catalog-card');
+        await expect(cards).toHaveCount(5);
+        await expect(cards.first()).toHaveAttribute('data-catalog', 'klasse');
+        await expect(cards.first().getByTestId('catalog-entry')).toHaveCount(12);
+        await expect(page.locator('[data-testid=catalog-card][data-catalog=unterklasse] [data-testid=catalog-entry]')).toHaveCount(48);
+        await expect(page.locator('[data-testid=catalog-card][data-catalog=abstammung]')).toHaveCount(1);
+        await page.goto('/templates/builtin-pendragon');
+        await page.getByTestId('builder-step-catalogs').click();
+        await expect(page.locator('[data-testid=catalog-card]')).toHaveCount(2);
+        await expect(page.locator('[data-testid=catalog-card][data-catalog=spezies]')).toHaveCount(0);
+    });
+
+    test('Eigener Katalog mit Eintrag und Symbol, Block-Symbol im Layout', async ({ page }) => {
+        const own = await ownTemplate();
+        await page.goto(`/templates/${own!.id}`);
+        await expect(page.getByTestId('template-builder')).toBeVisible({ timeout: 30_000 });
+        // Textwert „Herkunft“ anlegen
+        await page.getByTestId('builder-step-values').click();
+        await page.getByTestId('input-values-add').click();
+        const row = page.getByTestId('input-values').getByTestId('builder-row').last();
+        await row.getByLabel(T('Key')).fill('herkunft');
+        await row.getByLabel(T('Label')).fill('Herkunft');
+        await row.getByLabel(T('Type')).click();
+        await page.getByRole('option', { name: T('valueType_text') }).click();
+
+        await page.getByTestId('builder-step-catalogs').click();
+        await page.getByTestId('catalog-add-value').click();
+        await page.getByRole('option', { name: /Herkunft/ }).click();
+        await page.getByTestId('catalog-add').click();
+        const card = page.locator('[data-testid=catalog-card][data-catalog=herkunft]');
+        await expect(card).toBeVisible();
+        await card.getByTestId('catalog-entry-add').click();
+        await card.getByTestId('catalog-entry-label').fill('Waldvolk');
+        await card.getByTestId('catalog-entry-icon').click();
+        await page.getByTestId('template-icon-search').fill('tree-pine');
+        await page.getByTestId('template-icon-option').first().click();
+        await expect(page.getByTestId('template-icon-picker')).toBeHidden();
+        await expect(card.getByTestId('catalog-entry').first()).toHaveAttribute('data-entry', 'waldvolk');
+
+        await page.getByTestId('builder-step-layout').click();
+        await page.getByTestId('layout-block-icon').first().click();
+        await page.getByTestId('icon-tab-emblem').click();
+        await page.locator('[data-testid=template-icon-option][data-icon="emblem:wizard"]').click();
+
+        await page.getByTestId('builder-save').click();
+        await expect(page.getByTestId('builder-save')).toBeDisabled({ timeout: 15_000 });
+        const dm = await Api.as('dm');
+        // Knopf ist auch während des Speicherns gesperrt → auf den gespeicherten Entwurf warten
+        let detail: { draft: any } = { draft: null };
+        await expect.poll(async () => {
+            detail = await dm.get<{ draft: any }>(`templates/${own!.id}`);
+            return detail.draft?.catalogs?.some((c: { key: string }) => c.key === 'herkunft') ?? false;
+        }, { timeout: 15_000 }).toBe(true);
+        await dm.dispose();
+        const catalog = detail.draft.catalogs.find((c: { key: string }) => c.key === 'herkunft');
+        expect(catalog.allowCustom).toBe(true);
+        expect(catalog.entries[0]).toMatchObject({ key: 'waldvolk', icon: 'lucide:tree-pine' });
+        expect(detail.draft.values.find((v: { key: string }) => v.key === 'herkunft').type).toBe('choice');
+        expect(detail.draft.layout.columns[0][0].icon).toBe('emblem:wizard');
+    });
+
     test('Kampagne zeigt Update-Hinweis nach neuer Version (API)', async ({ seed }) => {
         // Kampagne auf die eigene Vorlage v1 stellen, neue Version veröffentlichen → latestVersion > version
         const dm = await Api.as('dm');

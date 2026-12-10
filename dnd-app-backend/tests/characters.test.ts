@@ -49,6 +49,7 @@ beforeEach(() => {
         [/SELECT characterName FROM Users WHERE id = \?/, [{ characterName: 'Held' }]],
         [/FROM Rolls r JOIN Users u/, [{ id: 'r1', username: 'player', characterName: 'Held', label: 'Geschicklichkeit', dice: '1d20', total: 12, outcome: null, tone: null, detail: '{}', hidden: 0, createdAt: 1 }]],
         [/SELECT \* FROM InventoryItems WHERE id = \? AND campaignId = \?/, (p: unknown[]) => [{ id: p[0], campaignId: 'c1', userId: 'u-player', recipeId: 'rec-shield', name: 'Schild', inventoryName: null, slotNumber: 2 }]],
+        [/SELECT id, name, value FROM Recipes WHERE LOWER\(name\) IN/, [{ id: 'rec-chain', name: 'Kettenpanzer', value: 75 }]],
         [/FROM RecipeTemplateData WHERE templateId = \?/, [{ recipeId: 'rec-shield', data: JSON.stringify({ slot: 'nebenhand', modifiers: [{ target: 'rk_bonus', op: 'add', value: '2' }] }) }]],
     ]);
     state.main = main;
@@ -110,6 +111,28 @@ describe('Charaktere', () => {
     it('Aufstieg ohne erreichte Schwelle → 400', async () => {
         const res = await request(app).post('/api/campaigns/c1/characters/player/advance').set('Authorization', tokenFor('player')).send({ track: 'stufe_ep' });
         expect(res.status).toBe(400);
+    });
+});
+
+describe('Startausrüstung', () => {
+    it('legt Items der Klasse einmal an (Grimoire-Item per Name, sonst frei), danach 400', async () => {
+        const res = await request(app).post('/api/campaigns/c1/characters/player/start-items').set('Authorization', tokenFor('player')).send({ id: 'klasse:kaempfer' });
+        expect(res.status).toBe(200);
+        const inserts = grimoire.callsMatching(/INSERT INTO InventoryItems/);
+        expect(inserts.length).toBeGreaterThanOrEqual(5);
+        expect(inserts.some(c => c.params.includes('rec-chain'))).toBe(true);
+        expect(JSON.parse(stored['u-player']).startItems).toEqual(['klasse:kaempfer']);
+        expect(grimoire.callsMatching(/INSERT INTO Logs/).length).toBe(1);
+        const again = await request(app).post('/api/campaigns/c1/characters/player/start-items').set('Authorization', tokenFor('player')).send({ id: 'klasse:kaempfer' });
+        expect(again.status).toBe(400);
+    });
+
+    it('nicht gewählter Eintrag 400, fremder Charakter nur DM, falsches Format 400', async () => {
+        const send = (who: string, id: string, role: 'dm' | 'player' = 'player') =>
+            request(app).post('/api/campaigns/c1/characters/player/start-items').set('Authorization', tokenFor(who, role)).send({ id });
+        expect((await send('player', 'klasse:magier')).status).toBe(400);
+        expect((await send('other', 'klasse:kaempfer')).status).toBe(403);
+        expect((await send('player', 'kein format')).status).toBe(400);
     });
 });
 

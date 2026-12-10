@@ -76,7 +76,7 @@ beforeEach(() => {
         [/INSERT IGNORE INTO MapFog/, (p: unknown[]) => { fog = { mask: String(p[1]), version: 1 }; return { affectedRows: 1 }; }],
         [/SELECT COUNT\(\*\) AS n, COALESCE\(MAX\(sortOrder\), -1\) AS maxOrder FROM Maps/, [{ n: 2, maxOrder: 1 }]],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \?/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && (p[2] === undefined || k.id === p[2]))],
-        [/SELECT id, type, x, y, label, color, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
+        [/SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
         [/SELECT name, hidden FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
         [/SELECT COUNT\(\*\) AS n FROM MapMarkers/, [{ n: 3 }]],
         [/SELECT id, cityName FROM QuestBoards WHERE campaignId = \? AND id IN/, (p: unknown[]) => BOARDS.filter(b => p.slice(1).includes(b.id))],
@@ -220,8 +220,27 @@ describe('Markierungen', () => {
         const ok = await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'flag', x: 0.5, y: 0.5, label: 'Lager', visibility: 'dm' });
         expect(ok.status).toBe(201);
         const insert = grimoire.callsMatching(/INSERT INTO MapMarkers/)[0];
-        expect(insert.params[10]).toBe('all');
-        expect(insert.params[11]).toBe('u-player');
+        expect(insert.params[11]).toBe('all');
+        expect(insert.params[12]).toBe('u-player');
+    });
+
+    it('Eigenes Symbol: nur mit Schlüssel, Spieler nur, wenn der DM es erlaubt', async () => {
+        const dm = tokenFor('dm', 'dm');
+        const post = (auth: string, body: object) => request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'icon', x: 0.5, y: 0.5, ...body });
+        expect((await post(dm, {})).status).toBe(400);
+        expect((await post(dm, { icon: '../etc' })).status).toBe(400);
+        expect((await post(dm, { icon: 'dragon-head', color: '#2f6fb8' })).status).toBe(201);
+        expect(grimoire.callsMatching(/INSERT INTO MapMarkers/)[0].params[8]).toBe('dragon-head');
+        // Anderer Stempel speichert kein Symbol
+        await post(dm, { type: 'flag', icon: 'dragon-head' });
+        expect(grimoire.callsMatching(/INSERT INTO MapMarkers/)[1].params[8]).toBeNull();
+        expect((await post(tokenFor('player'), { icon: 'castle' })).status).toBe(403);
+        settings = JSON.stringify({ highlightedMapId: null, playerStamps: ['icon'] });
+        expect((await post(tokenFor('player'), { icon: 'castle' })).status).toBe(201);
+        // Stempel → Symbol nur mit Schlüssel, Symbol ändern geht
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k1').set('Authorization', dm).send({ type: 'icon' })).status).toBe(400);
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k1').set('Authorization', dm).send({ type: 'icon', icon: 'castle' })).status).toBe(200);
+        expect(grimoire.callsMatching(/UPDATE MapMarkers SET type = \?, icon = \?/).at(-1)?.params.slice(0, 2)).toEqual(['icon', 'castle']);
     });
 
     it('Position außerhalb der Karte → 400', async () => {

@@ -111,6 +111,27 @@ describe('Einmal-Passwort vom DM', () => {
         expect((await request(app).get('/api/campaigns/c1/account-recovery').set('Authorization', tokenFor('player'))).status).toBe(404);
     });
 
+    it('Login-Sperre: nach 5 Fehlversuchen 429, der DM sieht und hebt sie auf (nur er)', async () => {
+        const login = () => request(app).post('/api/auth/login').send({ username: 'player', password: 'falsch-falsch' });
+        for (let i = 0; i < 5; i++) expect((await login()).status).toBe(401);
+        expect((await login()).status).toBe(429);
+        const list = async () => (await request(app).get('/api/campaigns/c1/account-recovery').set('Authorization', tokenFor('dm', 'dm'))).body;
+        expect((await list()).map((p: any) => [p.username, p.loginLocked])).toEqual([['player', true], ['mailer', false], ['dm2', false]]);
+        expect((await request(app).delete('/api/campaigns/c1/players/player/login-lock').set('Authorization', tokenFor('player'))).status).toBe(404);
+        expect((await request(app).delete('/api/campaigns/c1/players/fremd/login-lock').set('Authorization', tokenFor('dm', 'dm'))).status).toBe(404);
+        expect((await request(app).delete('/api/campaigns/c1/players/player/login-lock').set('Authorization', tokenFor('dm', 'dm'))).status).toBe(204);
+        expect((await list())[0].loginLocked).toBe(false);
+        expect((await login()).status).toBe(401);
+    });
+
+    it('Einmal-Passwort hebt die Login-Sperre mit auf', async () => {
+        const login = () => request(app).post('/api/auth/login').send({ username: 'player', password: 'falsch-falsch' });
+        for (let i = 0; i < 5; i++) await login();
+        expect((await login()).status).toBe(429);
+        expect((await request(app).post('/api/campaigns/c1/players/player/temporary-password').set('Authorization', tokenFor('dm', 'dm'))).status).toBe(201);
+        expect((await login()).status).toBe(401);
+    });
+
     it('Liste für den DM: Methode und canReset', async () => {
         const res = await request(app).get('/api/campaigns/c1/account-recovery').set('Authorization', tokenFor('dm', 'dm'));
         expect(res.status).toBe(200);

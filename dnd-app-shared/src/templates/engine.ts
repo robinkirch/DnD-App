@@ -9,8 +9,8 @@ import {
     type FormulaScope, type FormulaValue,
 } from './formula';
 import {
-    BLOCK_TYPES, labelText, optionKey,
-    type AdvancementStep, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
+    BLOCK_TYPES, labelText, optionKey, parseIcon, TEMPLATE_ICON_MAX,
+    type AdvancementStep, type CatalogEntry, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
     type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateValue,
 } from './types';
@@ -37,6 +37,7 @@ export interface TemplateIndex {
     functions: Map<string, { params: string[]; formula: string }>;
     checks: Map<string, TemplateCheck>;
     tracks: Map<string, ProgressionTrack>;
+    catalogs: Map<string, TemplateCatalog>;
 }
 
 const indexCache = new WeakMap<GameTemplate, TemplateIndex>();
@@ -53,26 +54,98 @@ export function indexTemplate(template: GameTemplate): TemplateIndex {
         functions: new Map((template.functions ?? []).map(f => [f.key.toLowerCase(), { params: f.params, formula: f.formula }])),
         checks: new Map((template.checks ?? []).map(c => [c.key, c])),
         tracks: new Map((template.progression ?? []).map(p => [p.key, p])),
+        catalogs: new Map((template.catalogs ?? []).map(c => [c.key, c])),
     };
     indexCache.set(template, index);
     return index;
 }
 
-/** Standardwert eines Eingabewerts. */
-export function defaultValueOf(def: TemplateValue): CharacterScalar {
+/** Standardwert eines Eingabewerts. Auswahl mit Katalog: erster Eintrag, außer eigener Text ist erlaubt (dann leer). */
+export function defaultValueOf(def: TemplateValue, catalog?: TemplateCatalog): CharacterScalar {
     if (def.default !== undefined) return def.default;
     switch (def.type ?? 'number') {
         case 'number': return def.min !== undefined ? Math.max(0, def.min) : 0;
         case 'flag': return false;
-        case 'choice': return def.options?.length ? optionKey(def.options[0]) : '';
+        case 'choice':
+            if (catalog) return !catalog.allowCustom && !catalog.disabled && catalog.entries.length ? catalog.entries[0].key : '';
+            return def.options?.length ? optionKey(def.options[0]) : '';
         default: return '';
     }
+}
+
+// ============================================================================= Kataloge
+
+/** Katalog zu einem Auswahlwert (gleicher Schlüssel), falls vorhanden. */
+export const catalogOf = (template: GameTemplate, valueKey: string): TemplateCatalog | undefined =>
+    (template.catalogs ?? []).find(c => c.key === valueKey);
+
+/** Eintrag zu einem gespeicherten Wert: Schlüssel oder (alte Freitexte) Name in einer Sprache, ohne Groß/klein. */
+export function catalogEntryFor(catalog: TemplateCatalog | undefined, value: unknown): CatalogEntry | undefined {
+    if (!catalog || value === null || value === undefined || value === '') return undefined;
+    const text = String(value);
+    const byKey = catalog.entries.find(e => e.key === text);
+    if (byKey) return byKey;
+    const lower = text.trim().toLowerCase();
+    return catalog.entries.find(e => {
+        const label = e.label;
+        const names = typeof label === 'string' ? [label] : Object.values(label ?? {});
+        return names.some(n => typeof n === 'string' && n.trim().toLowerCase() === lower);
+    });
+}
+
+/** Auswahl-Optionen eines Werts: Einträge des Katalogs (eingeschaltet) oder `options`. */
+export function valueOptions(template: GameTemplate, def: TemplateValue): { key: string; label?: TemplateLabelLike; icon?: string; parent?: string }[] {
+    const catalog = catalogOf(template, def.key);
+    if (catalog) return catalog.entries.map(e => ({ key: e.key, label: e.label, icon: e.icon, parent: e.parent }));
+    return (def.options ?? []).map(o => (typeof o === 'object' ? { key: o.key, label: o.label, icon: o.icon } : { key: String(o), label: String(o) }));
+}
+type TemplateLabelLike = CatalogEntry['label'];
+
+export interface SelectedCatalogEntry {
+    catalog: TemplateCatalog;
+    /** gespeicherter Wert (Schlüssel oder eigener Text) */
+    value: string;
+    entry?: CatalogEntry;
+    /** Eintrag gehört zu einem anderen Eltern-Eintrag (z. B. Unterklasse einer anderen Klasse) → wirkt nicht. */
+    parentMismatch: boolean;
+}
+
+/** Gewählte Einträge aller eingeschalteten Kataloge (in Reihenfolge der Vorlage). */
+export function selectedCatalogEntries(template: GameTemplate, data: CharacterData): SelectedCatalogEntry[] {
+    const result: SelectedCatalogEntry[] = [];
+    const idx = indexTemplate(template);
+    const stored = (key: string) => {
+        const v = data.values?.[key];
+        const def = idx.values.get(key);
+        return v === undefined || v === null ? String(def?.default ?? '') : String(v);
+    };
+    for (const catalog of template.catalogs ?? []) {
+        if (catalog.disabled) continue;
+        const value = stored(catalog.key);
+        const entry = catalogEntryFor(catalog, value);
+        let parentMismatch = false;
+        if (entry?.parent && catalog.parent) {
+            const parentCatalog = idx.catalogs.get(catalog.parent);
+            const parentEntry = parentCatalog && !parentCatalog.disabled ? catalogEntryFor(parentCatalog, stored(catalog.parent)) : undefined;
+            parentMismatch = parentEntry?.key !== entry.parent;
+        }
+        result.push({ catalog, value, entry, parentMismatch });
+    }
+    return result;
+}
+
+/** Startausrüstung, die ein Charakter noch übernehmen kann (`<katalog>:<eintrag>` noch nicht in `startItems`). */
+export function pendingStartItems(template: GameTemplate, data: CharacterData, language = 'de'): { id: string; source: string; items: CatalogItem[] }[] {
+    const done = new Set(data.startItems ?? []);
+    return selectedCatalogEntries(template, data)
+        .filter(s => s.entry && !s.parentMismatch && (s.entry.items?.length ?? 0) > 0 && !done.has(`${s.catalog.key}:${s.entry.key}`))
+        .map(s => ({ id: `${s.catalog.key}:${s.entry!.key}`, source: labelText(s.entry!.label, language) || s.entry!.key, items: s.entry!.items! }));
 }
 
 /** Neuer Charakter: Standardwerte aus der Vorlage. */
 export function defaultCharacterData(template: GameTemplate): CharacterData {
     const values: Record<string, CharacterScalar> = {};
-    for (const def of template.values ?? []) if (def.kind === 'input') values[def.key] = defaultValueOf(def);
+    for (const def of template.values ?? []) if (def.kind === 'input') values[def.key] = defaultValueOf(def, catalogOf(template, def.key));
     const lists: Record<string, unknown> = {};
     for (const list of template.lists ?? []) {
         if (list.type === 'pairs') {
@@ -137,10 +210,26 @@ export interface ComputedSheet {
     resources: Record<string, { current: number; max: number; temp: number; error?: string }>;
     /** Ziel (Wert/Eintrag) → Variante der Probe aus Modifikatoren (z. B. Nachteil). */
     variants: Record<string, string>;
+    /** Eingeschaltete Kataloge: gewählter Eintrag mit Beschreibung und Merkmalen (Schlüssel = Wert). */
+    catalogs: Record<string, ComputedCatalog>;
     errors: { path: string; message: string }[];
 }
 
-interface ActiveModifier extends Modifier { source: string }
+export interface ComputedCatalog {
+    /** Schlüssel des gewählten Eintrags, `null` = nichts gewählt oder eigener Text */
+    key: string | null;
+    value: string;
+    label: string;
+    custom: boolean;
+    icon?: string;
+    description: string;
+    parentMismatch: boolean;
+    /** `if` = Bedingung zur Anzeige (z. B. `stufe >= 3`) */
+    features: { key: string; label: string; description: string; active: boolean; if?: string }[];
+    items: CatalogItem[];
+}
+
+interface ActiveModifier extends Modifier { source: string; /** Bedingung (Formel), z. B. Merkmal ab Stufe 3 */ if?: string }
 
 /** Einträge einer `entries`-Liste: Vorlage + eigene Einträge des Charakters. */
 function entriesOf(list: TemplateList, data: CharacterData): { key: string; templateEntry?: ListEntry; stored: Record<string, unknown> }[] {
@@ -181,6 +270,16 @@ function activeModifiers(template: GameTemplate, data: CharacterData, equipped: 
             for (const mod of entry.modifiers ?? []) result.push({ ...mod, source: labelText(entry.label) || entry.key });
         }
     }
+    // Kataloge: gewählter Eintrag und seine Merkmale (Merkmale nur, solange ihre Bedingung gilt)
+    for (const selected of selectedCatalogEntries(template, data)) {
+        const entry = selected.entry;
+        if (!entry || selected.parentMismatch) continue;
+        const source = labelText(entry.label) || entry.key;
+        for (const mod of entry.modifiers ?? []) result.push({ ...mod, source });
+        for (const feature of entry.features ?? []) {
+            for (const mod of feature.modifiers ?? []) result.push({ ...mod, source: `${source}: ${labelText(feature.label) || feature.key}`, if: feature.if || undefined });
+        }
+    }
     return result;
 }
 
@@ -197,10 +296,23 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
     const errors: { path: string; message: string }[] = [];
     const memo = new Map<string, ComputedValue>();
     const visiting = new Set<string>();
+    // Bedingung eines Modifikators (Merkmal ab Stufe …); Fehler → gilt nicht
+    const conditionCache = new Map<string, boolean>();
+    const applies = (mod: ActiveModifier): boolean => {
+        if (!mod.if) return true;
+        const cached = conditionCache.get(mod.if);
+        if (cached !== undefined) return cached;
+        let ok = false;
+        try { ok = formulaTruthy(evaluateFormula(mod.if, scope)); } catch (error) {
+            errors.push({ path: `condition:${mod.source}`, message: (error as Error).message });
+        }
+        conditionCache.set(mod.if, ok);
+        return ok;
+    };
 
     const applyMods = (target: string, base: CharacterScalar, baseSource: string | undefined): ComputedValue => {
         const parts: DerivationPart[] = [{ op: 'base', value: base, source: baseSource }];
-        const list = (modsByTarget.get(target) ?? []).filter(m => m.op !== 'append' && m.op !== 'variant');
+        const list = (modsByTarget.get(target) ?? []).filter(m => m.op !== 'append' && m.op !== 'variant' && applies(m));
         if (list.length === 0) return { value: base, parts };
         const evalMod = (mod: ActiveModifier): FormulaValue => {
             try { return evaluateFormula(mod.value, scope); } catch (error) {
@@ -268,18 +380,35 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
             }
         } else {
             const stored = data.values?.[key];
-            base = stored === undefined ? defaultValueOf(def) : stored;
+            base = stored === undefined ? defaultValueOf(def, idx.catalogs.get(def.key)) : stored;
             if ((def.type ?? 'number') === 'number') base = num(base);
         }
         return applyMods(key, base, source);
     });
 
-    const entryFieldsOf = (list: TemplateList, e: { templateEntry?: ListEntry; stored: Record<string, unknown> }) => {
+    const entryFieldsOf = (list: TemplateList, e: { key: string; templateEntry?: ListEntry; stored: Record<string, unknown> }) => {
         const fields: Record<string, unknown> = {};
         for (const field of list.fields ?? []) {
             const fromTemplate = e.templateEntry?.[field.key];
             const fromData = e.stored[field.key];
             fields[field.key] = field.fixed && fromTemplate !== undefined ? fromTemplate : (fromData ?? fromTemplate ?? field.default ?? (field.type === 'number' ? (field.min ?? 0) : field.type === 'flag' ? false : field.type === 'choice' && field.options?.length ? (typeof field.options[0] === 'number' ? field.options[0] : optionKey(field.options[0])) : null));
+            // Modifikatoren auf ein Feld (`<liste>.<eintrag>.<feld>`, z. B. Übung aus Klasse/Hintergrund): nur Zahlen
+            const fieldMods = (modsByTarget.get(`${list.key}.${e.key}.${field.key}`) ?? []).filter(m => m.op !== 'append' && m.op !== 'variant' && applies(m));
+            if (fieldMods.length && !field.fixed) {
+                const value = (m: ActiveModifier) => { try { return formulaNumber(evaluateFormula(m.value, scope)); } catch { return 0; } };
+                let n = num(fields[field.key]);
+                const sets = fieldMods.filter(m => m.op === 'set').map(value);
+                if (sets.length) n = Math.max(...sets);
+                for (const m of fieldMods.filter(m => m.op === 'add')) n += value(m);
+                for (const m of fieldMods.filter(m => m.op === 'min')) n = Math.max(n, value(m));
+                for (const m of fieldMods.filter(m => m.op === 'max')) n = Math.min(n, value(m));
+                if (field.type === 'choice' && field.options?.length) {
+                    // auf die erlaubten Stufen begrenzen (z. B. 0/1/2)
+                    const numbers = field.options.map(o => (typeof o === 'number' ? o : Number(optionKey(o)))).filter(Number.isFinite);
+                    if (numbers.length) n = Math.min(Math.max(...numbers), Math.max(Math.min(...numbers), n));
+                }
+                fields[field.key] = n;
+            }
         }
         return fields;
     };
@@ -438,18 +567,24 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         }
     }
     // Modifikatoren "append" hängen Chips an (mit Quelle)
-    for (const mod of mods.filter(m => m.op === 'append')) {
+    for (const mod of mods.filter(m => m.op === 'append' && applies(m))) {
         if (!chips[mod.target]) continue;
         let text: string = mod.value;
         try {
             const parsed = evaluateFormula(mod.value, scope);
             if (typeof parsed === 'string' || typeof parsed === 'number') text = String(parsed);
         } catch { /* reiner Text */ }
-        chips[mod.target].push({ key: text, label: text, source: mod.source });
+        // Passt der Text zu einem Eintrag der Liste (Schlüssel oder Name), gilt dieser Eintrag
+        const list = idx.lists.get(mod.target);
+        const lower = text.toLowerCase();
+        const entry = (list?.entries ?? []).find(e => e.key === text || (labelText(e.label, language) || '').toLowerCase() === lower);
+        const key = entry?.key ?? text;
+        if (chips[mod.target].some(c => c.key === key && c.source === mod.source)) continue;
+        chips[mod.target].push({ key, label: entry ? labelText(entry.label, language) || entry.key : text, source: mod.source });
     }
 
     const variants: Record<string, string> = {};
-    for (const mod of mods.filter(m => m.op === 'variant')) variants[mod.target] = mod.value.replace(/^["']|["']$/g, '');
+    for (const mod of mods.filter(m => m.op === 'variant' && applies(m))) variants[mod.target] = mod.value.replace(/^["']|["']$/g, '');
 
     const resources: ComputedSheet['resources'] = {};
     for (const def of template.resources ?? []) {
@@ -460,7 +595,39 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         resources[def.key] = { current, max, temp: Math.max(0, num(stored.temp)), error: maxValue.error };
     }
 
-    return { values, entries, pairs, tables, chips, resources, variants, errors };
+    const catalogs: ComputedSheet['catalogs'] = {};
+    for (const selected of selectedCatalogEntries(template, data)) {
+        const entry = selected.entry;
+        // aktive Merkmale als Chips (z. B. „Merkmale & Talente“), Quelle = Eintrag
+        const featureChips = selected.catalog.featureList ? chips[selected.catalog.featureList] : undefined;
+        if (entry && featureChips && !selected.parentMismatch) {
+            const source = labelText(entry.label, language) || entry.key;
+            for (const f of entry.features ?? []) {
+                if (!applies({ target: '', op: 'add', value: '0', source: f.key, if: f.if || undefined })) continue;
+                const label = labelText(f.label, language) || f.key;
+                featureChips.push({ key: label, label, source });
+            }
+        }
+        catalogs[selected.catalog.key] = {
+            key: entry?.key ?? null,
+            value: selected.value,
+            label: entry ? labelText(entry.label, language) || entry.key : selected.value,
+            custom: !entry && !!selected.value,
+            icon: entry?.icon,
+            description: entry ? labelText(entry.description, language) : '',
+            parentMismatch: selected.parentMismatch,
+            features: (entry?.features ?? []).map((f: CatalogFeature) => ({
+                key: f.key,
+                label: labelText(f.label, language) || f.key,
+                description: labelText(f.description, language),
+                active: !selected.parentMismatch && applies({ target: '', op: 'add', value: '0', source: f.key, if: f.if || undefined }),
+                ...(f.if ? { if: f.if } : {}),
+            })),
+            items: entry?.items ?? [],
+        };
+    }
+
+    return { values, entries, pairs, tables, chips, resources, variants, catalogs, errors };
 }
 
 /** Formel-Scope aus einem berechneten Bogen (für Proben, Aufstieg, Item-Aktionen). */
@@ -966,7 +1133,7 @@ export function sanitizeCharacterData(template: GameTemplate, input: unknown, pr
         if (def.kind !== 'input') continue;
         const locked = (def.editableBy === 'dm' && !options.isDm) || (controlled.has(def.key) && !options.isDm);
         const incoming = locked ? previous.values?.[def.key] : rawValues[def.key];
-        const fallback = previous.values?.[def.key] ?? defaultValueOf(def);
+        const fallback = previous.values?.[def.key] ?? defaultValueOf(def, idx.catalogs.get(def.key));
         if (incoming === undefined) { result.values[def.key] = fallback; continue; }
         switch (def.type ?? 'number') {
             case 'number': {
@@ -979,6 +1146,14 @@ export function sanitizeCharacterData(template: GameTemplate, input: unknown, pr
             }
             case 'flag': result.values[def.key] = incoming === true; break;
             case 'choice': {
+                const catalog = idx.catalogs.get(def.key);
+                if (catalog) {
+                    // Katalog: Schlüssel eines Eintrags, leer, alter Name → Schlüssel, sonst eigener Text (wenn erlaubt)
+                    const text = String(incoming ?? '').trim().slice(0, 100);
+                    const entry = catalogEntryFor(catalog, text);
+                    result.values[def.key] = entry ? entry.key : catalog.allowCustom ? text : fallback;
+                    break;
+                }
                 const keys = (def.options ?? []).map(optionKey);
                 result.values[def.key] = keys.includes(String(incoming)) ? String(incoming) : fallback;
                 break;
@@ -1076,6 +1251,7 @@ export function sanitizeCharacterData(template: GameTemplate, input: unknown, pr
     for (const [key, value] of Object.entries(rawNotes).slice(0, 50)) {
         if (typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(key)) result.notes[key] = value.slice(0, MAX_NOTE);
     }
+    if (previous.startItems?.length) result.startItems = [...previous.startItems];
     void idx;
     return result;
 }
@@ -1189,7 +1365,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             if (!v.formula) error(`values[${i}]`, `Derived value "${v.key}" needs a formula`);
             checkFormula(v.formula, `values[${i}].formula`);
         }
-        if (v.kind === 'input' && (v.type ?? 'number') === 'choice' && !v.options?.length) error(`values[${i}]`, `Choice "${v.key}" needs options`);
+        if (v.kind === 'input' && (v.type ?? 'number') === 'choice' && !v.options?.length && !idx.catalogs.has(v.key)) error(`values[${i}]`, `Choice "${v.key}" needs options or a catalog`);
         if (v.check && !idx.checks.has(v.check)) error(`values[${i}].check`, `Unknown check "${v.check}"`);
         checkFormula(v.checkBonus, `values[${i}].checkBonus`, ['value']);
     });
@@ -1222,6 +1398,42 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             if (m.op !== 'append' && m.op !== 'variant') checkFormula(m.value, `lists.${l.key}.entries.${e.key}.modifiers[${j}]`);
         }));
     });
+    // Kataloge: gehören zu einem Auswahlwert, Unterkatalog verweist auf Elternkatalog und dessen Einträge
+    const checkIcon = (icon: unknown, path: string) => {
+        if (icon === undefined || icon === null || icon === '') return;
+        if (typeof icon === 'string' && icon.length > TEMPLATE_ICON_MAX) error(path, 'Icon image is too large');
+        else if (!parseIcon(icon)) warn(path, 'Unknown icon');
+    };
+    const checkMods = (mods: Modifier[] | undefined, path: string) => (mods ?? []).forEach((m, j) => {
+        if (m.op !== 'append' && m.op !== 'variant') checkFormula(m.value, `${path}.modifiers[${j}]`);
+    });
+    uniqueIn(template.catalogs, 'catalogs');
+    (template.catalogs ?? []).forEach((c, i) => {
+        const path = `catalogs[${i}]`;
+        const def = idx.values.get(c.key);
+        if (!def || def.kind !== 'input' || def.type !== 'choice') error(path, `Catalog "${c.key}" needs an input choice value with the same key`);
+        if (c.parent) {
+            const parent = idx.catalogs.get(c.parent);
+            if (!parent || c.parent === c.key) error(path, `Unknown parent catalog "${c.parent}"`);
+            else c.entries.forEach((e, j) => {
+                if (e.parent && !parent.entries.some(p => p.key === e.parent)) error(`${path}.entries[${j}]`, `Unknown parent entry "${e.parent}"`);
+            });
+        }
+        if (c.featureList && idx.lists.get(c.featureList)?.type !== 'chips') error(path, `featureList "${c.featureList}" must be a chips list`);
+        uniqueIn(c.entries, `${path}.entries`);
+        c.entries.forEach((e, j) => {
+            const ep = `${path}.entries[${j}]`;
+            checkIcon(e.icon, `${ep}.icon`);
+            checkMods(e.modifiers, ep);
+            uniqueIn(e.features, `${ep}.features`);
+            (e.features ?? []).forEach((f, k) => {
+                checkFormula(f.if, `${ep}.features[${k}].if`);
+                checkMods(f.modifiers, `${ep}.features[${k}]`);
+            });
+        });
+    });
+    (template.layout?.columns ?? []).forEach((col, i) => col.forEach((b, j) => checkIcon(b.icon, `layout.columns[${i}][${j}].icon`)));
+
     const eventKeys = new Set((template.events ?? []).map(e => e.key));
     (template.resources ?? []).forEach((r, i) => {
         checkFormula(r.max, `resources[${i}].max`);
@@ -1343,7 +1555,7 @@ export interface TemplateDiff { added: string[]; removed: string[]; changed: str
 /** Unterschiede zwischen zwei Vorlagenversionen (für den Hinweis vor dem Update). */
 export function diffTemplates(before: GameTemplate, after: GameTemplate): TemplateDiff {
     const diff: TemplateDiff = { added: [], removed: [], changed: [] };
-    const sections = ['values', 'functions', 'tables', 'checks', 'lists', 'resources', 'events', 'slots', 'progression'] as const;
+    const sections = ['values', 'catalogs', 'functions', 'tables', 'checks', 'lists', 'resources', 'events', 'slots', 'progression'] as const;
     for (const section of sections) {
         const a = new Map(((before[section] ?? []) as { key: string }[]).map(x => [x.key, x]));
         const b = new Map(((after[section] ?? []) as { key: string }[]).map(x => [x.key, x]));

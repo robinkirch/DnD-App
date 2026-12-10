@@ -210,6 +210,29 @@ test.describe('Karte (DM)', () => {
         await expect(canvas).toHaveAttribute('data-zoom', '1.000');
         await popup.getByRole('button', { name: T('Show whole table') }).click();
         await expect.poll(async () => Number(await canvas.getAttribute('data-zoom'))).toBeLessThan(0.7);
+        // Tageszeit/Wetter/Datum in der Kopfleiste, Charakterbogen als Blatt auf dem Tisch öffnet ein Fenster
+        await expect(popup.getByTestId('tracker-now-time')).toBeVisible();
+        await expect(popup.getByTestId('tracker-now-date')).toBeVisible();
+        await popup.getByTestId('map-table-sheet').click();
+        await expect(popup.getByTestId('sheet-window-placeholder')).toBeVisible();
+        await popup.getByTestId('sheet-window-close').click();
+        await expect(popup.getByTestId('sheet-window')).toHaveCount(0);
+        await expect(popup.getByTestId('map-table-sheet')).toHaveAttribute('data-phase', 'sealed');
+
+        // Eigenes Symbol: suchen, Farbe wählen, landet als Siegel in der Kartenmitte
+        await popup.getByRole('button', { name: T('Show whole map') }).click();
+        await popup.getByTestId('map-stamp-icon').click();
+        await popup.getByTestId('icon-search').fill('Drache');
+        await popup.locator('[data-testid="icon-option"][data-icon="dragon-head"]').click();
+        await popup.getByTestId('icon-color-2f6fb8').click();
+        await expect(popup.getByTestId('icon-selected')).toHaveText('Drache');
+        await popup.getByTestId('icon-confirm').click();
+        await expect(popup.locator('[data-testid="map-marker"][data-marker-type="icon"]')).toHaveCount(1);
+        await expect(popup.getByTestId('marker-label')).toHaveValue('Drache');
+        await expect(popup.getByTestId('marker-change-icon')).toBeVisible();
+        await popup.getByTestId('marker-delete').click();
+        await popup.getByRole('button', { name: T('Confirm') }).click();
+        await expect(popup.locator('[data-testid="map-marker"][data-marker-type="icon"]')).toHaveCount(0);
         await popup.getByRole('button', { name: T('Show whole map') }).click();
         await expect(canvas).toHaveAttribute('data-zoom', '1.000');
         const mode = await popup.locator('html').getAttribute('data-tavern');
@@ -262,6 +285,7 @@ test.describe('Karte (Spielerin)', () => {
 
         // Spieler dürfen anfangs nur Fahne und Rätsel
         await expect(page.getByTestId('map-stamp-battle')).toHaveCount(0);
+        await expect(page.getByTestId('map-stamp-icon')).toHaveCount(0);
         await dragStampToCanvas(page, 'flag');
         const flag = page.locator('[data-testid="map-marker"][data-marker-type="flag"]');
         await expect(flag).toBeVisible();

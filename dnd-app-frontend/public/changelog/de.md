@@ -5,6 +5,41 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.43.0 – 2026-12-10
+
+### Neu
+- **Ein Design für jede Klasse:** Neben Taverne, Barbar, Waldläufer und Kleriker gibt es jetzt auch Barde, Druide, Hexenmeister, Kämpfer, Magier, Mönch, Paladin, Schurke und Zauberer, jedes mit eigener Farbe, eigenem Banner und passender Einrichtung. Du wählst es oben rechts unter „Design“.
+- **Alle Unterklassen und Abstammungen:** Jede D&D-Klasse hat jetzt vier Unterklassen mit ihren Merkmalen je Stufe. Neu sind außerdem die Spezies Aasimar und das Feld „Abstammung“: Drachenart, Drow, Hochelf oder Waldelf, Wald- oder Felsgnom, Riesenabstammung des Goliaths und Vermächtnis des Tieflings. Resistenzen und Bewegungsrate werden automatisch eingetragen.
+- **Klassen, Spezies und Hintergründe zum Auswählen:** In D&D-Kampagnen wählst du Klasse, Unterklasse, Spezies und Hintergrund jetzt aus einer Liste. Es gibt alle 12 Klassen mit je einer Unterklasse, 9 Spezies und 4 Hintergründe. Unterklassen passen immer zur gewählten Klasse. Die Werte wirken direkt im Bogen: Rettungswürfe, Fertigkeiten, Bewegung, Rüstungsklasse, Resistenzen. Merkmale erscheinen automatisch, sobald deine Stufe hoch genug ist. Eigene Einträge wie bisher gehen auch.
+- **Details per Klick:** Ein Klick auf Klasse, Spezies oder Hintergrund im Bogen zeigt Beschreibung und alle Merkmale, jeweils mit der Stufe, ab der sie gelten.
+- **Startausrüstung:** Mit einem Knopf legst du die Startausrüstung deiner Klasse und deines Hintergrunds ins Inventar, je einmal. Gibt es einen Gegenstand gleichen Namens im Grimoire, wird er genommen.
+- **Pendragon:** Kultur und Religion (in der Ausgabe von 1988 auch der Stand) wählst du jetzt aus einer Liste. Spezies gibt es dort nicht.
+- **Für Spielleiter: Kataloge im Vorlagen-Builder:** Ein neuer Schritt „Kataloge“ legt fest, welche Klassen, Spezies, Kulturen oder Ähnliches es gibt, mit Beschreibung, Symbol, Boni, Merkmalen je Stufe und Startausrüstung. Nutzt ein System etwas nicht, zum Beispiel Spezies, schaltest du es einfach aus.
+- **Für Spielleiter: eigene Symbole:** Einträge und Blöcke im Bogen bekommen ein Symbol nach Wahl, aus über 2000 Symbolen, den Klassen-Medaillons oder als eigenes kleines Bild.
+
+- **Eigene Symbole auf Karten:** Neben den festen Stempeln gibt es jetzt fast 190 Fantasy-Symbole: Burgen, Drachen, Höhlen, Schätze, Tavernen und vieles mehr. Such nach dem Namen oder stöber in Kategorien, wähl eine Farbe, und das Symbol landet als rundes Siegel auf der Karte. Zuletzt benutzte Symbole stehen oben. Der Spielleiter kann eigene Symbole wie die anderen Stempel für Spieler freigeben.
+- **Charakterbogen als Miniatur:** Das Blatt auf dem Kartentisch zeigt jetzt dein Charakterbild, deinen Namen und zwei Werte, zum Beispiel Stufe und Trefferpunkte. Es ist mit rotem Wachs versiegelt: Ein Klick bricht das Siegel, dann geht das Fenster auf. Schließt du es, wird neu gesiegelt.
+- **Klassen-Medaillons:** In D&D-Kampagnen zeigt der Charakterbogen jetzt ein gemaltes Medaillon deiner Klasse, vom Barbaren bis zum Zauberer: neben der Klasse und auf der Flagge unter deinem Bild, in der Farbe deines Designs, dazu klein auf der Miniatur am Kartentisch. Bestehende Kampagnen bekommen es, sobald der Spielleiter die Spielvorlage aktualisiert.
+
+### Verbessert
+- **Neuer Bilderrahmen im Charakterbogen:** Dein Charakterbild sitzt jetzt in einem gemalten Goldrahmen, der für alle Designs gleich ist. Das Bild füllt den Rahmen sauber aus und ragt nirgends heraus.
+
+### Sicherer
+- **Bilder geschützt:** Auf Bildern öffnet ein Rechtsklick kein Browser-Menü mehr, etwa auf Karten, Grimoire-Einträgen, Flaggen und Charakterbildern.
+
+## 1.38.0 – 2026-12-09
+
+### Neu
+- **Würfelprotokoll für alle:** Rechts am Rand blendest du jetzt auch als Spieler das Würfelprotokoll ein, in der Kampagne und am Kartentisch. Du siehst die Würfe aller, die für alle sichtbar sind, und deine eigenen. Bei „?“-Würfen steht dort nur ein Fragezeichen.
+- **Tageszeit am Kartentisch:** Oben am Kartentisch stehen Tageszeit, Wetter, Datum und Region, so wie der Spielleiter sie in den Tracker-Einstellungen freigibt.
+- **Charakterbogen auf dem Tisch:** Das mittlere Blatt unten auf dem Kartentisch ist jetzt dein Charakterbogen. Ein Klick öffnet ein schmales Fenster, das du verschieben und an den Ecken größer ziehen kannst. Der Inhalt folgt noch. Auf dem Handy findest du den Knopf oben in der Leiste.
+
+### Verbessert
+- **Einmal-Passwort im Fenster (Spielleiter):** Das Einmal-Passwort für einen Spieler erscheint jetzt in einem eigenen Fenster statt weiter unten auf der Seite.
+
+### Behoben
+- **Gesperrte Anmeldung aufheben (Spielleiter):** Hat sich ein Spieler zu oft mit falschem Passwort angemeldet, steht das jetzt unter „Grimoire & Spieler“. Mit „Sperre aufheben“ kann er es sofort wieder versuchen. Ein neues Einmal-Passwort hebt die Sperre ebenfalls auf.
+
 ## 1.37.0 – 2026-12-08
 
 ### Neu

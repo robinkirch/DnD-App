@@ -2,11 +2,11 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-    campaignDesign, indexTemplate, optionKey, optionLabel, resolveDiceText, scopeFromSheet,
+    campaignDesign, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, valueOptions,
     type CampaignDesign, type CharacterData, type ComputedSheet, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
     type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
-import { Check, Minus, Plus, Sparkles, X } from 'lucide-react';
+import { Check, List, Minus, Plus, Sparkles, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -17,8 +17,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { SpellRecord } from '@/lib/data-service';
 import { designImage } from '@/components/campaign-room/campaign-room';
-import { blockIcon, D20, LevelShield, Portrait, softHyphens, valueIcon } from './sheet-art';
-import { bonusOf, canEditValue, derivationLines, display, edit, L, newEntryKey, signed, valueText, type Lang } from './sheet-utils';
+import { blockIcon, D20, LevelShield, Portrait, softHyphens, valueIcon, type PortraitProps } from './sheet-art';
+import { bonusOf, canEditValue, choiceIcon, derivationLines, display, edit, L, newEntryKey, sheetEmblem, signed, valueText, type Lang } from './sheet-utils';
+import { TemplateIconView } from '@/components/templates/template-icon';
+import { CatalogDetailDialog } from './catalog-detail';
 
 /**
  * Charakterbogen aus dem Layout der Vorlage (Spalten mit Blöcken, auf dem Handy untereinander).
@@ -44,9 +46,11 @@ export interface CharacterSheetProps {
     onPickSpell?: (list: string) => void;
     onShowSpell?: (spell: SpellRecord) => void;
     renderEquipment?: () => ReactNode;
+    /** Startausrüstung eines Katalog-Eintrags übernehmen (`<katalog>:<eintrag>`). */
+    onTakeStartItems?: (id: string) => void;
     design?: CampaignDesign;
     /** Charakterbild im Rahmen neben den Angaben; `undefined` = kein Rahmen (Vorschau im Builder). */
-    portrait?: { image?: string | null; name?: string };
+    portrait?: PortraitProps;
     /** Immer eine Spalte (Handy-Vorschau im Builder). */
     singleColumn?: boolean;
 }
@@ -58,17 +62,21 @@ export function CharacterSheet(props: CharacterSheetProps) {
     // Das Bild sitzt neben den Angaben im ersten Block, sonst in einem eigenen Feld darüber
     const first = columns[0]?.find(block => !block.dmOnly || isDm);
     const beside = first?.block === 'valueList' && first.style !== 'tiles';
+    const { language } = useI18n();
+    // Klassen-Medaillon o. Ä. aus der Vorlage am Bild
+    const emblem = useMemo(() => sheetEmblem(template, props.data, language as Lang), [template, props.data, language]);
+    const portrait = props.portrait ? { ...props.portrait, emblem } : undefined;
     return (
         <TooltipProvider delayDuration={150}>
             <div data-tour="character-sheet" className="cr-sheet" data-testid="character-sheet">
                 <div className="cr-cols" data-cols={props.singleColumn ? 1 : Math.min(3, columns.length)}>
                     {columns.map((column, c) => (
                         <div key={c} className="cr-col">
-                            {c === 0 && props.portrait && !beside && (
-                                <Card><div className="cr-info"><Portrait design={design} {...props.portrait} /><b className="self-center text-xl">{props.portrait.name}</b></div></Card>
+                            {c === 0 && portrait && !beside && (
+                                <Card><div className="cr-info"><Portrait design={design} {...portrait} /><b className="self-center text-xl">{portrait.name}</b></div></Card>
                             )}
                             {column.filter(block => !block.dmOnly || isDm).map((block, b) => (
-                                <Block key={`${c}-${b}`} block={block} {...props} design={design} portrait={block === first && beside ? props.portrait : undefined} />
+                                <Block key={`${c}-${b}`} block={block} {...props} design={design} portrait={block === first && beside ? portrait : undefined} />
                             ))}
                         </div>
                     ))}
@@ -85,7 +93,7 @@ function Card({ title, block, children, testId, tour }: { title?: string; block?
     return (
         <section className="cr-pan" data-testid={testId} data-tour={tour}>
             <div className="cr-in">
-                {title && <h3 className="cr-rib">{Icon && <Icon />}{title}</h3>}
+                {title && <h3 className="cr-rib">{block?.icon ? <TemplateIconView icon={block.icon} className="cr-rib-icon" fallback={Icon && <Icon />} testId="block-icon" /> : Icon && <Icon />}{title}</h3>}
                 {children}
             </div>
         </section>
@@ -146,18 +154,12 @@ function Block(props: CharacterSheetProps & { block: LayoutBlock }) {
 type BlockProps = CharacterSheetProps & { block: LayoutBlock; title: string; lang: Lang };
 
 /** Eingabefeld für einen Eingabewert. */
-function ValueInput({ def, value, onValue, lang, disabled }: { def: TemplateValue; value: unknown; onValue: (v: unknown) => void; lang: Lang; disabled?: boolean }) {
+interface ValueInputProps { def: TemplateValue; value: unknown; onValue: (v: unknown) => void; lang: Lang; disabled?: boolean; template: GameTemplate; data: CharacterData }
+
+function ValueInput(props: ValueInputProps) {
+    const { def, value, onValue, lang, disabled } = props;
     const type = def.type ?? 'number';
-    if (type === 'choice') {
-        return (
-            <Select value={String(value ?? '')} onValueChange={onValue} disabled={disabled}>
-                <SelectTrigger className="h-8" aria-label={L(def.label, lang)}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                    {(def.options ?? []).map(o => <SelectItem key={optionKey(o)} value={optionKey(o)}>{optionLabel(o, lang)}</SelectItem>)}
-                </SelectContent>
-            </Select>
-        );
-    }
+    if (type === 'choice') return <ChoiceInput {...props} />;
     if (type === 'flag') return <Checkbox checked={value === true} onCheckedChange={v => onValue(v === true)} disabled={disabled} aria-label={L(def.label, lang)} />;
     return (
         <Input
@@ -173,6 +175,51 @@ function ValueInput({ def, value, onValue, lang, disabled }: { def: TemplateValu
     );
 }
 
+const CUSTOM = '__custom__';
+
+/** Auswahl aus Optionen oder Katalog (Einträge mit Elternteil nur passend zur Auswahl darüber, z. B. Unterklassen zur Klasse); erlaubt der Katalog es, auch eigener Text. */
+function ChoiceInput({ def, value, onValue, lang, disabled, template, data }: ValueInputProps) {
+    const { t } = useI18n();
+    const catalog = catalogOf(template, def.key);
+    const parentValue = catalog?.parent ? String(data.values?.[catalog.parent] ?? '') : null;
+    const options = valueOptions(template, def).filter(o => parentValue === null || !o.parent || o.parent === parentValue);
+    const text = value === null || value === undefined ? '' : String(value);
+    const known = options.some(o => o.key === text) || valueOptions(template, def).some(o => o.key === text);
+    const [free, setFree] = useState(!!catalog?.allowCustom && text !== '' && !known);
+    // Unterkatalog ohne Einträge für den gewählten Elternwert (z. B. Abstammung beim Menschen): nichts zu wählen
+    if (!free && catalog?.parent && options.length === 0 && text === '') {
+        return <span className="text-sm text-muted-foreground" data-testid={`choice-none-${def.key}`}>–</span>;
+    }
+    if (free) {
+        return (
+            <div className="flex items-center gap-1">
+                <Input className="h-8" aria-label={L(def.label, lang)} value={text} disabled={disabled} onChange={e => onValue(e.target.value)} data-testid={`choice-custom-${def.key}`} />
+                <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" disabled={disabled} title={t('Choose from list')} aria-label={t('Choose from list')}
+                    onClick={() => { setFree(false); onValue(''); }}><List className="h-4 w-4" /></Button>
+            </div>
+        );
+    }
+    return (
+        <Select value={known ? text : ''} onValueChange={v => { if (v === CUSTOM) { setFree(true); onValue(''); } else onValue(v); }} disabled={disabled}>
+            <SelectTrigger className="h-8" aria-label={L(def.label, lang)} data-testid={`choice-${def.key}`}><SelectValue placeholder="–" /></SelectTrigger>
+            <SelectContent>
+                {options.map(o => (
+                    <SelectItem key={o.key} value={o.key}>
+                        <span className="flex items-center gap-1.5"><TemplateIconView icon={o.icon} className="h-4 w-4" />{optionLabel(o, lang)}</span>
+                    </SelectItem>
+                ))}
+                {catalog?.allowCustom && <SelectItem value={CUSTOM}>{t('Own text …')}</SelectItem>}
+            </SelectContent>
+        </Select>
+    );
+}
+
+/** Werte ohne ausgeschalteten Katalog (z. B. Spezies in Systemen ohne Spezies). */
+const visibleDefs = (template: GameTemplate, keys: string[]) => {
+    const idx = indexTemplate(template);
+    return keys.map(key => idx.values.get(key)).filter((d): d is TemplateValue => !!d && !catalogOf(template, d.key)?.disabled);
+};
+
 const boxes = (n: number) => ({ '--n': n }) as CSSProperties;
 
 function BoxCaption({ def, lang }: { def: TemplateValue; lang: Lang }) {
@@ -183,8 +230,7 @@ function BoxCaption({ def, lang }: { def: TemplateValue; lang: Lang }) {
 }
 
 function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang }: BlockProps) {
-    const idx = indexTemplate(template);
-    const defs = sources(block).map(key => idx.values.get(key)).filter((d): d is TemplateValue => !!d);
+    const defs = visibleDefs(template, sources(block));
     return (
         <Card title={title} block={block}>
             <div className="cr-boxes" style={boxes(defs.length > 4 ? 3 : Math.max(2, defs.length))}>
@@ -207,7 +253,7 @@ function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onCh
                                 </button>
                             ) : content}
                             {editing && def.kind === 'input' && (
-                                <ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} />
+                                <ValueInput def={def} value={data.values?.[def.key]} template={template} data={data} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} />
                             )}
                         </div>
                     );
@@ -217,9 +263,8 @@ function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onCh
     );
 }
 
-function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang, design, portrait }: BlockProps) {
-    const idx = indexTemplate(template);
-    const defs = sources(block).map(key => idx.values.get(key)).filter((d): d is TemplateValue => !!d);
+function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang, design, portrait, onTakeStartItems }: BlockProps) {
+    const defs = visibleDefs(template, sources(block));
     if (block.style === 'tiles') {
         return (
             <Card title={title} block={block}>
@@ -228,7 +273,7 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                         const computed = sheet.values[def.key];
                         const rollable = !!def.check && !!onRoll && !readOnly;
                         // Abgeleiteter Wert, mit dem direkt gewürfelt wird (Initiative, Zauberangriff), ist ein Bonus → mit Vorzeichen
-                        const value = def.check && !def.checkBonus && def.kind === 'derived' && typeof computed?.value === 'number' ? signed(computed.value) : valueText(def, computed?.value, lang);
+                        const value = def.check && !def.checkBonus && def.kind === 'derived' && typeof computed?.value === 'number' ? signed(computed.value) : valueText(def, computed?.value, lang, template);
                         const inner = (
                             <>
                                 <BoxCaption def={def} lang={lang} />
@@ -238,7 +283,7 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                         return (
                             <div key={def.key} data-testid={`sheet-value-${def.key}`} title={L(def.label, lang)}>
                                 {rollable ? <button type="button" onClick={() => onRoll!({ type: 'value', key: def.key })}>{inner}</button> : inner}
-                                {editing && def.kind === 'input' && <div className="mt-1"><ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>}
+                                {editing && def.kind === 'input' && <div className="mt-1"><ValueInput def={def} value={data.values?.[def.key]} template={template} data={data} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>}
                             </div>
                         );
                     })}
@@ -259,8 +304,10 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                             </dt>
                             <dd>
                                 {editing && def.kind === 'input'
-                                    ? <div className="cr-field"><ValueInput def={def} value={data.values?.[def.key]} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>
-                                    : <Derived parts={computed?.parts}>{valueText(def, computed?.value, lang)}</Derived>}
+                                    ? <div className="cr-field"><ValueInput def={def} value={data.values?.[def.key]} template={template} data={data} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>
+                                    : sheet.catalogs?.[def.key]
+                                        ? <CatalogValue template={template} def={def} sheet={sheet} data={data} lang={lang} onTakeStartItems={readOnly ? undefined : onTakeStartItems} />
+                                        : <Derived parts={computed?.parts}><ChoiceEmblem template={template} def={def} value={computed?.value} />{valueText(def, computed?.value, lang, template)}</Derived>}
                             </dd>
                         </div>
                     );
@@ -279,6 +326,36 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                 </div>
             ) : rows}
         </Card>
+    );
+}
+
+/** Kleines Symbol vor einem Auswahlwert, wenn die Vorlage der Option eins gibt. */
+function ChoiceEmblem({ template, def, value }: { template: GameTemplate; def: TemplateValue; value: unknown }) {
+    const icon = choiceIcon(template, def, value);
+    return icon ? <TemplateIconView icon={icon} className="cr-emblem-sm" testId="sheet-emblem-inline" /> : null;
+}
+
+/** Wert aus einem Katalog (Klasse, Spezies …): Klick öffnet die Details mit Merkmalen und Startausrüstung. */
+function CatalogValue({ template, def, sheet, data, lang, onTakeStartItems }: { template: GameTemplate; def: TemplateValue; sheet: ComputedSheet; data: CharacterData; lang: Lang; onTakeStartItems?: (id: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const computed = sheet.catalogs[def.key];
+    const pending = useMemo(() => pendingStartItems(template, data, lang), [template, data, lang]);
+    const id = computed.key ? `${def.key}:${computed.key}` : '';
+    const hasPending = pending.some(p => p.id === id);
+    if (!computed.value) return <>–</>;
+    return (
+        <>
+            <button type="button" className={cn('cr-catalog inline-flex items-center gap-0 text-left hover:underline', computed.parentMismatch && 'line-through decoration-amber-600')}
+                onClick={() => setOpen(true)} data-testid={`catalog-value-${def.key}`} data-pending={hasPending || undefined}>
+                <ChoiceEmblem template={template} def={def} value={computed.key ?? computed.value} />
+                {computed.label}
+                {hasPending && onTakeStartItems && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-amber-600" aria-hidden="true" />}
+            </button>
+            {open && (
+                <CatalogDetailDialog template={template} catalogKey={def.key} computed={computed} open onOpenChange={setOpen}
+                    pendingStartItems={hasPending} onTakeStartItems={onTakeStartItems && (itemId => { onTakeStartItems(itemId); setOpen(false); })} />
+            )}
+        </>
     );
 }
 

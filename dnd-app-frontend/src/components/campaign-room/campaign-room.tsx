@@ -25,10 +25,19 @@ const DESIGN_TEXT: Record<CampaignDesign, readonly [TranslationKey, TranslationK
     barbar: ['Barbarian', 'Fire bowl, axes and skulls'],
     ranger: ['Ranger', 'Ferns, ivy and bow'],
     cleric: ['Cleric', 'Stained glass, lilies and candles'],
+    bard: ['Bard', 'Lute banner, books and candles'],
+    druid: ['Druid', 'Oak banner, ferns and herbs'],
+    warlock: ['Warlock', 'Pentacle, candles and old tomes'],
+    fighter: ['Fighter', 'Shield, spears and crossed swords'],
+    wizard: ['Wizard', 'Spellbook, maps and potions'],
+    monk: ['Monk', 'Lotus, lilies and quiet greenery'],
+    paladin: ['Paladin', 'Stained glass, shield and candles'],
+    rogue: ['Rogue', 'Hooded banner, maps and barrels'],
+    sorcerer: ['Sorcerer', 'Flame banner, candles and books'],
 };
 
 /** Teile aus public/campaign: Rahmen (`por`), Wimpel (`pen`), Wasserzeichen (`wm1`, `wm2`). */
-export const designImage = (design: CampaignDesign, part: 'por' | 'pen' | 'wm1' | 'wm2') => `/campaign/${design}-${part}.webp`;
+export const designImage = (design: CampaignDesign, part: 'por' | 'pen' | 'flag' | 'wm1' | 'wm2') => `/campaign/${design}-${part}.webp`;
 
 /** Design, das ein Mitglied in dieser Kampagne gewählt hat. */
 export const designOf = (campaign: Campaign, username?: string): CampaignDesign =>

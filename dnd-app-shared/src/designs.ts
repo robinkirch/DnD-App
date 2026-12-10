@@ -1,5 +1,5 @@
 /** Aussehen der Kampagnenseiten (Kulisse und Farbe). Jeder wählt es je Kampagne selbst, unabhängig von der Klasse des Charakters. */
-export const CAMPAIGN_DESIGNS = ['tavern', 'barbar', 'ranger', 'cleric'] as const;
+export const CAMPAIGN_DESIGNS = ['tavern', 'barbar', 'bard', 'druid', 'warlock', 'fighter', 'cleric', 'wizard', 'monk', 'paladin', 'rogue', 'ranger', 'sorcerer'] as const;
 export type CampaignDesign = (typeof CAMPAIGN_DESIGNS)[number];
 
 /** Gespeicherter Wert → gültiges Design (nicht gewählt oder unbekannt = Taverne). */

@@ -70,6 +70,10 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  /* kein „Bild speichern“ per langem Druck (iOS); Rechtsklick sperrt lib/image-menu-guard.ts */
+  img {
+    -webkit-touch-callout: none;
+  }
 }
 /* Einführungs-Touren (driver.js), passend zum App-Design */
 .driver-popover.tavern-tour {

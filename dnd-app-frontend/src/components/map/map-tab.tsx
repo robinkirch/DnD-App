@@ -23,7 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton';
 import { playerColor } from '@/components/dice/dice-faces';
 import { TavernThemeToggle } from '@/components/tavern/tavern-theme';
-import { MapCanvas, type MapCanvasHandle } from './map-canvas';
+import { MapCanvas, type MapCanvasHandle, type TableSheet } from './map-canvas';
 import { MapFormDialog, PlayerStampsDialog } from './map-dialogs';
 import { MarkerPanel } from './marker-panel';
 import { DrawToolbar } from './draw-toolbar';
@@ -32,12 +32,14 @@ import { usePlayerFog } from './player-fog';
 import type { MapTool, PenSettings } from './drawing';
 import { MapQuestList } from './quest-list';
 import { PlayerToken, STAMP_LABELS, StampIcon } from './stamps';
+import { IconPickerDialog } from './icon-picker';
+import { gameIcon } from './game-icons';
 
 const storageKey = (campaignId: string) => `tavern-map:${campaignId}`;
 const readStored = (campaignId: string) => { try { return localStorage.getItem(storageKey(campaignId)); } catch { return null; } };
 const writeStored = (campaignId: string, mapId: string) => { try { localStorage.setItem(storageKey(campaignId), mapId); } catch { /* egal */ } };
 
-type MarkerExtra = Pick<MapMarkerInput, 'label' | 'ref' | 'color'>;
+type MarkerExtra = Pick<MapMarkerInput, 'label' | 'ref' | 'color' | 'icon'>;
 /** Eigene, vielleicht noch nicht im Serverstand enthaltene Änderung einer Markierung (ohne Verweis). */
 interface PendingChange { seq: number; patch: Omit<MapMarkerUpdate, 'ref'>; savedAt?: number }
 const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !== undefined && marker.updatedAt >= change.savedAt;
@@ -49,7 +51,7 @@ const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !
  * `standalone`: eigene Seite für einen Browser-Tab (`/campaigns/[id]/map`). Die Karte liegt auf dem Tisch und füllt das Fenster,
  * ab `lg` schweben Stempel, Werkzeuge und Aufträge darüber (ausblendbar). `lead` steht links in der Kopfzeile.
  */
-export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead }: {
+export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet }: {
     campaign: Campaign;
     /** Fehlt, wenn der DM die Questbretter für diesen Spieler ausblendet. */
     onOpenQuestboard?: (boardId: string, questId?: string) => void;
@@ -57,8 +59,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     focus?: { id: string; questId?: string; at: number } | null;
     standalone?: boolean;
     lead?: ReactNode;
+    /** Charakterbogen als Blatt auf dem Tisch (nur im eigenen Tab). */
+    sheet?: TableSheet;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { user } = useAuth();
     const queryClient = useQueryClient();
     const invalidate = useInvalidate();
@@ -76,6 +80,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const [selectedMarker, setSelectedMarker] = useState<string | null>(null);
     const [formOpen, setFormOpen] = useState<'create' | 'edit' | null>(null);
     const [stampsOpen, setStampsOpen] = useState(false);
+    // Eigenes Symbol: Auswahl öffnen, danach in der Kartenmitte setzen
+    const [iconPickerOpen, setIconPickerOpen] = useState(false);
     const [toolsShown, setToolsShown] = useState(true);
     const canvas = useRef<MapCanvasHandle>(null);
 
@@ -515,7 +521,13 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                             : 'lg:grid-cols-2')} data-tour="map-stamps" data-testid="map-stamp-rail">
                             {allowedStamps.length === 0
                                 ? <p className="col-span-full text-sm text-muted-foreground">{t('The DM has not allowed players to place markers.')}</p>
-                                : allowedStamps.map(stamp => (
+                                : allowedStamps.map(stamp => stamp === 'icon' ? (
+                                    <button key={stamp} type="button" onClick={() => setIconPickerOpen(true)}
+                                        data-testid="map-stamp-icon" title={t('Choose a symbol')}
+                                        className="flex select-none items-center gap-2 rounded-md border bg-card px-2 py-1 text-left text-sm font-semibold hover:border-primary lg:justify-center">
+                                        <StampIcon stamp="icon" size={28} /><span className="lg:sr-only">{t(STAMP_LABELS.icon)}</span>
+                                    </button>
+                                ) : (
                                     <button key={stamp} type="button" onPointerDown={e => onStampDown(e, stamp)}
                                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const p = canvas.current?.center(); if (p) void place(stamp, p); } }}
                                         data-testid={`map-stamp-${stamp}`} title={t(STAMP_LABELS[stamp])}
@@ -559,6 +571,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 stampSize={current.stampSize}
                                 className={standalone ? 'h-[75dvh] lg:h-full lg:rounded-none lg:border-0' : undefined}
                                 table={insets}
+                                sheet={sheet}
                                 markers={markers}
                                 selectedId={selectedMarker}
                                 onSelect={setSelectedMarker}
@@ -603,6 +616,11 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             <PlayerStampsDialog open={stampsOpen} onOpenChange={setStampsOpen} value={playerStamps}
                 onSave={stamps => run(() => updateMapSettings(campaignId, { playerStamps: stamps }), t('Saved'))} />
             {confirmDialog}
+            <IconPickerDialog open={iconPickerOpen} onOpenChange={setIconPickerOpen} onPick={(icon, color) => {
+                const point = canvas.current?.center();
+                const entry = gameIcon(icon);
+                if (point) void place('icon', point, { icon, color, label: entry ? (language === 'de' ? entry.de : entry.en) : null });
+            }} />
         </div>
     );
 }

@@ -14,7 +14,7 @@ import { errorText } from '@/lib/api-error';
 import { logger } from '@/lib/logger';
 import { cn } from '@/lib/utils';
 import {
-    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, saveCharacter,
+    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, saveCharacter, takeStartItems,
     startPhase, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
@@ -277,6 +277,13 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     design={designOf(campaign, user?.username)} portrait={{ image: member?.characterImage || member?.avatar, name: record?.characterName || record?.username }}
                     onChange={onChange} onRoll={onRoll}
                     onEvent={event => selected && run(() => applyCharacterEvent(campaign.id, selected, event))}
+                    onTakeStartItems={id => selected && run(async () => {
+                        // erst den Entwurf speichern (z. B. gerade gewählte Klasse), dann übernehmen
+                        await flush();
+                        const result = await takeStartItems(campaign.id, selected, id);
+                        await invalidate(queryKeys.inventory(campaign.id));
+                        return result;
+                    }, t('Starting equipment added to the inventory'))}
                     onAdvance={track => setAdvanceTrack(track)}
                     onRequestApproval={track => selected && run(() => requestAdvance(campaign.id, selected, track), t('Request sent'))}
                     onApprove={(track, approve) => selected && run(() => approveAdvance(campaign.id, selected, track, approve))}

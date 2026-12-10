@@ -5,6 +5,41 @@
   Keep the same versions as de.md.
 -->
 
+## 1.43.0 – 2026-12-10
+
+### New
+- **A design for every class:** Besides tavern, barbarian, ranger and cleric there are now bard, druid, warlock, fighter, wizard, monk, paladin, rogue and sorcerer, each with its own colour, banner and furnishings. Pick it at the top right under "Design".
+- **All subclasses and lineages:** Every D&D class now has four subclasses with their features per level. Also new: the Aasimar species and the "Lineage" field: dragon type, drow, high elf or wood elf, forest or rock gnome, the goliath's giant ancestry and the tiefling's legacy. Resistances and speed are filled in automatically.
+- **Classes, species and backgrounds to choose from:** In D&D campaigns you now pick class, subclass, species and background from a list. There are all 12 classes with one subclass each, 9 species and 4 backgrounds. Subclasses always match the chosen class. The values take effect on the sheet right away: saving throws, skills, speed, armour class, resistances. Features appear automatically once your level is high enough. Your own entries still work.
+- **Details with one click:** Clicking class, species or background on the sheet shows the description and all features, each with the level from which it applies.
+- **Starting equipment:** One button puts the starting equipment of your class and background into your inventory, once each. If the grimoire has an item with the same name, that one is used.
+- **Pendragon:** Culture and religion (in the 1988 edition also your class) are now chosen from a list. There are no species there.
+- **For DMs: catalogs in the template builder:** A new step "Catalogs" defines which classes, species, cultures and so on exist, with description, symbol, bonuses, features per level and starting equipment. If a system does not use something, such as species, just switch it off.
+- **For DMs: custom symbols:** Entries and sheet blocks get a symbol of your choice, from more than 2000 symbols, the class medallions or your own small image.
+
+- **Custom symbols on maps:** Besides the fixed stamps there are now almost 190 fantasy symbols: castles, dragons, caves, treasure, taverns and much more. Search by name or browse the categories, pick a colour, and the symbol lands on the map as a round seal. Recently used symbols come first. The DM can allow custom symbols for players just like the other stamps.
+- **Character sheet as a miniature:** The sheet on the map table now shows your character picture, your name and two values, such as level and hit points. It is sealed with red wax: one click breaks the seal and opens the window. Close it and it gets sealed again.
+- **Class medallions:** In D&D campaigns the character sheet now shows a painted medallion of your class, from barbarian to wizard: next to the class and on the banner below your picture, in the colour of your design, plus small on the miniature on the map table. Existing campaigns get it as soon as the DM updates the game template.
+
+### Improved
+- **New picture frame on the character sheet:** Your character picture now sits in a painted gold frame that is the same for all designs. The picture fills the frame neatly and never sticks out.
+
+### Safer
+- **Images protected:** Right-clicking an image no longer opens the browser menu, for example on maps, grimoire entries, banners and character pictures.
+
+## 1.38.0 – 2026-12-09
+
+### New
+- **Dice log for everyone:** Players can now open the dice log on the right edge too, in the campaign and at the map table. You see everyone's public rolls and your own. "?" rolls only show a question mark.
+- **Time of day at the map table:** The top bar of the map table shows time of day, weather, date and region, as far as the DM shares them in the tracker settings.
+- **Character sheet on the table:** The middle sheet at the bottom of the map table is now your character sheet. A click opens a slim window you can move and resize at its corners. The content is still to come. On a phone, use the button in the top bar.
+
+### Improved
+- **Temporary password in a window (DM):** The temporary password for a player now shows up in its own window instead of further down the page.
+
+### Fixed
+- **Lift a sign-in lock (DM):** If a player signed in with a wrong password too often, "Grimoire & players" now says so. "Lift lock" lets them try again right away. A new temporary password lifts the lock as well.
+
 ## 1.37.0 – 2026-12-08
 
 ### New

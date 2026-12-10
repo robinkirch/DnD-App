@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import {
-    DEFAULT_FOG_STYLE, MAP_PRESENCE_TTL_SECONDS, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
+    DEFAULT_FOG_STYLE, MAP_PRESENCE_TTL_SECONDS, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, ICON_STAMP, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
     type FogStyle, type MapSettings, type RefTarget, type RefType,
 } from '@tavern/shared';
 import {
@@ -183,7 +183,7 @@ async function mapsResponse(req: Request, ctx: CampaignContext) {
 async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, markerId?: string) {
     const mapId = map.id;
     const [rows]: any = await ctx.pool.execute(
-        `SELECT id, mapId, type, x, y, label, color, refType, refId, visibility, creatorId, updatedAt
+        `SELECT id, mapId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, updatedAt
          FROM MapMarkers WHERE mapId = ? AND campaignId = ? ${markerId ? 'AND id = ?' : ''} ${ctx.isDm ? '' : "AND visibility = 'all'"}
          ORDER BY updatedAt`,
         markerId ? [mapId, ctx.campaignId, markerId] : [mapId, ctx.campaignId],
@@ -220,6 +220,7 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         y: Number(row.y),
         label: row.label ?? null,
         color: row.color ?? null,
+        icon: row.type === ICON_STAMP ? row.icon ?? null : null,
         visibility: row.visibility,
         creatorName: people.get(row.creatorId)?.name ?? '',
         mine: row.creatorId === ctx.user.id,
@@ -232,9 +233,9 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
 
 async function findMarker(ctx: CampaignContext, mapId: string, markerId: string) {
     const [rows]: any = await ctx.pool.execute(
-        'SELECT id, type, x, y, label, color, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = ? AND mapId = ? AND campaignId = ?', [markerId, mapId, ctx.campaignId]);
+        'SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = ? AND mapId = ? AND campaignId = ?', [markerId, mapId, ctx.campaignId]);
     const marker = rows[0] as {
-        id: string; type: string; x: number; y: number; label: string | null; color: string | null;
+        id: string; type: string; x: number; y: number; label: string | null; color: string | null; icon: string | null;
         refType: string | null; refId: string | null; visibility: string; creatorId: string | null;
     } | undefined;
     // „Nur DM“-Markierungen gibt es für Spieler nicht
@@ -251,6 +252,11 @@ async function assertPlayerMarker(ctx: CampaignContext, type: string, refType: s
     if (!rows[0]) throw badRequest('A player marker needs a player of this campaign.');
 }
 
+/** Eigenes Symbol: ohne Schlüssel kein Stempel dieser Art. */
+function assertIconMarker(type: string, icon: string | null | undefined) {
+    if (type === ICON_STAMP && !icon) throw badRequest('A custom symbol marker needs an icon.');
+}
+
 function assertMayEditMarker(ctx: CampaignContext, marker: { creatorId: string | null }) {
     if (!ctx.isDm && marker.creatorId !== ctx.user.id) throw forbidden('Only the DM or the creator can change this marker.');
 }
@@ -262,7 +268,7 @@ function assertMayEditMarker(ctx: CampaignContext, marker: { creatorId: string |
 async function logMarkerChange(
     ctx: CampaignContext,
     map: MapRow,
-    before: { type: string; x: number; y: number; creatorId: string | null; label: string | null; color: string | null; refType: string | null; refId: string | null; visibility: string },
+    before: { type: string; x: number; y: number; creatorId: string | null; label: string | null; color: string | null; icon: string | null; refType: string | null; refId: string | null; visibility: string },
     input: z.output<typeof mapMarkerUpdateSchema>,
 ) {
     if (!(await isLoggable(ctx, map, { ...before, x: input.x ?? before.x, y: input.y ?? before.y }))) return;
@@ -287,6 +293,7 @@ async function logMarkerChange(
     if ((after.label ?? '') !== (before.label ?? '')) changes.push(`text "${before.label ?? ''}" → "${after.label ?? ''}"`);
     if (after.type !== before.type) changes.push(`stamp ${before.type} → ${after.type}`);
     if (input.color !== undefined && (input.color || null) !== before.color) changes.push(`color ${input.color || 'default'}`);
+    if (after.type === ICON_STAMP && input.icon !== undefined && (input.icon || null) !== before.icon) changes.push(`symbol ${input.icon}`);
     if (input.ref !== undefined && (input.ref?.type ?? null) + ':' + (input.ref?.id ?? null) !== before.refType + ':' + before.refId) {
         const ref = await refLogText(ctx, input.ref?.type, input.ref?.id);
         changes.push(ref ? `linked to ${ref}` : 'link removed');
@@ -502,7 +509,7 @@ r.get('/maps/:mapId/markers', {
 
 r.post('/maps/:mapId/markers', {
     summary: 'Markierung setzen',
-    description: 'DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.',
+    description: 'DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.',
     body: mapMarkerSchema,
     response: { status: 201, schema: schemas.MapMarker },
     errors: [400, 403, 404],
@@ -513,13 +520,14 @@ r.post('/maps/:mapId/markers', {
     const input = req.body as z.output<typeof mapMarkerSchema>;
     if (!canPlaceStamp(await loadSettings(ctx), input.type, ctx.isDm)) throw forbidden('You may not place this stamp.');
     await assertPlayerMarker(ctx, input.type, input.ref?.type, input.ref?.id);
+    assertIconMarker(input.type, input.icon);
     const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n FROM MapMarkers WHERE mapId = ?', [mapId]);
     if (Number(countRows[0]?.n ?? 0) >= MAX_MARKERS_PER_MAP) throw badRequest(`A map can have at most ${MAX_MARKERS_PER_MAP} markers.`);
     const id = await generateId();
     await ctx.pool.execute(
-        `INSERT INTO MapMarkers (id, mapId, campaignId, type, x, y, label, color, refType, refId, visibility, creatorId, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, mapId, ctx.campaignId, input.type, input.x, input.y, input.label || null, input.color || null,
+        `INSERT INTO MapMarkers (id, mapId, campaignId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, mapId, ctx.campaignId, input.type, input.x, input.y, input.label || null, input.color || null, input.type === ICON_STAMP ? input.icon ?? null : null,
             input.ref?.type ?? null, input.ref?.id ?? null, ctx.isDm ? input.visibility ?? 'all' : 'all', ctx.user.id, Date.now()],
     );
     if ((!ctx.isDm || (input.visibility ?? 'all') === 'all') && await isLoggable(ctx, map, { ...input, creatorId: ctx.user.id })) {
@@ -547,6 +555,7 @@ r.patch('/maps/:mapId/markers/:markerId', {
         const ref = input.ref !== undefined ? input.ref : { type: marker.refType, id: marker.refId };
         await assertPlayerMarker(ctx, input.type ?? marker.type, ref?.type, ref?.id);
     }
+    assertIconMarker(input.type ?? marker.type, input.icon !== undefined ? input.icon : marker.icon);
     const sets: string[] = [];
     const params: any[] = [];
     const set = (column: string, value: unknown) => { sets.push(`${column} = ?`); params.push(value); };
@@ -555,6 +564,7 @@ r.patch('/maps/:mapId/markers/:markerId', {
     if (input.y !== undefined) set('y', input.y);
     if (input.label !== undefined) set('label', input.label || null);
     if (input.color !== undefined) set('color', input.color || null);
+    if (input.icon !== undefined) set('icon', input.icon || null);
     if (input.ref !== undefined) { set('refType', input.ref?.type ?? null); set('refId', input.ref?.id ?? null); }
     if (input.visibility !== undefined && ctx.isDm) set('visibility', input.visibility);
     set('updatedAt', Date.now());

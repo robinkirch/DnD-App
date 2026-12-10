@@ -408,6 +408,9 @@
                 "number",
                 "null"
               ]
+            },
+            "loginLocked": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -415,7 +418,8 @@
             "characterName",
             "method",
             "canReset",
-            "temporaryPasswordExpiresAt"
+            "temporaryPasswordExpiresAt",
+            "loginLocked"
           ]
         }
       },
@@ -488,8 +492,17 @@
                   "enum": [
                     "tavern",
                     "barbar",
+                    "bard",
+                    "druid",
+                    "warlock",
+                    "fighter",
+                    "cleric",
+                    "wizard",
+                    "monk",
+                    "paladin",
+                    "rogue",
                     "ranger",
-                    "cleric"
+                    "sorcerer"
                   ],
                   "description": "Design der Kampagnenseiten, das dieser Spieler gewählt hat"
                 }
@@ -4348,7 +4361,8 @@
                 "cave",
                 "ship",
                 "tower",
-                "star"
+                "star",
+                "icon"
               ]
             }
           }
@@ -4383,6 +4397,7 @@
               "ship",
               "tower",
               "star",
+              "icon",
               "player"
             ]
           },
@@ -4399,6 +4414,12 @@
             ]
           },
           "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
             "type": [
               "string",
               "null"
@@ -4479,6 +4500,7 @@
           "y",
           "label",
           "color",
+          "icon",
           "visibility",
           "creatorName",
           "mine",
@@ -10377,8 +10399,17 @@
                     "enum": [
                       "tavern",
                       "barbar",
+                      "bard",
+                      "druid",
+                      "warlock",
+                      "fighter",
+                      "cleric",
+                      "wizard",
+                      "monk",
+                      "paladin",
+                      "rogue",
                       "ranger",
-                      "cleric"
+                      "sorcerer"
                     ]
                   }
                 },
@@ -10703,6 +10734,108 @@
                 },
                 "required": [
                   "event"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/characters/{username}/start-items": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Startausrüstung übernehmen",
+        "description": "Eigener Charakter oder DM. Legt die Startgegenstände des gewählten Katalog-Eintrags (`id` = `<katalog>:<eintrag>`, z. B. Klasse oder Hintergrund) einmal ins Hauptinventar: Grimoire-Item gleichen Namens (ohne Groß/klein), sonst freies Item. 400, wenn der Eintrag nicht gewählt ist, keine Startgegenstände hat oder schon übernommen wurde. Steht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,63}:[A-Za-z0-9_-]{1,64}$"
+                  }
+                },
+                "required": [
+                  "id"
                 ]
               }
             }
@@ -12235,10 +12368,11 @@
                         "cave",
                         "ship",
                         "tower",
-                        "star"
+                        "star",
+                        "icon"
                       ]
                     },
-                    "maxItems": 12
+                    "maxItems": 13
                   }
                 }
               }
@@ -12738,7 +12872,7 @@
           "Maps"
         ],
         "summary": "Markierung setzen",
-        "description": "DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
+        "description": "DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
         "security": [
           {
             "bearerAuth": []
@@ -12783,6 +12917,7 @@
                       "ship",
                       "tower",
                       "star",
+                      "icon",
                       "player"
                     ]
                   },
@@ -12844,6 +12979,13 @@
                       "all",
                       "dm"
                     ]
+                  },
+                  "icon": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[a-z0-9-]{1,64}$"
                   }
                 },
                 "required": [
@@ -12968,6 +13110,7 @@
                       "ship",
                       "tower",
                       "star",
+                      "icon",
                       "player"
                     ]
                   },
@@ -13029,6 +13172,13 @@
                       "all",
                       "dm"
                     ]
+                  },
+                  "icon": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[a-z0-9-]{1,64}$"
                   }
                 }
               }
@@ -14766,7 +14916,7 @@
           "Campaigns"
         ],
         "summary": "Passwort-Wiederherstellung der Spieler (nur DM)",
-        "description": "Spieler der Kampagne mit ihrer Methode. `canReset`: der DM kann ein Einmal-Passwort erzeugen (Methode \"dm\").",
+        "description": "Spieler der Kampagne mit ihrer Methode. `canReset`: der DM kann ein Einmal-Passwort erzeugen (Methode \"dm\"). `loginLocked`: nach zu vielen Fehlversuchen gesperrt.",
         "security": [
           {
             "bearerAuth": []
@@ -14822,7 +14972,7 @@
           "Campaigns"
         ],
         "summary": "Einmal-Passwort für einen Spieler erzeugen (nur DM)",
-        "description": "Nur für Spieler mit Methode \"dm\" (nicht für Accounts mit Rolle \"dm\"). Das Passwort wird **nur in dieser Antwort** gezeigt, gilt einmal und läuft nach 24 h ab. Das bisherige Passwort bleibt gültig. Nach der Anmeldung damit muss der Spieler ein neues Passwort setzen. Der Vorgang steht im Kampagnenprotokoll.",
+        "description": "Nur für Spieler mit Methode \"dm\" (nicht für Accounts mit Rolle \"dm\"). Das Passwort wird **nur in dieser Antwort** gezeigt, gilt einmal und läuft nach 24 h ab. Das bisherige Passwort bleibt gültig. Nach der Anmeldung damit muss der Spieler ein neues Passwort setzen. Eine Login-Sperre wegen Fehlversuchen wird aufgehoben. Der Vorgang steht im Kampagnenprotokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -14879,6 +15029,73 @@
           },
           "409": {
             "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Zu viele Anfragen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/players/{username}/login-lock": {
+      "delete": {
+        "tags": [
+          "Campaigns"
+        ],
+        "summary": "Login-Sperre eines Spielers aufheben (nur DM)",
+        "description": "Nach zu vielen falschen Anmeldungen ist ein Spieler für einige Minuten gesperrt (je IP). Der DM hebt das auf; Passwörter bleiben unverändert.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
             "content": {
               "application/json": {
                 "schema": {

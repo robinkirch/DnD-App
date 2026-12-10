@@ -130,3 +130,6 @@ dnd-app-frontend/public/assets/dice-box/
 
 # --- Interne Planung (Preise, Schwachstellen) – nicht ins öffentliche Repository ---
 docs/intern/
+
+# Ablage des Users für neue Bilder (Originale, werden aufbereitet ins Projekt übernommen)
+tmp-images/

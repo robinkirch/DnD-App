@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
 import { Armchair, Minus, Plus, RotateCcw } from 'lucide-react';
 import { MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, type MapFogMode } from '@tavern/shared';
 import type { MapMarker, MapStroke } from '@tavern/shared/schemas';
@@ -35,9 +35,13 @@ const MAX_ZOOM = 14;
 
 /** Platz rund um die Karte (px), den schwebende Leisten brauchen; gilt ab `lg`, darunter `TABLE_PADDING`. */
 export interface TableInsets { left: number; right: number; top: number; bottom: number }
+/** Inhalt an der Stelle des mittleren unteren Blatts auf dem Tisch (Charakterbogen), Maße in Tischeinheiten (`SHEET`). */
+export type TableSheet = ReactNode;
 const TABLE_PADDING = 28;
 /** Maße des Tischbilds (public/table, erzeugt mit docs/intern/kartentisch/gezeichnet/export.cjs): Bild mit Teppich, Platz für die Karte, Papierrand. */
 const TABLE = { w: 2700, h: 1960, mapW: 1100, mapH: 700, border: 18 };
+/** Mittleres unteres Blatt im Tischbild, in Tischeinheiten ab der Mitte. */
+const SHEET = { x: -100, y: 368, w: 200, h: 144 };
 /** Schmaler (Handy) liegt die Karte ohne Tisch im Rahmen. */
 const TABLE_MIN_WIDTH = 640;
 const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
@@ -57,7 +61,7 @@ const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
  * bewegt nur über die eine Transformation der Karte, damit nichts ruckelt; hell/dunkel über `data-tavern`.
  * Für eine andere Karte einen neuen `key` setzen. Ein neues Bild allein (Nebel geändert) lässt Zoom und Ausschnitt stehen.
  */
-export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, className, ref }: {
+export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, sheet, className, ref }: {
     imageUrl: string | null;
     markers: MapMarker[];
     selectedId: string | null;
@@ -77,6 +81,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
     fogBrush?: number;
     onFog?: (mode: MapFogMode, points: number[]) => void;
     table?: TableInsets;
+    sheet?: TableSheet;
     /** Höhe der Karte (Standard: an die Fensterhöhe angepasst). */
     className?: string;
     ref?: Ref<MapCanvasHandle>;
@@ -369,6 +374,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             onPointerMove={fogMode ? moveBrush : undefined}
             onPointerLeave={() => { if (brushRing.current) brushRing.current.style.opacity = '0'; }}
             data-testid="map-canvas"
+            data-no-menu
             data-tool={tool}
             data-table={hasTable}
             data-zoom={view.z.toFixed(3)}
@@ -381,6 +387,11 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                             <div className={cn('tk-table', portrait && 'rotate-90')} style={{ width: TABLE.w, height: TABLE.h, left: -TABLE.w / 2, top: -TABLE.h / 2 }} />
                         </div>
                         <div className="absolute bg-[#f6e3bd]" style={{ inset: -TABLE.border * unit, borderRadius: 4 * unit, boxShadow: `0 ${6 * unit}px ${16 * unit}px rgb(40 18 8 / .5)` }} />
+                    </div>
+                )}
+                {hasTable && world.w > 0 && sheet && (
+                    <div className="absolute left-1/2 top-1/2 h-0 w-0" style={{ transform: `scale(${unit})${portrait ? ' rotate(90deg)' : ''}` }}>
+                        <div className="absolute" data-map-control style={{ left: SHEET.x, top: SHEET.y, width: SHEET.w, height: SHEET.h }}>{sheet}</div>
                     </div>
                 )}
                 {imageUrl && (
@@ -414,7 +425,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                 {markers.map(marker => {
                     const pos = dragPos?.id === marker.id ? dragPos : marker;
                     // Spielerfiguren stehen mittig auf dem Punkt, Stempel stecken mit der Spitze darin
-                    const centered = marker.type === 'player';
+                    const centered = marker.type === 'player' || marker.type === 'icon';
                     const active = marker.id === selectedId || dragPos?.id === marker.id;
                     const fontSize = active ? Math.max(12, labelPx) : labelPx;
                     return (

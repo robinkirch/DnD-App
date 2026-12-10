@@ -306,3 +306,43 @@ button.tv-book:hover { transform: translateY(-6px); }
 .tk-table { position: absolute; background: url('/table/table-dark.webp') 0 0 / 100% 100% no-repeat; }
 html[data-tavern='light'] .tk-floor { background-image: url('/table/floor-light.webp'); }
 html[data-tavern='light'] .tk-table { background-image: url('/table/table-light.webp'); }
+
+/* ---------- Charakterbogen als Blatt auf dem Kartentisch (character/table-sheet.tsx), Tisch-Einheiten ---------- */
+.tk-sheet { transition: transform .25s ease, filter .25s ease; filter: drop-shadow(0 4px 5px rgb(40 18 8 / .4)); transform: rotate(-1.2deg); }
+.tk-sheet:hover, .tk-sheet:focus-visible { transform: rotate(-1.2deg) translateY(-6px) scale(1.04); filter: drop-shadow(0 12px 12px rgb(40 18 8 / .45)); }
+.tk-sheet:focus-visible .tk-sheet-paper { box-shadow: 0 0 0 5px #d9a441; }
+.tk-sheet-lifted { transform: rotate(0deg) translateY(-10px) scale(1.06); }
+.tk-sheet-paper {
+    background:
+        radial-gradient(ellipse at 20% 15%, rgb(255 250 235 / .7), transparent 55%),
+        radial-gradient(ellipse at 85% 90%, rgb(170 120 60 / .28), transparent 60%),
+        linear-gradient(170deg, #f8ecd0, #ecd6a8 70%, #e2c48e);
+    box-shadow: inset 0 0 18px rgb(140 90 40 / .35), inset 0 0 0 1px rgb(120 80 40 / .25);
+}
+.tk-seal { pointer-events: none; }
+.tk-seal-half, .tk-seal-mark { position: absolute; inset: 0; border-radius: 47% 53% 50% 48% / 52% 46% 54% 48%; }
+.tk-seal-half {
+    background: radial-gradient(circle at 38% 32%, #d2404f 0, #a51f2e 38%, #7a1220 75%, #5e0c17 100%);
+    box-shadow: inset 0 -3px 4px rgb(0 0 0 / .35), inset 0 3px 3px rgb(255 160 160 / .35), 0 3px 4px rgb(40 0 0 / .45);
+    transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .5s ease;
+}
+/* Riss leicht gezackt */
+.tk-seal-l { clip-path: polygon(0 0, 52% 0, 46% 22%, 55% 41%, 45% 60%, 54% 79%, 48% 100%, 0 100%); }
+.tk-seal-r { clip-path: polygon(52% 0, 100% 0, 100% 100%, 48% 100%, 54% 79%, 45% 60%, 55% 41%, 46% 22%); }
+.tk-seal-mark {
+    display: flex; align-items: center; justify-content: center; inset: 7px; border: 2px solid rgb(70 5 15 / .55);
+    font: 700 20px/1 'Playfair Display', serif; color: #6d0f1c; text-shadow: 0 1px 0 rgb(255 170 170 / .5), 0 -1px 0 rgb(40 0 0 / .45);
+    transition: opacity .25s ease;
+}
+.tk-seal-breaking { animation: tk-seal-shake .14s ease 2; }
+.tk-seal-breaking .tk-seal-l, .tk-seal-open .tk-seal-l { transform: translate(-14px, 10px) rotate(-38deg); opacity: 0; }
+.tk-seal-breaking .tk-seal-r, .tk-seal-open .tk-seal-r { transform: translate(14px, 12px) rotate(34deg); opacity: 0; }
+.tk-seal-breaking .tk-seal-l, .tk-seal-breaking .tk-seal-r { transition-delay: .2s; }
+.tk-seal-breaking .tk-seal-mark, .tk-seal-open .tk-seal-mark { opacity: 0; }
+.tk-seal-sealing { animation: tk-seal-press .42s cubic-bezier(.2, 1.5, .5, 1); }
+@keyframes tk-seal-shake { 0%, 100% { transform: rotate(0); } 33% { transform: rotate(-8deg); } 66% { transform: rotate(8deg); } }
+@keyframes tk-seal-press { from { transform: scale(1.7); opacity: 0; } 60% { opacity: 1; } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+    .tk-sheet, .tk-seal-half, .tk-seal-mark { transition: none; }
+    .tk-seal-breaking, .tk-seal-sealing { animation: none; }
+}

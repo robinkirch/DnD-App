@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, VALUE_TYPES,
+    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
 } from './types';
 
 /**
@@ -12,7 +12,11 @@ import {
 const key = z.string().trim().min(1).max(64);
 const label = z.union([z.string().max(300), z.record(z.string(), z.string().max(300))]);
 const formula = z.string().max(2000);
-const choiceOption = z.union([z.string().max(100), z.number(), z.object({ key: z.string().max(100), label: label.optional() }).loose()]);
+/** Beschreibungen (Kataloge, Merkmale): länger als ein Label. */
+const longLabel = z.union([z.string().max(8000), z.record(z.string(), z.string().max(8000))]);
+/** Symbol (`lucide:…`, `emblem:…`, Data-URI eines kleinen Bildes). */
+const icon = z.string().max(TEMPLATE_ICON_MAX);
+const choiceOption = z.union([z.string().max(100), z.number(), z.object({ key: z.string().max(100), label: label.optional(), icon: icon.optional() }).loose()]);
 
 export const modifierSchema = z.object({
     target: z.string().min(1).max(130),
@@ -70,6 +74,30 @@ export const gameTemplateSchema = z.object({
         checkBonus: formula.optional(),
         hidden: z.boolean().optional(),
     }).loose()).max(500),
+    catalogs: z.array(z.object({
+        key,
+        label,
+        disabled: z.boolean().optional(),
+        parent: z.string().max(64).optional(),
+        allowCustom: z.boolean().optional(),
+        featureList: z.string().max(64).optional(),
+        entries: z.array(z.object({
+            key,
+            label,
+            description: longLabel.optional(),
+            icon: icon.optional(),
+            parent: z.string().max(64).optional(),
+            modifiers: z.array(modifierSchema).max(50).optional(),
+            features: z.array(z.object({
+                key,
+                label,
+                description: longLabel.optional(),
+                if: formula.optional(),
+                modifiers: z.array(modifierSchema).max(30).optional(),
+            }).loose()).max(80).optional(),
+            items: z.array(z.object({ name: z.string().trim().min(1).max(200), quantity: z.number().int().min(1).max(999).optional() }).loose()).max(60).optional(),
+        }).loose()).max(300),
+    }).loose()).max(20).optional(),
     functions: z.array(z.object({ key, params: z.array(z.string().max(64)).max(10), formula }).loose()).max(100).optional(),
     tables: z.array(z.object({ key, label: label.optional(), rows: z.record(z.string(), z.union([z.number(), z.string().max(200)])) }).loose()).max(100).optional(),
     checks: z.array(z.object({
@@ -151,6 +179,7 @@ export const gameTemplateSchema = z.object({
         columns: z.array(z.array(z.object({
             block: z.enum(BLOCK_TYPES),
             title: label.optional(),
+            icon: icon.optional(),
             source: z.union([z.string().max(64), z.array(z.string().max(64)).max(100)]).optional(),
             show: z.enum(['value', 'mod']).optional(),
             columns: z.number().int().min(1).max(4).optional(),
@@ -203,6 +232,9 @@ export const updateCampaignTemplateSchema = z.object({
 
 /** PUT /campaigns/:id/characters/:username */
 export const saveCharacterSchema = z.object({ data: z.record(z.string(), z.unknown()) });
+
+/** POST /campaigns/:id/characters/:username/start-items – Startausrüstung eines gewählten Katalog-Eintrags (`<katalog>:<eintrag>`). */
+export const startItemsSchema = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,63}:[A-Za-z0-9_-]{1,64}$/) });
 
 export const rollSourceSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('value'), key: z.string().max(64) }),

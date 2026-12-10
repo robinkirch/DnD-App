@@ -39,6 +39,67 @@ test.describe('Charakterbogen (Spielerin)', () => {
         await page.getByTestId('toggle-edit').click();
     });
 
+    test('Klassen-Medaillon auf der Flagge und neben der Klasse, kein Kontextmenü auf Bildern', async ({ page, seed }) => {
+        await openCharacter(page, seed.campaignId);
+        const klasse = String((await annaCharacter(seed.campaignId)).data.values.klasse ?? 'barbar');
+        const expected: Record<string, string> = { barbar: 'barbarian', magier: 'wizard', schurke: 'rogue', kaempfer: 'fighter' };
+        const emblem = page.getByTestId('sheet-portrait').getByTestId('sheet-flag').getByTestId('sheet-emblem');
+        await expect(emblem).toBeVisible();
+        if (expected[klasse]) await expect(emblem).toHaveAttribute('data-emblem', expected[klasse]);
+        await expect(page.getByTestId('sheet-value-klasse').getByTestId('sheet-emblem-inline')).toBeVisible();
+        // Bild ist geladen (Datei liegt unter /classes)
+        await expect.poll(() => emblem.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+        // Rechtsklick auf ein Bild: Browser-Menü wird unterdrückt
+        const prevented = await emblem.evaluate(img => !img.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+        expect(prevented).toBe(true);
+    });
+
+    test('Klasse, Unterklasse und Spezies aus Katalogen: Auswahl, Details, Startausrüstung', async ({ page, seed }) => {
+        const anna = await Api.as('anna');
+        const before = (await annaCharacter(seed.campaignId)).data.values;
+        const itemsBefore = new Set((await anna.get<{ id: string }[]>(`campaigns/${seed.campaignId}/inventory`)).map(i => i.id));
+        try {
+            await openCharacter(page, seed.campaignId);
+            await page.getByTestId('toggle-edit').click();
+            await page.getByTestId('choice-klasse').click();
+            await page.getByRole('option', { name: 'Kämpfer' }).click();
+            // Unterklassen passen zur Klasse
+            await page.getByTestId('choice-unterklasse').click();
+            await expect(page.getByRole('option', { name: 'Champion' })).toBeVisible();
+            await expect(page.getByRole('option', { name: 'Pfad des Berserkers' })).toHaveCount(0);
+            await page.getByRole('option', { name: 'Champion' }).click();
+            await page.getByTestId('choice-spezies').click();
+            await page.getByRole('option', { name: 'Zwerg' }).click();
+            await expect(page.getByTestId('save-status')).toContainText(T('Saved'), { timeout: 15_000 });
+            expect((await annaCharacter(seed.campaignId)).data.values).toMatchObject({ klasse: 'kaempfer', unterklasse: 'champion', spezies: 'zwerg' });
+            await page.getByTestId('toggle-edit').click();
+
+            // Merkmale der Spezies erscheinen als Chips, Resistenz aus dem Katalog
+            await expect(page.getByTestId('character-sheet')).toContainText('Zwergische Widerstandskraft');
+            // Details der Klasse mit Merkmalen und Startausrüstung
+            await page.getByTestId('catalog-value-klasse').click();
+            const detail = page.getByTestId('catalog-detail');
+            await expect(detail).toHaveAttribute('data-entry', 'kaempfer');
+            await expect(detail.locator('[data-testid=catalog-feature][data-active=true]').first()).toBeVisible();
+            await expect(detail.locator('[data-testid=catalog-feature][data-active=false]').first()).toBeVisible();
+            await detail.getByTestId('catalog-take-items').click();
+            await expect(detail).toBeHidden();
+            await expect.poll(async () => (await anna.get<{ name: string }[]>(`campaigns/${seed.campaignId}/inventory`)).map(i => i.name)).toContain('Kettenpanzer');
+            // ein zweites Mal geht nicht
+            await page.getByTestId('catalog-value-klasse').click();
+            await expect(page.getByTestId('catalog-items-taken')).toBeVisible();
+            await expect(page.getByTestId('catalog-take-items')).toHaveCount(0);
+            await page.keyboard.press('Escape');
+        } finally {
+            const added = (await anna.get<{ id: string }[]>(`campaigns/${seed.campaignId}/inventory`)).filter(i => !itemsBefore.has(i.id));
+            for (const item of added) await anna.delete(`campaigns/${seed.campaignId}/inventory/items/${item.id}`);
+            await anna.put(`campaigns/${seed.campaignId}/characters/${USERS.anna.username}`, {
+                data: { values: { klasse: before.klasse, unterklasse: before.unterklasse ?? '', spezies: before.spezies ?? '' } },
+            });
+            await anna.dispose();
+        }
+    });
+
     test('Design wählen: gilt sofort und nach dem Neuladen', async ({ page, seed }) => {
         await openCharacter(page, seed.campaignId);
         await page.getByTestId('design-picker').click();

@@ -9,6 +9,15 @@
 html[data-room='barbar'] { --cr-a: #7a1418; --cr-b: #a3262a; --cr-c: #4b0a0d; --cr-e: #d0605a; --cr-hl: #efb9a8; --cr-primary: 357.6 71.8% 27.8%; }
 html[data-room='ranger'] { --cr-a: #1f4423; --cr-b: #336136; --cr-c: #122b15; --cr-e: #86a86a; --cr-hl: #c4d393; --cr-primary: 126.5 37.4% 19.4%; }
 html[data-room='cleric'] { --cr-a: #1c3a66; --cr-b: #2f578f; --cr-c: #10233f; --cr-e: #86a6cc; --cr-hl: #b9d2de; --cr-primary: 215.7 56.9% 25.5%; }
+html[data-room='bard'] { --cr-a: #8e2443; --cr-b: #b2385c; --cr-c: #551628; --cr-e: #c88397; --cr-hl: #ddbbc5; --cr-primary: 342.5 59.6% 34.9%; }
+html[data-room='druid'] { --cr-a: #4c5a18; --cr-b: #6e802a; --cr-c: #2e360e; --cr-e: #a5b761; --cr-hl: #d5dcbc; --cr-primary: 72.7 57.9% 22.4%; }
+html[data-room='warlock'] { --cr-a: #124a48; --cr-b: #22726f; --cr-c: #0b2c2b; --cr-e: #5fbab6; --cr-hl: #bbdddc; --cr-primary: 177.9 60.9% 18.0%; }
+html[data-room='fighter'] { --cr-a: #45525e; --cr-b: #5f6e7c; --cr-c: #293138; --cr-e: #949ea8; --cr-hl: #c8ccd0; --cr-primary: 208.8 15.3% 32.0%; }
+html[data-room='wizard'] { --cr-a: #2c2a72; --cr-b: #413f95; --cr-c: #1a1944; --cr-e: #7e7cb9; --cr-hl: #c0bfd9; --cr-primary: 241.7 46.2% 30.6%; }
+html[data-room='monk'] { --cr-a: #9a4a12; --cr-b: #c16423; --cr-c: #5c2c0b; --cr-e: #d29a73; --cr-hl: #e2c8b6; --cr-primary: 24.7 79.1% 33.7%; }
+html[data-room='paladin'] { --cr-a: #7d6010; --cr-b: #a68220; --cr-c: #4b3a0a; --cr-e: #c9ac5d; --cr-hl: #e2d6b6; --cr-primary: 44.0 77.3% 27.6%; }
+html[data-room='rogue'] { --cr-a: #25242a; --cr-b: #403f48; --cr-c: #161619; --cr-e: #888792; --cr-hl: #cbcace; --cr-primary: 250.0 7.7% 15.3%; }
+html[data-room='sorcerer'] { --cr-a: #6e1a58; --cr-b: #942c79; --cr-c: #421035; --cr-e: #bd64a6; --cr-hl: #ddbbd4; --cr-primary: 315.7 61.8% 26.7%; }
 :root { --cr-ink: #2a160d; --cr-soft: #5a3a25; --cr-line: #b98f5b80; --cr-edge: #a67b49; --cr-box: #fffaea99; --cr-gold: #f3c674; --cr-cream: #fdeccb; --cr-paper: url('/campaign/paper-l.webp'); }
 html[data-tavern='dark'] { --cr-box: #fff6dd66; --cr-paper: url('/campaign/paper-d.webp'); }
 
@@ -112,7 +121,8 @@ html[data-tavern='dark'] .cr-scene {
 .cr-subr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.625rem; margin-bottom: 0.75rem; }
 .cr-subr .cr-pick { margin-left: auto; }
 .cr-who.cr-who { width: auto; min-width: 13.125rem; max-width: 100%; }
-.cr-menu { width: 20.625rem; max-width: calc(100vw - 1.5rem); }
+.cr-menu { width: 20.625rem; max-width: calc(100vw - 1.5rem); max-height: var(--radix-dropdown-menu-content-available-height); overflow-y: auto; }
+@media (min-width: 900px) { .cr-menu { width: 41.25rem; } .cr-menu [role="group"] { display: grid; grid-template-columns: 1fr 1fr; } }
 .cr-menu .cr-thumb { width: 3rem; height: 3rem; }
 
 /* ---------- Milchglas; .cr-plain = schlichte Pergamentfläche für Hinweise ---------- */
@@ -137,16 +147,27 @@ html[data-tavern='dark'] .cr-glass { border-color: #ffffff2e; background: linear
 .cr-rib::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--cr-b), var(--cr-a) 40%, var(--cr-c)); clip-path: polygon(0 0, 100% 0, calc(100% - 0.8125rem) 50%, 100% 100%, 0 100%); }
 .cr-rib::after { content: ''; position: absolute; left: 0; top: 100%; width: 0.5625rem; height: 0.5rem; background: var(--cr-c); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .cr-rib svg { color: var(--cr-gold); width: 1.375rem; height: 1.375rem; flex: none; }
+.cr-rib img.cr-rib-icon { width: 1.5rem; height: 1.5rem; flex: none; border-radius: 50%; object-fit: cover; }
 .cr-wm { position: absolute; pointer-events: none; opacity: .5; max-width: none; }
 .cr-soft { font-size: 0.875rem; color: var(--cr-soft); }
 .cr-info { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 0.875rem; min-height: 13.4375rem; }
 .cr-info > div:last-child { position: relative; font-size: 0.9375rem; }
 .cr-info .cr-wm { right: 0; bottom: -0.5rem; width: 100%; }
 .cr-por { position: relative; align-self: start; }
-.cr-por > img { display: block; width: 100%; border-radius: 0.5rem; }
-.cr-por > .cr-face { position: absolute; left: 6.6%; top: 6%; width: 86.8%; height: 86.6%; display: grid; place-items: center; object-fit: cover; border-radius: 0; color: var(--cr-gold); background: linear-gradient(var(--cr-b), var(--cr-c)); clip-path: polygon(8% 0, 92% 0, 92% 3%, 100% 8%, 100% 92%, 92% 97%, 92% 100%, 8% 100%, 8% 97%, 0 92%, 0 8%, 8% 3%); }
+.cr-por > .cr-por-frame { position: relative; z-index: 1; display: block; width: 100%; pointer-events: none; user-select: none; }
+/* Bild nur im Loch des Rahmens: Maske = Form des Lochs (etwas größer, liegt unter dem Rahmen) */
+.cr-por > .cr-face { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; color: var(--cr-gold); background: linear-gradient(var(--cr-b), var(--cr-c)); -webkit-mask: url(/campaign/portrait-mask.png) center / 100% 100% no-repeat; mask: url(/campaign/portrait-mask.png) center / 100% 100% no-repeat; }
+.cr-face > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cr-face svg { width: 60%; height: 60%; }
-.cr-por > .cr-pen { position: absolute; left: 30%; width: 38.8%; top: 85.4%; filter: drop-shadow(0 0.25rem 0.25rem #0007); }
+.cr-por > .cr-pen { position: absolute; z-index: 2; left: 30%; width: 38.8%; top: 85.4%; filter: drop-shadow(0 0.25rem 0.25rem #0007); }
+.cr-pen > img { display: block; width: 100%; }
+.cr-pen > .cr-pen-emblem { position: absolute; left: 50%; top: 8%; width: 58%; transform: translateX(-50%); border-radius: 50%; filter: drop-shadow(0 2px 3px #0008); }
+.cr-por > .cr-pen.cr-pen-flag { width: 56%; left: 22%; top: 78%; }
+.cr-pen > .cr-pen-glyph { aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; color: var(--cr-gold); background: radial-gradient(circle at 40% 35%, #5a3a1e, #24130a 75%); box-shadow: inset 0 0 0 2px #c99a52, inset 0 0 0 0.25rem #24130a; }
+.cr-pen-glyph > svg { width: 58%; height: 58%; }
+.cr-pen-glyph > img { width: 100%; height: 100%; object-fit: cover; }
+.cr-emblem-sm:is(svg) { color: var(--cr-gold); border-radius: 0; }
+.cr-emblem-sm { display: inline-block; width: 1.35em; height: 1.35em; margin-right: 0.3em; vertical-align: -0.35em; border-radius: 50%; }
 .cr-kv { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; min-height: 2rem; padding: 3px 0; border-bottom: 1px solid var(--cr-line); }
 .cr-kv:last-of-type { border: 0; }
 .cr-kv dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; min-width: 0; }

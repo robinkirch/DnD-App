@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import {
     applyAdvancement, applyPhaseResults, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
-    parseDice, resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, trackStatus, validateTemplate,
+    optionEmblem, parseDice, parseIcon, pendingStartItems, valueOptions, resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, TEMPLATE_EMBLEMS, trackStatus, validateTemplate,
     type GameTemplate,
 } from '@tavern/shared';
 import { gameTemplateSchema } from '@tavern/shared/schemas';
@@ -63,6 +63,19 @@ describe('Mitgelieferte Vorlagen', () => {
 
     it('enthält mindestens die festen Vorlagen', () => {
         expect(templateFiles.flat()).toEqual(expect.arrayContaining(['dnd5e.json', 'pendragon.json', 'pendragon-1988.json', 'empty.json']));
+    });
+
+    it('D&D: jede Klasse hat ein Symbol (Katalog), Symbole bleiben beim Prüfen erhalten', () => {
+        const klassen = dnd.catalogs!.find(c => c.key === 'klasse')!;
+        const emblems = klassen.entries.map(e => optionEmblem(e));
+        expect(emblems).toHaveLength(12);
+        expect(new Set(emblems)).toEqual(new Set(TEMPLATE_EMBLEMS));
+        const parsed = gameTemplateSchema.parse(dnd) as GameTemplate;
+        expect(valueOptions(parsed, parsed.values!.find(v => v.key === 'klasse')!).map(o => optionEmblem(o))[0]).toBe('barbarian');
+        expect(optionEmblem({ key: 'x', icon: 'unbekannt' })).toBeNull();
+        expect(parseIcon('lucide:Axe')).toEqual({ kind: 'lucide', name: 'Axe' });
+        expect(parseIcon('lucide:<script>')).toBeNull();
+        expect(parseIcon('data:image/svg+xml;base64,AAAA')).toBeNull();
     });
 
     it.each(templateFiles)('%s ist gültig (Struktur und Inhalt)', file => {
@@ -200,5 +213,67 @@ describe('Prüfung und Bereinigung', () => {
         const diff = diffTemplates(dnd, next);
         expect(diff.added).toContain('values.glueck');
         expect(diff.removed).toContain('values.gesinnung');
+    });
+});
+
+describe('Kataloge (Klassen, Unterklassen, Spezies, Hintergründe)', () => {
+    const empty = () => ({ values: {}, lists: {}, resources: {} }) as any;
+    const character = (values: Record<string, unknown>) =>
+        sanitizeCharacterData(dnd, { values: { stufe: 1, str: 16, ges: 14, kon: 16, tp_basis: 12, ...values }, lists: {}, resources: {} }, empty(), { isDm: true });
+
+    it('wandelt alte Freitexte über den Namen in Schlüssel um, Unbekanntes bleibt als eigener Text', () => {
+        const data = character({ klasse: 'barbar', unterklasse: 'Pfad des Berserkers', spezies: 'Zwerg', hintergrund: 'Seefahrer' });
+        expect(data.values).toMatchObject({ klasse: 'barbar', unterklasse: 'pfad_berserker', spezies: 'zwerg', hintergrund: 'Seefahrer' });
+        expect(character({ klasse: 'Unbekannt' }).values.klasse).not.toBe('Unbekannt');
+    });
+
+    it('Klasse, Spezies und Hintergrund wirken auf Werte, Felder, Merkmale und Resistenzen', () => {
+        const sheet = computeSheet(dnd, character({ klasse: 'barbar', unterklasse: 'pfad_berserker', spezies: 'zwerg', hintergrund: 'soldat', stufe: 5, tp_basis: 40 }));
+        expect(sheet.errors).toEqual([]);
+        expect(sheet.values.rk_basis.value).toBe(15);          // 10 + GES 2 + KON 3 (Ungerüstete Verteidigung)
+        expect(sheet.values.bewegung.value).toBe(12);          // Schnelle Bewegung ab Stufe 5
+        expect(sheet.resources.tp.max).toBe(45);               // Zwergische Zähigkeit
+        const labels = sheet.chips.merkmale.map(c => c.label);
+        expect(labels).toEqual(expect.arrayContaining(['Kampfrausch', 'Schnelle Bewegung', 'Raserei', 'Wilder Angreifer']));
+        expect(labels).not.toContain('Wilder Instinkt');      // erst ab Stufe 7
+        expect(sheet.chips.resistenzen).toEqual([{ key: 'gift', label: 'Gift', source: 'Zwerg' }]);
+        expect(sheet.catalogs.unterklasse.features.find(f => f.key === 'achtloser_zorn')?.active).toBe(false);
+    });
+
+    it('Unterklasse einer anderen Klasse wirkt nicht und wird markiert', () => {
+        const sheet = computeSheet(dnd, character({ klasse: 'magier', unterklasse: 'pfad_berserker', stufe: 3 }));
+        expect(sheet.catalogs.unterklasse.parentMismatch).toBe(true);
+        expect(sheet.chips.merkmale.map(c => c.label)).not.toContain('Raserei');
+    });
+
+    it('Abstammung und weitere Unterklassen wirken mit Stufe; fremde Abstammung wirkt nicht', () => {
+        const sheet = computeSheet(dnd, character({ klasse: 'paladin', unterklasse: 'eid_ruhm', spezies: 'elf', abstammung: 'waldelf', stufe: 7 }));
+        expect(sheet.errors).toEqual([]);
+        expect(sheet.values.bewegung.value).toBe(13.5);        // 9 + Waldelf 1,5 + Aura der Eile 3
+        const tief = computeSheet(dnd, character({ klasse: 'kleriker', unterklasse: 'domaene_krieg', spezies: 'tiefling', abstammung: 'infernalisch', stufe: 17 }));
+        expect(tief.chips.resistenzen.map(c => c.key)).toEqual(['wucht', 'stich', 'hieb', 'feuer']);
+        expect(computeSheet(dnd, character({ klasse: 'kleriker', unterklasse: 'domaene_krieg', stufe: 16 })).chips.resistenzen).toEqual([]);
+        const fremd = computeSheet(dnd, character({ klasse: 'kaempfer', spezies: 'mensch', abstammung: 'waldelf' }));
+        expect(fremd.catalogs.abstammung.parentMismatch).toBe(true);
+        expect(fremd.values.bewegung.value).toBe(9);
+        const subclasses = dnd.catalogs!.find(c => c.key === 'unterklasse')!.entries;
+        expect(new Set(subclasses.map(e => e.parent)).size).toBe(12);
+        expect(subclasses.every(e => subclasses.filter(s => s.parent === e.parent).length === 4)).toBe(true);
+    });
+
+    it('Startausrüstung: offen je Klasse/Hintergrund, nach Übernahme nicht mehr', () => {
+        const data = character({ klasse: 'kaempfer', hintergrund: 'weiser' });
+        expect(pendingStartItems(dnd, data).map(p => p.id)).toEqual(['klasse:kaempfer', 'hintergrund:weiser']);
+        expect(pendingStartItems(dnd, { ...data, startItems: ['klasse:kaempfer'] }).map(p => p.id)).toEqual(['hintergrund:weiser']);
+    });
+
+    it('ausgeschalteter Katalog wirkt nicht, Prüfung meldet falsche Verweise', () => {
+        const off = { ...dnd, catalogs: dnd.catalogs!.map(c => (c.key === 'spezies' ? { ...c, disabled: true } : c)) };
+        const sheet = computeSheet(off, character({ klasse: 'barbar', spezies: 'zwerg' }));
+        expect(sheet.catalogs.spezies).toBeUndefined();
+        expect(sheet.chips.resistenzen).toEqual([]);
+        const broken = { ...dnd, catalogs: [...dnd.catalogs!, { key: 'gibtsnicht', label: 'X', parent: 'auchnicht', featureList: 'rettungswuerfe', entries: [{ key: 'a', label: 'A', features: [{ key: 'f', label: 'F', if: 'stufe >=' }] }] }] };
+        const errors = validateTemplate(broken as GameTemplate).filter(i => i.level === 'error').map(i => i.path);
+        expect(errors.some(p => p.startsWith('catalogs['))).toBe(true);
     });
 });

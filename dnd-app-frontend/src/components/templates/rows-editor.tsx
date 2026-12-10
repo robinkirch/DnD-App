@@ -67,7 +67,8 @@ const optionsToText = (value: unknown, language: string) => ((value ?? []) as un
 const textToOptions = (text: string, previous: unknown) => text.split(',').map(s => s.trim()).filter(Boolean).map(part => {
     const [key, label] = part.split('=').map(s => s.trim());
     const old = ((previous ?? []) as any[]).find(o => typeof o === 'object' && o?.key === key);
-    if (label) return { key, label: old && typeof old.label === 'object' ? { ...old.label, de: label } : label };
+    // weitere Felder der Option (z. B. Symbol `icon`) bleiben erhalten
+    if (label) return { ...(old ?? {}), key, label: old && typeof old.label === 'object' ? { ...old.label, de: label } : label };
     return /^\d+$/.test(key) ? Number(key) : old ?? key;
 });
 
