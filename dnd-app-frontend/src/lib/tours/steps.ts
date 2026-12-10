@@ -32,6 +32,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'campaign-title', title: 'Your campaign', description: 'Name and description of the campaign. The top bar shows your character name and image for this campaign.', side: 'bottom' },
         { anchor: 'campaign-settings', title: 'Campaign settings', description: 'Players, permissions, game template, inventory, calendar, weather and what players may see – including which sections each player sees.', dmOnly: true },
         { anchor: 'campaign-tracker', title: 'Campaign tracker', description: 'In-game date, time of day, weather and region. The DM (or players with permission) advance the time here.', side: 'bottom' },
+        { anchor: 'campaign-design', title: 'Design of the campaign', description: 'Choose how the campaign looks for you: the tavern or one of the twelve classes.', side: 'bottom' },
         { anchor: 'tab-recipes', title: 'Grimoire', description: 'Recipes of this campaign. Search by name, ingredient or category. What you see depends on your permissions.' },
         { anchor: 'tab-character', title: 'Character', description: 'Everything about your character: sheet, inventory (with group inventories) and workbench. Each part starts its own tour the first time.' },
         { anchor: 'tab-world', title: 'Quests & maps', description: 'Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.' },
@@ -53,7 +54,6 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
     ],
     character: [
         { anchor: 'character-sections', title: 'Sheet, inventory, workbench', description: 'Your character in three parts. The app remembers the last one you opened.', side: 'bottom' },
-        { anchor: 'campaign-design', title: 'Design of the campaign', description: 'Choose how the campaign looks for you: the tavern or one of the twelve classes.', side: 'bottom' },
         { anchor: 'character-toolbar', title: 'Character sheet', description: 'The sheet comes from the game template of the campaign. Changes are saved automatically.', side: 'bottom' },
         { anchor: 'character-edit', title: 'Edit values', description: 'Switches the sheet to edit mode: enter attributes, skills, notes and more.' },
         { anchor: 'character-roll-options', title: 'Rolling', description: 'Click a value, skill or trait to roll. Choose advantage/disadvantage and an optional target number here. The server rolls.', side: 'bottom' },

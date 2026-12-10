@@ -214,7 +214,21 @@ test.describe('Karte (DM)', () => {
         await expect(popup.getByTestId('tracker-now-time')).toBeVisible();
         await expect(popup.getByTestId('tracker-now-date')).toBeVisible();
         await popup.getByTestId('map-table-sheet').click();
-        await expect(popup.getByTestId('sheet-window-placeholder')).toBeVisible();
+        // Bogen-Fenster: ein Bereich je Seite, Pfeile blättern, Knopf oben rechts trennt den Bereich ab, Lage bleibt nach dem Neuladen
+        await expect(popup.getByTestId('sheet-section')).toBeVisible();
+        const firstSection = await popup.getByTestId('sheet-window-body').getAttribute('data-section');
+        await popup.getByTestId('sheet-window-next').click();
+        await expect(popup.getByTestId('sheet-window-body')).not.toHaveAttribute('data-section', firstSection ?? '');
+        const detachedSection = await popup.getByTestId('sheet-window-body').getAttribute('data-section');
+        await popup.getByTestId('sheet-window-detach').click();
+        await expect(popup.getByTestId('sheet-part')).toHaveCount(1);
+        await expect(popup.getByTestId('sheet-window-detach')).toBeDisabled();
+        await popup.reload();
+        await expect(popup.getByTestId('sheet-window')).toBeVisible();
+        await expect(popup.getByTestId('sheet-part')).toHaveCount(1);
+        await expect(popup.getByTestId('sheet-window-body')).toHaveAttribute('data-section', detachedSection ?? '');
+        await popup.getByTestId('sheet-part-close').click();
+        await expect(popup.getByTestId('sheet-part')).toHaveCount(0);
         await popup.getByTestId('sheet-window-close').click();
         await expect(popup.getByTestId('sheet-window')).toHaveCount(0);
         await expect(popup.getByTestId('map-table-sheet')).toHaveAttribute('data-phase', 'sealed');

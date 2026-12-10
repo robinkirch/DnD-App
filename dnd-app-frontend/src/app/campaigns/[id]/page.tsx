@@ -145,7 +145,7 @@ export default function CampaignPage() {
 									<CampaignTracker campaign={campaign} setCampaign={updated => queryClient.setQueryData(queryKeys.campaign(campaign.id), updated)} />
 								</div>
 								<div className="cr-row empty:hidden">
-									{(isCreator || !shownTabs.includes('character')) && !!campaign.grimoireId && <DesignPicker campaign={campaign} username={user.username} />}
+									{!!campaign.grimoireId && <DesignPicker campaign={campaign} username={user.username} />}
 									{isCreator && (
 										<Button className="cr-btn" onClick={() => setEditDialogOpen(true)} data-tour="campaign-settings"><Pencil className="h-4 w-4" />{t('Edit Campaign')}</Button>
 									)}

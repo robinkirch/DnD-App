@@ -36,8 +36,8 @@ const DESIGN_TEXT: Record<CampaignDesign, readonly [TranslationKey, TranslationK
     sorcerer: ['Sorcerer', 'Flame banner, candles and books'],
 };
 
-/** Teile aus public/campaign: Rahmen (`por`), Wimpel (`pen`), Wasserzeichen (`wm1`, `wm2`). */
-export const designImage = (design: CampaignDesign, part: 'por' | 'pen' | 'flag' | 'wm1' | 'wm2') => `/campaign/${design}-${part}.webp`;
+/** Teile aus public/campaign: Vorschau in der Auswahl (`por`), Flagge unter dem Charakterbild (`flag`), Wasserzeichen (`wm1`, `wm2`). */
+export const designImage = (design: CampaignDesign, part: 'por' | 'flag' | 'wm1' | 'wm2') => `/campaign/${design}-${part}.webp`;
 
 /** Design, das ein Mitglied in dieser Kampagne gewählt hat. */
 export const designOf = (campaign: Campaign, username?: string): CampaignDesign =>

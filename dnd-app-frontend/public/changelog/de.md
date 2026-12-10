@@ -5,9 +5,10 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.43.0 – 2026-12-10
+## 1.45.2 – 2026-12-10
 
 ### Neu
+- **Charakterbogen am Kartentisch:** Das Blatt auf dem Tisch öffnet jetzt deinen echten Bogen in einem schmalen Fenster, immer einen Bereich auf einmal, etwa Attribute, Fertigkeiten oder Sprachen. Mit den Pfeilen blätterst du weiter, ein Klick auf einen Wert würfelt. Der kleine Knopf oben rechts macht aus dem Bereich ein eigenes schmales Fenster, dessen Höhe sich dem Inhalt anpasst. Alle Fenster lassen sich an den Ecken größer und kleiner ziehen; ist der Inhalt höher als das Fenster, scrollst du darin. Ein Doppelklick auf die Leiste passt die Höhe wieder an den Inhalt an. Mit − und + in der schmalen Leiste (oder Strg + Mausrad) zoomst du den Inhalt jedes Fensters einzeln. Welche Fenster offen sind und wo sie liegen, merkt sich dein Browser. Spielleiter wählen im Fenster, wessen Bogen sie sehen.
 - **Ein Design für jede Klasse:** Neben Taverne, Barbar, Waldläufer und Kleriker gibt es jetzt auch Barde, Druide, Hexenmeister, Kämpfer, Magier, Mönch, Paladin, Schurke und Zauberer, jedes mit eigener Farbe, eigenem Banner und passender Einrichtung. Du wählst es oben rechts unter „Design“.
 - **Alle Unterklassen und Abstammungen:** Jede D&D-Klasse hat jetzt vier Unterklassen mit ihren Merkmalen je Stufe. Neu sind außerdem die Spezies Aasimar und das Feld „Abstammung“: Drachenart, Drow, Hochelf oder Waldelf, Wald- oder Felsgnom, Riesenabstammung des Goliaths und Vermächtnis des Tieflings. Resistenzen und Bewegungsrate werden automatisch eingetragen.
 - **Klassen, Spezies und Hintergründe zum Auswählen:** In D&D-Kampagnen wählst du Klasse, Unterklasse, Spezies und Hintergrund jetzt aus einer Liste. Es gibt alle 12 Klassen mit je einer Unterklasse, 9 Spezies und 4 Hintergründe. Unterklassen passen immer zur gewählten Klasse. Die Werte wirken direkt im Bogen: Rettungswürfe, Fertigkeiten, Bewegung, Rüstungsklasse, Resistenzen. Merkmale erscheinen automatisch, sobald deine Stufe hoch genug ist. Eigene Einträge wie bisher gehen auch.
@@ -22,6 +23,8 @@
 - **Klassen-Medaillons:** In D&D-Kampagnen zeigt der Charakterbogen jetzt ein gemaltes Medaillon deiner Klasse, vom Barbaren bis zum Zauberer: neben der Klasse und auf der Flagge unter deinem Bild, in der Farbe deines Designs, dazu klein auf der Miniatur am Kartentisch. Bestehende Kampagnen bekommen es, sobald der Spielleiter die Spielvorlage aktualisiert.
 
 ### Verbessert
+- **Design für alle im Kopf der Kampagne:** Die Design-Auswahl sitzt jetzt neben Datum und Wetter, für Spielleiter und Spieler, auch wenn der Charakterbogen ausgeblendet ist. Alle Designs haben neue, einheitliche Vorschaubilder.
+- **Keine leere Flagge mehr:** Ohne Klasse mit Symbol hängt unter dem Charakterbild keine Flagge mehr.
 - **Neuer Bilderrahmen im Charakterbogen:** Dein Charakterbild sitzt jetzt in einem gemalten Goldrahmen, der für alle Designs gleich ist. Das Bild füllt den Rahmen sauber aus und ragt nirgends heraus.
 
 ### Sicherer

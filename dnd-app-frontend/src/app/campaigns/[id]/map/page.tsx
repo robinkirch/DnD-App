@@ -16,7 +16,7 @@ import { MapTab } from '@/components/map/map-tab';
 import { useTavernTheme } from '@/components/tavern/tavern-theme';
 import { RefProvider } from '@/components/refs/ref-context';
 import { TrackerNow } from '@/components/campaign-tracker';
-import { SheetWindow } from '@/components/character/sheet-window';
+import { SheetWindows } from '@/components/character/sheet-window';
 import { TableSheetCard, useSheetPreview } from '@/components/character/table-sheet';
 
 /**
@@ -57,7 +57,7 @@ export default function MapPage() {
         window.open(`${campaignPath}?${query}`, `tavern-campaign-${campaignId}`);
     };
 
-    // Charakterbogen: eigener Charakter, beim DM vorerst nur der Platzhalter
+    // Charakterbogen: eigener Charakter, der DM wählt im Fenster
     const me = campaign.invitedUsernames?.find(p => p.username === user.username);
     const sheetName = isDm ? t('Character sheets') : me?.characterName || user.username;
     const sheetImage = isDm ? null : me?.characterImage || null;
@@ -84,7 +84,7 @@ export default function MapPage() {
             </main>
             </DiceLogLayout>
             <DiceButton campaignId={campaignId} username={user.username} isDm={isDm} />
-            <SheetWindow open={sheetOpen} onClose={() => setSheetOpen(false)} name={sheetName} image={sheetImage} campaignId={campaignId} isDm={isDm} values={preview.values} />
+            <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={sheetOpen} onOpenChange={setSheetOpen} />
         </DiceOverlayProvider>
     );
 }

@@ -1,27 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import {
-    computeSheet, isCampaignDm, trackStatus,
-    type Campaign, type CharacterData, type RollSource, type TrackStatus,
+    isCampaignDm,
+    type Campaign, type RollSource,
 } from '@tavern/shared';
 import { Award, Check, Loader2, Pencil, ScrollText, SlidersHorizontal, Sparkle } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
-import { logger } from '@/lib/logger';
 import { cn } from '@/lib/utils';
 import {
-    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, saveCharacter, takeStartItems,
+    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, takeStartItems,
     startPhase, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
 import { RollAudienceSelect, audienceFlags } from '@/components/dice/roll-audience';
 import { RollBreakdown } from '@/components/dice/roll-breakdown';
 import {
-    queryKeys, useCampaignTemplate, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories, useProgression, useRolls,
+    queryKeys, useInvalidate, useItemData, useOwnInventory, usePlayerInventories, useProgression, useRolls,
     useSpells,
 } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
@@ -30,6 +28,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { designOf } from '@/components/campaign-room/campaign-room';
 import { CharacterSheet } from './character-sheet';
+import { useCharacterEditor } from './use-character-editor';
 import { D20, NameRibbon } from './sheet-art';
 import { useTourPage } from '@/components/tour/tour-provider';
 import {
@@ -37,8 +36,6 @@ import {
 } from './character-dialogs';
 import { edit, L, newEntryKey, toneClass, type Lang } from './sheet-utils';
 
-const log = logger.scope('character');
-const SAVE_DELAY = 700;
 
 /**
  * Unterreiter „Bogen“ im Charakter-Reiter: Bogen aus der Vorlage der Kampagne, Würfe (Server), Fortschritt.
@@ -50,22 +47,19 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     const { user } = useAuth();
     const { t, language } = useI18n();
     const lang = language as Lang;
-    const queryClient = useQueryClient();
     const invalidate = useInvalidate();
     const isDm = !!user && isCampaignDm(campaign, user.username);
 
-    const templateQuery = useCampaignTemplate(campaign.id);
-    const charactersQuery = useCharacters(campaign.id);
-    const characters = charactersQuery.data ?? [];
-    const controlled = username !== undefined;
     const [ownSelection, setSelected] = useState<string | undefined>(undefined);
+    const controlled = username !== undefined;
+    const selected = controlled ? username : ownSelection;
+    const {
+        templateQuery, charactersQuery, characters, record, info, template,
+        draft, setDraft, saving, onChange, flush, flushNow, updateRecord, sheet, tracks,
+    } = useCharacterEditor(campaign.id, selected);
     useEffect(() => {
         if (!controlled && !ownSelection && characters.length) setSelected(isDm ? characters[0].username : user?.username);
     }, [characters, ownSelection, isDm, user?.username, controlled]);
-    const selected = controlled ? username : ownSelection;
-    const record = characters.find(c => c.username === selected);
-    const info = templateQuery.data;
-    const template = info?.template;
 
     const rolls = useRolls(campaign.id);
     const spellsQuery = useSpells(campaign.id, !!template?.spells);
@@ -74,81 +68,6 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     const ownInventory = useOwnInventory(campaign.id, !!selected && selected === user?.username && !!template?.slots?.length);
     const [otherInventory] = usePlayerInventories(campaign.id, isDm && selected && selected !== user?.username && template?.slots?.length ? [selected] : []);
     const inventoryItems = (selected === user?.username ? ownInventory.data : otherInventory?.data?.items) ?? [];
-
-    // ---------------------------------------------------------------- Entwurf + automatisches Speichern
-    const [draft, setDraft] = useState<CharacterData | null>(null);
-    const [saving, setSaving] = useState<'idle' | 'pending' | 'saving' | 'saved'>('idle');
-    const dirty = useRef(false);
-    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const latest = useRef<{ username: string; data: CharacterData } | null>(null);
-    /** Charakter, dessen Entwurf gerade angezeigt wird. */
-    const shownFor = useRef<string | undefined>(undefined);
-
-    // Anderer Charakter gewählt → Entwurf neu setzen; sonst nur übernehmen, wenn lokal nichts ungespeichert ist
-    useEffect(() => {
-        if (!record) return;
-        if (shownFor.current !== record.username) {
-            shownFor.current = record.username;
-            dirty.current = false;
-            setSaving('idle');
-            setDraft(record.data);
-            return;
-        }
-        if (!dirty.current) setDraft(record.data);
-    }, [record]);
-
-    const updateRecord = useCallback((next: CharacterRecord) => {
-        queryClient.setQueryData<CharacterRecord[]>(queryKeys.characters(campaign.id), prev => (prev ?? []).map(c => (c.username === next.username ? next : c)));
-    }, [queryClient, campaign.id]);
-
-    const flush = useCallback(async () => {
-        const pending = latest.current;
-        if (!pending) return;
-        latest.current = null;
-        setSaving('saving');
-        try {
-            const saved = await saveCharacter(campaign.id, pending.username, pending.data);
-            // Nur übernehmen, wenn nichts Neues wartet und noch derselbe Charakter angezeigt wird
-            if (!latest.current && shownFor.current === pending.username) {
-                dirty.current = false;
-                updateRecord(saved);
-                setDraft(saved.data);
-            }
-            setSaving('saved');
-        } catch (error) {
-            setSaving('idle');
-            toast({ title: t('Could not save'), description: errorText(error), variant: 'destructive' });
-            dirty.current = false;
-            await invalidate(queryKeys.characters(campaign.id));
-        }
-    }, [campaign.id, invalidate, t, updateRecord]);
-
-    useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); void flush(); } }, [flush]);
-
-    const onChange = useCallback((update: (d: CharacterData) => CharacterData) => {
-        if (!selected) return;
-        setDraft(prev => {
-            if (!prev) return prev;
-            const next = update(prev);
-            latest.current = { username: selected, data: next };
-            return next;
-        });
-        dirty.current = true;
-        setSaving('pending');
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => { timer.current = null; void flush(); }, SAVE_DELAY);
-    }, [selected, flush]);
-
-    // ---------------------------------------------------------------- Berechnung
-    const sheet = useMemo(() => (template && draft ? computeSheet(template, draft, record?.equipped ?? [], lang) : null), [template, draft, record?.equipped, lang]);
-    const tracks = useMemo(() => {
-        const result: Record<string, TrackStatus> = {};
-        if (!template || !draft) return result;
-        for (const p of template.progression ?? []) {
-            try { result[p.key] = trackStatus(template, p.key, draft, info?.settings ?? {}); } catch (error) { log.warn('track status failed', { track: p.key, error }); }
-        }
-        return result;
-    }, [template, draft, info?.settings]);
 
     // ---------------------------------------------------------------- Würfeln
     const variants = useMemo(() => {
@@ -178,7 +97,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     // ---------------------------------------------------------------- Aktionen
     const run = async (action: () => Promise<CharacterRecord | CharacterRecord[] | unknown>, success?: string) => {
         try {
-            if (timer.current) { clearTimeout(timer.current); timer.current = null; await flush(); }
+            await flushNow();
             const result = await action();
             if (Array.isArray(result)) result.forEach(r => updateRecord(r as CharacterRecord));
             else if (result && typeof result === 'object' && 'username' in (result as object)) { updateRecord(result as CharacterRecord); setDraft((result as CharacterRecord).data); }
@@ -223,7 +142,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                 <div className="cr-name">
                 <NameRibbon /><Sparkle className="h-5 w-5" aria-hidden="true" />
                 {isDm && !controlled ? (
-                    <Select value={selected ?? characters[0]?.username ?? ''} onValueChange={username => { if (timer.current) { clearTimeout(timer.current); timer.current = null; void flush(); } setSelected(username); }}>
+                    <Select value={selected ?? characters[0]?.username ?? ''} onValueChange={username => { void flushNow(); setSelected(username); }}>
                         <SelectTrigger className="w-56" aria-label={t('Character')} data-testid="character-select"><SelectValue /></SelectTrigger>
                         <SelectContent>{characters.map(c => <SelectItem key={c.username} value={c.username}>{c.characterName || c.username}</SelectItem>)}</SelectContent>
                     </Select>

@@ -14,7 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PlayerDashboard from '@/components/inventory/player-dashboard';
 import { FormerInventory } from '@/components/inventory/former-inventory';
 import { useFormerPlayers } from '@/lib/queries';
-import { DesignPicker } from '@/components/campaign-room/campaign-room';
 import { CharacterTab } from './character-tab';
 
 /** Auswahl „Gruppeninventare“ in der DM-Spielerauswahl. */
@@ -126,7 +125,6 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
                         <TabsTrigger className="cr-tab" value="crafting" data-testid="subtab-crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" />{t('Workbench')}</TabsTrigger>
                     )}
                 </TabsList>
-                {!isDm && user && <DesignPicker campaign={campaign} username={user.username} />}
             </div>
 
             {available.includes('sheet') && (

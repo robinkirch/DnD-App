@@ -82,7 +82,7 @@ export interface PortraitProps {
     emblem?: { icon: TemplateIcon; label: string } | null;
 }
 
-/** Charakterbild im gemeinsamen Goldrahmen (ohne Bild eine neutrale Figur), darunter die Flagge – mit Symbol aus der Vorlage auf der schlichten Flagge des Designs. */
+/** Charakterbild im gemeinsamen Goldrahmen (ohne Bild eine neutrale Figur). Nur mit Symbol aus der Vorlage (z. B. Klasse) hängt darunter die Flagge des Designs. */
 export function Portrait({ design, image, name, emblem }: PortraitProps & { design: CampaignDesign }) {
     return (
         <div className="cr-por" data-testid="sheet-portrait">
@@ -94,7 +94,7 @@ export function Portrait({ design, image, name, emblem }: PortraitProps & { desi
                     <img src={designImage(design, 'flag')} alt="" />
                     <FlagEmblem emblem={emblem} />
                 </span>
-            ) : <img className="cr-pen" src={designImage(design, 'pen')} alt="" />}
+            ) : null}
         </div>
     );
 }

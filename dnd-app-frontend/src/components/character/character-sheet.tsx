@@ -86,6 +86,46 @@ export function CharacterSheet(props: CharacterSheetProps) {
     );
 }
 
+/** Ein Bereich des Bogens zum einzelnen Anzeigen (Fenster am Kartentisch). `key` bleibt gleich, solange die Vorlage den Bereich hat. */
+export interface SheetSection { key: string; block: LayoutBlock; title: string }
+
+/** Alle Bereiche des Bogens in Lesereihenfolge (Spalte für Spalte), ohne die nur für den DM, wenn `isDm` fehlt. */
+export function sheetSections(template: GameTemplate, isDm: boolean, lang: Lang, t: (key: any) => string): SheetSection[] {
+    const idx = indexTemplate(template);
+    const seen = new Map<string, number>();
+    const out: SheetSection[] = [];
+    for (const column of template.layout?.columns ?? []) {
+        for (const block of column) {
+            if (block.dmOnly && !isDm) continue;
+            const base = `${block.block}:${sources(block).join(',')}`;
+            const n = (seen.get(base) ?? 0) + 1;
+            seen.set(base, n);
+            const list = idx.lists.get(sources(block)[0] ?? '');
+            // Ohne Titel: Namen der ersten Werte bzw. Ressourcen des Bereichs, sonst die Art
+            const names = sources(block).map(k => idx.values.get(k)?.label ?? idx.resources.get(k)?.label).filter(Boolean).map(l => L(l, lang)).filter(Boolean);
+            const fromSources = names.length ? names.slice(0, 2).join(' · ') + (names.length > 2 ? ' …' : '') : '';
+            const title = L(block.title, lang) || (list ? L(list.label, lang) : '') || fromSources || t(`block_${block.block}`);
+            out.push({ key: n > 1 ? `${base}#${n}` : base, block, title });
+        }
+    }
+    return out;
+}
+
+/** Ein einzelner Bereich des Bogens (gleiche Darstellung wie im Bogen, Bild neben der ersten Werteliste). */
+export function SheetSectionView(props: CharacterSheetProps & { block: LayoutBlock }) {
+    const design = campaignDesign(props.design);
+    const { language } = useI18n();
+    const emblem = useMemo(() => sheetEmblem(props.template, props.data, language as Lang), [props.template, props.data, language]);
+    const withPortrait = props.portrait && props.block.block === 'valueList' && props.block.style !== 'tiles';
+    return (
+        <TooltipProvider delayDuration={150}>
+            <div className="cr-sheet" data-testid="sheet-section" data-block={props.block.block}>
+                <Block {...props} design={design} portrait={withPortrait ? { ...props.portrait!, emblem } : undefined} />
+            </div>
+        </TooltipProvider>
+    );
+}
+
 const sources = (block: LayoutBlock): string[] => (block.source === undefined ? [] : Array.isArray(block.source) ? block.source : [block.source]);
 
 function Card({ title, block, children, testId, tour }: { title?: string; block?: LayoutBlock; children: ReactNode; testId?: string; tour?: string }) {
