@@ -17,6 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EquipmentSlots, SpellDetailDialog } from './character-dialogs';
 import { SheetSectionView, sheetSections, type SheetSection } from './character-sheet';
 import { BAR_BUTTON, DEFAULT_ZOOM, FloatingWindow, fitBox, isBox, isZoom, type Box } from './floating-window';
+import { CharacterConflictDialog } from './conflict-dialog';
+import { useLivePresence } from '@/lib/live/live-context';
 import { useCharacterEditor } from './use-character-editor';
 import type { Lang } from './sheet-utils';
 
@@ -151,7 +153,8 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
     const diceOverlay = useDiceOverlay();
     const { state, setState, focus, z, isDm } = api;
     const editor = useCharacterEditor(campaign.id, username);
-    const { template, record, draft, sheet, tracks, onChange, flush, updateRecord, setDraft } = editor;
+    const { template, record, draft, sheet, tracks, onChange, flush, updateRecord, setDraft, conflict, resolveConflict } = editor;
+    useLivePresence(`sheet-window:${username}`, { sheet: username });
     const spells = useSpells(campaign.id, !!template?.spells).data ?? [];
     const hasSlots = !!template?.slots?.length;
     const itemData = useItemData(campaign.id, hasSlots);
@@ -241,6 +244,7 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
 
     return (
         <>
+            <CharacterConflictDialog conflict={conflict} template={template} characters={api.characters} onResolve={resolveConflict} />
             {isMain && (
                 <FloatingWindow box={state.main} onBox={setMainBox} min={MAIN_MIN} zoom={state.mainZoom ?? DEFAULT_ZOOM} onZoom={zoom => setState(s => s && { ...s, mainZoom: zoom })} label={t('Character sheet')} testId="sheet-window"
                     z={z('main')} onFocus={() => focus('main')} onClose={api.closeMain}

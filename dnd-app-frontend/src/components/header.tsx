@@ -1,4 +1,6 @@
 'use client';
+import { LiveStatusIcon } from '@/components/live/live-status';
+import { PresenceBar } from '@/components/live/presence-bar';
 import { useAuth } from '@/context/auth-context';
 import { Button } from '@/components/ui/button';
 import { LogOut, User as UserIcon, Languages, CircleHelp, Coins } from 'lucide-react';
@@ -106,6 +108,8 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
           </AvatarFallback>
         </Avatar>
 
+        {/* Live-Verbindung als Punkt oben links am Profilbild (nur auf Kampagnenseiten) */}
+        <LiveStatusIcon badge className="absolute -left-1.5 -top-1.5" />
         {hasEmptyCharacterName && <MissingNameBadge className="absolute -top-1 -right-1 animate-pulse border-2 border-background" />}
       </div>
 
@@ -124,6 +128,7 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
             <span className="font-headline text-xl font-bold text-primary hidden sm:inline-block">{appConfig.appName}</span>
         </Link>
         <div className="flex flex-1 items-center justify-end space-x-2 sm:space-x-4">
+           <PresenceBar className="hidden sm:flex" />
            {tavern && <TavernThemeToggle />}
            <DropdownMenu>
               <DropdownMenuTrigger asChild>

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_MARKER_COLOR, DEFAULT_STROKE_COLOR, MAP_PRESENCE_HEARTBEAT_SECONDS, MAP_STAMPS, isCampaignDm, type Campaign, type MapFogMode, type MapMarkerType, type MapStamp } from '@tavern/shared';
-import type { MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapStroke } from '@tavern/shared/schemas';
+import { DEFAULT_MARKER_COLOR, DEFAULT_STROKE_COLOR, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, isCampaignDm, type Campaign, type MapFogMode, type MapMarkerType, type MapStamp } from '@tavern/shared';
+import type { LivePresenceEntry, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
 import type { Quest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -13,16 +13,18 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { thumbnailUrl } from '@/lib/image-url';
 import { handleImageError } from '@/lib/image-expiry';
-import { queryKeys, useInvalidate, useMapMarkers, useMapPresence, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
+import { queryKeys, useInvalidate, useLivePresenceList, useMapMarkers, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
 import {
-    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, eraseMapStrokes, reportMapPresence, updateMap, updateMapMarker, updateMapSettings,
+    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, eraseMapStrokes, sendMarkerDrag, updateMap, updateMapMarker, updateMapSettings,
 } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
+import { useLive, useLivePresence } from '@/lib/live/live-context';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { playerColor } from '@/components/dice/dice-faces';
+import { colorOf } from '@/components/dice/dice-faces';
 import { TavernThemeToggle } from '@/components/tavern/tavern-theme';
+import { LiveStatusIcon } from '@/components/live/live-status';
 import { MapCanvas, type MapCanvasHandle, type TableSheet, type TableSides } from './map-canvas';
 import { MapFormDialog, PlayerStampsDialog } from './map-dialogs';
 import { MarkerPanel } from './marker-panel';
@@ -37,6 +39,13 @@ import { gameIcon } from './game-icons';
 
 const storageKey = (campaignId: string) => `tavern-map:${campaignId}`;
 const readStored = (campaignId: string) => { try { return localStorage.getItem(storageKey(campaignId)); } catch { return null; } };
+/** Welche Karte zuerst gezeigt wird: Sprungziel, sonst hervorgehobene, sonst zuletzt gewählte, sonst erste (auch für das Vorladen am Kartentisch). */
+export function initialMapId(campaignId: string, maps: { id: string }[], highlightedMapId: string | null, focusId?: string | null): string | null {
+    if (focusId && maps.some(m => m.id === focusId)) return focusId;
+    if (highlightedMapId && maps.some(m => m.id === highlightedMapId)) return highlightedMapId;
+    const stored = readStored(campaignId);
+    return stored && maps.some(m => m.id === stored) ? stored : maps[0]?.id ?? null;
+}
 const writeStored = (campaignId: string, mapId: string) => { try { localStorage.setItem(storageKey(campaignId), mapId); } catch { /* egal */ } };
 
 type MarkerExtra = Pick<MapMarkerInput, 'label' | 'ref' | 'color' | 'icon'>;
@@ -121,19 +130,15 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focus, mapsQuery.isSuccess]);
 
-    // Präsenz: Lebenszeichen solange der Reiter offen ist, beim Verlassen abmelden
-    useEffect(() => {
-        if (!currentId) return;
-        const beat = () => { if (!document.hidden) reportMapPresence(campaignId, currentId).catch(() => {}); };
-        beat();
-        const timer = setInterval(beat, MAP_PRESENCE_HEARTBEAT_SECONDS * 1000);
-        return () => clearInterval(timer);
-    }, [campaignId, currentId]);
-    useEffect(() => () => { reportMapPresence(campaignId, null).catch(() => {}); }, [campaignId]);
-    const presence = useMapPresence(campaignId, maps.length > 0);
+    // Präsenz über die Live-Verbindung: offene Karte melden; wer wo ist, kommt per Signal
+    const live = useLive();
+    useLivePresence('map', currentId ? { mapId: currentId } : null);
+    const presence = useLivePresenceList(campaignId, live.status === 'live' && maps.length > 0);
     const presenceByMap = useMemo(() => {
-        const byMap = new Map<string, MapPresenceEntry[]>();
-        for (const entry of presence.data ?? []) byMap.set(entry.mapId, [...(byMap.get(entry.mapId) ?? []), entry]);
+        const byMap = new Map<string, LivePresenceEntry[]>();
+        for (const entry of presence.data ?? []) {
+            if (entry.mapId) byMap.set(entry.mapId, [...(byMap.get(entry.mapId) ?? []), entry]);
+        }
         return byMap;
     }, [presence.data]);
 
@@ -143,10 +148,51 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Markierung weder beim Loslassen noch durch eine schon laufende Abfrage kurz zurück.
     const [pending, setPending] = useState<Record<string, PendingChange>>({});
     const changeSeq = useRef(0);
+    // Flüssiges Ziehen: Zwischenstände anderer (flüchtig, nicht gespeichert) liegen über dem Serverstand,
+    // bis der gespeicherte Stand sie enthält oder nichts mehr kommt
+    const [remoteDrag, setRemoteDrag] = useState<Record<string, { x: number; y: number; end: boolean; at: number }>>({});
+    useEffect(() => live.subscribeTransient(message => {
+        if (message.kind !== 'marker-drag' || message.mapId !== currentId) return;
+        setRemoteDrag(prev => ({ ...prev, [message.markerId]: { x: message.x, y: message.y, end: !!message.end, at: Date.now() } }));
+    }), [live, currentId]);
+    useEffect(() => { setRemoteDrag({}); }, [currentId]);
+    useEffect(() => {
+        const ids = Object.keys(remoteDrag);
+        if (ids.length === 0) return;
+        const timer = setInterval(() => {
+            const now = Date.now();
+            setRemoteDrag(prev => {
+                const keep = Object.entries(prev).filter(([, d]) => now - d.at < (d.end ? 5000 : 2000));
+                return keep.length === Object.keys(prev).length ? prev : Object.fromEntries(keep);
+            });
+        }, 500);
+        return () => clearInterval(timer);
+    }, [remoteDrag]);
+    useEffect(() => {
+        // Losgelassen und gespeichert: Serverstand hat die Lage → Zwischenstand entfernen
+        const done = (markersQuery.data ?? []).filter(m => {
+            const d = remoteDrag[m.id];
+            return d?.end && Math.abs(m.x - d.x) < 1e-6 && Math.abs(m.y - d.y) < 1e-6;
+        }).map(m => m.id);
+        if (done.length > 0) setRemoteDrag(prev => Object.fromEntries(Object.entries(prev).filter(([id]) => !done.includes(id))));
+    }, [markersQuery.data, remoteDrag]);
+    const movingIds = useMemo(() => new Set(Object.keys(remoteDrag)), [remoteDrag]);
     const markers = useMemo(() => (markersQuery.data ?? []).map(m => {
         const own = pending[m.id];
-        return own && !isSettled(own, m) ? { ...m, ...own.patch } as MapMarker : m;
-    }), [markersQuery.data, pending]);
+        if (own && !isSettled(own, m)) return { ...m, ...own.patch } as MapMarker;
+        const d = remoteDrag[m.id];
+        return d ? { ...m, x: d.x, y: d.y } : m;
+    }), [markersQuery.data, pending, remoteDrag]);
+
+    // Eigenes Ziehen an die anderen weiterreichen (gedrosselt; das Loslassen kommt immer an)
+    const dragSent = useRef(0);
+    const reportDrag = useCallback((markerId: string, x: number, y: number, end: boolean) => {
+        if (!live.connectionId || !currentId) return;
+        const now = Date.now();
+        if (!end && now - dragSent.current < LIVE_TRANSIENT_INTERVAL_MS) return;
+        dragSent.current = now;
+        sendMarkerDrag(campaignId, currentId, markerId, { connectionId: live.connectionId, x, y, ...(end ? { end } : {}) }).catch(() => undefined);
+    }, [live.connectionId, currentId, campaignId]);
     useEffect(() => {
         const done = (markersQuery.data ?? []).filter(m => pending[m.id] && isSettled(pending[m.id], m)).map(m => m.id);
         if (done.length > 0) setPending(prev => Object.fromEntries(Object.entries(prev).filter(([id]) => !done.includes(id))));
@@ -348,7 +394,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 
     // Spielerfiguren (nur DM): jedes Ziehen setzt eine neue, ein Spieler darf mehrere haben (z. B. Begleiter).
     const players = isDm ? (campaign.invitedUsernames ?? []).filter(p => !isCampaignDm(campaign, p.username)).map(p => ({
-        username: p.username, name: p.characterName || p.username, image: p.characterImage || p.avatar, color: playerColor(p.username),
+        username: p.username, name: p.characterName || p.username, image: p.characterImage || p.avatar, color: colorOf(campaign.invitedUsernames, p.username),
     })) : [];
     const placePlayer = (player: (typeof players)[number], point: { x: number; y: number } | undefined) => {
         if (point) void place('player', point, { label: player.name.slice(0, 60), color: player.color, ref: { type: 'user', id: player.username } });
@@ -389,7 +435,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         async () => { await deleteMap(campaignId, current.id); setCurrentId(null); await invalidate(queryKeys.maps(campaignId)); },
     );
 
-    const plainHeader = standalone && <div className="tv-top mb-3 flex items-center justify-between px-3 py-2">{lead}<TavernThemeToggle /></div>;
+    const plainHeader = standalone && <div className="tv-top mb-3 flex items-center justify-between px-3 py-2">{lead}<div className="flex items-center gap-1"><LiveStatusIcon /><TavernThemeToggle /></div></div>;
     if (mapsQuery.isPending) return <>{plainHeader}<Skeleton className="h-[480px] w-full rounded-lg" /></>;
 
     if (maps.length === 0) {
@@ -509,6 +555,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                 <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" className="hidden h-9 w-9 lg:inline-flex" aria-pressed={toolsShown} onClick={() => setToolsShown(!toolsShown)} data-testid="map-toggle-tools"
                         aria-label={toolsShown ? t('Hide tools') : t('Show tools')} title={toolsShown ? t('Hide tools') : t('Show tools')}><PanelsTopLeft className="h-4 w-4" /></Button>
+                    {/* Live-Verbindung direkt neben hell/dunkel */}
+                    <LiveStatusIcon />
                     <TavernThemeToggle />
                 </div>
             )}
@@ -579,6 +627,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 selectedId={selectedMarker}
                                 onSelect={setSelectedMarker}
                                 onMove={(id, x, y) => change(id, { x, y })}
+                                onDragging={reportDrag}
+                                movingIds={movingIds}
                                 strokes={strokes}
                                 tool={tool}
                                 pen={pen}
@@ -629,7 +679,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 }
 
 /** Kleine Avatare (Charakterbild, sonst Initiale); DM mit goldenem Rand. */
-function Avatars({ people, withNames = false }: { people: MapPresenceEntry[]; withNames?: boolean }) {
+function Avatars({ people, withNames = false }: { people: LivePresenceEntry[]; withNames?: boolean }) {
     if (people.length === 0) return null;
     return (
         <span className="flex items-center -space-x-1.5">

@@ -163,6 +163,7 @@ r.get('/inventory/money', {
 });
 
 r.put('/inventory/money', {
+    live: 'inventory',
     summary: 'Eigenes Geld setzen',
     body: moneySchema,
     response: { schema: schemas.Money },
@@ -228,6 +229,7 @@ async function takeFromStacks(db: Queryable, stacks: { id: string; quantity: num
 const sumOf = (stacks: { quantity: number }[]) => stacks.reduce((sum, s) => sum + s.quantity, 0);
 
 r.post('/inventory/craft', {
+    live: 'inventory',
     summary: 'Rezept herstellen',
     description: 'Zieht die Zutaten (× `quantity`) aus dem eigenen Hauptinventar ab (auch über mehrere Stapel) und legt das Ergebnis dort ab. '
         + 'Fehlt eine Zutat im eigenen Inventar, kann der Rest über `sources` (Zutat-ID → Gruppeninventar) aus genau einem Gruppeninventar kommen; '
@@ -297,6 +299,7 @@ r.post('/inventory/craft', {
 // ============================================================================= Items
 
 r.post('/inventory/items', {
+    live: 'inventory',
     summary: 'Item anlegen',
     description: 'Im eigenen Hauptinventar oder in einem Gruppeninventar (`inventoryName`). Mit `owner` (nur DM) ins Hauptinventar eines Spielers. Ohne `slotNumber` nächster freier Slot.',
     body: createInventoryItemSchema,
@@ -333,6 +336,7 @@ r.post('/inventory/items', {
 });
 
 r.put('/inventory/items/:itemId', {
+    live: 'inventory',
     summary: 'Item ändern',
     description: 'Besitzer, Gruppeninventar (alle Mitglieder) oder DM.',
     body: updateInventoryItemSchema,
@@ -372,6 +376,7 @@ r.put('/inventory/items/:itemId', {
 });
 
 r.delete('/inventory/items/:itemId', {
+    live: 'inventory',
     summary: 'Item löschen',
     description: 'Besitzer, Gruppeninventar (alle Mitglieder) oder DM.',
     response: { status: 204 },
@@ -390,6 +395,7 @@ r.delete('/inventory/items/:itemId', {
 });
 
 r.patch('/inventory/items/:itemId/quantity', {
+    live: 'inventory',
     summary: 'Menge eines Stapels setzen',
     body: setQuantitySchema,
     response: { schema: schemas.ItemId },
@@ -442,6 +448,7 @@ async function transfer(connection: PoolConnection, ctx: CampaignContext, item: 
 }
 
 r.post('/inventory/items/:itemId/move', {
+    live: 'inventory',
     summary: 'Item verschieben',
     description: [
         '`target`: `{ kind: "player", username }` (Hauptinventar, auch das eigene) oder `{ kind: "group", name }`.',
@@ -512,6 +519,7 @@ r.post('/inventory/items/:itemId/move', {
 });
 
 r.post('/inventory/items/:itemId/ammo', {
+    live: 'inventory',
     summary: 'Item auf einen Munitionsplatz legen',
     description: [
         'Nur Grimoire-Items aus den Munitions-Kategorien (`inventorySettings.ammo.categoryIds`).',
@@ -574,6 +582,7 @@ r.post('/inventory/items/:itemId/ammo', {
 });
 
 r.post('/inventory/items/:itemId/split', {
+    live: 'inventory',
     summary: 'Stapel teilen',
     description: 'Neuer Stapel mit `amount` Stück im Ziel (`target`, Standard: derselbe Container).',
     body: splitItemSchema,
@@ -619,6 +628,7 @@ r.post('/inventory/items/:itemId/split', {
 // ============================================================================= Rucksack
 
 r.put('/inventory/players/:username/backpack', {
+    live: 'inventory',
     summary: 'Rucksack anlegen, wechseln oder ablegen',
     description: 'Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Danach werden die Slots neu verteilt (Überhang wird temporär).',
     body: backpackSchema,

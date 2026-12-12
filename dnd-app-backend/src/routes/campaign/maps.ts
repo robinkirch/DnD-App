@@ -1,10 +1,10 @@
 import type { Request } from 'express';
 import {
-    DEFAULT_FOG_STYLE, MAP_PRESENCE_TTL_SECONDS, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, ICON_STAMP, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
+    DEFAULT_FOG_STYLE, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, ICON_STAMP, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, refKey,
     type FogStyle, type MapSettings, type RefTarget, type RefType,
 } from '@tavern/shared';
 import {
-    mapCreateSchema, mapFogSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapPresenceSchema, mapSettingsSchema, mapStrokeEraseSchema, mapStrokeSchema, mapUpdateSchema, type z,
+    mapCreateSchema, mapFogSchema, mapMarkerDragSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapSettingsSchema, mapStrokeEraseSchema, mapStrokeSchema, mapUpdateSchema, type z,
 } from '@tavern/shared/schemas';
 import { generateId, parseJson } from '../../util';
 import { placeholders } from '../../db';
@@ -15,6 +15,7 @@ import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFa
 import { applyFogStroke, changeFog, coveredAt, ensureFog, fillFog, foggedImageKey, loadFog, type FogState } from '../../services/mapFog';
 import { resolveRefs } from '../../services/refs';
 import { documentedRouter } from '../../http/documentedRouter';
+import { sendTransient } from '../../services/liveBus';
 import { schemas } from '../../docs/openapi';
 
 /**
@@ -30,7 +31,7 @@ import { schemas } from '../../docs/openapi';
  *   (das Protokoll sehen alle Mitglieder).
  * - Zeichnungen: jedes Mitglied malt und entfernt beliebige Striche (Wunsch des Users), „Alles löschen“ nur der DM.
  *   Einzelne Striche landen nicht im Protokoll (zu viele), nur „Alles löschen“.
- * - Präsenz: `PUT /maps/presence` als Lebenszeichen, `GET /maps/presence` liefert, wer gerade auf welcher Karte ist.
+ * - Präsenz (wer auf welcher Karte ist) läuft über die Live-Verbindung (`routes/campaign/live.ts`).
  */
 const r = documentedRouter('/campaigns/:campaignId', { tags: ['Maps'] });
 
@@ -148,6 +149,9 @@ async function setQuestBoards(ctx: CampaignContext, mapId: string, boardIds: str
 }
 
 // ----------------------------------------------------------------------------- Protokoll
+
+/** Live-Signal mit Karte als Unterbereich. */
+const mapScope = (topic: 'mapMarkers' | 'mapStrokes') => (req: Request) => ({ topic, scope: (req.params as { mapId: string }).mapId });
 
 const mapLog = (ctx: CampaignContext, level: 'info' | 'warn', message: string) =>
     customLogger({ level, message, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
@@ -313,6 +317,7 @@ r.get('/maps', {
 });
 
 r.patch('/maps/settings', {
+    live: 'maps',
     summary: 'Karten-Einstellungen ändern',
     description: 'Nur der DM. `highlightedMapId`: Karte für alle hervorheben (null = keine; verborgene Karten → 400). `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).',
     body: mapSettingsSchema,
@@ -346,6 +351,7 @@ r.patch('/maps/settings', {
 });
 
 r.post('/maps', {
+    live: 'maps',
     summary: 'Karte anlegen',
     description: 'Nur der DM. Bild als Data-URI (Pflicht), gespeichert als WebP bis 4096 px. Optional verknüpfte Questbretter (`questBoardIds`) und Stempelgröße (`stampSize`, Anteil der Kartenbreite; null oder weggelassen = feste Größe am Bildschirm). `fog`: mit Kriegsnebel anlegen, alles verdeckt.',
     body: mapCreateSchema,
@@ -370,12 +376,14 @@ r.post('/maps', {
         await ctx.pool.execute('UPDATE Maps SET fog = 1 WHERE id = ?', [id]);
     }
     const links = input.questBoardIds?.length ? await setQuestBoards(ctx, id, input.questBoardIds) : null;
+    if (input.hidden) res.locals.liveDmOnly = true;
     if (!input.hidden) await mapLog(ctx, 'info', `Map "${input.name}" added by ${userRef(ctx.user.id)}`);
     if (!input.hidden && links?.added.length) await mapLog(ctx, 'info', `Map "${input.name}" linked to questboard ${quoted(links.added)} by ${userRef(ctx.user.id)}`);
     res.status(201).json((await listMaps(req, ctx)).find(m => m.id === id));
 });
 
 r.patch('/maps/:mapId', {
+    live: 'maps',
     summary: 'Karte ändern',
     description: 'Nur der DM. Name, Bild (Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`). Verbergen hebt eine Hervorhebung auf.',
     body: mapUpdateSchema,
@@ -407,7 +415,6 @@ r.patch('/maps/:mapId', {
     if (input.hidden) {
         const settings = await loadSettings(ctx);
         if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
-        await ctx.pool.execute('DELETE FROM MapPresence WHERE mapId = ?', [mapId]);
     }
 
     // Protokoll: nur was Spieler sehen (verborgene Karten nicht; Verbergen/Aufdecken selbst schon)
@@ -415,6 +422,7 @@ r.patch('/maps/:mapId', {
     const by = userRef(ctx.user.id);
     const wasHidden = !!map.hidden;
     const isHidden = input.hidden ?? wasHidden;
+    res.locals.liveDmOnly = wasHidden && isHidden;
     if (wasHidden && !isHidden) await mapLog(ctx, 'info', `Map "${name}" revealed to players by ${by}`);
     if (!isHidden) {
         if (!wasHidden && input.name !== undefined && input.name !== map.name) await mapLog(ctx, 'info', `Map "${map.name}" renamed to "${input.name}" by ${by}`);
@@ -427,6 +435,7 @@ r.patch('/maps/:mapId', {
 });
 
 r.delete('/maps/:mapId', {
+    live: 'maps',
     summary: 'Karte löschen',
     description: 'Nur der DM. Löscht auch alle Markierungen und Zeichnungen der Karte.',
     response: { status: 204 },
@@ -441,57 +450,15 @@ r.delete('/maps/:mapId', {
     await ctx.pool.execute('DELETE FROM MapFog WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapStrokes WHERE mapId = ?', [mapId]);
-    await ctx.pool.execute('DELETE FROM MapPresence WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapQuestBoards WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
     await removeImage(imageKey);
     await removeImage(fogRows[0]?.renderedKey);
     const settings = await loadSettings(ctx);
     if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
+    res.locals.liveDmOnly = !!map.hidden;
     if (!map.hidden) await mapLog(ctx, 'warn', `Map "${map.name}" deleted by ${userRef(ctx.user.id)}`);
     res.status(204).end();
-});
-
-// ----------------------------------------------------------------------------- Präsenz
-
-r.put('/maps/presence', {
-    summary: 'Aktuelle Karte melden (Lebenszeichen)',
-    description: `Alle Mitglieder, etwa alle 25 s solange eine Karte offen ist. \`mapId: null\` = keine Karte. Gilt ${MAP_PRESENCE_TTL_SECONDS} s.`,
-    body: mapPresenceSchema,
-    response: { status: 204 },
-    errors: [404],
-}, async (req, res) => {
-    const ctx = ctxOf(req);
-    const { mapId } = req.body as z.output<typeof mapPresenceSchema>;
-    if (!mapId) {
-        await ctx.pool.execute('DELETE FROM MapPresence WHERE userId = ?', [ctx.user.id]);
-    } else {
-        await getMap(ctx, mapId);
-        await ctx.pool.execute(
-            'INSERT INTO MapPresence (userId, campaignId, mapId, seenAt) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE campaignId = VALUES(campaignId), mapId = VALUES(mapId), seenAt = VALUES(seenAt)',
-            [ctx.user.id, ctx.campaignId, mapId, nowSeconds()],
-        );
-    }
-    res.status(204).end();
-});
-
-r.get('/maps/presence', {
-    summary: 'Wer ist auf welcher Karte?',
-    description: `Alle, die sich in den letzten ${MAP_PRESENCE_TTL_SECONDS} s gemeldet haben. Spieler sehen niemanden auf verborgenen Karten.`,
-    response: { schema: schemas.MapPresence },
-}, async (req, res) => {
-    const ctx = ctxOf(req);
-    const [rows]: any = await ctx.pool.execute(
-        `SELECT p.userId, p.mapId, m.hidden FROM MapPresence p JOIN Maps m ON m.id = p.mapId
-         WHERE p.campaignId = ? AND p.seenAt >= ?`,
-        [ctx.campaignId, nowSeconds() - MAP_PRESENCE_TTL_SECONDS],
-    );
-    const visible = (rows as any[]).filter(row => ctx.isDm || !row.hidden);
-    const people = await loadPeople(ctx.pool, visible.map(row => row.userId), baseUrlOf(req));
-    res.json(visible.flatMap(row => {
-        const person = people.get(row.userId);
-        return person ? [{ username: person.username, name: person.name, image: person.image, mapId: row.mapId, isDm: isCampaignDm(ctx.campaign, person.username) }] : [];
-    }));
 });
 
 // ----------------------------------------------------------------------------- Markierungen
@@ -508,6 +475,7 @@ r.get('/maps/:mapId/markers', {
 });
 
 r.post('/maps/:mapId/markers', {
+    live: mapScope('mapMarkers'),
     summary: 'Markierung setzen',
     description: 'DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.',
     body: mapMarkerSchema,
@@ -530,6 +498,7 @@ r.post('/maps/:mapId/markers', {
         [id, mapId, ctx.campaignId, input.type, input.x, input.y, input.label || null, input.color || null, input.type === ICON_STAMP ? input.icon ?? null : null,
             input.ref?.type ?? null, input.ref?.id ?? null, ctx.isDm ? input.visibility ?? 'all' : 'all', ctx.user.id, Date.now()],
     );
+    res.locals.liveDmOnly = !!map.hidden || (ctx.isDm && (input.visibility ?? 'all') !== 'all');
     if ((!ctx.isDm || (input.visibility ?? 'all') === 'all') && await isLoggable(ctx, map, { ...input, creatorId: ctx.user.id })) {
         const ref = await refLogText(ctx, input.ref?.type, input.ref?.id);
         await mapLog(ctx, 'info', `Marker ${markerName(input)} placed on map "${map.name}" by ${userRef(ctx.user.id)}${ref ? `, linked to ${ref}` : ''}`);
@@ -538,6 +507,7 @@ r.post('/maps/:mapId/markers', {
 });
 
 r.patch('/maps/:mapId/markers/:markerId', {
+    live: mapScope('mapMarkers'),
     summary: 'Markierung ändern oder verschieben',
     description: 'DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit.',
     body: mapMarkerUpdateSchema,
@@ -569,11 +539,40 @@ r.patch('/maps/:mapId/markers/:markerId', {
     if (input.visibility !== undefined && ctx.isDm) set('visibility', input.visibility);
     set('updatedAt', Date.now());
     await ctx.pool.execute(`UPDATE MapMarkers SET ${sets.join(', ')} WHERE id = ? AND mapId = ?`, [...params, markerId, mapId]);
+    res.locals.liveDmOnly = !!map.hidden || (marker.visibility !== 'all' && (ctx.isDm ? input.visibility ?? marker.visibility : marker.visibility) !== 'all');
     await logMarkerChange(ctx, map, marker, input);
     res.json((await loadMarkers(req, ctx, map, markerId))[0]);
 });
 
+r.post('/maps/:mapId/markers/:markerId/drag', {
+    live: null,
+    summary: 'Zwischenstand beim Ziehen einer Markierung',
+    description: [
+        'Wird nicht gespeichert, nur über die Live-Verbindung an die anderen weitergereicht (`event: transient`, `kind: marker-drag`).',
+        'Wer die Markierung ändern darf (DM oder Ersteller). Spieler bekommen nichts von verborgenen Karten, „nur DM“-Markierungen und',
+        'Markierungen des DM auf Karten mit Nebel. Zu schnelle Nachrichten werden verworfen. Das Loslassen speichert wie bisher per PATCH.',
+    ].join(' '),
+    body: mapMarkerDragSchema,
+    response: { status: 204 },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId, markerId } = req.params as { mapId: string; markerId: string };
+    const input = req.body as z.output<typeof mapMarkerDragSchema>;
+    const map = await getMap(ctx, mapId);
+    const marker = await findMarker(ctx, mapId, markerId);
+    assertMayEditMarker(ctx, marker);
+    // Nebel: Markierungen des DM (auch Spielerfiguren) könnten verdeckte Stellen verraten → nur an den DM
+    const dmMade = ctx.isDm && marker.creatorId === ctx.user.id;
+    const dmOnly = !!map.hidden || marker.visibility !== 'all' || (!!map.fog && dmMade);
+    sendTransient(ctx.campaignId, input.connectionId, {
+        kind: 'marker-drag', mapId, markerId, x: input.x, y: input.y, ...(input.end ? { end: true } : {}), by: ctx.username,
+    }, { dmOnly });
+    res.status(204).end();
+});
+
 r.delete('/maps/:mapId/markers/:markerId', {
+    live: mapScope('mapMarkers'),
     summary: 'Markierung löschen',
     description: 'DM oder Ersteller.',
     response: { status: 204 },
@@ -585,6 +584,7 @@ r.delete('/maps/:mapId/markers/:markerId', {
     const marker = await findMarker(ctx, mapId, markerId);
     assertMayEditMarker(ctx, marker);
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE id = ? AND mapId = ?', [markerId, mapId]);
+    res.locals.liveDmOnly = !!map.hidden || marker.visibility !== 'all';
     if (marker.visibility === 'all' && await isLoggable(ctx, map, marker)) await mapLog(ctx, 'warn', `Marker ${markerName(marker)} removed from map "${map.name}" by ${userRef(ctx.user.id)}`);
     res.status(204).end();
 });
@@ -617,6 +617,7 @@ r.get('/maps/:mapId/fog', {
 });
 
 r.post('/maps/:mapId/fog', {
+    live: req => [{ topic: 'mapFog', scope: (req.params as { mapId: string }).mapId }, { topic: 'maps' }],
     summary: 'Kriegsnebel malen oder entfernen (nur DM)',
     description: '`mode: cover|reveal` mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.',
     body: mapFogSchema,
@@ -626,10 +627,14 @@ r.post('/maps/:mapId/fog', {
     const ctx = ctxOf(req);
     assertCampaignDm(ctx);
     const map = await getMap(ctx, (req.params as { mapId: string }).mapId);
+    res.locals.liveDmOnly = !!map.hidden;
     const input = req.body as z.output<typeof mapFogSchema>;
-    res.json(fogResponse(await changeFog(ctx.pool, map.id, mask => (input.all
+    const fog = await changeFog(ctx.pool, map.id, mask => (input.all
         ? fillFog(mask, input.mode)
-        : applyFogStroke(mask, { mode: input.mode, width: input.width!, points: input.points! })))));
+        : applyFogStroke(mask, { mode: input.mode, width: input.width!, points: input.points! })));
+    res.json(fogResponse(fog));
+    // Bild der Spieler schon jetzt rechnen: sie holen es gleich nach dem Signal (der DM malt stückweise, während er zieht)
+    if (!map.hidden) void foggedImageKey(ctx.pool, { ...map, fogVersion: fog.version }, imageKeyPrefix.map(ctx.grimoireId, map.id));
 });
 
 async function loadStrokes(req: Request, ctx: CampaignContext, map: MapRow, strokeId?: string) {
@@ -673,6 +678,7 @@ r.get('/maps/:mapId/strokes', {
 });
 
 r.post('/maps/:mapId/strokes', {
+    live: mapScope('mapStrokes'),
     summary: 'Strich zeichnen',
     description: `Jedes Mitglied. Punkte relativ zur Karte (0–1), werden auf 4 Nachkommastellen gerundet. Höchstens ${MAX_STROKES_PER_MAP} Striche je Karte. Nicht im Protokoll.`,
     body: mapStrokeSchema,
@@ -682,6 +688,7 @@ r.post('/maps/:mapId/strokes', {
     const ctx = ctxOf(req);
     const { mapId } = req.params as { mapId: string };
     const map = await getMap(ctx, mapId);
+    res.locals.liveDmOnly = !!map.hidden;
     const input = req.body as z.output<typeof mapStrokeSchema>;
     const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n FROM MapStrokes WHERE mapId = ?', [mapId]);
     if (Number(countRows[0]?.n ?? 0) >= MAX_STROKES_PER_MAP) throw badRequest(`A map can have at most ${MAX_STROKES_PER_MAP} drawings. Erase some first.`);
@@ -695,6 +702,7 @@ r.post('/maps/:mapId/strokes', {
 });
 
 r.post('/maps/:mapId/strokes/erase', {
+    live: mapScope('mapStrokes'),
     summary: 'Striche entfernen',
     description: 'Jedes Mitglied, auch fremde Striche (Radierer, Rückgängig). Unbekannte IDs werden ignoriert. Nicht im Protokoll.',
     body: mapStrokeEraseSchema,
@@ -703,7 +711,7 @@ r.post('/maps/:mapId/strokes/erase', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const { mapId } = req.params as { mapId: string };
-    await getMap(ctx, mapId);
+    res.locals.liveDmOnly = !!(await getMap(ctx, mapId)).hidden;
     const { ids } = req.body as z.output<typeof mapStrokeEraseSchema>;
     const unique = [...new Set(ids)];
     await ctx.pool.execute(
@@ -712,6 +720,7 @@ r.post('/maps/:mapId/strokes/erase', {
 });
 
 r.delete('/maps/:mapId/strokes', {
+    live: mapScope('mapStrokes'),
     summary: 'Alle Zeichnungen einer Karte löschen',
     description: 'Nur der DM. Landet im Protokoll (außer bei verborgenen Karten).',
     response: { status: 204 },
@@ -721,6 +730,7 @@ r.delete('/maps/:mapId/strokes', {
     assertCampaignDm(ctx);
     const { mapId } = req.params as { mapId: string };
     const map = await getMap(ctx, mapId);
+    res.locals.liveDmOnly = !!map.hidden;
     const [result]: any = await ctx.pool.execute('DELETE FROM MapStrokes WHERE mapId = ? AND campaignId = ?', [mapId, ctx.campaignId]);
     if (!map.hidden && Number(result?.affectedRows ?? 0) > 0) await mapLog(ctx, 'warn', `All drawings on map "${map.name}" cleared by ${userRef(ctx.user.id)}`);
     res.status(204).end();

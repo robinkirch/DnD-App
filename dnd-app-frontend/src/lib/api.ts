@@ -33,6 +33,10 @@ let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(handler: (() => void) | null) {
     onUnauthorized = handler;
 }
+/** Für Anfragen außerhalb von axios (z. B. Live-Stream per fetch): 401 wie überall behandeln. */
+export function reportUnauthorized() {
+    onUnauthorized?.();
+}
 
 api.interceptors.response.use(
     response => {

@@ -132,12 +132,17 @@ export async function renderFogged(image: Buffer, mask: Buffer): Promise<{ full:
     return { full, thumb };
 }
 
-const rendering = new Map<string, Promise<string | null>>();
+/** Laufende Berechnung je Karte und der Nebelstand, den sie mindestens enthält. */
+const rendering = new Map<string, { version: number; work: Promise<string | null> }>();
 
-/** Bildschlüssel der Karte mit eingerechnetem Nebel. Fehler → null (kein Bild statt des Originals). */
+/**
+ * Bildschlüssel der Karte mit eingerechnetem Nebel. Fehler → null (kein Bild statt des Originals).
+ * Läuft schon eine Berechnung für einen älteren Stand (der DM malt weiter), wird danach neu gerechnet – sonst bekäme der
+ * Spieler das veraltete Bild und nach dem letzten Pinselstrich käme nichts mehr.
+ */
 export function foggedImageKey(db: Queryable, map: FogMap, prefix: string): Promise<string | null> {
     const running = rendering.get(map.id);
-    if (running) return running;
+    if (running) return Number(map.fogVersion ?? 0) <= running.version ? running.work : running.work.then(() => foggedImageKey(db, map, prefix));
     const work = (async () => {
         const [rows]: any = await db.execute('SELECT version, renderedKey, renderedFor FROM MapFog WHERE mapId = ?', [map.id]);
         if (!rows[0] || !map.imageKey) return null;
@@ -156,7 +161,7 @@ export function foggedImageKey(db: Queryable, map: FogMap, prefix: string): Prom
     })().catch(error => {
         logger.error('Could not render fogged map', { mapId: map.id, error });
         return null;
-    }).finally(() => rendering.delete(map.id));
-    rendering.set(map.id, work);
+    }).finally(() => { if (rendering.get(map.id)?.work === work) rendering.delete(map.id); });
+    rendering.set(map.id, { version: Number(map.fogVersion ?? 0), work });
     return work;
 }

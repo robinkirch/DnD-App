@@ -1,17 +1,31 @@
 'use client';
 
+import { useCallback } from 'react';
+import type { User } from '@tavern/shared';
+import { useCampaign } from '@/lib/queries';
+
 /**
  * 2D-Würfel für die Würfel-Ebene: Umriss je Würfelart (W4 … W100) als SVG, Farbe des Spielers, Zahl mit Kontrast.
- * Wird genutzt, bis die 3D-Würfel (`@robinkirch/dice-box`) vorgegebene Server-Ergebnisse darstellen können.
+ * Dazu die Würfelfarbe je Spieler (selbst gewählt oder automatisch).
  */
 
-/** Spielerfarben (stabil je Username). */
-const PLAYER_COLORS = ['#8a1c2b', '#2f6fb8', '#3f7d3a', '#c88a1c', '#5b3a8c', '#1f7a7a', '#b4532a', '#6b4f2a', '#a3356f', '#3b4a6b'];
+/** Spielerfarben (stabil je Username), solange niemand selbst eine gewählt hat. */
+export const PLAYER_COLORS = ['#8a1c2b', '#2f6fb8', '#3f7d3a', '#c88a1c', '#5b3a8c', '#1f7a7a', '#b4532a', '#6b4f2a', '#a3356f', '#3b4a6b'];
 
 export function playerColor(username: string): string {
     let hash = 0;
     for (let i = 0; i < username.length; i++) hash = (hash * 31 + username.charCodeAt(i)) | 0;
     return PLAYER_COLORS[Math.abs(hash) % PLAYER_COLORS.length];
+}
+
+/** Würfelfarbe in einer Kampagne: selbst gewählt (`invitedUsernames[].diceColor`), sonst automatisch aus dem Username. */
+export const colorOf = (players: Pick<User, 'username' | 'diceColor'>[] | undefined, username: string): string =>
+    players?.find(p => p.username === username)?.diceColor || playerColor(username);
+
+/** `colorOf` für die Spielerliste einer Kampagne (aus dem Cache der Kampagnenabfrage). */
+export function usePlayerColor(campaignId: string): (username: string) => string {
+    const players = useCampaign(campaignId).data?.invitedUsernames;
+    return useCallback((username: string) => colorOf(players, username), [players]);
 }
 
 /** Helle Farben bekommen dunkle Zahlen. */

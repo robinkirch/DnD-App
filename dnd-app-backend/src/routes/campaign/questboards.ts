@@ -63,6 +63,7 @@ r.get('/questboards', {
 });
 
 r.post('/questboards', {
+    live: ['questboards', 'maps'],
     summary: 'Questboard anlegen',
     body: questBoardSchema,
     response: { status: 201, schema: schemas.QuestBoard },
@@ -82,6 +83,7 @@ r.post('/questboards', {
 });
 
 r.delete('/questboards/:boardId', {
+    live: ['questboards', 'maps'],
     summary: 'Questboard samt Quests löschen',
     response: { status: 204 },
 }, async (req, res) => {
@@ -96,6 +98,7 @@ r.delete('/questboards/:boardId', {
 });
 
 r.post('/questboards/:boardId/quests', {
+    live: ['questboards', 'maps'],
     summary: 'Quest anlegen',
     body: questSchema,
     response: { status: 201, schema: schemas.Quest },
@@ -117,6 +120,7 @@ r.post('/questboards/:boardId/quests', {
 });
 
 r.put('/questboards/:boardId/quests/:questId', {
+    live: ['questboards', 'maps'],
     summary: 'Quest ändern',
     description: 'Setzt `acceptedBy` je nach Status: angenommen/erledigt → bisheriger Annehmer oder der aufrufende User, offen/abgelehnt → null.',
     body: questSchema,
@@ -140,6 +144,7 @@ r.put('/questboards/:boardId/quests/:questId', {
 });
 
 r.delete('/questboards/:boardId/quests/:questId', {
+    live: ['questboards', 'maps'],
     summary: 'Quest löschen',
     response: { status: 204 },
 }, async (req, res) => {

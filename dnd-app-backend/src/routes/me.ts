@@ -3,6 +3,7 @@ import { generateId, parseJson } from '../util';
 import bcrypt from 'bcryptjs';
 import { normalizeRole } from '@tavern/shared';
 import { changePasswordSchema, deleteAccountSchema, resendVerificationSchema, updateOnboardingSchema, updateProfileSchema, updateRecoverySchema, type z } from '@tavern/shared/schemas';
+import { diceColorOf } from '../services/characters';
 import logger from '../logger';
 import { deleteAccount, ownedContent, renamePlayerInCampaign } from '../services/accountDeletion';
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
@@ -12,6 +13,7 @@ import { signToken } from '../middleware/auth';
 import { documentedRouter } from '../http/documentedRouter';
 import { schemas } from '../docs/openapi';
 import { accountRateLimit } from '../middleware/rateLimit';
+import { kickUser, publish } from '../services/liveBus';
 import { nowSeconds, recoveryOf, sendVerificationMail } from '../services/accountRecovery';
 
 /** Eigener Account: Profil, Username, Passwort, Charakternamen, Einführung (Touren/Changelog). */
@@ -87,7 +89,8 @@ r.patch('/', {
 
     // Grimoire-DBs nachziehen (keine verteilte Transaktion möglich – Fehler werden gesammelt).
     const failedGrimoires = new Set<string>();
-    for (const campaign of await campaignsOf(newUsername)) {
+    const campaigns = await campaignsOf(newUsername);
+    for (const campaign of campaigns) {
         try {
             const pool = await getGrimoirePoolUnchecked(campaign.grimoireId);
             if (newUsername !== oldUsername) await renamePlayerInCampaign(pool, campaign.id, oldUsername, newUsername);
@@ -113,6 +116,9 @@ r.patch('/', {
     }
 
     await cleanupReplacedImage(oldAvatarKey, avatarUpdate);
+    // Live: Namen/Bilder sind in jeder Kampagne sichtbar; neues Token → alte Streams neu aufbauen lassen
+    for (const campaign of campaigns) publish(campaign.id, { topic: 'members' }, newUsername);
+    if (newUsername !== oldUsername || input.newPassword?.trim()) kickUser(oldUsername, 'signed-out');
     logger.info('User profile updated', { oldUsername, newUsername, failedGrimoires: failedGrimoires.size });
     res.json({ user, token: signToken(user), failedGrimoires: [...failedGrimoires] });
 });
@@ -200,6 +206,7 @@ r.post('/password', {
         recovery: recoveryOf(rows[0] ?? {}),
     };
     logger.info('Password set after one-time password login', { username, requestId: req.requestId });
+    kickUser(username, 'signed-out');
     res.json({ user, token: signToken(user) });
 });
 
@@ -225,6 +232,7 @@ r.post('/delete', {
     const names = [...owned.campaigns, ...owned.grimoires];
     if (names.length > 0) throw new HttpError(409, `Delete your campaigns and grimoires first: ${names.join(', ')}`);
     await deleteAccount(rows[0].username);
+    kickUser(rows[0].username, 'signed-out');
     res.status(204).end();
 });
 
@@ -270,18 +278,19 @@ r.get('/characters', {
     response: { schema: schemas.CharacterData },
 }, async (req, res) => {
     const username = req.user!.username;
-    const result: Record<string, { campaignName: string; characterName: string; characterImage: string | null }> = {};
+    const result: Record<string, { campaignName: string; characterName: string; characterImage: string | null; diceColor: string | null }> = {};
 
     for (const campaign of await campaignsOf(username)) {
         try {
             const pool = await getGrimoirePoolUnchecked(campaign.grimoireId);
             const [rows]: any = await pool.execute(
-                'SELECT characterName, characterImageKey FROM Users WHERE username = ? AND campaignId = ? LIMIT 1',
+                'SELECT characterName, characterImageKey, diceColor FROM Users WHERE username = ? AND campaignId = ? LIMIT 1',
                 [username, campaign.id]);
             result[campaign.id] = {
                 campaignName: campaign.name,
                 characterName: rows[0]?.characterName ?? '',
                 characterImage: imageUrlFactory(baseUrlOf(req))(rows[0]?.characterImageKey),
+                diceColor: diceColorOf(rows[0]?.diceColor),
             };
         } catch (error) {
             // Eine nicht erreichbare Grimoire-DB soll das Profil nicht blockieren.

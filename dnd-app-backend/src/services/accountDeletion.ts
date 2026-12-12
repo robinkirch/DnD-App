@@ -68,7 +68,6 @@ export async function deleteAccount(username: string): Promise<void> {
             await customLogger({ level: 'info', message: `${userRef(entry.id)} left the campaign (account deleted)`, campaignId: entry.campaignId, user: { id: entry.id, name: alias } as any, pool: entry.pool });
         }
         await entry.pool.execute('UPDATE Users SET characterImage = NULL, characterImageKey = NULL WHERE id = ?', [entry.id]);
-        await entry.pool.execute('DELETE FROM MapPresence WHERE userId = ?', [entry.id]);
         await renamePlayerInCampaign(entry.pool, entry.campaignId, username, alias);
         await removeImage(entry.imageKey);
     }

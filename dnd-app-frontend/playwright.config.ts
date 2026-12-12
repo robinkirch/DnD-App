@@ -89,6 +89,7 @@ export default defineConfig({
                 NEXT_DIST_DIR: process.env.E2E_DEV ? '.next' : '.next-e2e',
                 NEXT_PUBLIC_API_URL: API_URL,
                 NEXT_PUBLIC_LOG_LEVEL: 'warn',
+                NEXT_PUBLIC_LIVE_FALLBACK: 'off',
             },
         },
     ],

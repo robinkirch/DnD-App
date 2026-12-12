@@ -15,11 +15,15 @@ export interface User {
   characterImage?: string | null;
   /** Nur in Spielerlisten einer Kampagne: gewähltes Design der Kampagnenseiten. */
   design?: CampaignDesign;
+  /** Nur in Spielerlisten einer Kampagne: selbst gewählte Würfelfarbe (#rrggbb), null = automatisch. */
+  diceColor?: string | null;
   characterData: Record<string, {
     campaignName: string;
     characterName: string;
     /** Signierte URL, Data-URI (neu gewählt) oder null. */
     characterImage?: string | null;
+    /** Selbst gewählte Würfelfarbe (#rrggbb), null = automatisch. */
+    diceColor?: string | null;
   }>;
 }
 
@@ -34,6 +38,8 @@ export interface UserDTO {
     characterName: string;
     /** Signierte URL, Data-URI (neu gewählt) oder null. */
     characterImage?: string | null;
+    /** Selbst gewählte Würfelfarbe (#rrggbb), null = automatisch. */
+    diceColor?: string | null;
   }>;
 }
 

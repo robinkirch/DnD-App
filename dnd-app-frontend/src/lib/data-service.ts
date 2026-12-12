@@ -3,8 +3,8 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapPresenceEntry, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS, type CampaignDesign, type FogStyle, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
+import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
@@ -504,8 +504,12 @@ export async function getCharacter(campaignId: string, username: string): Promis
     return (await api.get(campaignPath(campaignId, `/characters/${enc(username)}`))).data;
 }
 
-export async function saveCharacter(campaignId: string, username: string, data: CharacterData): Promise<CharacterRecord> {
-    return (await api.put(campaignPath(campaignId, `/characters/${enc(username)}`), { data })).data;
+/**
+ * Charakter speichern. Mit `baseUpdatedAt` (Stand, auf dem der Entwurf beruht) prüft der Server, ob inzwischen jemand
+ * anderes gespeichert hat → `ApiError` 409, der aktuelle Stand steht dann in `error.response.data.current`.
+ */
+export async function saveCharacter(campaignId: string, username: string, data: CharacterData, baseUpdatedAt?: number | null): Promise<CharacterRecord> {
+    return (await api.put(campaignPath(campaignId, `/characters/${enc(username)}`), { data, ...(baseUpdatedAt !== undefined ? { baseUpdatedAt } : {}) })).data;
 }
 
 /** Startausrüstung eines Katalog-Eintrags (`<katalog>:<eintrag>`) einmal ins Hauptinventar übernehmen. */
@@ -557,6 +561,11 @@ export async function getRollFeed(campaignId: string, after?: number): Promise<{
 /** Eigenes Design der Kampagnenseiten in dieser Kampagne. */
 export async function setCampaignDesign(campaignId: string, design: CampaignDesign): Promise<void> {
     await api.put(campaignPath(campaignId, '/design'), { design });
+}
+
+/** Eigene Würfelfarbe in einer Kampagne (`#rrggbb`), `null` = automatisch. */
+export async function setDiceColor(campaignId: string, diceColor: string | null): Promise<void> {
+    await api.put(campaignPath(campaignId, '/dice-color'), { diceColor });
 }
 
 /** Aufzeichnung der 3D-Würfel eines Wurfs hochladen (nur der Würfelnde, einmalig). */
@@ -701,10 +710,17 @@ export async function clearMapStrokes(campaignId: string, mapId: string): Promis
 }
 
 /** Lebenszeichen: welche Karte gerade offen ist (null = keine). */
-export async function reportMapPresence(campaignId: string, mapId: string | null): Promise<void> {
-    await api.put(campaignPath(campaignId, '/maps/presence'), { mapId });
+/** Eigenen Ort für die Live-Verbindung melden (Präsenz, nur im Arbeitsspeicher des Servers). */
+export async function reportLivePresence(campaignId: string, connectionId: string, where: LivePresenceWhere): Promise<void> {
+    await api.put(campaignPath(campaignId, '/live/presence'), { connectionId, where });
 }
 
-export async function getMapPresence(campaignId: string): Promise<MapPresenceEntry[]> {
-    return (await api.get(campaignPath(campaignId, '/maps/presence'))).data;
+/** Wer gerade online ist (Spieler sehen nur die Karte anderer, der DM auch Reiter/Bogen/Buch). */
+export async function getLivePresence(campaignId: string): Promise<LivePresenceEntry[]> {
+    return (await api.get(campaignPath(campaignId, '/live/presence'))).data;
+}
+
+/** Zwischenstand beim Ziehen einer Markierung an die anderen weiterreichen (wird nicht gespeichert). */
+export async function sendMarkerDrag(campaignId: string, mapId: string, markerId: string, body: { connectionId: string; x: number; y: number; end?: boolean }): Promise<void> {
+    await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}/drag`), body);
 }

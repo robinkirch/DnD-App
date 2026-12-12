@@ -2,12 +2,13 @@
 
 import { useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { useLiveInterval } from './live/live-context';
 import {
     fetchDamageTypes, getAllQuestBoards, getCampaignById, getCampaignGrimoire, getCampaignsForUser, getFullSessions,
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
-    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getMapPresence, getMapStrokes,
+    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes,
 } from './data-service';
 
 /**
@@ -58,7 +59,7 @@ export const queryKeys = {
 
     maps: (campaignId: string) => ['campaign', campaignId, 'maps'] as const,
     mapMarkers: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'markers', mapId] as const,
-    mapPresence: (campaignId: string) => ['campaign', campaignId, 'maps', 'presence'] as const,
+    presence: (campaignId: string) => ['campaign', campaignId, 'presence'] as const,
     mapStrokes: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'strokes', mapId] as const,
 };
 
@@ -92,7 +93,7 @@ export const useCampaigns = (enabled = true) =>
 
 /** Kampagne; `null`, wenn es sie nicht gibt oder kein Zugriff besteht. `live` = alle 30 s neu (z. B. Tageszeit am Kartentisch). */
 export const useCampaign = (campaignId: string | undefined, enabled = true, live = false) =>
-    useQuery({ queryKey: queryKeys.campaign(campaignId ?? ''), queryFn: () => getCampaignById(campaignId!), enabled: enabled && !!campaignId, refetchInterval: live ? 30_000 : false });
+    useQuery({ queryKey: queryKeys.campaign(campaignId ?? ''), queryFn: () => getCampaignById(campaignId!), enabled: enabled && !!campaignId, refetchInterval: useLiveInterval(live ? 30_000 : false) });
 
 /** Grimoire aus Sicht der Kampagne (Rezepte nach Rechten gefiltert). Nur wenn die Kampagne ein Grimoire hat. */
 export const useCampaignGrimoire = (campaignId: string, enabled = true) =>
@@ -197,7 +198,7 @@ export const useCharacter = (campaignId: string, username: string | undefined, e
 
 /** Letzte Würfe; alle 10 s neu laden, solange der Bogen offen ist (Live-Updates kommen später). */
 export const useRolls = (campaignId: string, enabled = true) =>
-    useQuery({ queryKey: queryKeys.rolls(campaignId), queryFn: () => getRolls(campaignId, 50), enabled, refetchInterval: 10_000, staleTime: 5_000 });
+    useQuery({ queryKey: queryKeys.rolls(campaignId), queryFn: () => getRolls(campaignId, 50), enabled, refetchInterval: useLiveInterval(10_000), staleTime: 5_000 });
 
 export const useSpells = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.spells(campaignId), queryFn: () => getSpells(campaignId), enabled, staleTime: 30 * 60 * 1000 });
@@ -209,7 +210,7 @@ export const useItemOverrides = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.itemOverrides(campaignId), queryFn: () => getItemOverrides(campaignId), enabled });
 
 export const useProgression = (campaignId: string, enabled = true) =>
-    useQuery({ queryKey: queryKeys.progression(campaignId), queryFn: () => getProgression(campaignId), enabled, refetchInterval: 30_000 });
+    useQuery({ queryKey: queryKeys.progression(campaignId), queryFn: () => getProgression(campaignId), enabled, refetchInterval: useLiveInterval(30_000) });
 
 /** Systemwerte aller Items eines Grimoires für eine Vorlage (Grimoire-Verwaltung). */
 export const useGrimoireTemplateData = (grimoireId: string, templateId: string, enabled = true) =>
@@ -220,14 +221,15 @@ export const useGrimoireTemplateData = (grimoireId: string, templateId: string, 
 
 /** Karten der Kampagne; `live` = Hervorhebung durch den DM schnell mitbekommen. */
 export const useMaps = (campaignId: string, enabled = true, live = false) =>
-    useQuery({ queryKey: queryKeys.maps(campaignId), queryFn: () => getMaps(campaignId), enabled, refetchInterval: live ? 4_000 : false, staleTime: 3_000 });
+    useQuery({ queryKey: queryKeys.maps(campaignId), queryFn: () => getMaps(campaignId), enabled, refetchInterval: useLiveInterval(live ? 4_000 : false), staleTime: 3_000 });
 
 export const useMapMarkers = (campaignId: string, mapId: string | null, enabled = true) =>
-    useQuery({ queryKey: queryKeys.mapMarkers(campaignId, mapId ?? ''), queryFn: () => getMapMarkers(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: 6_000, staleTime: 3_000 });
+    useQuery({ queryKey: queryKeys.mapMarkers(campaignId, mapId ?? ''), queryFn: () => getMapMarkers(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: useLiveInterval(6_000), staleTime: 3_000 });
 
 /** Zeichnungen einer Karte (Polling wie die Markierungen). */
 export const useMapStrokes = (campaignId: string, mapId: string | null, enabled = true) =>
-    useQuery({ queryKey: queryKeys.mapStrokes(campaignId, mapId ?? ''), queryFn: () => getMapStrokes(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: 5_000, staleTime: 2_500 });
+    useQuery({ queryKey: queryKeys.mapStrokes(campaignId, mapId ?? ''), queryFn: () => getMapStrokes(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: useLiveInterval(5_000), staleTime: 2_500 });
 
-export const useMapPresence = (campaignId: string, enabled = true) =>
-    useQuery({ queryKey: queryKeys.mapPresence(campaignId), queryFn: () => getMapPresence(campaignId), enabled, refetchInterval: 10_000, staleTime: 5_000 });
+/** Wer online ist und wo (Live-Präsenz). Neu geladen per Signal `presence`; ohne Live-Verbindung gibt es keine Präsenz. */
+export const useLivePresenceList = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.presence(campaignId), queryFn: () => getLivePresence(campaignId), enabled, refetchInterval: useLiveInterval(60_000), staleTime: 5_000 });

@@ -8,6 +8,7 @@ import { getItemPackage, importItemPackage, parseItemPackage, selectPackageItems
 const r = documentedRouter('/grimoires/:grimoireId', { tags: ['Grimoire content'] });
 
 r.post('/item-packages/import', {
+    live: 'grimoire',
     summary: 'Item-Paket importieren',
     description: 'Mitgeliefertes Paket (`packageKey`) oder hochgeladenes JSON (`package`). Vorhandene Items (gleiche ID `<paket>--<item>`) werden übersprungen. '
         + '`categoryMap`: Paket-Kategorie → vorhandene Kategorie-ID, null = neu anlegen, fehlt = über den Namen zuordnen (sonst anlegen). `rarityMap`: Paket-Seltenheit → vorhandene Seltenheits-ID; fehlt/null = neu anlegen. '

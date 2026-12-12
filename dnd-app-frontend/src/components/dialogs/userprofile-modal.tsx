@@ -18,6 +18,7 @@ import { thumbnailUrl } from '@/lib/image-url';
 import { resizeImage } from '../../lib/utils'
 import { ApiError, errorText } from '@/lib/api-error';
 import { DiceViewSettings } from '../dice/dice-view';
+import { DiceColorField } from '../dice/dice-color-field';
 import { DeleteAccount } from '../account/delete-account';
 import { RecoverySettings } from '../account/recovery-settings';
 
@@ -210,6 +211,7 @@ export function UserProfileDialog({ user, isOpen, onOpenChange, onSave }: any) {
                         </FormItem>
                       )}
                     />
+                    <DiceColorField campaignId={campaignId} username={user.username} />
                   </div>
                 ))
               ) : (

@@ -12,8 +12,7 @@
  * - Zeichnungen: Freihand-Striche (Farbe, Stärke, Punkte relativ zur Karte). Jedes Mitglied darf malen und jeden Strich
  *   entfernen (Entscheidung des Users), „Alles löschen“ je Karte nur der DM.
  * - Kriegsnebel je Karte (`fog`): malt und entfernt nur der DM; Verdecktes liefert der Server nicht an Spieler aus.
- * - Präsenz: Jeder meldet regelmäßig, welche Karte er gerade ansieht; als „da“ gilt, wer sich innerhalb von
- *   `MAP_PRESENCE_TTL_SECONDS` gemeldet hat.
+ * - Präsenz (wer auf welcher Karte ist): über die Live-Verbindung, siehe `live.ts` (`LivePresenceWhere`).
  */
 
 export const MAP_STAMPS = ['flag', 'city', 'castle', 'camp', 'danger', 'battle', 'treasure', 'question', 'cave', 'ship', 'tower', 'star', 'icon'] as const;
@@ -64,10 +63,6 @@ export const MAX_MAPS_PER_CAMPAIGN = 50;
 export const MAX_QUESTBOARDS_PER_MAP = 50;
 export const MAX_MARKERS_PER_MAP = 300;
 export const MAP_MARKER_LABEL_MAX = 60;
-
-/** Präsenz: Meldung alle 25 s, gilt 75 s. */
-export const MAP_PRESENCE_HEARTBEAT_SECONDS = 25;
-export const MAP_PRESENCE_TTL_SECONDS = 75;
 
 /** Farben zur Auswahl (frei wählbar ist jede #RRGGBB-Farbe). */
 export const MAP_MARKER_COLORS = ['#8a1c2b', '#2f6fb8', '#3f7d3a', '#c88a1c', '#5b3a8c', '#2b1d12'] as const;

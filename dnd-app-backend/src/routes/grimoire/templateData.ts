@@ -26,6 +26,7 @@ r.get('/template-data', {
 });
 
 r.put('/recipes/:recipeId/template-data/:templateId', {
+    live: 'grimoire',
     summary: 'Systemwerte eines Items speichern',
     description: 'Vorlage muss mitgeliefert oder eigene sein. Plätze müssen in der neuesten Version der Vorlage existieren.',
     body: saveItemTemplateDataSchema,
@@ -47,6 +48,7 @@ r.put('/recipes/:recipeId/template-data/:templateId', {
 });
 
 r.delete('/recipes/:recipeId/template-data/:templateId', {
+    live: 'grimoire',
     summary: 'Systemwerte eines Items entfernen',
     response: { status: 204 },
 }, async (req, res) => {

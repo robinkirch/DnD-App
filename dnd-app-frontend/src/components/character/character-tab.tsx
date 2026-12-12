@@ -28,6 +28,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { designOf } from '@/components/campaign-room/campaign-room';
 import { CharacterSheet } from './character-sheet';
+import { CharacterConflictDialog } from './conflict-dialog';
+import { useLivePresence } from '@/lib/live/live-context';
 import { useCharacterEditor } from './use-character-editor';
 import { D20, NameRibbon } from './sheet-art';
 import { useTourPage } from '@/components/tour/tour-provider';
@@ -55,8 +57,9 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     const selected = controlled ? username : ownSelection;
     const {
         templateQuery, charactersQuery, characters, record, info, template,
-        draft, setDraft, saving, onChange, flush, flushNow, updateRecord, sheet, tracks,
+        draft, setDraft, saving, onChange, flush, flushNow, updateRecord, sheet, tracks, conflict, resolveConflict,
     } = useCharacterEditor(campaign.id, selected);
+    useLivePresence('sheet', selected ? { sheet: selected } : null);
     useEffect(() => {
         if (!controlled && !ownSelection && characters.length) setSelected(isDm ? characters[0].username : user?.username);
     }, [characters, ownSelection, isDm, user?.username, controlled]);
@@ -138,6 +141,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
 
     return (
         <div className="cr-glass" data-testid="character-tab">
+            <CharacterConflictDialog conflict={conflict} template={template} characters={characters} onResolve={resolveConflict} />
             <div className="cr-ban" data-tour="character-toolbar" data-testid="character-toolbar">
                 <div className="cr-name">
                 <NameRibbon /><Sparkle className="h-5 w-5" aria-hidden="true" />

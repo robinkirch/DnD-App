@@ -222,3 +222,39 @@ export class Dice3D {
 
     async destroy() { await this.box.destroy(); }
 }
+
+/** Höchstens so viele Würfe rollen gleichzeitig (je Wurf eine eigene Würfelfläche mit eigener Physik, jede braucht einen WebGL-Kontext). */
+export const MAX_DICE_LANES = 8;
+
+/**
+ * Mehrere Würfelflächen übereinander: Jeder gleichzeitige Wurf rollt in seiner eigenen Fläche (eigene Physikwelt),
+ * dadurch stoßen Würfel verschiedener Würfe nie zusammen und alle rollen gleichzeitig. Weitere Flächen entstehen erst bei Bedarf.
+ */
+export class DicePool {
+    private lanes: Array<Promise<Dice3D | null> | undefined>;
+    private destroyed = false;
+
+    private constructor(first: Dice3D, private selector: (lane: number) => string, private view: () => DiceView) {
+        this.lanes = [Promise.resolve(first)];
+    }
+
+    static async create(selector: (lane: number) => string, view: () => DiceView): Promise<DicePool> {
+        return new DicePool(await Dice3D.create(selector(0), view()), selector, view);
+    }
+
+    /** Fläche `index` (wird beim ersten Mal angelegt); `null`, wenn sie sich nicht anlegen ließ – dann nur das Ergebnis zeigen. */
+    lane(index: number): Promise<Dice3D | null> {
+        this.lanes[index] ??= Dice3D.create(this.selector(index), this.view())
+            .then(dice => { if (this.destroyed) { void dice.destroy(); return null; } return dice; })
+            .catch(error => { log.warn('Weitere Würfelfläche nicht verfügbar', { lane: index, error }); return null; });
+        return this.lanes[index]!;
+    }
+
+    private each(task: (dice: Dice3D) => Promise<unknown>): Promise<void> {
+        return Promise.all(this.lanes.map(lane => lane?.then(dice => (dice ? task(dice) : undefined)))).then(() => undefined);
+    }
+
+    setView(view: DiceView): Promise<void> { return this.each(dice => dice.setView(view)); }
+
+    async destroy() { this.destroyed = true; await this.each(dice => dice.destroy()); }
+}

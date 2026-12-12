@@ -5,9 +5,17 @@
   Keep the same versions as de.md.
 -->
 
-## 1.48.1 – 2026-12-12
+## 1.53.1 – 2026-12-12
 
 ### New
+- **Live updates:** Whatever others change in the campaign now shows up for you right away, without reloading: notes, bestiary, quest boards, inventories, character sheets, rolls, the log, maps with markers, drawings and fog, time of day and weather. A small dot at the top left of your profile picture shows the connection (at the map table top right, next to light/dark): green = connected, yellow = connecting, red = disconnected; hover over it to see the session ID – everyone connected together shares the same one. If it drops, the page reconnects on its own and catches up on what you missed. If you are removed from a campaign, you are taken straight to the start page.
+- **Who is here right now?** The top bar and the map table show the pictures of everyone currently in the campaign. Hover over one to see which map they are on; the game master also sees which tab or sheet. The pictures at the maps update right away too, and whoever closes the campaign disappears at once.
+- **Markers glide along:** When someone drags a marker or player token across the map, you see it move while it is being dragged, not only when it is dropped.
+- **Everyone rolls at once:** When several people roll at the same time, all rolls tumble together instead of one after another. Dice from different rolls do not bump into each other; each roll rolls on its own. In the dice window the other rolls are listed small in the top left.
+- **Your own dice color:** In your profile you pick the color of your dice for each campaign with a color picker. Everyone sees your dice, your dot in the dice log and your player token on the map in that color. The arrow next to it switches back to the automatic color.
+- **Fog clears while painting:** When the game master reveals or covers the fog of war, players see it while it is being painted, not only after the mouse button is released.
+- **No more overwriting on the character sheet:** If two people edit the same sheet at the same time, their changes are merged. If both changed the same field, a window asks which value should apply.
+- **Map table loads faster:** The map appears first; the table, 3D dice and the rest load afterwards.
 - **Books at the map table:** Next to the table stand two side tables, each with a book: the blue one for notes & books, the green one for NPCs & monsters. A click opens a movable window with search; click an entry to see its picture and text. Whatever the game master hides in the campaign is not on the table either.
 - **New game template "Basic Roleplaying (BRP)":** percentile system with seven characteristics, d100 skills (critical and special success, fumble), hit and power points and an experience phase where successful improvements add +1d6.
 

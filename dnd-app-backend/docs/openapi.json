@@ -239,6 +239,13 @@
                 "null"
               ],
               "description": "Signierte Bild-URL oder null (dann Benutzerbild verwenden)"
+            },
+            "diceColor": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Selbst gewählte Würfelfarbe (#rrggbb) in dieser Kampagne, null = automatisch"
             }
           },
           "required": [
@@ -505,6 +512,13 @@
                     "sorcerer"
                   ],
                   "description": "Design der Kampagnenseiten, das dieser Spieler gewählt hat"
+                },
+                "diceColor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Selbst gewählte Würfelfarbe (#rrggbb), null = automatisch aus dem Username"
                 }
               },
               "required": [
@@ -4572,7 +4586,7 @@
           "createdAt"
         ]
       },
-      "MapPresence": {
+      "LivePresence": {
         "type": "array",
         "items": {
           "type": "object",
@@ -4589,19 +4603,49 @@
                 "null"
               ]
             },
-            "mapId": {
-              "type": "string"
-            },
             "isDm": {
               "type": "boolean"
+            },
+            "mapId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "where": {
+              "type": "object",
+              "properties": {
+                "tab": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "section": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "mapId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "sheet": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "book": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              }
             }
           },
           "required": [
             "username",
             "name",
             "image",
-            "mapId",
-            "isDm"
+            "isDm",
+            "mapId"
           ]
         }
       }
@@ -10457,6 +10501,86 @@
         }
       }
     },
+    "/campaigns/{campaignId}/dice-color": {
+      "put": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Eigene Würfelfarbe",
+        "description": "Gilt nur für den angemeldeten User in dieser Kampagne (Würfel, Würfelfenster, Würfelprotokoll, Spielerfigur auf der Karte). `null` = automatisch aus dem Username. Alle sehen sie in `invitedUsernames[].diceColor`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "diceColor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [
+                  "diceColor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/characters": {
       "get": {
         "tags": [
@@ -10594,7 +10718,7 @@
           "Characters"
         ],
         "summary": "Charakter speichern",
-        "description": "Eigener Charakter oder DM. Daten werden gegen die Vorlage bereinigt: Spieler können DM-Werte, DM-Boni sowie EP/Stufe (Fortschritt) nicht selbst ändern.",
+        "description": "Eigener Charakter oder DM. Daten werden gegen die Vorlage bereinigt: Spieler können DM-Werte, DM-Boni sowie EP/Stufe (Fortschritt) nicht selbst ändern. Mit `baseUpdatedAt` (Stand, auf dem die Änderung beruht): wurde der Charakter inzwischen anders gespeichert, kommt **409** `{ error, conflict: true, current }` mit dem aktuellen Charakter, nichts wird gespeichert.",
         "security": [
           {
             "bearerAuth": []
@@ -10627,6 +10751,12 @@
                   "data": {
                     "type": "object",
                     "additionalProperties": {}
+                  },
+                  "baseUpdatedAt": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -10679,6 +10809,16 @@
           },
           "404": {
             "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
             "content": {
               "application/json": {
                 "schema": {
@@ -12667,140 +12807,6 @@
         }
       }
     },
-    "/campaigns/{campaignId}/maps/presence": {
-      "put": {
-        "tags": [
-          "Maps"
-        ],
-        "summary": "Aktuelle Karte melden (Lebenszeichen)",
-        "description": "Alle Mitglieder, etwa alle 25 s solange eine Karte offen ist. `mapId: null` = keine Karte. Gilt 75 s.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "campaignId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "mapId": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 255
-                  }
-                },
-                "required": [
-                  "mapId"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Erfolg (ohne Inhalt)"
-          },
-          "400": {
-            "description": "Ungültige Eingabe",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Nicht angemeldet / Token abgelaufen",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nicht gefunden (oder kein Zugriff)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "Maps"
-        ],
-        "summary": "Wer ist auf welcher Karte?",
-        "description": "Alle, die sich in den letzten 75 s gemeldet haben. Spieler sehen niemanden auf verborgenen Karten.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "campaignId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Erfolg",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MapPresence"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Nicht angemeldet / Token abgelaufen",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nicht gefunden (oder kein Zugriff)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/campaigns/{campaignId}/maps/{mapId}/markers": {
       "get": {
         "tags": [
@@ -13278,6 +13284,125 @@
         "responses": {
           "204": {
             "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/markers/{markerId}/drag": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Zwischenstand beim Ziehen einer Markierung",
+        "description": "Wird nicht gespeichert, nur über die Live-Verbindung an die anderen weitergereicht (`event: transient`, `kind: marker-drag`). Wer die Markierung ändern darf (DM oder Ersteller). Spieler bekommen nichts von verborgenen Karten, „nur DM“-Markierungen und Markierungen des DM auf Karten mit Nebel. Zu schnelle Nachrichten werden verworfen. Das Loslassen speichert wie bisher per PATCH.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "markerId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "end": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "connectionId",
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           },
           "401": {
             "description": "Nicht angemeldet / Token abgelaufen",
@@ -13803,6 +13928,225 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/live": {
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "summary": "Live-Signale der Kampagne (text/event-stream)",
+        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapFog, presence, spells. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Zu viele Anfragen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/live/presence": {
+      "put": {
+        "tags": [
+          "Live"
+        ],
+        "summary": "Eigenen Ort melden (Präsenz)",
+        "description": "Bei jedem Wechsel von Reiter, Karte, Bogen oder Buch, ohne Takt. Gilt für die Live-Verbindung `connectionId` und endet mit ihr. Wird nur im Arbeitsspeicher gehalten, nie gespeichert oder protokolliert. 404 = Verbindung unbekannt (neu verbinden, dann erneut melden).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "where": {
+                    "type": "object",
+                    "properties": {
+                      "tab": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "section": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "mapId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "sheet": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "book": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "connectionId",
+                  "where"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Live"
+        ],
+        "summary": "Wer ist gerade online und wo?",
+        "description": "Alle mit offener Live-Verbindung. Spieler sehen von anderen nur die offene Karte (`mapId`, nie eine verborgene); der DM bekommt zusätzlich `where` (Reiter, Unterreiter, offener Bogen, Buch).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivePresence"
                 }
               }
             }

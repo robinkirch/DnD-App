@@ -21,6 +21,7 @@ const { app } = await import('../src/app');
 const { signToken } = await import('../src/middleware/auth');
 const { applyFogStroke, coveredAt, ensureFog, fillFog, renderFogged } = await import('../src/services/mapFog');
 const { storage } = await import('../src/services/images');
+const { openConnection, resetLiveBus } = await import('../src/services/liveBus');
 
 const tokenFor = (username: string, role: 'dm' | 'player' = 'player') => `Bearer ${signToken({ username, role })}`;
 const CAMPAIGN = { id: 'c1', name: 'Kampagne', description: '', creatorUsername: 'dm', imageKey: null, grimoireId: 'g1' };
@@ -89,7 +90,6 @@ beforeEach(() => {
         [/SELECT COUNT\(\*\) AS n FROM MapStrokes/, () => [{ n: strokeCount }]],
         [/INSERT INTO MapStrokes/, (p: unknown[]) => { STROKES.push({ id: String(p[0]), mapId: String(p[1]), color: String(p[3]), width: String(p[4]), points: String(p[5]), creatorId: String(p[6]), createdAt: Number(p[7]) }); return { affectedRows: 1 }; }],
         [/DELETE FROM MapStrokes WHERE mapId = \? AND campaignId = \?$/, () => ({ affectedRows: 2 })],
-        [/FROM MapPresence p JOIN Maps m/, [{ userId: 'u-player', mapId: 'm1', hidden: 0 }, { userId: 'u-dm', mapId: 'm2', hidden: 1 }]],
     ]);
     state.main = main;
     state.grimoire = grimoire;
@@ -260,17 +260,36 @@ describe('Markierungen', () => {
     });
 });
 
-describe('Präsenz', () => {
-    it('Lebenszeichen speichern; Spieler sehen niemanden auf verborgenen Karten', async () => {
-        const put = await request(app).put('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('player')).send({ mapId: 'm1' });
-        expect(put.status).toBe(204);
-        expect(grimoire.callsMatching(/INSERT INTO MapPresence/)[0].params.slice(0, 3)).toEqual(['u-player', 'c1', 'm1']);
-        expect((await request(app).put('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('player')).send({ mapId: 'm2' })).status).toBe(404);
+describe('Ziehen (flüchtig)', () => {
+    const fakeRes = () => { const res = { text: '', write(chunk: string) { res.text += chunk; return true; }, end() {} }; return res; };
+    const listen = (username: string, isDm = false) => {
+        const res = fakeRes();
+        openConnection({ campaignId: 'c1', grimoireId: 'g1', username, isDm, res: res as any, id: `conn-${username}` });
+        return () => res.text.split('\n\n').filter(b => b.includes('event: transient')).map(b => JSON.parse(b.split('data: ')[1]));
+    };
+    afterEach(() => resetLiveBus());
 
-        const player = await request(app).get('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('player'));
-        expect(player.body).toEqual([{ username: 'player', name: 'player', image: null, mapId: 'm1', isDm: false }]);
-        const dm = await request(app).get('/api/campaigns/c1/maps/presence').set('Authorization', tokenFor('dm', 'dm'));
-        expect(dm.body.map((p: any) => [p.username, p.mapId, p.isDm])).toEqual([['player', 'm1', false], ['dm', 'm2', true]]);
+    it('reicht Zwischenstände weiter, ohne zu speichern; nur DM oder Ersteller; „nur DM“ bleibt beim DM', async () => {
+        const dmSees = listen('dm', true);
+        const playerSees = listen('player');
+        const drag = (user: string, marker: string, x: number) => request(app).post(`/api/campaigns/c1/maps/m1/markers/${marker}/drag`)
+            .set('Authorization', tokenFor(user, user === 'dm' ? 'dm' : 'player')).send({ connectionId: `conn-${user}`, x, y: 0.5 });
+
+        expect((await drag('other', 'k3', 0.3)).status).toBe(204);
+        expect(playerSees()).toEqual([{ kind: 'marker-drag', mapId: 'm1', markerId: 'k3', x: 0.3, y: 0.5, by: 'other' }]);
+        expect((await drag('player', 'k3', 0.4)).status).toBe(403);     // fremde Markierung
+        expect((await drag('player', 'k2', 0.4)).status).toBe(404);     // „nur DM“ gibt es für Spieler nicht
+        expect((await drag('dm', 'k2', 0.6)).status).toBe(204);
+        expect(dmSees().map(m => m.markerId)).toEqual(['k3']);           // eigene Nachricht kommt nicht zurück
+        expect(playerSees().map(m => m.markerId)).toEqual(['k3']);       // k2 nur für den DM
+        expect(grimoire.callsMatching(/UPDATE MapMarkers/)).toHaveLength(0);
+    });
+
+    it('Markierungen des DM auf Karten mit Nebel gehen nur an den DM', async () => {
+        fog = { mask: '', version: 1 };
+        const playerSees = listen('player');
+        await request(app).post('/api/campaigns/c1/maps/m1/markers/k1/drag').set('Authorization', tokenFor('dm', 'dm')).send({ connectionId: 'conn-dm', x: 0.5, y: 0.5 });
+        expect(playerSees()).toEqual([]);
     });
 });
 

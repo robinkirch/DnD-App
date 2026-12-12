@@ -93,6 +93,7 @@ r.get('/monsters', {
 });
 
 r.post('/monsters', {
+    live: 'monsters',
     summary: 'Monster/NPC anlegen',
     description: 'Alle Mitglieder. Optional mit Wunsch-`id` (409, falls vergeben).',
     body: monsterSchema,
@@ -110,6 +111,7 @@ r.post('/monsters', {
 });
 
 r.put('/monsters/:monsterId', {
+    live: 'monsters',
     summary: 'Monster/NPC speichern (anlegen oder ersetzen)',
     description: 'Existiert die ID, dürfen nur Ersteller, DM oder Spieler mit `canEditBestiary` ändern. Sonst wird das Monster mit dieser ID angelegt.',
     body: monsterSchema,
@@ -127,6 +129,7 @@ r.put('/monsters/:monsterId', {
 });
 
 r.delete('/monsters/:monsterId', {
+    live: 'monsters',
     summary: 'Monster/NPC löschen',
     description: 'Ersteller des Eintrags, DM oder Spieler mit `canEditBestiary`.',
     response: { status: 204 },

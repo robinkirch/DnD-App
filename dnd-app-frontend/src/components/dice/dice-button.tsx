@@ -9,7 +9,7 @@ import { errorText } from '@/lib/api-error';
 import { rollDice } from '@/lib/data-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DieFace, playerColor } from './dice-faces';
+import { DieFace, usePlayerColor } from './dice-faces';
 import { useDiceOverlay } from './dice-overlay';
 import { DiceViewSettings } from './dice-view';
 import { RollAudienceSelect, audienceFlags } from './roll-audience';
@@ -42,7 +42,7 @@ export function DiceButton({ campaignId, username, isDm }: { campaignId: string;
     const audience = overlay?.audience ?? 'all';
     const [busy, setBusy] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
-    const color = playerColor(username);
+    const color = usePlayerColor(campaignId)(username);
     const valid = isDiceNotation(notation.trim());
 
     useEffect(() => {

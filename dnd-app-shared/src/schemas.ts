@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAIL_LANGUAGES, MAX_AMMO_SLOTS, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
+import { DICE_COLOR_PATTERN, MAIL_LANGUAGES, MAX_AMMO_SLOTS, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
 import { isValidIngredientQuantity } from './ingredients';
 import { REF_TYPES } from './refs';
 import { LEGACY_TAB_KEYS, TAB_SECTIONS } from './tabs';
@@ -478,6 +478,7 @@ export const characterDataSchema = z.record(z.string(), z.object({
     campaignName: z.string(),
     characterName: z.string(),
     characterImage: z.string().nullable().describe('Signierte Bild-URL oder null (dann Benutzerbild verwenden)'),
+    diceColor: z.string().nullable().optional().describe('Selbst gewählte Würfelfarbe (#rrggbb) in dieser Kampagne, null = automatisch'),
 }));
 
 export const campaignPlayerSchema = z.object({
@@ -487,10 +488,14 @@ export const campaignPlayerSchema = z.object({
     characterName: z.string().nullable().optional().describe('Charaktername in dieser Kampagne'),
     characterImage: z.string().nullable().optional().describe('Signierte Bild-URL des Charakterbilds dieser Kampagne'),
     design: z.enum(CAMPAIGN_DESIGNS).optional().describe('Design der Kampagnenseiten, das dieser Spieler gewählt hat'),
+    diceColor: z.string().nullable().optional().describe('Selbst gewählte Würfelfarbe (#rrggbb), null = automatisch aus dem Username'),
 });
 
 /** PUT /campaigns/:id/design – eigenes Design in dieser Kampagne. */
 export const campaignDesignSchema = z.object({ design: z.enum(CAMPAIGN_DESIGNS) });
+
+/** PUT /campaigns/:id/dice-color – eigene Würfelfarbe in dieser Kampagne (`null` = automatisch). */
+export const campaignDiceColorSchema = z.object({ diceColor: z.string().regex(DICE_COLOR_PATTERN, 'Expected a color like #a1b2c3.').nullable() });
 
 export const campaignSchema = z.object({
     id: z.string(),
@@ -731,3 +736,8 @@ export * from './templates/schema';
 // Karten (siehe maps.ts)
 // =============================================================================
 export * from './mapSchemas';
+
+// =============================================================================
+// Live-Updates (siehe live.ts)
+// =============================================================================
+export * from './liveSchemas';

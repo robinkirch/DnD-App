@@ -6,6 +6,7 @@ import type { Queryable } from './db';
 import { imageUrlFactory } from './services/images';
 import { loadAvatars } from './services/characters';
 import { logRef, refKey, splitLogMessage, type LogPart, type RefTarget, type RefType } from '@tavern/shared';
+import { publish } from './services/liveBus';
 import { resolveRefs, type RefViewer } from './services/refs';
 
 type Level = 'info' | 'warn' | 'error' | 'crit' | 'debug';
@@ -45,6 +46,7 @@ export const customLogger = async (options: LogOptions): Promise<void> => {
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [id, sessionId?.trim() ? sessionId : null, campaignId, user.id, new Date(), dbLevel[level], message],
         );
+        if (campaignId) publish(campaignId, { topic: 'log' });
     } catch (dbError) {
         logger.error('Could not write campaign log to database', { originalMessage: message, error: dbError });
     }

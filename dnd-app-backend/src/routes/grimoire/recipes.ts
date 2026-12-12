@@ -68,6 +68,7 @@ const recipeExists = async (connection: PoolConnection, id: string) => {
 };
 
 r.post('/recipes', {
+    live: 'grimoire',
     summary: 'Rezept anlegen',
     description: 'Optional mit Wunsch-`id` (409, falls vergeben). Kategorien und Zutaten werden mitgespeichert.',
     body: recipeSchema,
@@ -87,6 +88,7 @@ r.post('/recipes', {
 });
 
 r.put('/recipes/:recipeId', {
+    live: 'grimoire',
     summary: 'Rezept speichern (anlegen oder ersetzen)',
     description: '`image`: Data-URI = neu, URL/fehlt = unverändert, null = entfernen.',
     body: recipeSchema,
@@ -102,6 +104,7 @@ r.put('/recipes/:recipeId', {
 });
 
 r.delete('/recipes/:recipeId', {
+    live: 'grimoire',
     summary: 'Rezept löschen',
     description: 'Inventar-Items mit diesem Rezept werden zu eigenen Items; Verwendungen als Zutat entfallen.',
     response: { status: 204 },

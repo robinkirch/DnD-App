@@ -28,6 +28,8 @@ import { RefProvider } from '@/components/refs/ref-context';
 import { CharacterHub } from '@/components/character/character-hub';
 import { WorldTab, type WorldFocus, type WorldView } from '@/components/world/world-tab';
 import { DiceOverlayProvider } from '@/components/dice/dice-overlay';
+import { LiveProvider } from '@/lib/live/live-provider';
+import { LivePresenceReport } from '@/components/live/presence-bar';
 import { DiceLogLayout } from '@/components/dice/dice-log';
 import { DiceButton } from '@/components/dice/dice-button';
 
@@ -127,11 +129,13 @@ export default function CampaignPage() {
 				onSave={handleSaveCampaignSettings}
 				campaign={campaign}
 			/>
+			<LiveProvider campaignId={campaign.id} enabled={!!campaign.grimoireId}>
 			<DiceOverlayProvider campaignId={campaign.id}>
 			<DiceLogLayout campaignId={campaign.id} enabled={!!campaign.grimoireId}>
 			<div className="min-h-screen flex flex-col">
 				<CampaignRoom campaignId={campaign.id} design={designOf(campaign, user.username)} />
 				<Header campaign={campaign} tavern />
+				<LivePresenceReport part="page" where={activeTab ? { tab: activeTab, ...(activeTab === 'world' ? { section: worldView } : {}) } : null} />
 				<main className="cr-main flex-grow">
 						<section className="cr-pan"><div className="cr-in cr-camp">
 							{campaign.image && (
@@ -247,6 +251,7 @@ export default function CampaignPage() {
 			</DiceLogLayout>
 			{campaign.grimoireId && <DiceButton campaignId={campaign.id} username={user.username} isDm={isCreator} />}
 			</DiceOverlayProvider>
+			</LiveProvider>
 		</>
 	);
 }

@@ -12,6 +12,7 @@ export interface PlayerFog { mask: CanvasImageSource; style: FogStyle }
 
 async function loadImage(src: string) {
     const image = new Image();
+    image.fetchPriority = 'high';
     image.src = src;
     await image.decode();
     return image;

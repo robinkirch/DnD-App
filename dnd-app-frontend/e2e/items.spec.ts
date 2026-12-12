@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, asUser, openCampaign, openCharacterSection, selectSubject } from './fixtures/test';
+import { test, expect, asUser, openCampaign, openCharacterSection, selectSubject, waitForApiIdle } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api } from './fixtures/api';
 import { CAMPAIGN, RECIPES, USERS } from './fixtures/seed-data';
@@ -203,7 +203,7 @@ test.describe('Gruppeninventar (DM)', () => {
             await selectSubject(page, subject);
             await expect(page.getByTestId('subtab-inventory')).toHaveAttribute('data-state', 'active');
             await expect(page.getByTestId('inventory-slot-0')).toBeVisible();
-            await page.waitForLoadState('networkidle');
+            await waitForApiIdle(page);
             await freeSlot(page).click();
             const dialog = page.getByRole('dialog');
             await dialog.getByLabel(T('Item Name')).fill(name);

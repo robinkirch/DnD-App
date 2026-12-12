@@ -30,6 +30,8 @@ import sessionsRouter from './campaign/sessions';
 import inventoryRouter from './campaign/inventory';
 import charactersRouter from './campaign/characters';
 import mapsRouter from './campaign/maps';
+import liveRouter from './campaign/live';
+import { kick } from '../services/liveBus';
 
 /**
  * Kampagnen: CRUD, Kopieren, Tracking. Inhalte (Grimoire-Sicht, Monster, Notizen, Questboards,
@@ -43,7 +45,7 @@ async function assertOwnGrimoire(grimoireId: string, username: string) {
     if (rows.length === 0) throw forbidden('Grimoire not found or not owned by you.');
 }
 
-type Player = { username: string; role: string; avatar: string | null; characterName: string | null; characterImage: string | null; design: CampaignDesign };
+type Player = { username: string; role: string; avatar: string | null; characterName: string | null; characterImage: string | null; design: CampaignDesign; diceColor: string | null };
 
 /** Spieler je Kampagne (Main-DB) samt Charaktername und -bild dieser Kampagne (Grimoire-DB). */
 async function getPlayers(campaigns: { id: string; grimoireId: string | null }[], baseUrl: string): Promise<Map<string, Player[]>> {
@@ -63,6 +65,7 @@ async function getPlayers(campaigns: { id: string; grimoireId: string | null }[]
             username: row.username, role: row.role, avatar: avatarUrl(row.avatarKey),
             characterName: character?.characterName ?? null, characterImage: character?.characterImage ?? null,
             design: campaignDesign(character?.design),
+            diceColor: character?.diceColor ?? null,
         }]);
     }
     return result;
@@ -172,6 +175,7 @@ r.get('/', {
 });
 
 r.post('/', {
+    live: null,
     summary: 'Kampagne anlegen',
     description: 'Nur Accounts mit globaler Rolle `dm`, mit eigenem Grimoire. Der Ersteller wird DM der Kampagne. Spieler kommen per Einladungslink dazu.',
     body: createCampaignSchema,
@@ -231,6 +235,7 @@ r.get('/:campaignId', {
 });
 
 r.put('/:campaignId', {
+    live: ['campaign', 'grimoire', 'members'],
     summary: 'Kampagne ändern (alle Einstellungen)',
     description: [
         'Nur der DM. Ersetzt Name, Beschreibung, Bild,',
@@ -294,6 +299,7 @@ r.put('/:campaignId', {
 });
 
 r.delete('/:campaignId', {
+    live: null,
     summary: 'Kampagne löschen',
     description: 'Nur der DM. Entfernt die Kampagne aus der Main-DB; die Daten in der Grimoire-DB bleiben (bewusst) erhalten.',
     response: { status: 204 },
@@ -304,10 +310,12 @@ r.delete('/:campaignId', {
     await mainPool.execute('DELETE FROM Campaigns WHERE id = ?', [campaignId]); // CampaignPlayers per Kaskade
     await removeImage(campaign.imageKey);
     logger.info('Campaign deleted', { campaignId, username: req.user!.username });
+    kick(campaignId, 'deleted');
     res.status(204).end();
 });
 
 r.post('/:campaignId/copy', {
+    live: null,
     summary: 'Kampagne kopieren',
     description: 'Nur der DM. Kopiert Einstellungen (ohne Spieler, Rechte und Inhalte) als „Name (Copy)“.',
     response: { status: 201, schema: schemas.Campaign },
@@ -361,6 +369,7 @@ r.post('/:campaignId/copy', {
 });
 
 r.patch('/:campaignId/tracking', {
+    live: 'campaign',
     summary: 'Tracking ändern (Datum, Tageszeit, Wetter, Region)',
     description: 'DM oder Spieler mit `canEditTracking`. Spieler können die Sichtbarkeit (`visibility`) nicht ändern.',
     body: trackingSchema,
@@ -400,6 +409,7 @@ r.get('/:campaignId/invite', {
 });
 
 r.post('/:campaignId/invite', {
+    live: null,
     summary: 'Einladungslink erzeugen (nur DM)',
     description: 'Mehrfach nutzbar bis zum Ablauf. Ein bisheriger Link wird ungültig. Einlösen: `POST /invites/accept`.',
     body: createInviteSchema,
@@ -413,6 +423,7 @@ r.post('/:campaignId/invite', {
 });
 
 r.delete('/:campaignId/invite', {
+    live: null,
     summary: 'Einladungslink zurückziehen (nur DM)',
     response: { status: 204 },
 }, async (req, res) => {
@@ -423,6 +434,7 @@ r.delete('/:campaignId/invite', {
 });
 
 r.delete('/:campaignId/players/:username', {
+    live: ['members', 'inventory'],
     summary: 'Spieler aus der Kampagne entfernen (nur DM)',
     description: [
         'Der Spieler verliert sofort den Zugriff, ein aktiver Einladungslink wird ungültig. Charakter, Inventar und Rechte bleiben',
@@ -445,6 +457,7 @@ r.delete('/:campaignId/players/:username', {
     });
 
     logger.info('Player removed from campaign', { campaignId, by: dm, player: member, requestId: req.requestId });
+    kick(campaignId, 'removed', member);
     if (campaign.grimoireId) {
         try {
             const pool = await getGrimoirePoolUnchecked(campaign.grimoireId);
@@ -501,6 +514,7 @@ r.get('/:campaignId/account-recovery', {
 });
 
 r.post('/:campaignId/players/:username/temporary-password', {
+    live: null,
     summary: 'Einmal-Passwort für einen Spieler erzeugen (nur DM)',
     description: [
         'Nur für Spieler mit Methode "dm" (nicht für Accounts mit Rolle "dm"). Das Passwort wird **nur in dieser Antwort** gezeigt,',
@@ -543,6 +557,7 @@ r.post('/:campaignId/players/:username/temporary-password', {
 });
 
 r.delete('/:campaignId/players/:username/login-lock', {
+    live: null,
     summary: 'Login-Sperre eines Spielers aufheben (nur DM)',
     description: 'Nach zu vielen falschen Anmeldungen ist ein Spieler für einige Minuten gesperrt (je IP). Der DM hebt das auf; Passwörter bleiben unverändert.',
     response: { status: 204 },
@@ -560,7 +575,7 @@ r.delete('/:campaignId/players/:username/login-lock', {
 
 // Alle Unter-Router definieren ihre Pfade relativ zu /campaigns/:campaignId (siehe routes/campaign/*).
 const content = Router({ mergeParams: true });
-content.use(campaignGrimoireRouter, monstersRouter, notesRouter, questboardsRouter, sessionsRouter, inventoryRouter, charactersRouter, mapsRouter);
+content.use(campaignGrimoireRouter, monstersRouter, notesRouter, questboardsRouter, sessionsRouter, inventoryRouter, charactersRouter, mapsRouter, liveRouter);
 
 r.router.use('/:campaignId', campaignContext(), content);
 

@@ -6,7 +6,7 @@ import { useI18n } from '@/context/i18n-context';
 import { useRolls } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { toneClass } from '@/components/character/sheet-utils';
-import { playerColor } from './dice-faces';
+import { usePlayerColor } from './dice-faces';
 import { RollBreakdown } from './roll-breakdown';
 
 const STORAGE_KEY = 'tavern-dice-log';
@@ -47,6 +47,7 @@ export function DiceLogLayout({ campaignId, enabled, children }: {
 function DiceLog({ campaignId, onClose }: { campaignId: string; onClose: () => void }) {
     const { t, language } = useI18n();
     const rolls = useRolls(campaignId).data ?? [];
+    const colorFor = usePlayerColor(campaignId);
     return (
         <aside className="fixed bottom-32 right-0 top-20 z-40 flex w-80 max-w-[90vw] flex-col rounded-l-lg border border-r-0 bg-card shadow-xl" aria-label={t('Dice log')} data-testid="dice-log">
             <div className="flex items-center justify-between border-b px-3 py-2">
@@ -58,7 +59,7 @@ function DiceLog({ campaignId, onClose }: { campaignId: string; onClose: () => v
                     <li key={roll.id} className="flex items-start gap-3 px-3 py-2" data-testid="dice-log-entry">
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: playerColor(roll.username) }} />
+                                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorFor(roll.username) }} />
                                 <span className="truncate font-semibold">{roll.characterName || roll.username}</span>
                                 <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{new Date(roll.createdAt).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>

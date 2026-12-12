@@ -232,7 +232,11 @@ export const updateCampaignTemplateSchema = z.object({
 });
 
 /** PUT /campaigns/:id/characters/:username */
-export const saveCharacterSchema = z.object({ data: z.record(z.string(), z.unknown()) });
+export const saveCharacterSchema = z.object({
+    data: z.record(z.string(), z.unknown()),
+    /** `updatedAt` des Stands, auf dem die Änderung beruht. Weicht der gespeicherte ab → 409 mit dem aktuellen Charakter. Fehlt = ohne Prüfung. */
+    baseUpdatedAt: z.number().nullable().optional(),
+});
 
 /** POST /campaigns/:id/characters/:username/start-items – Startausrüstung eines gewählten Katalog-Eintrags (`<katalog>:<eintrag>`). */
 export const startItemsSchema = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,63}:[A-Za-z0-9_-]{1,64}$/) });

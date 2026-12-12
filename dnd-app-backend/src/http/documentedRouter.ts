@@ -1,4 +1,6 @@
-import { Router, type RequestHandler } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
+import type { LiveTopic } from '@tavern/shared';
+import { publish, publishGrimoire, type LiveSignalInput } from '../services/liveBus';
 import type { RouteConfig } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
 import { registry, schemas } from '../docs/openapi';
@@ -33,7 +35,48 @@ export interface RouteSpec {
     middleware?: RequestHandler[];
     /** Überschreibt `auth` des Routers. */
     auth?: boolean;
+    /**
+     * Live-Signal(e) nach erfolgreicher Antwort (Status < 400, also nach dem Commit), siehe docs/live-updates.md.
+     * Empfänger: Kampagne aus `:campaignId`, sonst alle Kampagnen des Grimoires aus `:grimoireId`.
+     * `null` = bewusst kein Signal. Pflicht für schreibende Routen unter /campaigns/:campaignId und /grimoires/:grimoireId (Test).
+     * Handler können `res.locals.liveDmOnly = true` setzen (nur an den DM) oder per `res.locals.live` weitere Signale anhängen.
+     */
+    live?: LiveSpec | null;
 }
+
+export type LiveSpec = LiveTopic | LiveTopic[] | ((req: Request, res: Response) => LiveSignalInput | LiveSignalInput[] | null | undefined);
+
+/** Alle registrierten Routen mit ihrer Live-Angabe (für den Abdeckungstest). */
+export const ROUTE_LIVE: { method: Method; path: string; live: LiveSpec | null | undefined }[] = [];
+
+function liveInputs(live: LiveSpec, req: Request, res: Response): LiveSignalInput[] {
+    const raw = typeof live === 'function' ? live(req, res) : live;
+    const list: (LiveTopic | LiveSignalInput)[] = raw == null ? [] : Array.isArray(raw) ? raw : [raw];
+    const extra = res.locals.live as LiveSignalInput[] | undefined;
+    const dmOnly = res.locals.liveDmOnly === true;
+    return [...list.map(item => (typeof item === 'string' ? { topic: item } : item)), ...(extra ?? [])]
+        .map(input => (dmOnly ? { ...input, dmOnly: true } : input));
+}
+
+/** Middleware: meldet nach erfolgreicher Antwort die Signale der Route. */
+const emitLive = (live: LiveSpec): RequestHandler => (req, res, next) => {
+    const params = { ...(req.params as Record<string, string | undefined>) };
+    res.on('finish', () => {
+        if (res.statusCode >= 400) return;
+        try {
+            req.params = params as Request['params']; // Express setzt die Parameter beim Verlassen des Routers zurück
+            const inputs = liveInputs(live, req, res);
+            if (inputs.length === 0) return;
+            const by = req.user?.username;
+            const campaignId = params.campaignId ?? req.campaignCtx?.campaignId;
+            if (campaignId) publish(campaignId, inputs, by);
+            else if (params.grimoireId) publishGrimoire(params.grimoireId, inputs, by);
+        } catch {
+            // Signale sind ein Zusatz: nie die Antwort gefährden
+        }
+    });
+    next();
+};
 
 const ERROR_TEXT: Record<number, string> = {
     400: 'Ungültige Eingabe',
@@ -86,7 +129,9 @@ export function documentedRouter(basePath: string, options: { tags: string[]; au
             responses,
         });
 
+        ROUTE_LIVE.push({ method, path: fullPath, live: spec.live });
         const handlers: RequestHandler[] = [
+            ...(spec.live ? [emitLive(spec.live)] : []),
             ...(spec.middleware ?? []),
             ...(spec.query ? [validateQuery(spec.query)] : []),
             ...(spec.body ? [validateBody(spec.body)] : []),

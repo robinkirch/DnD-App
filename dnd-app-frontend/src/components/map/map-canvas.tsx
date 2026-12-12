@@ -14,6 +14,8 @@ import { simplifyStroke, strokeBox, strokePath, strokePx, strokesHit, type MapTo
 
 /** Radierer: Radius in Bildschirm-Pixeln. */
 const ERASER_RADIUS = 10;
+/** Abstand, in dem ein laufender Nebel-Pinselstrich stückweise an den Server geht. */
+const FOG_CHUNK_MS = 150;
 
 /** Von außen (Stempelleiste): Position unter dem Zeiger bzw. in der Mitte der sichtbaren Karte (0–1). */
 export interface MapCanvasHandle {
@@ -66,12 +68,16 @@ const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
  * bewegt nur über die eine Transformation der Karte, damit nichts ruckelt; hell/dunkel über `data-tavern`.
  * Für eine andere Karte einen neuen `key` setzen. Ein neues Bild allein (Nebel geändert) lässt Zoom und Ausschnitt stehen.
  */
-export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, sheet, sides, className, ref }: {
+export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, onDragging, movingIds, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, sheet, sides, className, ref }: {
     imageUrl: string | null;
     markers: MapMarker[];
     selectedId: string | null;
     onSelect: (markerId: string | null) => void;
     onMove: (markerId: string, x: number, y: number) => void;
+    /** Zwischenstände beim Ziehen (für andere live sichtbar); `end` = losgelassen. */
+    onDragging?: (markerId: string, x: number, y: number, end: boolean) => void;
+    /** Markierungen, die gerade jemand anderes zieht (gleiten weich zur neuen Lage). */
+    movingIds?: ReadonlySet<string>;
     strokes?: MapStroke[];
     tool?: MapTool;
     pen?: PenSettings;
@@ -95,6 +101,13 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
     const { t } = useI18n();
     const viewport = useRef<HTMLDivElement>(null);
     const [aspect, setAspect] = useState(10 / 7);
+    // Zuerst die Karte: das große Tischbild lädt erst, wenn das Kartenbild da ist (spätestens nach ein paar Sekunden)
+    const [imageReady, setImageReady] = useState(false);
+    useEffect(() => {
+        if (imageReady) return;
+        const timer = setTimeout(() => setImageReady(true), imageUrl ? 4000 : 1500);
+        return () => clearTimeout(timer);
+    }, [imageReady, imageUrl]);
     const [size, setSize] = useState({ w: 0, h: 0, wide: false });
     const [view, setView] = useState({ x: 0, y: 0, z: 1 });
     const [dragPos, setDragPos] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -237,6 +250,20 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
         const toWorld = (clientX: number, clientY: number) => ({ x: (clientX - rect0.left - view.x) / view.z, y: (clientY - rect0.top - view.y) / view.z });
         let points: number[] | null = null;
         let last = { x: event.clientX, y: event.clientY };
+        // Nebel geht schon während des Malens stückweise an den Server (die Spieler sehen ihn sonst erst nach dem Loslassen)
+        const fogStroke = mode === 'fogCover' ? 'cover' : mode === 'fogReveal' ? 'reveal' : null;
+        let sent = 0;
+        let sentAt = performance.now();
+        const sendFog = (final: boolean) => {
+            if (!fogStroke || !points) return;
+            if (!final && (points.length - sent < 4 || performance.now() - sentAt < FOG_CHUNK_MS)) return;
+            if (final && sent > 0 && points.length <= sent) return;
+            // Mit dem letzten gesendeten Punkt beginnen, damit die Stücke lückenlos aneinander anschließen
+            const from = Math.max(0, sent - 2);
+            onFog?.(fogStroke, simplifyStroke(points.slice(from), world.w, world.h, 0.75 / view.z));
+            sent = points.length;
+            sentAt = performance.now();
+        };
         const hit = new Set<string>();
         const addPoint = (clientX: number, clientY: number) => {
             const p = toWorld(clientX, clientY);
@@ -259,7 +286,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             const pts = [...pointers.current.values()];
             if (pts.length >= 2) {
                 // Zweiter Finger: angefangener Strich verfällt, Radiertes bleibt stehen
-                if (points) { points = null; setDrawing(null); }
+                if (points) { points = null; setDrawing(null); }  // schon gesendeter Nebel bleibt
                 const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
                 if (!pinch) pinch = { dist, z: view.z };
                 const rect = el.getBoundingClientRect();
@@ -272,7 +299,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             if (pinch) return;
             if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) moved = true;
             if (paints) {
-                if (points && Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 2) { addPoint(e.clientX, e.clientY); last = { x: e.clientX, y: e.clientY }; }
+                if (points && Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 2) { addPoint(e.clientX, e.clientY); last = { x: e.clientX, y: e.clientY }; sendFog(false); }
                 return;
             }
             if (mode === 'eraser') { eraseAt(e.clientX, e.clientY); return; }
@@ -287,8 +314,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             el.removeEventListener('pointercancel', up);
             if (paints) {
                 if (points && points.length >= 2 && e.type === 'pointerup') {
-                    const line = simplifyStroke(points, world.w, world.h, 0.75 / view.z);
-                    if (mode === 'pen') onDraw?.(line); else onFog?.(mode === 'fogCover' ? 'cover' : 'reveal', line);
+                    if (mode === 'pen') onDraw?.(simplifyStroke(points, world.w, world.h, 0.75 / view.z)); else sendFog(true);
                 }
                 setDrawing(null);
                 return;
@@ -324,12 +350,16 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
             const p = toMap(e.clientX, e.clientY);
             last = { x: clamp01(p.x + offset.x), y: clamp01(p.y + offset.y) };
             setDragPos({ id: marker.id, ...last });
+            onDragging?.(marker.id, last.x, last.y, false);
         };
         const up = () => {
             el.removeEventListener('pointermove', move);
             el.removeEventListener('pointerup', up);
             el.removeEventListener('pointercancel', up);
-            if (moved) onMove(marker.id, last.x, last.y);
+            if (moved) {
+                onDragging?.(marker.id, last.x, last.y, true);
+                onMove(marker.id, last.x, last.y);
+            }
             setDragPos(null);
         };
         el.addEventListener('pointermove', move);
@@ -390,7 +420,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                     <div aria-hidden className="pointer-events-none" data-testid="map-table">
                         <div className="absolute left-1/2 top-1/2 h-0 w-0" style={{ transform: `scale(${unit})` }}>
                             <div className="tk-floor" />
-                            <div className={cn('tk-table', portrait && 'rotate-90')} style={{ width: TABLE.w, height: TABLE.h, left: -TABLE.w / 2, top: -TABLE.h / 2 }} />
+                            <div className={cn('tk-table', portrait && 'rotate-90')} data-ready={imageReady || undefined} style={{ width: TABLE.w, height: TABLE.h, left: -TABLE.w / 2, top: -TABLE.h / 2 }} />
                         </div>
                         <div className="absolute bg-[#f6e3bd]" style={{ inset: -TABLE.border * unit, borderRadius: 4 * unit, boxShadow: `0 ${6 * unit}px ${16 * unit}px rgb(40 18 8 / .5)` }} />
                     </div>
@@ -419,9 +449,11 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                         src={imageUrl}
                         alt=""
                         draggable={false}
+                        fetchPriority="high"
+                        decoding="async"
                         className="absolute inset-0 h-full w-full pointer-events-none"
-                        onLoad={e => { const img = e.currentTarget; if (img.naturalWidth && img.naturalHeight) setAspect(img.naturalWidth / img.naturalHeight); }}
-                        onError={handleImageError}
+                        onLoad={e => { const img = e.currentTarget; if (img.naturalWidth && img.naturalHeight) setAspect(img.naturalWidth / img.naturalHeight); setImageReady(true); }}
+                        onError={e => { setImageReady(true); handleImageError(e); }}
                     />
                 )}
                 {world.w > 0 && (
@@ -447,8 +479,10 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                     const centered = marker.type === 'player' || marker.type === 'icon';
                     const active = marker.id === selectedId || dragPos?.id === marker.id;
                     const fontSize = active ? Math.max(12, labelPx) : labelPx;
+                    const remote = !!movingIds?.has(marker.id) && dragPos?.id !== marker.id;
                     return (
-                        <div key={marker.id} className="absolute h-0 w-0 origin-top-left" style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: playerFog ? (marker.underFog ? 2 : 5) : active ? 5 : 2 }}>
+                        <div key={marker.id} className="absolute h-0 w-0 origin-top-left" data-remote-drag={remote ? 'true' : undefined}
+                            style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: playerFog ? (marker.underFog ? 2 : 5) : active || remote ? 5 : 2, transition: remote ? 'left 120ms linear, top 120ms linear' : undefined }}>
                             <button
                                 type="button"
                                 data-marker

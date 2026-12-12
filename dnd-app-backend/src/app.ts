@@ -39,7 +39,7 @@ app.use(cors({
     origin: config.corsOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'Last-Event-ID'], // Last-Event-ID: Wiederaufnahme des Live-Streams
     exposedHeaders: ['X-Request-Id'],
 }));
 

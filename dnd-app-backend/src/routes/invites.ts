@@ -9,6 +9,7 @@ import { customLogger, userRef } from '../logService';
 import logger from '../logger';
 import { accountRateLimit } from '../middleware/rateLimit';
 import { addUsersToGrimoire, campaignMemberNames } from '../services/campaignMembers';
+import { publish } from '../services/liveBus';
 import { getUserByName } from '../util';
 
 /**
@@ -73,6 +74,7 @@ r.post('/accept', {
     } else if (!(await campaignMemberNames(campaign.id)).includes(username)) {
         throw notFound('This invitation is invalid or has expired.');
     }
+    publish(campaign.id, { topic: 'members' }, username);
     res.json({ campaignId: campaign.id });
 });
 

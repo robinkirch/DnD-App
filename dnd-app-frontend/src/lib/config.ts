@@ -5,6 +5,8 @@
 export const appConfig = {
     appName: process.env.NEXT_PUBLIC_APP_NAME || 'Tavern Keeper',
     apiUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api',
+    /** `off` = kein Rückfall-Polling, solange der Live-Stream steht (E2E prüft so, dass Signale wirklich ankommen). */
+    liveFallback: process.env.NEXT_PUBLIC_LIVE_FALLBACK !== 'off',
 } as const;
 
 /**

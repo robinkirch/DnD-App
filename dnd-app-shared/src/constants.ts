@@ -187,3 +187,6 @@ export function isAmmoRecipe(recipe: { categoryIds?: readonly string[] | null } 
     const allowed = ammo?.categoryIds ?? [];
     return allowed.length > 0 && (recipe?.categoryIds ?? []).some(id => allowed.includes(id));
 }
+
+/** Selbst gewählte Würfelfarbe je Kampagne: Hex-Farbe `#rrggbb`. */
+export const DICE_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;

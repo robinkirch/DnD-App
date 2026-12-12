@@ -89,8 +89,16 @@ export const mapFogSchema = z.object({
 /** POST /campaigns/:id/maps/:mapId/strokes/erase – Striche entfernen (jedes Mitglied, auch fremde Striche). */
 export const mapStrokeEraseSchema = z.object({ ids: z.array(z.string().min(1).max(255)).min(1).max(MAX_ERASE_STROKES) });
 
-/** PUT /campaigns/:id/maps/presence – welche Karte der Nutzer gerade ansieht (null = keine). */
-export const mapPresenceSchema = z.object({ mapId: z.string().max(255).nullable() });
+/**
+ * POST /campaigns/:id/maps/:mapId/markers/:markerId/drag – Zwischenstand beim Ziehen (wird nicht gespeichert, nur an andere
+ * weitergereicht). `connectionId` = eigene Live-Verbindung (bekommt die Nachricht nicht zurück).
+ */
+export const mapMarkerDragSchema = z.object({
+    connectionId: z.string().min(1).max(64),
+    x: coordinate,
+    y: coordinate,
+    end: z.boolean().optional(),
+});
 
 // ----------------------------------------------------------------------------- Antworten
 
@@ -163,14 +171,6 @@ export const mapStrokeResponseSchema = z.object({
     createdAt: z.number(),
 });
 
-export const mapPresenceResponseSchema = z.array(z.object({
-    username: z.string(),
-    name: z.string(),
-    image: z.string().nullable(),
-    mapId: z.string(),
-    isDm: z.boolean(),
-}));
-
 /** Form des Nebels: PNG als Data-URI, Deckkraft = Nebel. */
 export const mapFogResponseSchema = z.object({ version: z.number(), image: z.string() });
 
@@ -183,4 +183,3 @@ export type MapMarkerInput = z.input<typeof mapMarkerSchema>;
 export type MapMarkerUpdate = z.input<typeof mapMarkerUpdateSchema>;
 export type MapStroke = z.output<typeof mapStrokeResponseSchema>;
 export type MapStrokeInput = z.input<typeof mapStrokeSchema>;
-export type MapPresenceEntry = z.output<typeof mapPresenceResponseSchema>[number];

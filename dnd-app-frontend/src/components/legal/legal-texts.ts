@@ -116,7 +116,7 @@ Haben Sie eine E-Mail-Adresse hinterlegt, nutzen wir sie ausschließlich für di
 
 ## 6. Kampagnen, Grimoires und Inhalte
 
-Was Sie in Kampagnen eingeben (Charaktername und -bild, Charakterbogen, Inventar, Notizen, Kreaturen, Aufträge, Karten mit Markierungen und Zeichnungen, Würfe, Session-Notizen), speichern wir, damit Sie und Ihre Mitspieler damit arbeiten können. Viele Aktionen erscheinen im Kampagnenprotokoll, das alle Mitglieder der Kampagne sehen. Auf Karten sehen andere Mitglieder, welche Karte Sie gerade geöffnet haben (Lebenszeichen alle 25 Sekunden, gespeichert wird nur der letzte Zeitpunkt). Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+Was Sie in Kampagnen eingeben (Charaktername und -bild, Charakterbogen, Inventar, Notizen, Kreaturen, Aufträge, Karten mit Markierungen und Zeichnungen, Würfe, Session-Notizen), speichern wir, damit Sie und Ihre Mitspieler damit arbeiten können. Viele Aktionen erscheinen im Kampagnenprotokoll, das alle Mitglieder der Kampagne sehen. Solange Sie eine Kampagne geöffnet haben, sehen andere Mitglieder, dass Sie online sind und welche Karte Sie gerade geöffnet haben; die Spielleitung sieht zusätzlich den Bereich (z. B. Reiter oder geöffneter Charakterbogen). Online-Status und aktueller Bereich werden nur während der Sitzung im Arbeitsspeicher des Servers gehalten und nicht gespeichert. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
 
 Die Inhalte eines Grimoires liegen in einer eigenen Datenbank. Diese kann auch vom jeweiligen Spielleiter selbst bereitgestellt werden; dann liegen die Kampagneninhalte auf dessen Server.
 
@@ -173,7 +173,7 @@ If you add an email address, we only use it to confirm the address and to reset 
 
 ## 6. Campaigns, grimoires and content
 
-What you enter in campaigns (character name and picture, character sheet, inventory, notes, creatures, quests, maps with markers and drawings, rolls, session notes) is stored so that you and your fellow players can work with it. Many actions appear in the campaign log, which all members of the campaign can see. On maps, other members see which map you have open (a heartbeat every 25 seconds, only the latest time is stored). Legal basis: Art. 6(1)(b) GDPR.
+What you enter in campaigns (character name and picture, character sheet, inventory, notes, creatures, quests, maps with markers and drawings, rolls, session notes) is stored so that you and your fellow players can work with it. Many actions appear in the campaign log, which all members of the campaign can see. While you have a campaign open, other members see that you are online and which map you have open; the game master also sees the area (e.g. tab or open character sheet). Online status and current area are only kept in the server's memory during the session and are not stored. Legal basis: Art. 6(1)(b) GDPR.
 
 A grimoire's content lives in a separate database, which may also be provided by the game master; in that case the campaign content is stored on their server.
 

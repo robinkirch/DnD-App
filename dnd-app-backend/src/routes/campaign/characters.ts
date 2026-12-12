@@ -4,7 +4,7 @@ import {
     type AdvancementChoice, type CharacterData, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
-    advanceSchema, approveAdvanceSchema, campaignDesignSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
+    advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
     requestAdvanceSchema, rollAnimationSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
@@ -98,6 +98,7 @@ r.get('/template', {
 });
 
 r.patch('/template', {
+    live: ['campaign', 'characters'],
     summary: 'Vorlage, Version oder Einstellungen ändern (nur DM)',
     description: 'Neue Vorlage: mitgeliefert oder eigene. Ohne `version` die neueste. Charakterdaten bleiben erhalten (Zuordnung über die Schlüssel).',
     body: updateCampaignTemplateSchema,
@@ -157,6 +158,7 @@ r.get('/item-overrides', {
 });
 
 r.put('/item-overrides/:recipeId', {
+    live: 'itemOverrides',
     summary: 'Ausnahme für ein Item speichern (nur DM)',
     body: saveItemTemplateDataSchema,
     response: { status: 204 },
@@ -176,6 +178,7 @@ r.put('/item-overrides/:recipeId', {
 });
 
 r.delete('/item-overrides/:recipeId', {
+    live: 'itemOverrides',
     summary: 'Ausnahme für ein Item entfernen (nur DM)',
     response: { status: 204 },
     errors: [403],
@@ -190,6 +193,7 @@ r.delete('/item-overrides/:recipeId', {
 // ============================================================================= Ausrüsten
 
 r.post('/inventory/items/:itemId/equip', {
+    live: ['inventory', 'characters'],
     summary: 'Item ausrüsten oder ablegen',
     description: '`slot: null` = ablegen. Nur Items im Hauptinventar (keine Köcherplätze). Der Platz muss zu den Systemwerten passen (400) und frei sein (409). Besitzer oder DM.',
     body: equipItemSchema,
@@ -222,6 +226,7 @@ r.post('/inventory/items/:itemId/equip', {
 // ============================================================================= Charaktere
 
 r.put('/design', {
+    live: 'campaign',
     summary: 'Eigenes Design der Kampagnenseiten',
     description: 'Gilt nur für den angemeldeten User in dieser Kampagne. Der DM sieht den Charakter eines Spielers in dessen Design (`invitedUsernames[].design`).',
     body: campaignDesignSchema,
@@ -229,6 +234,19 @@ r.put('/design', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     await ctx.pool.execute('UPDATE Users SET design = ? WHERE id = ?', [(req.body as z.output<typeof campaignDesignSchema>).design, ctx.user.id]);
+    res.status(204).end();
+});
+
+r.put('/dice-color', {
+    live: 'campaign',
+    summary: 'Eigene Würfelfarbe',
+    description: 'Gilt nur für den angemeldeten User in dieser Kampagne (Würfel, Würfelfenster, Würfelprotokoll, Spielerfigur auf der Karte). `null` = automatisch aus dem Username. Alle sehen sie in `invitedUsernames[].diceColor`.',
+    body: campaignDiceColorSchema,
+    response: { status: 204 },
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { diceColor } = req.body as z.output<typeof campaignDiceColorSchema>;
+    await ctx.pool.execute('UPDATE Users SET diceColor = ? WHERE id = ?', [diceColor ? diceColor.toLowerCase() : null, ctx.user.id]);
     res.status(204).end();
 });
 
@@ -261,23 +279,43 @@ r.get('/characters/:username', {
 });
 
 r.put('/characters/:username', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
     summary: 'Charakter speichern',
-    description: 'Eigener Charakter oder DM. Daten werden gegen die Vorlage bereinigt: Spieler können DM-Werte, DM-Boni sowie EP/Stufe (Fortschritt) nicht selbst ändern.',
+    description: [
+        'Eigener Charakter oder DM. Daten werden gegen die Vorlage bereinigt: Spieler können DM-Werte, DM-Boni sowie EP/Stufe (Fortschritt) nicht selbst ändern.',
+        'Mit `baseUpdatedAt` (Stand, auf dem die Änderung beruht): wurde der Charakter inzwischen anders gespeichert, kommt **409**',
+        '`{ error, conflict: true, current }` mit dem aktuellen Charakter, nichts wird gespeichert.',
+    ].join(' '),
     body: saveCharacterSchema,
     response: { schema: schemas.Character },
-    errors: [403],
+    errors: [403, 409],
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const user = await userOf(ctx, (req.params as { username: string }).username);
     assertSelfOrDm(ctx, user);
     const t = await loadCampaignTemplate(ctx);
-    const previous = (await characterDataOf(ctx.pool, user.id, t.template)).data;
-    const data = sanitizeCharacterData(t.template, (req.body as z.output<typeof saveCharacterSchema>).data, previous, { isDm: ctx.isDm });
-    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, data);
+    const input = req.body as z.output<typeof saveCharacterSchema>;
+    const saved = await withTransaction(ctx.pool, async conn => {
+        // Zeile sperren, damit zwei gleichzeitige Speicherungen nicht beide die Prüfung bestehen
+        const [rows]: any = await conn.execute('SELECT updatedAt FROM Characters WHERE userId = ? FOR UPDATE', [user.id]);
+        const current = rows[0]?.updatedAt == null ? null : Number(rows[0].updatedAt);
+        if (input.baseUpdatedAt !== undefined && input.baseUpdatedAt !== current) return false;
+        const previous = (await characterDataOf(conn, user.id, t.template)).data;
+        const data = sanitizeCharacterData(t.template, input.data, previous, { isDm: ctx.isDm });
+        await saveCharacterData(conn, ctx.campaignId, user.id, t.version, data);
+        return true;
+    });
+    if (!saved) {
+        return void res.status(409).json({
+            error: 'The character was changed in the meantime.', conflict: true, requestId: req.requestId,
+            current: await characterResponse(ctx, user, t),
+        });
+    }
     res.json(await characterResponse(ctx, user, t));
 });
 
 r.post('/characters/:username/events', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
     summary: 'Ereignis anwenden (z. B. Rast)',
     description: 'Setzt Ressourcen nach den Regeln der Vorlage (`resources[].on`). Eigener Charakter oder DM. Steht im Protokoll.',
     body: characterEventSchema,
@@ -314,6 +352,7 @@ r.post('/characters/:username/events', {
 });
 
 r.post('/characters/:username/start-items', {
+    live: req => [{ topic: 'characters', id: (req.params as { username: string }).username }, { topic: 'inventory' }],
     summary: 'Startausrüstung übernehmen',
     description: [
         'Eigener Charakter oder DM. Legt die Startgegenstände des gewählten Katalog-Eintrags (`id` = `<katalog>:<eintrag>`, z. B. Klasse oder Hintergrund)',
@@ -362,6 +401,7 @@ r.post('/characters/:username/start-items', {
 // ============================================================================= Fortschritt & Aufstieg
 
 r.post('/characters/:username/advance', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
     summary: 'Aufstieg durchführen',
     description: [
         'Eigener Charakter oder DM. `choices` je Schrittindex (`advancement[i]`): `rollOrAverage` `{ mode: "roll"|"average" }`,',
@@ -393,6 +433,7 @@ r.post('/characters/:username/advance', {
 });
 
 r.post('/characters/:username/request', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
     summary: 'Freigabe eines Aufstiegs anfragen (Spieler)',
     description: 'Nur sinnvoll, wenn die Kampagne Freigaben verlangt. Setzt `progression[track].requested`.',
     body: requestAdvanceSchema,
@@ -414,6 +455,7 @@ r.post('/characters/:username/request', {
 });
 
 r.post('/characters/:username/approve', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
     summary: 'Aufstieg freigeben oder ablehnen (nur DM)',
     body: approveAdvanceSchema,
     response: { schema: schemas.Character },
@@ -439,6 +481,7 @@ r.post('/characters/:username/approve', {
 });
 
 r.post('/progression/award', {
+    live: ['progression', 'characters'],
     summary: 'Punkte oder Meilenstein vergeben (nur DM)',
     description: '`xp`/`thresholds`: `amount` wird zum Punktewert addiert (nicht unter 0). `milestone`: ein Aufstieg je Spieler (ohne `amount`).',
     body: progressionAwardSchema,
@@ -499,6 +542,7 @@ r.get('/progression', {
 });
 
 r.post('/progression/phase', {
+    live: ['progression', 'characters'],
     summary: 'Prüfphase starten (nur DM)',
     description: 'Für eine Spur `checkmarks` (z. B. Winterphase): Der Server würfelt alle Häkchen aller Charaktere. Die Ergebnisse warten auf `…/phase/confirm`.',
     body: startPhaseSchema,
@@ -526,6 +570,7 @@ r.post('/progression/phase', {
 });
 
 r.post('/progression/phase/confirm', {
+    live: ['progression', 'characters'],
     summary: 'Prüfphase abschließen (nur DM)',
     description: '`apply: true` übernimmt die Ergebnisse und löscht die Häkchen, `false` verwirft die Würfe (Häkchen bleiben).',
     body: confirmPhaseSchema,
@@ -646,6 +691,7 @@ async function visibleRoll(ctx: CampaignContext, rollId: string) {
 }
 
 r.put('/rolls/:rollId/animation', {
+    live: req => ({ topic: 'rollAnimation', id: (req.params as { rollId: string }).rollId }),
     summary: 'Würfel-Animation hochladen',
     description: 'Nur der Würfelnde, einmalig (danach 409). Aufzeichnung von `@robinkirch/dice-box` (`encodeRecording`) mit den Server-Werten; andere Clients prüfen sie gegen `faces`.',
     body: rollAnimationSchema,
@@ -676,6 +722,7 @@ r.get('/rolls/:rollId/animation', {
 });
 
 r.post('/rolls', {
+    live: (_req, res) => ({ topic: 'rolls', id: res.locals.rollId }),
     summary: 'Würfeln (Server)',
     description: [
         '`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter.',
@@ -723,6 +770,7 @@ r.post('/rolls', {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [id, ctx.campaignId, ctx.user.id, character.id, resolved.label.slice(0, 255), dice.slice(0, 255), Math.round(total),
             outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.secret ? SECRET : input.hidden ? HIDDEN : 0, Date.now(), randomInt(0, 2 ** 31)]);
+    res.locals.rollId = id;
     if (!input.hidden && !input.secret) {
         const forOther = character.id !== ctx.user.id ? ` (${userRef(character.id)})` : '';
         await customLogger({

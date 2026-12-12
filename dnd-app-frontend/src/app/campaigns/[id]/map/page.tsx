@@ -7,18 +7,49 @@ import { ArrowLeft, ScrollText } from 'lucide-react';
 import { isCampaignDm, isSectionVisible } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 import { useCampaignAccess } from '@/hooks/use-campaign-access';
-import { useCampaign, useCampaignGrimoire } from '@/lib/queries';
+import { useCampaign, useCampaignGrimoire, useMaps } from '@/lib/queries';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DiceButton } from '@/components/dice/dice-button';
 import { DiceLogLayout } from '@/components/dice/dice-log';
 import { DiceOverlayProvider } from '@/components/dice/dice-overlay';
-import { MapTab } from '@/components/map/map-tab';
+import { LiveProvider } from '@/lib/live/live-provider';
+import { LivePresenceReport, PresenceBar } from '@/components/live/presence-bar';
+
+const TABLE_PRESENCE = { tab: 'table' } as const;
+import { MapTab, initialMapId } from '@/components/map/map-tab';
 import { useTavernTheme } from '@/components/tavern/tavern-theme';
 import { RefProvider } from '@/components/refs/ref-context';
 import { TrackerNow } from '@/components/campaign-tracker';
 import { SheetWindows } from '@/components/character/sheet-window';
 import { TableSheetCard, useSheetPreview } from '@/components/character/table-sheet';
 import { BookWindows, TableBook, useTableBooks, visibleBooks } from '@/components/map/table-books';
+
+/**
+ * Zuerst die Karte: Kartenliste gleich mit der Kampagne holen und das Bild der ersten gezeigten Karte mit hoher Priorität
+ * vorladen. true, sobald es da ist (oder es keins gibt bzw. nach 5 s) – erst dann lädt der Rest (Grimoire, 3D-Würfel, Bogen-Vorschau).
+ */
+function useMapFirst(campaignId: string, enabled: boolean): boolean {
+    const maps = useMaps(campaignId, enabled);
+    const [ready, setReady] = useState(false);
+    const data = maps.data;
+    const failed = maps.isError;
+    useEffect(() => {
+        if (ready) return;
+        if (failed) { setReady(true); return; }
+        const fallback = setTimeout(() => setReady(true), 5000);
+        if (!data) return () => clearTimeout(fallback);
+        const focusId = new URLSearchParams(window.location.search).get('map');
+        const first = data.maps.find(m => m.id === initialMapId(campaignId, data.maps, data.highlightedMapId ?? null, focusId));
+        if (!first?.image) { setReady(true); return () => clearTimeout(fallback); }
+        const image = new Image();
+        image.fetchPriority = 'high';
+        image.src = first.image;
+        let cancelled = false;
+        image.decode().catch(() => undefined).then(() => { if (!cancelled) setReady(true); });
+        return () => { cancelled = true; clearTimeout(fallback); };
+    }, [data, failed, ready, campaignId]);
+    return ready;
+}
 
 /**
  * Karten einer Kampagne im eigenen Browser-Tab (z. B. für einen zweiten Bildschirm): alles wie im Reiter „Karten“,
@@ -30,12 +61,14 @@ export default function MapPage() {
     const { t } = useI18n();
     useTavernTheme();
     const { user, campaign, loading } = useCampaignAccess(campaignId);
-    const grimoire = useCampaignGrimoire(campaignId, !!campaign?.grimoireId).data ?? null;
+    const mapFirst = useMapFirst(campaignId, !!user);
+    // Grimoire (nur für Verweise) erst nach der Karte
+    const grimoire = useCampaignGrimoire(campaignId, !!campaign?.grimoireId && mapFirst).data ?? null;
     // Tageszeit/Wetter am Tisch aktuell halten
     useCampaign(campaignId, !!user, true);
     const [sheetOpen, setSheetOpen] = useState(false);
     const isMember = !!campaign && !!user && !isCampaignDm(campaign, user.username);
-    const preview = useSheetPreview(campaignId, isMember ? user!.username : undefined);
+    const preview = useSheetPreview(campaignId, isMember && mapFirst ? user!.username : undefined);
     const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
     // Bücher auf den Beistelltischen (Notizen & Bücher, NPCs & Monster)
     const books = useTableBooks(campaignId, user?.username ?? '');
@@ -71,9 +104,11 @@ export default function MapPage() {
         : undefined;
 
     return (
-        <DiceOverlayProvider campaignId={campaignId} place="table">
+        <LiveProvider campaignId={campaignId}>
+        <DiceOverlayProvider campaignId={campaignId} place="table" deferEngine={!mapFirst}>
             <DiceLogLayout campaignId={campaignId} enabled>
             <main className="flex min-h-dvh flex-col lg:h-dvh" data-testid="map-page">
+                <LivePresenceReport part="page" where={TABLE_PRESENCE} />
                 <RefProvider campaign={campaign} grimoire={grimoire}>
                     <MapTab campaign={campaign} onOpenQuestboard={sees('quests') ? openQuestboard : undefined} focus={focus} standalone
                         sheet={<TableSheetCard name={sheetName} image={sheetImage} preview={preview} open={sheetOpen} onOpen={() => setSheetOpen(true)} />}
@@ -83,6 +118,7 @@ export default function MapPage() {
                                 <ArrowLeft className="h-4 w-4 shrink-0" /><span className="truncate">{campaign.name}</span>
                             </Link>
                             <TrackerNow campaign={campaign} />
+                            <PresenceBar />
                             {/* Ohne Tisch (schmale Fenster) gibt es das Blatt nicht */}
                             <button type="button" onClick={() => setSheetOpen(true)} data-testid="sheet-open"
                                 className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-semibold hover:bg-black/10 sm:hidden">
@@ -97,5 +133,6 @@ export default function MapPage() {
             <DiceButton campaignId={campaignId} username={user.username} isDm={isDm} />
             <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={sheetOpen} onOpenChange={setSheetOpen} />
         </DiceOverlayProvider>
+        </LiveProvider>
     );
 }

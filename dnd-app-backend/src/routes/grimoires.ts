@@ -59,6 +59,7 @@ r.get('/', {
 });
 
 r.post('/', {
+    live: null,
     summary: 'Grimoire anlegen',
     description: 'Nur globale Rolle `dm`. Verbindet zur externen DB und legt dort das Schema per Migration an (bestehende Daten bleiben erhalten). Host-Allowlist: `GRIMOIRE_DB_HOSTS`.',
     body: createGrimoireSchema,
@@ -116,6 +117,7 @@ r.get('/:grimoireId', {
 });
 
 r.put('/:grimoireId', {
+    live: 'grimoire',
     summary: 'Grimoire ändern',
     description: 'Nur der Ersteller. Ein neuer Connection-String wird geprüft und migriert, bevor er gespeichert wird.',
     body: updateGrimoireSchema,
@@ -142,6 +144,7 @@ r.put('/:grimoireId', {
 });
 
 r.delete('/:grimoireId', {
+    live: null,
     summary: 'Grimoire entfernen',
     description: 'Nur der Ersteller. Entfernt nur den Eintrag (Kampagnen verlieren die Verknüpfung); die externe Datenbank bleibt unangetastet.',
     response: { status: 204 },

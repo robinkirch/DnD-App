@@ -66,6 +66,7 @@ r.get('/notes', {
 });
 
 r.post('/notes', {
+    live: 'notes',
     summary: 'Notiz anlegen',
     description: 'Alle Mitglieder. Optional mit Wunsch-`id` (409, falls vergeben).',
     body: noteSchema,
@@ -81,6 +82,7 @@ r.post('/notes', {
 });
 
 r.put('/notes/:noteId', {
+    live: 'notes',
     summary: 'Notiz speichern (anlegen oder ersetzen)',
     description: 'Existiert die ID, dürfen nur Ersteller oder DM ändern.',
     body: noteSchema,
@@ -96,6 +98,7 @@ r.put('/notes/:noteId', {
 });
 
 r.delete('/notes/:noteId', {
+    live: 'notes',
     summary: 'Notiz löschen',
     description: 'Ersteller der Notiz oder DM.',
     response: { status: 204 },

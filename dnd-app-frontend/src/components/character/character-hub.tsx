@@ -1,5 +1,6 @@
 'use client';
 
+import { useLivePresence } from '@/lib/live/live-context';
 import { useEffect, useState } from 'react';
 import { Backpack, Hammer, Package, ScrollText, UserIcon, UserX } from 'lucide-react';
 import { campaignDmUsername, isCampaignDm, type TabSection } from '@tavern/shared';
@@ -61,6 +62,7 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
     const former = isDm ? formerPlayers.find(p => p.username === current) : undefined;
     const available: Section[] = isDm ? (isGroups || former ? ['inventory'] : ['sheet', 'inventory']) : SECTIONS.filter(s => sections.includes(s));
     const active = available.includes(section) ? section : available[0];
+    useLivePresence('section', active ? { section: active } : null);
 
     const choose = (next: { section?: Section; subject?: string }) => {
         if (next.section) setSection(next.section);

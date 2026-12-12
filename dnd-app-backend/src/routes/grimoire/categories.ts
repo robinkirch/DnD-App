@@ -21,6 +21,7 @@ async function upsertCategory(grimoireId: string, id: string, input: CategoryInp
 }
 
 r.post('/categories', {
+    live: 'grimoire',
     summary: 'Kategorie anlegen',
     description: 'Optional mit Wunsch-`id` (409, falls vergeben).',
     body: categorySchema,
@@ -38,6 +39,7 @@ r.post('/categories', {
 });
 
 r.put('/categories/:categoryId', {
+    live: 'grimoire',
     summary: 'Kategorie speichern (anlegen oder umbenennen)',
     body: categorySchema,
     response: { schema: schemas.Category },
@@ -48,6 +50,7 @@ r.put('/categories/:categoryId', {
 });
 
 r.delete('/categories/:categoryId', {
+    live: 'grimoire',
     summary: 'Kategorie löschen',
     description: 'Zuordnungen zu Rezepten entfallen (Kaskade).',
     response: { status: 204 },
@@ -60,6 +63,7 @@ r.delete('/categories/:categoryId', {
 });
 
 r.delete('/categories', {
+    live: 'grimoire',
     summary: 'Alle Kategorien löschen',
     response: { status: 204 },
     errors: [403],

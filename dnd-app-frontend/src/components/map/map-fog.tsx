@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brush, CloudFog, Eraser, Palette, Square, SquareDashed } from 'lucide-react';
-import type { FogStyle } from '@tavern/shared';
+import { MAX_STROKE_POINTS, type FogStyle } from '@tavern/shared';
 import type { MapFog, MapFogInput, MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { getMapFog, paintMapFog } from '@/lib/data-service';
@@ -28,6 +28,10 @@ async function decode(fog: MapFog): Promise<HTMLImageElement> {
 
 interface Base { mapId: string; version: number; image: HTMLImageElement }
 interface Op { id: number; mapId: string; input: MapFogInput }
+
+/** Gleiche Art und Breite, beides Striche: das neue Stück kann an das wartende angehängt werden. */
+const extendable = (a: MapFogInput, b: MapFogInput) =>
+    !a.all && !b.all && a.mode === b.mode && a.width === b.width && !!a.points?.length && !!b.points?.length && a.points.length + b.points.length <= MAX_STROKE_POINTS * 2;
 
 /**
  * Nebel einer Karte laden und malen (nur DM; Spieler bekommen ein Bild mit eingerechnetem Nebel).
@@ -59,19 +63,33 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
         return () => { active = false; };
     }, [campaignId, mapId, known, serverVersion, apply]);
 
+    // Noch nicht gestartete Änderung: weitere Stücke desselben Pinselstrichs werden angehängt (eine Anfrage statt vieler)
+    const waiting = useRef<{ op: Op; done: Promise<void> } | null>(null);
     const paint = (input: MapFogInput): Promise<void> => {
         if (!mapId) return Promise.resolve();
+        const open = waiting.current;
+        if (open && open.op.mapId === mapId && extendable(open.op.input, input)) {
+            const points = open.op.input.points!;
+            const more = input.points!;
+            const joined = points[points.length - 2] === more[0] && points[points.length - 1] === more[1] ? more.slice(2) : more;
+            open.op.input = { ...open.op.input, points: [...points, ...joined] };
+            setOps(list => list.map(o => (o.id === open.op.id ? { ...open.op } : o)));
+            return open.done;
+        }
         const op: Op = { id: nextId.current++, mapId, input };
         setOps(list => [...list, op]);
-        queue.current = queue.current.then(async () => {
+        const done = queue.current.then(async () => {
+            if (waiting.current?.op === op) waiting.current = null;
             try {
-                await apply(op.mapId, await paintMapFog(campaignId, op.mapId, input));
+                await apply(op.mapId, await paintMapFog(campaignId, op.mapId, op.input));
             } catch (error) {
                 onError(error);
             }
             setOps(list => list.filter(o => o.id !== op.id));
         });
-        return queue.current;
+        waiting.current = { op, done };
+        queue.current = done;
+        return done;
     };
 
     const fog: FogState | null = mapId

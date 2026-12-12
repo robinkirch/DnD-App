@@ -43,6 +43,7 @@ export const test = base.extend<Fixtures>({
 
     browserIssues: [async ({ page }, use, testInfo) => {
         const issues: { type: string; text: string }[] = [];
+        trackRequests(page);
         page.on('console', msg => {
             if (msg.type() !== 'error' && msg.type() !== 'warning') return;
             const text = msg.text();
@@ -94,6 +95,33 @@ export async function openCharacterSection(page: Page, section: 'sheet' | 'inven
 export async function selectSubject(page: Page, name: string | RegExp) {
     await page.getByTestId('character-subject').click();
     await page.getByRole('option', { name }).click();
+}
+
+/** Laufende API-Anfragen je Seite (ohne den dauerhaft offenen Live-Stream), gefüllt ab Testbeginn. */
+const inFlight = new WeakMap<Page, Set<unknown>>();
+const countsAsApi = (url: string) => url.includes('/api/') && !/\/live(\?|$)/.test(url);
+function trackRequests(page: Page) {
+    const open = new Set<unknown>();
+    inFlight.set(page, open);
+    page.on('request', r => { if (countsAsApi(r.url())) open.add(r); });
+    page.on('requestfinished', r => { open.delete(r); });
+    page.on('requestfailed', r => { open.delete(r); });
+}
+
+/**
+ * Wartet, bis keine API-Anfrage mehr läuft (ersetzt `waitForLoadState('networkidle')`:
+ * der Live-Stream `/live` bleibt dauerhaft offen, „Netzwerk ruhig“ tritt deshalb nie ein).
+ */
+export async function waitForApiIdle(page: Page, quietMs = 500, timeout = 15_000) {
+    const open = inFlight.get(page) ?? new Set();
+    const end = Date.now() + timeout;
+    let quietSince = Date.now();
+    while (Date.now() < end) {
+        if (open.size > 0) quietSince = Date.now();
+        else if (Date.now() - quietSince >= quietMs) return;
+        await page.waitForTimeout(50);
+    }
+    throw new Error(`API nicht zur Ruhe gekommen (${open.size} offen)`);
 }
 
 export { expect };

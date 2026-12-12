@@ -9,6 +9,43 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.22.0 – 2026-12-12 (Shared 0.49.0, Frontend 1.53.0)
+
+- 🟢 **Sitzungs-ID im Live-Stream:** `hello` enthält zusätzlich `sessionId` (8 Hex-Zeichen): gleich für alle, die gerade mit derselben Kampagne verbunden sind, neu nach jedem Serverstart (Zeile „Live: Sitzung gestartet“ im Log). `connectionId` bleibt je Verbindung.
+- **Aktion nötig:** keine, das Frontend zeigt sie ab 1.53.0 im Tooltip des Live-Symbols.
+
+## 3.21.0 – 2026-12-12 (Shared 0.48.0, Frontend 1.52.0)
+
+- 🟢 **Eigene Würfelfarbe je Kampagne:** `PUT /campaigns/:id/dice-color` mit `{ diceColor: "#rrggbb" | null }` (nur für sich selbst, `null` = automatisch aus dem Username; Schema `campaignDiceColorSchema`, ungültige Farbe → 400). Gespeichert in `Users.diceColor` der Grimoire-DB (**Grimoire-Migration 024**). Ausgabe in `invitedUsernames[].diceColor` (Kampagne und Kampagnenliste) und in `GET /me/characters` (`diceColor`). Live-Signal `campaign`.
+- **Aktion nötig:** keine, das Frontend nutzt sie ab 1.52.0. Vor dem Deployment die Grimoire-DB sichern (Migration 024).
+
+## 3.20.1 – 2026-12-12 (Frontend 1.51.0)
+
+- 🟡 **Kriegsnebel schneller bei den Spielern:** `POST /maps/:mapId/fog` rechnet das Kartenbild mit Nebel für Spieler gleich nach der Antwort (vorher erst beim nächsten `GET /maps`). Läuft gerade eine Berechnung für einen älteren Nebelstand, wird danach mit dem neuen Stand gerechnet – vorher bekam ein Spieler, der während des Malens abfragte, unter Umständen das veraltete Bild, und nach dem letzten Pinselstrich kam nichts mehr. Keine API-Änderung. Das Frontend schickt einen Pinselstrich jetzt stückweise, während der DM malt.
+
+## 3.20.0 – 2026-12-12 (Shared 0.47.0, Frontend 1.50.0)
+
+🔴 **Präsenz über die Live-Verbindung, alte Präsenz-API entfernt** (Grimoire-Migration 023 `DROP TABLE MapPresence` → vorher Grimoire-DB sichern):
+- **Entfernt:** `PUT /campaigns/:id/maps/presence` und `GET /campaigns/:id/maps/presence` (404), Bereich `mapPresence`, Shared `mapPresenceSchema`, `mapPresenceResponseSchema`, `MapPresenceEntry`, `MAP_PRESENCE_HEARTBEAT_SECONDS`, `MAP_PRESENCE_TTL_SECONDS`. Nur alte, noch offene Browser-Tabs rufen sie auf (Fehler werden dort verschluckt).
+- **Neu:** `PUT /campaigns/:id/live/presence` `{ connectionId, where: { tab?, section?, mapId?, sheet?, book? } }` meldet den Ort der Live-Verbindung (bei jedem Wechsel, ohne Takt; 404 = Verbindung unbekannt). Online = mindestens eine Live-Verbindung; bei mehreren Tabs gilt der zuletzt geänderte Ort. Nichts wird gespeichert oder protokolliert.
+- **Neu:** `GET /campaigns/:id/live/presence` → `[{ username, name, image, isDm, mapId, where? }]`. Spieler sehen von anderen nur `mapId` (nie eine verborgene Karte, Entscheidung des Users 2026-12-12), der DM zusätzlich `where`.
+- Bereich `presence` (statt `mapPresence`): beim Online-/Offline-Gehen und bei Kartenwechsel an alle, sonst (Reiter, Bogen, Buch) nur an den DM.
+
+🟢 **Flüssiges Ziehen von Markierungen:** `POST /campaigns/:id/maps/:mapId/markers/:markerId/drag` `{ connectionId, x, y, end? }` (DM oder Ersteller, 204) speichert nichts, sondern schickt über den Stream das neue Ereignis `transient` `{ kind: 'marker-drag', mapId, markerId, x, y, end?, by }` an alle anderen Verbindungen (nicht an die eigene). Nicht gepuffert, nicht nachgeliefert; schneller als alle ~80 ms wird verworfen (außer `end`). Nur an den DM: verborgene Karten, „nur DM“-Markierungen, Markierungen des DM auf Karten mit Nebel. Das Loslassen speichert wie bisher per `PATCH`.
+
+🟢 **Konfliktschutz am Charakterbogen:** `PUT /campaigns/:id/characters/:username` nimmt optional `baseUpdatedAt` (Stand, auf dem die Änderung beruht). Wurde inzwischen anders gespeichert → **409** `{ error, conflict: true, current, requestId }` mit dem aktuellen Charakter, nichts gespeichert. Ohne `baseUpdatedAt` wie bisher. Shared: `threeWayMerge()` (Felder zusammenführen, Konflikte melden).
+- **Aktion nötig (Frontend):** Präsenz und Ziehen über die neuen Routen, Bogen mit `baseUpdatedAt` speichern (umgesetzt in Frontend 1.50.0).
+
+## 3.19.0 – 2026-12-12 (Shared 0.46.0, Frontend 1.49.0)
+
+🟢 **Live-Updates (Paket B1/B2 aus `docs/live-updates.md`)**, keine Migration:
+- `GET /campaigns/:id/live` (Mitglieder, Bearer-Token, nur Kampagnen mit Grimoire): Server-Sent Events. Ereignisse `hello` (`boot`, `seq`, `connectionId`, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`, ohne Inhalte), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`: `removed` | `deleted` | `signed-out`). Lebenszeichen `: ping` alle 25 s, `retry: 3000`. Wiederaufnahme mit Header `Last-Event-ID` (`<boot>.<seq>`, Puffer 500 Signale je Kampagne). Höchstens 8 Verbindungen je Nutzer (sonst 429). `connectionId` im `hello` = Request-ID des Streams (`X-Request-Id`, Zeile im Request-Log beim Schließen).
+- Bereiche (`LIVE_TOPICS` in Shared): `campaign`, `members`, `grimoire`, `itemOverrides`, `inventory`, `characters` (`id` = Username), `progression`, `rolls` (`id` = Wurf), `rollAnimation`, `notes`, `monsters`, `questboards`, `sessions`, `log`, `maps`, `mapMarkers`/`mapStrokes`/`mapFog` (`scope` = Karte), `mapPresence`, `spells`.
+- Jede schreibende Route unter `/campaigns/:id` und `/grimoires/:id` meldet nach Erfolg ihren Bereich (`live` in `documentedRouter`, ein Test erzwingt die Angabe). Grimoire-Änderungen gehen an alle Kampagnen des Grimoires. Signale zu verborgenen Karten und „nur DM“-Markierungen bekommt nur der DM. Jeder Protokolleintrag meldet `log`.
+- Spieler entfernt / Kampagne gelöscht → `bye` an die Betroffenen. Username- oder Passwortwechsel, Einmal-Passwort ersetzt, Konto gelöscht → `bye` `signed-out` an alle Streams des Nutzers (mit neuem Token neu verbinden).
+- CORS erlaubt zusätzlich den Header `Last-Event-ID`.
+- **Aktion nötig (Frontend):** Stream lesen und Bereiche neu laden; Polling nur als Rückfall (umgesetzt in Frontend 1.49.0).
+
 ## 3.18.0 – 2026-12-12
 
 🟢 **Diagnose für Live-Updates:** `GET /api/health/stream?ticks=<0–120>&quiet=<0–300>` (ohne Anmeldung, keine Daten) sendet Server-Sent Events: `hello`, je Sekunde `tick` mit `pid`, Uhrzeit und Anzahl offener Streams, danach `quiet` Sekunden nichts, dann `end`. Header `X-Accel-Buffering: no`, `Cache-Control: no-cache, no-transform`. Höchstens 20 gleichzeitig (sonst 429). Dient nur dem Test auf Plesk (Pufferung, Leerlauf-Timeouts, Anzahl Node-Prozesse), das Frontend nutzt ihn nicht. Keine Migration.

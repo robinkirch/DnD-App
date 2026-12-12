@@ -29,6 +29,7 @@ async function upsertRarity(grimoireId: string, id: string, input: RarityInput) 
 }
 
 r.post('/rarities', {
+    live: 'grimoire',
     summary: 'Seltenheit anlegen',
     description: 'Optional mit Wunsch-`id` (409, falls vergeben). Neue Einträge kommen ans Ende der Sortierung.',
     body: raritySchema,
@@ -46,6 +47,7 @@ r.post('/rarities', {
 });
 
 r.put('/rarities/:rarityId', {
+    live: 'grimoire',
     summary: 'Seltenheit speichern (anlegen oder ändern)',
     body: raritySchema,
     response: { schema: schemas.Rarity },
@@ -56,6 +58,7 @@ r.put('/rarities/:rarityId', {
 });
 
 r.delete('/rarities/:rarityId', {
+    live: 'grimoire',
     summary: 'Seltenheit löschen',
     description: 'Rezepte mit dieser Seltenheit verlieren die Zuordnung (Kaskade SET NULL).',
     response: { status: 204 },
@@ -68,6 +71,7 @@ r.delete('/rarities/:rarityId', {
 });
 
 r.delete('/rarities', {
+    live: 'grimoire',
     summary: 'Alle Seltenheiten löschen',
     response: { status: 204 },
     errors: [403],

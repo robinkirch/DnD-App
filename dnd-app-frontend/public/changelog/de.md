@@ -5,9 +5,17 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.48.1 – 2026-12-12
+## 1.53.1 – 2026-12-12
 
 ### Neu
+- **Live-Updates:** Was die anderen in der Kampagne ändern, siehst du jetzt sofort, ohne neu zu laden: Notizen, Bestiarium, Questbretter, Inventare, Charakterbögen, Würfe, Protokoll, Karten mit Markierungen, Zeichnungen und Nebel, Tageszeit und Wetter. Ein kleiner Punkt oben links an deinem Profilbild zeigt die Verbindung (am Kartentisch oben rechts neben hell/dunkel): grün = verbunden, gelb = verbindet, rot = getrennt; beim Darüberfahren siehst du die Sitzungs-ID – alle, die gerade gemeinsam verbunden sind, haben dieselbe. Bricht sie ab, verbindet sich die Seite selbst wieder und holt nach, was du verpasst hast. Wirst du aus einer Kampagne entfernt, kommst du direkt zur Startseite.
+- **Wer ist gerade da?** Oben in der Kopfzeile und am Kartentisch siehst du die Bilder aller, die gerade in der Kampagne sind. Beim Darüberfahren steht, auf welcher Karte jemand ist; der Spielleiter sieht zusätzlich, in welchem Reiter oder Bogen. Auch an den Karten erscheinen die Bilder sofort, und wer die Kampagne schließt, verschwindet direkt.
+- **Markierungen gleiten mit:** Zieht jemand eine Markierung oder Spielfigur über die Karte, siehst du sie schon während des Ziehens wandern, nicht erst beim Loslassen.
+- **Alle würfeln gleichzeitig:** Würfeln mehrere zur selben Zeit, rollen alle Würfe gleichzeitig statt nacheinander. Die Würfel verschiedener Würfe stoßen dabei nicht zusammen, jeder Wurf rollt für sich. Im Würfelfenster stehen die weiteren Würfe klein oben links.
+- **Eigene Würfelfarbe:** Im Profil wählst du je Kampagne die Farbe deiner Würfel mit einem Farbwähler. Alle sehen deine Würfel, deinen Punkt im Würfelprotokoll und deine Spielfigur auf der Karte in dieser Farbe. Der Pfeil daneben stellt wieder die automatische Farbe ein.
+- **Nebel lichtet sich beim Malen:** Deckt der Spielleiter den Kriegsnebel auf oder zu, sehen die Spieler das schon während er malt, nicht erst nach dem Loslassen.
+- **Kein Überschreiben mehr am Charakterbogen:** Bearbeiten zwei Leute gleichzeitig denselben Bogen, werden ihre Änderungen zusammengeführt. Haben beide dasselbe Feld geändert, fragt ein Fenster, welcher Wert gelten soll.
+- **Kartentisch lädt schneller:** Die Karte erscheint zuerst, Tisch, 3D-Würfel und der Rest laden danach.
 - **Bücher am Kartentisch:** Neben dem Tisch stehen zwei Beistelltische mit je einem Buch: das blaue für Notizen & Bücher, das grüne für NPCs & Monster. Ein Klick öffnet ein verschiebbares Fenster mit Suche; ein Klick auf einen Eintrag zeigt Bild und Text. Was der Spielleiter in der Kampagne ausblendet, liegt auch hier nicht auf dem Tisch.
 - **Neue Spielvorlage „Basic Roleplaying (BRP)“:** Prozent-System mit sieben Charakteristika, Fertigkeiten mit W100 (kritischer und spezieller Erfolg, Patzer), Treffer- und Magiepunkten und einer Erfahrungsphase, in der gelungene Steigerungen +1W6 bringen.
 

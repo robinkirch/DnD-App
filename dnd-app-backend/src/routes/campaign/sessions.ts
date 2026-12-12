@@ -80,6 +80,7 @@ r.get('/sessions', {
 });
 
 r.post('/sessions', {
+    live: 'sessions',
     summary: 'Session anlegen',
     description: 'Nur der DM. Ordnet passende, noch freie Logs automatisch zu.',
     body: sessionSchema,
@@ -104,6 +105,7 @@ r.post('/sessions', {
 });
 
 r.put('/sessions/:sessionId', {
+    live: 'sessions',
     summary: 'Session ändern',
     description: 'Nur der DM.',
     body: sessionSchema,
@@ -121,6 +123,7 @@ r.put('/sessions/:sessionId', {
 });
 
 r.delete('/sessions/:sessionId', {
+    live: 'sessions',
     summary: 'Session löschen',
     description: 'Nur der DM. Die Logs werden wieder freigegeben (nicht gelöscht).',
     response: { status: 204 },
@@ -139,6 +142,7 @@ r.delete('/sessions/:sessionId', {
 });
 
 r.put('/sessions/:sessionId/note', {
+    live: 'sessions',
     summary: 'Session-Notiz speichern (Markdown)',
     description: 'Nur der DM. Legt die Notiz an oder ersetzt sie.',
     body: sessionNoteSchema,

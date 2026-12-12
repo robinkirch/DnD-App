@@ -1,0 +1,61 @@
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { LiveSignal, LiveTopic } from '@tavern/shared';
+import { queryKeys } from '@/lib/queries';
+
+/**
+ * Welche Abfragen ein Live-Signal neu lädt (Tabelle in docs/live-updates.md, Abschnitt 5).
+ * `exact` = nur genau dieser Schlüssel, sonst alle darunter (TanStack-Präfix).
+ */
+export interface LiveTarget { key: QueryKey; exact?: boolean }
+
+export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' | 'scope'>): LiveTarget[] {
+    const id = campaignId;
+    const maps = (sub: 'markers' | 'strokes') => (signal.scope
+        ? [{ key: sub === 'markers' ? queryKeys.mapMarkers(id, signal.scope) : queryKeys.mapStrokes(id, signal.scope) }]
+        : [{ key: [...queryKeys.maps(id), sub] }]);
+    const table: Record<LiveTopic, LiveTarget[]> = {
+        campaign: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.campaignTemplate(id) }],
+        members: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.characters(id) }, { key: queryKeys.sessions(id) }],
+        grimoire: [{ key: queryKeys.campaignGrimoire(id) }, { key: queryKeys.itemData(id) }],
+        itemOverrides: [{ key: queryKeys.itemOverrides(id) }],
+        inventory: [{ key: queryKeys.inventory(id) }],
+        characters: [{ key: queryKeys.characters(id) }],
+        progression: [{ key: queryKeys.progression(id) }, { key: queryKeys.characters(id) }],
+        rolls: [{ key: queryKeys.rolls(id) }],
+        rollAnimation: [],
+        notes: [{ key: queryKeys.notes(id) }],
+        monsters: [{ key: queryKeys.monsters(id) }],
+        questboards: [{ key: queryKeys.questboards(id) }],
+        sessions: [{ key: queryKeys.sessions(id) }],
+        log: [{ key: queryKeys.sessions(id) }],
+        maps: [{ key: queryKeys.maps(id), exact: true }],
+        mapMarkers: maps('markers'),
+        mapStrokes: maps('strokes'),
+        // Der Server filtert Markierungen und Zeichnungen der Spieler nach dem Nebel → mitladen
+        mapFog: [{ key: queryKeys.maps(id), exact: true }, ...maps('markers'), ...maps('strokes')],
+        presence: [{ key: queryKeys.presence(id) }],
+        spells: [{ key: queryKeys.spells(id) }],
+    };
+    return table[signal.topic] ?? [];
+}
+
+/** Gleiche Signale kurz hintereinander (z. B. beim Radieren) lösen nur einen Abruf aus. */
+export const LIVE_BATCH_MS = 150;
+
+export function createSignalBatcher(queryClient: QueryClient, campaignId: string) {
+    const pending = new Map<string, LiveTarget>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const flush = () => {
+        timer = undefined;
+        const targets = [...pending.values()];
+        pending.clear();
+        for (const target of targets) void queryClient.invalidateQueries({ queryKey: target.key, exact: target.exact });
+    };
+    return {
+        add(signal: LiveSignal) {
+            for (const target of targetsFor(campaignId, signal)) pending.set(JSON.stringify([target.key, !!target.exact]), target);
+            if (!timer && pending.size > 0) timer = setTimeout(flush, LIVE_BATCH_MS);
+        },
+        cancel() { clearTimeout(timer); pending.clear(); },
+    };
+}

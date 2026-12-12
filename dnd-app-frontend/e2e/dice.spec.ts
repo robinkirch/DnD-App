@@ -161,4 +161,47 @@ test.describe('Würfeln', () => {
         await expect(page.getByTestId('dice-view-table')).toHaveText(T('Dice window'));
         await dmContext.close();
     });
+    test('Mehrere würfeln gleichzeitig: alle Würfe rollen zur selben Zeit', async ({ page, seed }) => {
+        test.setTimeout(90_000);
+        await openCampaign(page, seed.campaignId);
+        await expect(page.getByTestId('dice-overlay')).toHaveAttribute('data-engine', 'ready', { timeout: 30_000 });
+        await page.waitForTimeout(2_000);
+        const dm = await Api.as('dm');
+        const ben = await Api.as('ben');
+        try {
+            const path = `campaigns/${seed.campaignId}/rolls`;
+            const [a, b] = await Promise.all([
+                dm.post<{ id: string }>(path, { source: { type: 'dice', dice: '2d6' } }),
+                ben.post<{ id: string }>(path, { source: { type: 'dice', dice: '1d20' } }),
+            ]);
+            // Beide gleichzeitig sichtbar (früher lief der zweite erst nach dem ersten)
+            const rolls = page.getByTestId('dice-roll');
+            await expect.poll(async () => (await rolls.evaluateAll(els => els.map(el => el.getAttribute('data-roll-id')))).sort(), { timeout: 20_000 })
+                .toEqual([a.id, b.id].sort());
+            // Parallel prüfen: liegt einer früher, ist er nach kurzer Zeit schon wieder weg
+            await Promise.all([a.id, b.id].map(id => expect(page.locator(`[data-testid="dice-roll"][data-roll-id="${id}"]`)).toHaveAttribute('data-phase', 'rest', { timeout: 20_000 })));
+        } finally {
+            await dm.dispose();
+            await ben.dispose();
+        }
+    });
+    test('Würfelfarbe: Anna wählt im Profil eine eigene Farbe je Kampagne, alle bekommen sie, „Automatisch“ setzt zurück', async ({ page, seed }) => {
+        await openCampaign(page, seed.campaignId);
+        const colorOfAnna = async () => {
+            const api = await Api.as('dm');
+            try {
+                const campaign = await api.get<{ invitedUsernames: { username: string; diceColor?: string | null }[] }>(`campaigns/${seed.campaignId}`);
+                return campaign.invitedUsernames.find(p => p.username === USERS.anna.username)?.diceColor ?? null;
+            } finally { await api.dispose(); }
+        };
+        await page.locator('[data-tour="header-profile"]').click();
+        const picker = page.getByTestId(`dice-color-${seed.campaignId}`);
+        await expect(picker).toHaveAttribute('data-auto', 'true');
+        await picker.fill('#12ab34');
+        await expect.poll(colorOfAnna, { timeout: 10_000 }).toBe('#12ab34');
+        await expect(picker).toHaveAttribute('data-auto', 'false');
+        await page.getByTestId(`dice-color-reset-${seed.campaignId}`).click();
+        await expect.poll(colorOfAnna, { timeout: 10_000 }).toBeNull();
+        await expect(picker).toHaveAttribute('data-auto', 'true');
+    });
 });

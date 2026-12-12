@@ -92,7 +92,7 @@ export const schemas = {
     MapMarker: named('MapMarker', shared.mapMarkerResponseSchema),
     MapFog: named('MapFog', shared.mapFogResponseSchema),
     MapStroke: named('MapStroke', shared.mapStrokeResponseSchema),
-    MapPresence: named('MapPresence', shared.mapPresenceResponseSchema),
+    LivePresence: named('LivePresence', shared.livePresenceResponseSchema),
 };
 
 /** Erzeugt das OpenAPI-Dokument (3.1). */

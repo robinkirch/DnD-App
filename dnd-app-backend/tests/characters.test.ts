@@ -45,6 +45,7 @@ beforeEach(() => {
         [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
         [/SELECT templateId, templateVersion, templateSettings FROM Campaigns/, [{ templateId: 'builtin-dnd5e', templateVersion: 1, templateSettings: '{}' }]],
         [/SELECT data, templateVersion, updatedAt FROM Characters WHERE userId = \?/, (p: unknown[]) => (stored[String(p[0])] ? [{ data: stored[String(p[0])], templateVersion: 1, updatedAt: 5 }] : [])],
+        [/SELECT updatedAt FROM Characters WHERE userId = \? FOR UPDATE/, (p: unknown[]) => (stored[String(p[0])] ? [{ updatedAt: 5 }] : [])],
         [/INSERT INTO Characters/, (p: unknown[]) => { stored[String(p[0])] = String(p[2]); return { affectedRows: 1 }; }],
         [/SELECT characterName FROM Users WHERE id = \?/, [{ characterName: 'Held' }]],
         [/FROM Rolls r JOIN Users u/, [{ id: 'r1', username: 'player', characterName: 'Held', label: 'Geschicklichkeit', dice: '1d20', total: 12, outcome: null, tone: null, detail: '{}', hidden: 0, createdAt: 1 }]],
@@ -96,6 +97,21 @@ describe('Charaktere', () => {
             .send({ data: { values: { ges: 16, ep: 99999, stufe: 9 } } });
         expect(res.status).toBe(200);
         expect(res.body.data.values).toMatchObject({ ges: 16, ep: 100, stufe: 1 });
+    });
+
+    it('Konflikt: anderer Stand seit dem Laden → 409 mit aktuellem Charakter, nichts gespeichert', async () => {
+        const stale = await request(app).put('/api/campaigns/c1/characters/player').set('Authorization', tokenFor('player'))
+            .send({ data: { values: { ges: 18 } }, baseUpdatedAt: 4 });
+        expect(stale.status).toBe(409);
+        expect(stale.body).toMatchObject({ conflict: true, current: { username: 'player', updatedAt: 5, data: { values: { ges: 14 } } } });
+        expect(grimoire.callsMatching(/INSERT INTO Characters/)).toHaveLength(0);
+
+        const fresh = await request(app).put('/api/campaigns/c1/characters/player').set('Authorization', tokenFor('player'))
+            .send({ data: { values: { ges: 18 } }, baseUpdatedAt: 5 });
+        expect(fresh.status).toBe(200);
+        // noch kein Charakter gespeichert: Stand null
+        expect((await request(app).put('/api/campaigns/c1/characters/other').set('Authorization', tokenFor('other'))
+            .send({ data: { values: { ges: 12 } }, baseUpdatedAt: null })).status).toBe(200);
     });
 
     it('DM vergibt EP, Ergebnis landet im Protokoll', async () => {
@@ -204,6 +220,17 @@ describe('Würfel-Warteschlange (Feed)', () => {
         expect((await put('stranger', 'ranger')).status).toBe(404);
         expect((await put('player', 'ranger')).status).toBe(204);
         expect(grimoire.callsMatching(/UPDATE Users SET design/).map(c => c.params)).toEqual([['ranger', 'u-player']]);
+    });
+
+    it('Würfelfarbe: jeder setzt nur seine eigene, nur #rrggbb, null = automatisch', async () => {
+        withRolls();
+        const put = (user: string, diceColor: unknown) => request(app).put('/api/campaigns/c1/dice-color').set('Authorization', tokenFor(user)).send({ diceColor, username: 'other' });
+        expect((await put('player', 'red')).status).toBe(400);
+        expect((await put('player', '#12345')).status).toBe(400);
+        expect((await put('stranger', '#123456')).status).toBe(404);
+        expect((await put('player', '#A1B2C3')).status).toBe(204);
+        expect((await put('player', null)).status).toBe(204);
+        expect(grimoire.callsMatching(/UPDATE Users SET diceColor/).map(c => c.params)).toEqual([['#a1b2c3', 'u-player'], [null, 'u-player']]);
     });
 
     it('mit after: neuere Würfe in Reihenfolge, nur bis zum Höchststand, mit Einzelwürfeln; verdeckte gefiltert', async () => {

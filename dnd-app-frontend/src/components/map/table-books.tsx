@@ -1,5 +1,6 @@
 'use client';
 
+import { useLivePresence } from '@/lib/live/live-context';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isCampaignDm, isSectionVisible, markdownSearchText, type Campaign, type Monster, type Note } from '@tavern/shared';
@@ -105,7 +106,13 @@ export function BookWindows({ campaign, books, state, update, z, onFocus }: {
 
 interface Entry { id: string; title: string; subtitle: string; image: string | null; search: string }
 
-function BookWindow({ kind, campaign, state, update, z, onFocus }: {
+function BookWindow(props: Parameters<typeof BookWindowInner>[0]) {
+    // Präsenz (nur der DM sieht das): offenes Buch am Kartentisch
+    useLivePresence(`book:${props.kind}`, { book: props.kind });
+    return <BookWindowInner {...props} />;
+}
+
+function BookWindowInner({ kind, campaign, state, update, z, onFocus }: {
     kind: TableBookKind;
     campaign: Campaign;
     state: BookState;

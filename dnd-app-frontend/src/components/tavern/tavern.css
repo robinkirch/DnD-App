@@ -303,9 +303,11 @@ button.tv-book:hover { transform: translateY(-6px); }
 
 /* ---------- Kartentisch (map-canvas.tsx), Bilder in Tisch-Einheiten ---------- */
 .tk-floor { position: absolute; left: -4800px; top: -4480px; width: 9600px; height: 8960px; background: url('/table/floor-dark.webp') 0 0 / 1600px 1120px; }
-.tk-table { position: absolute; background: url('/table/table-dark.webp') 0 0 / 100% 100% no-repeat; }
+.tk-table { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+/* Tischbild erst nach dem Kartenbild laden (data-ready setzt MapCanvas) */
+.tk-table[data-ready] { background-image: url('/table/table-dark.webp'); }
 html[data-tavern='light'] .tk-floor { background-image: url('/table/floor-light.webp'); }
-html[data-tavern='light'] .tk-table { background-image: url('/table/table-light.webp'); }
+html[data-tavern='light'] .tk-table[data-ready] { background-image: url('/table/table-light.webp'); }
 
 /* ---------- Beistelltische mit Büchern (map/table-books.tsx), Tisch-Einheiten ---------- */
 .tk-side { background: url('/table/side-dark.svg') 0 0 / 100% 100% no-repeat; }

@@ -29,6 +29,8 @@ const webEnv = {
     NEXT_PUBLIC_API_URL: 'http://localhost:5101/api',
     NEXT_PUBLIC_LOG_LEVEL: 'warn',
     NEXT_PUBLIC_SHOW_PRICING: 'true',
+    // Kein Rückfall-Polling bei stehendem Live-Stream: Tests prüfen, dass die Signale ankommen
+    NEXT_PUBLIC_LIVE_FALLBACK: 'off',
 };
 
 // Vor dem Leeren der DBs: schlägt der Build fehl, bleiben die Testdaten erhalten
