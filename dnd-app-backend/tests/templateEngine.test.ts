@@ -62,7 +62,26 @@ describe('Mitgelieferte Vorlagen', () => {
     const templateFiles = fs.readdirSync(path.join(__dirname, '../templates')).filter(f => f.endsWith('.json')).map(f => [f]);
 
     it('enthält mindestens die festen Vorlagen', () => {
-        expect(templateFiles.flat()).toEqual(expect.arrayContaining(['dnd5e.json', 'pendragon.json', 'pendragon-1988.json', 'empty.json']));
+        expect(templateFiles.flat()).toEqual(expect.arrayContaining(['dnd5e.json', 'pendragon.json', 'pendragon-1988.json', 'brp.json', 'empty.json']));
+    });
+
+    it('BRP: W100 ≤ Wert mit kritisch/speziell/Patzer, abgeleitete Werte, Steigerung um 1W6', () => {
+        const brp = load('brp.json');
+        expect(validateTemplate(brp).filter(i => i.level === 'error')).toEqual([]);
+        const data = defaultCharacterData(brp);
+        Object.assign(data.values, { st: 14, ko: 12, gr: 15, int: 13, ma: 11, ge: 10, ch: 9 });
+        const sheet = computeSheet(brp, data);
+        expect(sheet.errors).toEqual([]);
+        expect(sheet.values.tp_max.value).toBe(14);
+        expect(sheet.values.schadensbonus.value).toBe('+1W4');
+        expect(sheet.values.idee.value).toBe(65);
+        expect(sheet.resources.mp.max).toBe(11);
+        const outcome = (natural: number) => rollCheck(brp, 'w100', { value: 50, bonus: 0 }, fixed(natural)).outcome?.tone;
+        expect([3, 10, 50, 51, 98].map(outcome)).toEqual(['great', 'great', 'good', 'bad', 'bad']);
+        expect(rollCheck(brp, 'w100', { value: 50, bonus: 0 }, fixed(98)).outcome?.label).toBe('Patzer');
+        data.lists.fertigkeiten = { klettern: { wert: 40, check: true } };
+        const [result] = rollCheckmarkPhase(brp, 'erfahrung', data, fixed(80, 4));
+        expect(result).toMatchObject({ entry: 'klettern', success: true, from: 40, to: 44 });
     });
 
     it('D&D: jede Klasse hat ein Symbol (Katalog), Symbole bleiben beim Prüfen erhalten', () => {

@@ -5,6 +5,12 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.48.0 – 2026-12-12
+
+### Neu
+- **Bücher am Kartentisch:** Neben dem Tisch stehen zwei Beistelltische mit je einem Buch: das blaue für Notizen & Bücher, das grüne für NPCs & Monster. Ein Klick öffnet ein verschiebbares Fenster mit Suche; ein Klick auf einen Eintrag zeigt Bild und Text. Was der Spielleiter in der Kampagne ausblendet, liegt auch hier nicht auf dem Tisch.
+- **Neue Spielvorlage „Basic Roleplaying (BRP)“:** Prozent-System mit sieben Charakteristika, Fertigkeiten mit W100 (kritischer und spezieller Erfolg, Patzer), Treffer- und Magiepunkten und einer Erfahrungsphase, in der gelungene Steigerungen +1W6 bringen.
+
 ## 1.46.0 – 2026-12-10
 
 ### Neu

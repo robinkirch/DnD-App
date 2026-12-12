@@ -23,7 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton';
 import { playerColor } from '@/components/dice/dice-faces';
 import { TavernThemeToggle } from '@/components/tavern/tavern-theme';
-import { MapCanvas, type MapCanvasHandle, type TableSheet } from './map-canvas';
+import { MapCanvas, type MapCanvasHandle, type TableSheet, type TableSides } from './map-canvas';
 import { MapFormDialog, PlayerStampsDialog } from './map-dialogs';
 import { MarkerPanel } from './marker-panel';
 import { DrawToolbar } from './draw-toolbar';
@@ -51,7 +51,7 @@ const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !
  * `standalone`: eigene Seite für einen Browser-Tab (`/campaigns/[id]/map`). Die Karte liegt auf dem Tisch und füllt das Fenster,
  * ab `lg` schweben Stempel, Werkzeuge und Aufträge darüber (ausblendbar). `lead` steht links in der Kopfzeile.
  */
-export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet }: {
+export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet, sides }: {
     campaign: Campaign;
     /** Fehlt, wenn der DM die Questbretter für diesen Spieler ausblendet. */
     onOpenQuestboard?: (boardId: string, questId?: string) => void;
@@ -61,6 +61,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     lead?: ReactNode;
     /** Charakterbogen als Blatt auf dem Tisch (nur im eigenen Tab). */
     sheet?: TableSheet;
+    /** Bücher auf den Beistelltischen (nur am Kartentisch) */
+    sides?: TableSides;
 }) {
     const { t, language } = useI18n();
     const { user } = useAuth();
@@ -572,6 +574,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 className={standalone ? 'h-[75dvh] lg:h-full lg:rounded-none lg:border-0' : undefined}
                                 table={insets}
                                 sheet={sheet}
+                                sides={sides}
                                 markers={markers}
                                 selectedId={selectedMarker}
                                 onSelect={setSelectedMarker}

@@ -63,6 +63,12 @@ test.describe('Rechtliche Seiten', () => {
         await footer.getByRole('link', { name: T('Privacy policy') }).click();
         await expect(page).toHaveURL(/\/legal\/privacy$/);
         await expect(page.getByRole('heading', { name: T('Privacy policy') })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-tavern', /light|dark/);
+        await expect(page.getByTestId('legal-text')).toContainText('DSGVO');
+        await expect(page.getByRole('img', { name: T("A rogue steals a merchant's purse from behind") })).toBeVisible();
+        await page.locator('.lg-nav').getByRole('link', { name: T('Licenses and sources') }).click();
+        await expect(page).toHaveURL(/\/legal\/licenses$/);
+        await expect(page.getByTestId('legal-text')).toContainText('SRD 5.2.1');
     });
 });
 

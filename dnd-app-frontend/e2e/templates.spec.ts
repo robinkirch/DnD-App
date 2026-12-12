@@ -34,6 +34,7 @@ test.describe('Spielvorlagen', () => {
         await expect(cards.filter({ hasText: 'D&D 5e' }).first()).toBeVisible();
         // Pendragon (neuere Ausgaben) und Pendragon (dt. Ausgabe 1988)
         await expect(cards.filter({ hasText: 'Pendragon' })).toHaveCount(2);
+        await expect(cards.filter({ hasText: 'Basic Roleplaying (BRP)' })).toHaveCount(1);
     });
 
     test('Mitgelieferte Vorlage ist schreibgeschützt', async ({ page }) => {
@@ -127,7 +128,7 @@ test.describe('Spielvorlagen', () => {
         await expect(cards).toHaveCount(5);
         await expect(cards.first()).toHaveAttribute('data-catalog', 'klasse');
         await expect(cards.first().getByTestId('catalog-entry')).toHaveCount(12);
-        await expect(page.locator('[data-testid=catalog-card][data-catalog=unterklasse] [data-testid=catalog-entry]')).toHaveCount(48);
+        await expect(page.locator('[data-testid=catalog-card][data-catalog=unterklasse] [data-testid=catalog-entry]')).toHaveCount(52);
         await expect(page.locator('[data-testid=catalog-card][data-catalog=abstammung]')).toHaveCount(1);
         await page.goto('/templates/builtin-pendragon');
         await page.getByTestId('builder-step-catalogs').click();

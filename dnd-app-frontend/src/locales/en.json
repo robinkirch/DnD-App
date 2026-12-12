@@ -1468,7 +1468,6 @@
     "Licenses and sources": "Licenses and sources",
     "Contact": "Contact",
     "Legal notice and privacy policy": "Legal notice and privacy policy",
-    "This page will be filled in soon.": "This page will be filled in soon.",
     "Back to the app": "Back to the app",
     "Reset your password": "Reset your password",
     "Campaigns, characters, inventory, maps and dice for your pen & paper group.": "Campaigns, characters, inventory, maps and dice for your pen & paper group.",
@@ -1769,5 +1768,16 @@
     "Increase values": "Increase values",
     "Feat instead ({{list}})": "Feat instead ({{list}})",
     "Name of the feat": "Name of the feat",
-    "Or a list entry instead": "Or a list entry instead"
+    "Or a list entry instead": "Or a list entry instead",
+    "Notes & books": "Notes & books",
+    "NPCs & monsters": "NPCs & monsters",
+    "Open in the campaign": "Open in the campaign",
+    "Back to the list": "Back to the list",
+    "Nothing found.": "Nothing found.",
+    "No notes yet.": "No notes yet.",
+    "No creatures yet.": "No creatures yet.",
+    "A scribe writes a document at his desk": "A scribe writes a document at his desk",
+    "A rogue steals a merchant's purse from behind": "A rogue steals a merchant's purse from behind",
+    "A library with books, scrolls and an owl": "A library with books, scrolls and an owl",
+    "A raven flies past the window with a letter": "A raven flies past the window with a letter"
 }

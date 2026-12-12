@@ -1468,7 +1468,6 @@
     "Licenses and sources": "Lizenzen und Quellen",
     "Contact": "Kontakt",
     "Legal notice and privacy policy": "Impressum und Datenschutz",
-    "This page will be filled in soon.": "Der Inhalt dieser Seite folgt.",
     "Back to the app": "Zurück zur App",
     "Reset your password": "Passwort zurücksetzen",
     "Campaigns, characters, inventory, maps and dice for your pen & paper group.": "Kampagnen, Charaktere, Inventar, Karten und Würfel für eure Pen‑&‑Paper‑Runde.",
@@ -1769,5 +1768,16 @@
     "Increase values": "Werte erhöhen",
     "Feat instead ({{list}})": "Stattdessen Talent ({{list}})",
     "Name of the feat": "Name des Talents",
-    "Or a list entry instead": "Oder stattdessen Eintrag in Liste"
+    "Or a list entry instead": "Oder stattdessen Eintrag in Liste",
+    "Notes & books": "Notizen & Bücher",
+    "NPCs & monsters": "NPCs & Monster",
+    "Open in the campaign": "In der Kampagne öffnen",
+    "Back to the list": "Zurück zur Liste",
+    "Nothing found.": "Nichts gefunden.",
+    "No notes yet.": "Noch keine Notizen.",
+    "No creatures yet.": "Noch keine Kreaturen.",
+    "A scribe writes a document at his desk": "Ein Schreiber setzt am Pult ein Dokument auf",
+    "A rogue steals a merchant's purse from behind": "Ein Schurke stiehlt einem Händler von hinten den Geldbeutel",
+    "A library with books, scrolls and an owl": "Eine Bibliothek mit Büchern, Schriftrollen und einer Eule",
+    "A raven flies past the window with a letter": "Ein Rabe fliegt mit einem Brief am Fenster vorbei"
 }

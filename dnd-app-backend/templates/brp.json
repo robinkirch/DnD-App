@@ -1,0 +1,1174 @@
+{
+ "format": "tavern-template",
+ "formatVersion": 1,
+ "meta": {
+  "name": {
+   "de": "Basic Roleplaying (BRP)",
+   "en": "Basic Roleplaying (BRP)"
+  },
+  "description": {
+   "de": "Prozent-System: sieben Charakteristika, Fertigkeiten mit W100 ≤ Wert (kritisch, speziell, Patzer), Trefferpunkte, Magiepunkte und Erfahrungshäkchen (gelungene Steigerung +1W6). Nur Struktur und Zahlenwerte, keine Regeltexte.",
+   "en": "Percentile system: seven characteristics, skills rolled d100 ≤ value (critical, special, fumble), hit points, power points and experience checks (successful improvement +1d6). Structure and numbers only, no rules text."
+  },
+  "system": "Basic Roleplaying",
+  "locale": "de",
+  "license": "Basic Roleplaying ist ein Spiel von Chaosium Inc. Die Spielmechanik folgt „Basic Roleplaying: Universal Game Engine“, veröffentlicht unter der ORC-Lizenz (Open RPG Creative License). Diese Vorlage enthält nur Struktur, Zahlenwerte und eigene Kurztexte; Name und Marke „Basic Roleplaying“ gehören Chaosium. Lizenzfrage vor einer Veröffentlichung klären."
+ },
+ "functions": [],
+ "tables": [],
+ "values": [
+  {
+   "key": "beruf",
+   "label": {
+    "de": "Beruf",
+    "en": "Profession"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Grunddaten"
+  },
+  {
+   "key": "herkunft",
+   "label": {
+    "de": "Herkunft",
+    "en": "Culture"
+   },
+   "kind": "input",
+   "type": "text",
+   "group": "Grunddaten"
+  },
+  {
+   "key": "alter",
+   "label": {
+    "de": "Alter",
+    "en": "Age"
+   },
+   "kind": "input",
+   "type": "number",
+   "min": 0,
+   "max": 200,
+   "default": 25,
+   "group": "Grunddaten"
+  },
+  {
+   "key": "st",
+   "label": {
+    "de": "Stärke",
+    "en": "Strength"
+   },
+   "short": "ST",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "ko",
+   "label": {
+    "de": "Konstitution",
+    "en": "Constitution"
+   },
+   "short": "KO",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "gr",
+   "label": {
+    "de": "Größe",
+    "en": "Size"
+   },
+   "short": "GR",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "int",
+   "label": {
+    "de": "Intelligenz",
+    "en": "Intelligence"
+   },
+   "short": "IN",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "ma",
+   "label": {
+    "de": "Macht",
+    "en": "Power"
+   },
+   "short": "MA",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "ge",
+   "label": {
+    "de": "Geschicklichkeit",
+    "en": "Dexterity"
+   },
+   "short": "GE",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "ch",
+   "label": {
+    "de": "Charisma",
+    "en": "Charisma"
+   },
+   "short": "CH",
+   "kind": "input",
+   "type": "number",
+   "min": 1,
+   "max": 40,
+   "default": 10,
+   "group": "Charakteristika"
+  },
+  {
+   "key": "anstrengung",
+   "label": {
+    "de": "Anstrengung",
+    "en": "Effort"
+   },
+   "kind": "derived",
+   "formula": "st * 5",
+   "group": "Charakteristik-Würfe",
+   "check": "w100"
+  },
+  {
+   "key": "ausdauer",
+   "label": {
+    "de": "Ausdauer",
+    "en": "Stamina"
+   },
+   "kind": "derived",
+   "formula": "ko * 5",
+   "group": "Charakteristik-Würfe",
+   "check": "w100"
+  },
+  {
+   "key": "idee",
+   "label": {
+    "de": "Idee",
+    "en": "Idea"
+   },
+   "kind": "derived",
+   "formula": "int * 5",
+   "group": "Charakteristik-Würfe",
+   "check": "w100"
+  },
+  {
+   "key": "glueck",
+   "label": {
+    "de": "Glück",
+    "en": "Luck"
+   },
+   "kind": "derived",
+   "formula": "ma * 5",
+   "group": "Charakteristik-Würfe",
+   "check": "w100"
+  },
+  {
+   "key": "geschick",
+   "label": {
+    "de": "Geschick",
+    "en": "Agility"
+   },
+   "kind": "derived",
+   "formula": "ge * 5",
+   "group": "Charakteristik-Würfe",
+   "check": "w100"
+  },
+  {
+   "key": "ausstrahlung",
+   "label": {
+    "de": "Ausstrahlung",
+    "en": "Charm"
+   },
+   "kind": "derived",
+   "formula": "ch * 5",
+   "group": "Charakteristik-Würfe",
+   "check": "w100"
+  },
+  {
+   "key": "tp_max",
+   "label": {
+    "de": "Trefferpunkte",
+    "en": "Hit points"
+   },
+   "kind": "derived",
+   "formula": "ceil((ko + gr) / 2)",
+   "group": "Abgeleitet",
+   "hidden": true
+  },
+  {
+   "key": "mp_max",
+   "label": {
+    "de": "Magiepunkte",
+    "en": "Power points"
+   },
+   "kind": "derived",
+   "formula": "ma",
+   "group": "Abgeleitet",
+   "hidden": true
+  },
+  {
+   "key": "schwere_wunde",
+   "label": {
+    "de": "Schwere Wunde ab",
+    "en": "Major wound"
+   },
+   "kind": "derived",
+   "formula": "ceil(tp_max / 2)",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "schadensbonus",
+   "label": {
+    "de": "Schadensbonus",
+    "en": "Damage modifier"
+   },
+   "kind": "derived",
+   "formula": "if(st + gr <= 12, \"−1W6\", if(st + gr <= 16, \"−1W4\", if(st + gr <= 24, \"–\", if(st + gr <= 32, \"+1W4\", if(st + gr <= 40, \"+1W6\", concat(\"+\", ceil((st + gr - 40) / 16) + 1, \"W6\"))))))",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "bewegung",
+   "label": {
+    "de": "Bewegung",
+    "en": "Move"
+   },
+   "kind": "derived",
+   "formula": "10",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "erfahrungsbonus",
+   "label": {
+    "de": "Erfahrungsbonus",
+    "en": "Experience bonus"
+   },
+   "kind": "derived",
+   "formula": "ceil(int / 2)",
+   "group": "Abgeleitet"
+  },
+  {
+   "key": "ruestungswert",
+   "label": {
+    "de": "Rüstung",
+    "en": "Armor"
+   },
+   "kind": "derived",
+   "formula": "0",
+   "group": "Abgeleitet"
+  }
+ ],
+ "checks": [
+  {
+   "key": "w100",
+   "label": {
+    "de": "W100 ≤ Wert",
+    "en": "d100 ≤ value"
+   },
+   "dice": "1d100",
+   "total": "roll",
+   "outcomes": [
+    {
+     "if": "natural <= max(1, round(value / 20))",
+     "label": {
+      "de": "Kritischer Erfolg",
+      "en": "Critical success"
+     },
+     "tone": "great"
+    },
+    {
+     "if": "natural <= max(1, round(value / 5))",
+     "label": {
+      "de": "Spezieller Erfolg",
+      "en": "Special success"
+     },
+     "tone": "great"
+    },
+    {
+     "if": "natural > 100 - max(1, ceil((100 - min(value, 100)) / 20))",
+     "label": {
+      "de": "Patzer",
+      "en": "Fumble"
+     },
+     "tone": "bad"
+    },
+    {
+     "if": "natural <= max(5, min(value, 95))",
+     "label": {
+      "de": "Erfolg",
+      "en": "Success"
+     },
+     "tone": "good"
+    },
+    {
+     "label": {
+      "de": "Misserfolg",
+      "en": "Failure"
+     },
+     "tone": "bad"
+    }
+   ]
+  }
+ ],
+ "lists": [
+  {
+   "key": "fertigkeiten",
+   "label": {
+    "de": "Fertigkeiten",
+    "en": "Skills"
+   },
+   "type": "entries",
+   "check": "w100",
+   "checkmarks": true,
+   "allowCustom": true,
+   "fields": [
+    {
+     "key": "wert",
+     "label": {
+      "de": "Wert %",
+      "en": "Value %"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 200
+    }
+   ],
+   "entries": [
+    {
+     "key": "ansehen",
+     "label": {
+      "de": "Ansehen",
+      "en": "Status"
+     },
+     "wert": 15
+    },
+    {
+     "key": "ausweichen",
+     "label": {
+      "de": "Ausweichen",
+      "en": "Dodge"
+     },
+     "wert": 20
+    },
+    {
+     "key": "befehligen",
+     "label": {
+      "de": "Befehligen",
+      "en": "Command"
+     },
+     "wert": 5
+    },
+    {
+     "key": "darbietung",
+     "label": {
+      "de": "Darbietung",
+      "en": "Perform"
+     },
+     "wert": 5
+    },
+    {
+     "key": "entdecken",
+     "label": {
+      "de": "Entdecken",
+      "en": "Spot"
+     },
+     "wert": 25
+    },
+    {
+     "key": "erste_hilfe",
+     "label": {
+      "de": "Erste Hilfe",
+      "en": "First Aid"
+     },
+     "wert": 30
+    },
+    {
+     "key": "etikette",
+     "label": {
+      "de": "Etikette",
+      "en": "Etiquette"
+     },
+     "wert": 5
+    },
+    {
+     "key": "fahren",
+     "label": {
+      "de": "Fahren",
+      "en": "Drive"
+     },
+     "wert": 20
+    },
+    {
+     "key": "faustkampf",
+     "label": {
+      "de": "Faustkampf",
+      "en": "Brawl"
+     },
+     "wert": 25
+    },
+    {
+     "key": "feilschen",
+     "label": {
+      "de": "Feilschen",
+      "en": "Bargain"
+     },
+     "wert": 5
+    },
+    {
+     "key": "feinmechanik",
+     "label": {
+      "de": "Feinmechanik",
+      "en": "Fine Manipulation"
+     },
+     "wert": 5
+    },
+    {
+     "key": "fingerfertigkeit",
+     "label": {
+      "de": "Fingerfertigkeit",
+      "en": "Sleight of Hand"
+     },
+     "wert": 5
+    },
+    {
+     "key": "fremdsprache",
+     "label": {
+      "de": "Fremdsprache",
+      "en": "Language (other)"
+     },
+     "wert": 0
+    },
+    {
+     "key": "gluecksspiel",
+     "label": {
+      "de": "Glücksspiel",
+      "en": "Gaming"
+     },
+     "wert": 20
+    },
+    {
+     "key": "handwerk",
+     "label": {
+      "de": "Handwerk",
+      "en": "Craft"
+     },
+     "wert": 5
+    },
+    {
+     "key": "horchen",
+     "label": {
+      "de": "Horchen",
+      "en": "Listen"
+     },
+     "wert": 25
+    },
+    {
+     "key": "kampfkunst",
+     "label": {
+      "de": "Kampfkunst",
+      "en": "Martial Arts"
+     },
+     "wert": 1
+    },
+    {
+     "key": "klettern",
+     "label": {
+      "de": "Klettern",
+      "en": "Climb"
+     },
+     "wert": 40
+    },
+    {
+     "key": "kunst",
+     "label": {
+      "de": "Kunst",
+      "en": "Art"
+     },
+     "wert": 5
+    },
+    {
+     "key": "lehren",
+     "label": {
+      "de": "Lehren",
+      "en": "Teach"
+     },
+     "wert": 10
+    },
+    {
+     "key": "medizin",
+     "label": {
+      "de": "Medizin",
+      "en": "Medicine"
+     },
+     "wert": 5
+    },
+    {
+     "key": "menschenkenntnis",
+     "label": {
+      "de": "Menschenkenntnis",
+      "en": "Insight"
+     },
+     "wert": 5
+    },
+    {
+     "key": "muttersprache",
+     "label": {
+      "de": "Muttersprache",
+      "en": "Language (own)"
+     },
+     "wert": 50
+    },
+    {
+     "key": "orientierung",
+     "label": {
+      "de": "Orientierung",
+      "en": "Navigate"
+     },
+     "wert": 10
+    },
+    {
+     "key": "recherche",
+     "label": {
+      "de": "Recherche",
+      "en": "Research"
+     },
+     "wert": 25
+    },
+    {
+     "key": "reiten",
+     "label": {
+      "de": "Reiten",
+      "en": "Ride"
+     },
+     "wert": 5
+    },
+    {
+     "key": "reparieren",
+     "label": {
+      "de": "Reparieren",
+      "en": "Repair"
+     },
+     "wert": 15
+    },
+    {
+     "key": "ringen",
+     "label": {
+      "de": "Ringen",
+      "en": "Grapple"
+     },
+     "wert": 25
+    },
+    {
+     "key": "schaetzen",
+     "label": {
+      "de": "Schätzen",
+      "en": "Appraise"
+     },
+     "wert": 15
+    },
+    {
+     "key": "schleichen",
+     "label": {
+      "de": "Schleichen",
+      "en": "Stealth"
+     },
+     "wert": 10
+    },
+    {
+     "key": "schwere_maschinen",
+     "label": {
+      "de": "Schwere Maschinen",
+      "en": "Heavy Machine"
+     },
+     "wert": 1
+    },
+    {
+     "key": "schwimmen",
+     "label": {
+      "de": "Schwimmen",
+      "en": "Swim"
+     },
+     "wert": 25
+    },
+    {
+     "key": "springen",
+     "label": {
+      "de": "Springen",
+      "en": "Jump"
+     },
+     "wert": 25
+    },
+    {
+     "key": "sprengstoffe",
+     "label": {
+      "de": "Sprengstoffe",
+      "en": "Demolition"
+     },
+     "wert": 1
+    },
+    {
+     "key": "spueren",
+     "label": {
+      "de": "Spüren",
+      "en": "Sense"
+     },
+     "wert": 10
+    },
+    {
+     "key": "spurenlesen",
+     "label": {
+      "de": "Spurenlesen",
+      "en": "Track"
+     },
+     "wert": 10
+    },
+    {
+     "key": "steuern",
+     "label": {
+      "de": "Steuern",
+      "en": "Pilot"
+     },
+     "wert": 1
+    },
+    {
+     "key": "strategie",
+     "label": {
+      "de": "Strategie",
+      "en": "Strategy"
+     },
+     "wert": 1
+    },
+    {
+     "key": "technik",
+     "label": {
+      "de": "Technik",
+      "en": "Technical Skill"
+     },
+     "wert": 5
+    },
+    {
+     "key": "ueberreden",
+     "label": {
+      "de": "Überreden",
+      "en": "Fast Talk"
+     },
+     "wert": 5
+    },
+    {
+     "key": "ueberzeugen",
+     "label": {
+      "de": "Überzeugen",
+      "en": "Persuade"
+     },
+     "wert": 15
+    },
+    {
+     "key": "verkleiden",
+     "label": {
+      "de": "Verkleiden",
+      "en": "Disguise"
+     },
+     "wert": 1
+    },
+    {
+     "key": "verstecken",
+     "label": {
+      "de": "Verstecken",
+      "en": "Hide"
+     },
+     "wert": 10
+    },
+    {
+     "key": "werfen",
+     "label": {
+      "de": "Werfen",
+      "en": "Throw"
+     },
+     "wert": 25
+    },
+    {
+     "key": "wissen",
+     "label": {
+      "de": "Wissen",
+      "en": "Knowledge"
+     },
+     "wert": 5
+    },
+    {
+     "key": "wissenschaft",
+     "label": {
+      "de": "Wissenschaft",
+      "en": "Science"
+     },
+     "wert": 1
+    }
+   ]
+  },
+  {
+   "key": "waffen",
+   "label": {
+    "de": "Waffen",
+    "en": "Weapons"
+   },
+   "type": "entries",
+   "check": "w100",
+   "checkmarks": true,
+   "allowCustom": true,
+   "fields": [
+    {
+     "key": "wert",
+     "label": {
+      "de": "Wert %",
+      "en": "Value %"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 200
+    }
+   ],
+   "entries": [
+    {
+     "key": "dolch",
+     "label": {
+      "de": "Dolch",
+      "en": "Dagger"
+     },
+     "wert": 25
+    },
+    {
+     "key": "schwert",
+     "label": {
+      "de": "Schwert",
+      "en": "Sword"
+     },
+     "wert": 15
+    },
+    {
+     "key": "axt",
+     "label": {
+      "de": "Axt",
+      "en": "Axe"
+     },
+     "wert": 15
+    },
+    {
+     "key": "keule",
+     "label": {
+      "de": "Keule",
+      "en": "Club"
+     },
+     "wert": 25
+    },
+    {
+     "key": "speer",
+     "label": {
+      "de": "Speer",
+      "en": "Spear"
+     },
+     "wert": 15
+    },
+    {
+     "key": "schild",
+     "label": {
+      "de": "Schild",
+      "en": "Shield"
+     },
+     "wert": 15
+    },
+    {
+     "key": "bogen",
+     "label": {
+      "de": "Bogen",
+      "en": "Bow"
+     },
+     "wert": 5
+    },
+    {
+     "key": "armbrust",
+     "label": {
+      "de": "Armbrust",
+      "en": "Crossbow"
+     },
+     "wert": 25
+    },
+    {
+     "key": "pistole",
+     "label": {
+      "de": "Pistole",
+      "en": "Handgun"
+     },
+     "wert": 20
+    },
+    {
+     "key": "gewehr",
+     "label": {
+      "de": "Gewehr",
+      "en": "Rifle"
+     },
+     "wert": 25
+    },
+    {
+     "key": "schrotflinte",
+     "label": {
+      "de": "Schrotflinte",
+      "en": "Shotgun"
+     },
+     "wert": 30
+    }
+   ]
+  },
+  {
+   "key": "kraefte",
+   "label": {
+    "de": "Kräfte & Zauber",
+    "en": "Powers & spells"
+   },
+   "type": "entries",
+   "check": "w100",
+   "checkmarks": true,
+   "allowCustom": true,
+   "fields": [
+    {
+     "key": "wert",
+     "label": {
+      "de": "Wert %",
+      "en": "Value %"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 200
+    },
+    {
+     "key": "kosten",
+     "label": {
+      "de": "Kosten (MP)",
+      "en": "Cost (PP)"
+     },
+     "type": "number",
+     "min": 0,
+     "max": 99
+    }
+   ],
+   "entries": []
+  },
+  {
+   "key": "zustaende",
+   "label": {
+    "de": "Zustände",
+    "en": "Conditions"
+   },
+   "type": "chips",
+   "allowCustom": true,
+   "entries": [
+    {
+     "key": "bewusstlos",
+     "label": {
+      "de": "Bewusstlos",
+      "en": "Unconscious"
+     }
+    },
+    {
+     "key": "blutend",
+     "label": {
+      "de": "Blutend",
+      "en": "Bleeding"
+     }
+    },
+    {
+     "key": "betaeubt",
+     "label": {
+      "de": "Betäubt",
+      "en": "Stunned"
+     }
+    },
+    {
+     "key": "erschoepft",
+     "label": {
+      "de": "Erschöpft",
+      "en": "Fatigued"
+     }
+    },
+    {
+     "key": "vergiftet",
+     "label": {
+      "de": "Vergiftet",
+      "en": "Poisoned"
+     }
+    },
+    {
+     "key": "schwer_verwundet",
+     "label": {
+      "de": "Schwer verwundet",
+      "en": "Major wound"
+     }
+    }
+   ]
+  }
+ ],
+ "resources": [
+  {
+   "key": "tp",
+   "label": {
+    "de": "Trefferpunkte",
+    "en": "Hit points"
+   },
+   "type": "bar",
+   "max": "tp_max",
+   "markers": [
+    {
+     "at": "schwere_wunde",
+     "label": {
+      "de": "Schwere Wunde",
+      "en": "Major wound"
+     }
+    }
+   ]
+  },
+  {
+   "key": "mp",
+   "label": {
+    "de": "Magiepunkte",
+    "en": "Power points"
+   },
+   "type": "bar",
+   "max": "mp_max",
+   "on": {
+    "rast": "max"
+   }
+  }
+ ],
+ "events": [
+  {
+   "key": "rast",
+   "label": {
+    "de": "Nachtruhe",
+    "en": "Night's rest"
+   }
+  }
+ ],
+ "slots": [
+  {
+   "key": "ruestung",
+   "label": {
+    "de": "Rüstung",
+    "en": "Armor"
+   }
+  },
+  {
+   "key": "schild",
+   "label": {
+    "de": "Schild",
+    "en": "Shield"
+   }
+  },
+  {
+   "key": "haupthand",
+   "label": {
+    "de": "Haupthand",
+    "en": "Main hand"
+   }
+  },
+  {
+   "key": "nebenhand",
+   "label": {
+    "de": "Nebenhand",
+    "en": "Off hand"
+   }
+  }
+ ],
+ "itemFields": [
+  {
+   "key": "schaden",
+   "label": {
+    "de": "Schaden",
+    "en": "Damage"
+   },
+   "type": "text"
+  },
+  {
+   "key": "eigenschaften",
+   "label": {
+    "de": "Eigenschaften",
+    "en": "Properties"
+   },
+   "type": "text"
+  }
+ ],
+ "ammo": null,
+ "progression": [
+  {
+   "key": "erfahrung",
+   "label": {
+    "de": "Erfahrungsphase",
+    "en": "Experience phase"
+   },
+   "mode": "checkmarks",
+   "lists": [
+    "fertigkeiten",
+    "waffen",
+    "kraefte"
+   ],
+   "dice": "1d100",
+   "success": "natural > value",
+   "gain": "1d6",
+   "field": "wert"
+  }
+ ],
+ "advancement": [],
+ "spells": null,
+ "layout": {
+  "columns": [
+   [
+    {
+     "block": "valueList",
+     "source": [
+      "beruf",
+      "herkunft",
+      "alter"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "grid",
+     "title": {
+      "de": "Charakteristika",
+      "en": "Characteristics"
+     },
+     "source": [
+      "st",
+      "ko",
+      "gr",
+      "int",
+      "ma",
+      "ge",
+      "ch"
+     ],
+     "show": "value"
+    },
+    {
+     "block": "bar",
+     "source": "tp"
+    },
+    {
+     "block": "bar",
+     "source": "mp",
+     "events": [
+      "rast"
+     ]
+    },
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Abgeleitet",
+      "en": "Derived"
+     },
+     "source": [
+      "schadensbonus",
+      "schwere_wunde",
+      "bewegung",
+      "erfahrungsbonus",
+      "ruestungswert"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "chips",
+     "source": "zustaende",
+     "title": {
+      "de": "Zustände",
+      "en": "Conditions"
+     }
+    }
+   ],
+   [
+    {
+     "block": "valueList",
+     "title": {
+      "de": "Charakteristik-Würfe · Klick würfelt",
+      "en": "Characteristic rolls · click to roll"
+     },
+     "source": [
+      "anstrengung",
+      "ausdauer",
+      "idee",
+      "glueck",
+      "geschick",
+      "ausstrahlung"
+     ],
+     "style": "rows"
+    },
+    {
+     "block": "list",
+     "source": "waffen",
+     "title": {
+      "de": "Waffen · W100 ≤ Wert",
+      "en": "Weapons · d100 ≤ value"
+     }
+    },
+    {
+     "block": "list",
+     "source": "kraefte",
+     "title": {
+      "de": "Kräfte & Zauber",
+      "en": "Powers & spells"
+     }
+    },
+    {
+     "block": "equipment",
+     "title": {
+      "de": "Ausrüstung",
+      "en": "Equipment"
+     }
+    }
+   ],
+   [
+    {
+     "block": "list",
+     "source": "fertigkeiten",
+     "title": {
+      "de": "Fertigkeiten · W100 ≤ Wert",
+      "en": "Skills · d100 ≤ value"
+     },
+     "columns": 2
+    },
+    {
+     "block": "text",
+     "source": "notes",
+     "title": {
+      "de": "Notizen",
+      "en": "Notes"
+     }
+    }
+   ]
+  ]
+ }
+}

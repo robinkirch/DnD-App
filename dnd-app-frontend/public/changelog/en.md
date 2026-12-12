@@ -5,6 +5,12 @@
   Keep the same versions as de.md.
 -->
 
+## 1.48.0 – 2026-12-12
+
+### New
+- **Books at the map table:** Next to the table stand two side tables, each with a book: the blue one for notes & books, the green one for NPCs & monsters. A click opens a movable window with search; click an entry to see its picture and text. Whatever the game master hides in the campaign is not on the table either.
+- **New game template "Basic Roleplaying (BRP)":** percentile system with seven characteristics, d100 skills (critical and special success, fumble), hit and power points and an experience phase where successful improvements add +1d6.
+
 ## 1.46.0 – 2026-12-10
 
 ### New

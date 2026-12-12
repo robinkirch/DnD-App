@@ -233,6 +233,24 @@ test.describe('Karte (DM)', () => {
         await expect(popup.getByTestId('sheet-window')).toHaveCount(0);
         await expect(popup.getByTestId('map-table-sheet')).toHaveAttribute('data-phase', 'sealed');
 
+        // Bücher auf den Beistelltischen: Notizen & Bücher, NPCs & Monster – Liste, Eintrag öffnen, zurück, schließen
+        for (const kind of ['notes', 'bestiary']) {
+            await popup.locator(`[data-testid="map-table-book"][data-book="${kind}"]`).click();
+            const bookWindow = popup.getByTestId('book-window').filter({ has: popup.locator(`[data-testid="book-window-body"][data-book="${kind}"]`) });
+            await expect(bookWindow).toBeVisible();
+            await expect(bookWindow.getByTestId('book-entry').first().or(bookWindow.getByTestId('book-empty'))).toBeVisible();
+            if (await bookWindow.getByTestId('book-entry').count()) {
+                const name = await bookWindow.getByTestId('book-entry').first().getAttribute('data-name');
+                await bookWindow.getByTestId('book-search').fill(name ?? '');
+                await bookWindow.getByTestId('book-entry').first().click();
+                await expect(bookWindow.getByTestId('book-detail')).toContainText(name ?? '');
+                await bookWindow.getByTestId('book-back').click();
+                await expect(bookWindow.getByTestId('book-entry').first()).toBeVisible();
+            }
+            await bookWindow.getByTestId('book-window-close').click();
+            await expect(bookWindow).toHaveCount(0);
+        }
+
         // Eigenes Symbol: suchen, Farbe wählen, landet als Siegel in der Kartenmitte
         await popup.getByRole('button', { name: T('Show whole map') }).click();
         await popup.getByTestId('map-stamp-icon').click();

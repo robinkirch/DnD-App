@@ -42,6 +42,11 @@ const TABLE_PADDING = 28;
 const TABLE = { w: 2700, h: 1960, mapW: 1100, mapH: 700, border: 18 };
 /** Mittleres unteres Blatt im Tischbild, in Tischeinheiten ab der Mitte. */
 const SHEET = { x: -100, y: 368, w: 200, h: 144 };
+/** Beistelltische in den unteren Ecken des Teppichs (Mitte, Tischeinheiten); darauf liegt je ein Buch (`BOOK`). */
+const SIDE = { x: 900, y: 560, size: 240 };
+const BOOK = { w: 123, h: 156 };
+/** Inhalt der Bücher auf den Beistelltischen links/rechts (z. B. Notizen, Bestiarium). */
+export interface TableSides { left?: ReactNode; right?: ReactNode }
 /** Schmaler (Handy) liegt die Karte ohne Tisch im Rahmen. */
 const TABLE_MIN_WIDTH = 640;
 const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
@@ -61,7 +66,7 @@ const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
  * bewegt nur über die eine Transformation der Karte, damit nichts ruckelt; hell/dunkel über `data-tavern`.
  * Für eine andere Karte einen neuen `key` setzen. Ein neues Bild allein (Nebel geändert) lässt Zoom und Ausschnitt stehen.
  */
-export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, sheet, className, ref }: {
+export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, strokes = [], tool = 'move', pen, onDraw, onErase, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, fogBrush = 0.08, onFog, table: tableInsets, sheet, sides, className, ref }: {
     imageUrl: string | null;
     markers: MapMarker[];
     selectedId: string | null;
@@ -82,6 +87,7 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
     onFog?: (mode: MapFogMode, points: number[]) => void;
     table?: TableInsets;
     sheet?: TableSheet;
+    sides?: TableSides;
     /** Höhe der Karte (Standard: an die Fensterhöhe angepasst). */
     className?: string;
     ref?: Ref<MapCanvasHandle>;
@@ -392,6 +398,19 @@ export function MapCanvas({ imageUrl, markers, selectedId, onSelect, onMove, str
                 {hasTable && world.w > 0 && sheet && (
                     <div className="absolute left-1/2 top-1/2 h-0 w-0" style={{ transform: `scale(${unit})${portrait ? ' rotate(90deg)' : ''}` }}>
                         <div className="absolute" data-map-control style={{ left: SHEET.x, top: SHEET.y, width: SHEET.w, height: SHEET.h }}>{sheet}</div>
+                    </div>
+                )}
+                {hasTable && world.w > 0 && sides && (
+                    <div className="absolute left-1/2 top-1/2 h-0 w-0" style={{ transform: `scale(${unit})${portrait ? ' rotate(90deg)' : ''}` }}>
+                        {(['left', 'right'] as const).filter(side => sides[side]).map(side => {
+                            const cx = side === 'left' ? -SIDE.x : SIDE.x;
+                            return (
+                                <div key={side}>
+                                    <div aria-hidden className="tk-side pointer-events-none absolute" style={{ left: cx - SIDE.size / 2, top: SIDE.y - SIDE.size / 2, width: SIDE.size, height: SIDE.size }} />
+                                    <div className="absolute" data-map-control style={{ left: cx - BOOK.w / 2, top: SIDE.y - BOOK.h / 2, width: BOOK.w, height: BOOK.h }}>{sides[side]}</div>
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
                 {imageUrl && (

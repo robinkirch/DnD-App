@@ -1168,7 +1168,9 @@ export function rollCheckmarkPhase(template: GameTemplate, trackKey: string, dat
         const vars: Record<string, FormulaValue> = { natural: roll.natural, roll: roll.total, value: from };
         const scope = scopeFromSheet(template, sheet, vars);
         const success = formulaTruthy(evaluateFormula(track.success || 'roll > value', scope));
-        const gain = success ? formulaNumber(evaluateFormula(track.gain || '1', scope)) : 0;
+        // Zuwachs: Formel oder Würfelausdruck (z. B. `1d6`)
+        const gainText = (track.gain || '1').trim();
+        const gain = !success ? 0 : isDiceNotation(gainText) ? rollDice(gainText, rng).total : formulaNumber(evaluateFormula(gainText, scope));
         results.push({ list: list.key, entry, side, label, from, roll: roll.total, success, to: Math.min(max, from + gain) });
     };
     for (const listKey of track.lists ?? []) {
@@ -1605,7 +1607,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             }
             checkDice(p.dice, `progression[${i}].dice`);
             checkFormula(p.success, `progression[${i}].success`, ['roll', 'natural', 'value']);
-            checkFormula(p.gain, `progression[${i}].gain`, ['roll', 'natural', 'value']);
+            checkDice(p.gain, `progression[${i}].gain`, ['roll', 'natural', 'value']);
         }
     });
     (template.advancement ?? []).forEach((s, i) => {

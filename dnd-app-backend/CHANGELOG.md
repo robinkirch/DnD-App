@@ -9,6 +9,14 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.18.0 – 2026-12-12
+
+🟢 **Diagnose für Live-Updates:** `GET /api/health/stream?ticks=<0–120>&quiet=<0–300>` (ohne Anmeldung, keine Daten) sendet Server-Sent Events: `hello`, je Sekunde `tick` mit `pid`, Uhrzeit und Anzahl offener Streams, danach `quiet` Sekunden nichts, dann `end`. Header `X-Accel-Buffering: no`, `Cache-Control: no-cache, no-transform`. Höchstens 20 gleichzeitig (sonst 429). Dient nur dem Test auf Plesk (Pufferung, Leerlauf-Timeouts, Anzahl Node-Prozesse), das Frontend nutzt ihn nicht. Keine Migration.
+
+## 3.17.0 – 2026-12-12 (Shared 0.45.0, Frontend 1.47.0)
+
+🟢 **Neue mitgelieferte Vorlage `builtin-brp` „Basic Roleplaying (BRP)“** (`templates/brp.json`, beim Start eingespielt, keine Migration, keine API-Änderung): sieben Charakteristika, Charakteristik-Würfe (×5), Fertigkeiten/Waffen/Kräfte als W100 ≤ Wert mit kritischem (1/20), speziellem (1/5) Erfolg und Patzer, Trefferpunkte, Magiepunkte, Schadensbonus aus ST + GR, Erfahrungsphase (Häkchen, Wurf > Wert → +1W6). Shared: Zuwachs einer Häkchen-Spur (`progression[].gain`) darf jetzt ein Würfelausdruck sein (`1d6`).
+
 ## 3.16.0 – 2026-12-10 (Shared 0.44.0, Frontend 1.46.0)
 
 🟢 **Aufstieg mit Katalog-Auswahl und Talent statt Punkte** (abwärtskompatibel, keine Migration):
