@@ -60,6 +60,8 @@ export default function CampaignPage() {
 		if (board) openQuestboard(board, query.get('quest') ?? undefined);
 		// Aus dem Bogen-Fenster am Kartentisch: `?tab=character`
 		else if (query.get('tab') === 'character') setTab('character');
+		// Aus den Büchern am Kartentisch: `?tab=notes|bestiary`
+		else if (query.get('tab') === 'notes' || query.get('tab') === 'bestiary') setTab(query.get('tab') as 'notes' | 'bestiary');
 	}, []);
 
 	// Rezepte kommen nach den Rechten des Users gefiltert (DM: alles). Ohne Grimoire keine Abfrage.

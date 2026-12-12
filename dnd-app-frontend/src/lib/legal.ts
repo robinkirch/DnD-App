@@ -1,6 +1,6 @@
 /**
  * Rechtliche Seiten unter /legal/<slug>, verlinkt in beiden Footern.
- * TODO: Alle Seiten sind noch leer und müssen vor der Veröffentlichung befüllt werden (siehe ../CLAUDE.md, „Rechtliche Seiten“).
+ * Texte in components/legal/legal-texts.ts, persönliche Angaben aus der .env (`legalConfig` in lib/config.ts).
  */
 export const LEGAL_PAGES = [
     { slug: 'imprint', title: 'Legal notice' },

@@ -18,6 +18,7 @@ import { RefProvider } from '@/components/refs/ref-context';
 import { TrackerNow } from '@/components/campaign-tracker';
 import { SheetWindows } from '@/components/character/sheet-window';
 import { TableSheetCard, useSheetPreview } from '@/components/character/table-sheet';
+import { BookWindows, TableBook, useTableBooks, visibleBooks } from '@/components/map/table-books';
 
 /**
  * Karten einer Kampagne im eigenen Browser-Tab (z. B. für einen zweiten Bildschirm): alles wie im Reiter „Karten“,
@@ -36,6 +37,9 @@ export default function MapPage() {
     const isMember = !!campaign && !!user && !isCampaignDm(campaign, user.username);
     const preview = useSheetPreview(campaignId, isMember ? user!.username : undefined);
     const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
+    // Bücher auf den Beistelltischen (Notizen & Bücher, NPCs & Monster)
+    const books = useTableBooks(campaignId, user?.username ?? '');
+    const [topBook, setTopBook] = useState<string>('');
     useEffect(() => {
         const id = new URLSearchParams(window.location.search).get('map');
         if (id) setFocus({ id, at: Date.now() });
@@ -61,6 +65,10 @@ export default function MapPage() {
     const me = campaign.invitedUsernames?.find(p => p.username === user.username);
     const sheetName = isDm ? t('Character sheets') : me?.characterName || user.username;
     const sheetImage = isDm ? null : me?.characterImage || null;
+    const shownBooks = visibleBooks(campaign, user.username);
+    const book = (kind: 'notes' | 'bestiary') => shownBooks.includes(kind)
+        ? <TableBook kind={kind} open={!!books.state?.[kind].open} onOpen={() => { books.open(kind); setTopBook(kind); }} />
+        : undefined;
 
     return (
         <DiceOverlayProvider campaignId={campaignId} place="table">
@@ -69,6 +77,7 @@ export default function MapPage() {
                 <RefProvider campaign={campaign} grimoire={grimoire}>
                     <MapTab campaign={campaign} onOpenQuestboard={sees('quests') ? openQuestboard : undefined} focus={focus} standalone
                         sheet={<TableSheetCard name={sheetName} image={sheetImage} preview={preview} open={sheetOpen} onOpen={() => setSheetOpen(true)} />}
+                        sides={{ left: book('notes'), right: book('bestiary') }}
                         lead={<>
                             <Link href={campaignPath} title={t('Back to the campaign')} className="inline-flex min-h-9 max-w-52 items-center gap-1 text-sm font-semibold hover:underline">
                                 <ArrowLeft className="h-4 w-4 shrink-0" /><span className="truncate">{campaign.name}</span>
@@ -80,6 +89,8 @@ export default function MapPage() {
                                 <ScrollText className="h-4 w-4" />{t('Character sheet')}
                             </button>
                         </>} />
+                    <BookWindows campaign={campaign} books={shownBooks} state={books.state} update={books.update}
+                        z={kind => (kind === topBook ? 46 : 45)} onFocus={setTopBook} />
                 </RefProvider>
             </main>
             </DiceLogLayout>
