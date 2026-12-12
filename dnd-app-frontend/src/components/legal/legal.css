@@ -1,0 +1,67 @@
+/* Rechtliche Seiten (/legal/*): Szene im Morgenrot wie die Anmeldeseite (camp-scene.css liefert Farben und Footer), Text links */
+
+/* Schmal: Szene oben, Karte darunter */
+.legal-scene { position: relative; overflow: hidden; height: min(62vw, 46vh); background: #2f3f70; }
+.legal-scene .lg-scene { display: block; width: 100%; height: 100%; }
+.legal-main { position: relative; z-index: 1; padding: 0 16px 40px; margin-top: -32px; }
+.legal-card { max-width: 760px; margin: 0 auto; padding: 28px 22px 26px; border: 1px solid rgb(255 255 255 / .25); border-radius: 1.5rem; background: hsl(272 26% 32% / .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 25px 50px -12px rgb(0 0 0 / .5); }
+.legal-foot { position: relative; z-index: 1; }
+
+/* Breit: Szene füllt den Bildschirm und bleibt stehen, Karte darüber */
+@media (min-width: 1180px) {
+  .legal-scene { position: fixed; inset: 0; height: auto; }
+  /* Footer erst nach dem Scrollen, sonst verdeckt er bei kurzen Seiten den Boden der Szene */
+  .legal-main { min-height: 100vh; margin-top: 0; padding: 5vh 0 96px; }
+  /* Wunsch des Users: Text nimmt ~90 % der Breite ein und überdeckt die Figuren */
+  .legal-card { width: 90vw; max-width: none; margin: 0 auto; padding: 44px 56px 40px; }
+}
+
+/* Text */
+.legal-text { font-size: 16px; line-height: 1.65; }
+.legal-text h2 { margin: 28px 0 8px; font-family: var(--font-headline, inherit); font-size: 21px; line-height: 1.25; font-weight: 700; color: hsl(var(--primary)); }
+.legal-text > :first-child { margin-top: 0; }
+.legal-text p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.legal-text ul { margin: 0 0 12px; padding-left: 22px; list-style: disc; }
+.legal-text li { margin-bottom: 6px; }
+.legal-text a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
+.legal-text code { padding: 1px 5px; border-radius: 4px; background: hsl(var(--muted)); font-size: .92em; }
+.legal-text table { width: 100%; margin: 6px 0 14px; border-collapse: collapse; font-size: 15px; }
+.legal-text th, .legal-text td { padding: 7px 10px; border-bottom: 1px solid hsl(var(--border)); text-align: left; vertical-align: top; }
+
+/* Bewegung der Szenen (legal-scenes.tsx) */
+.lg-scene [class^='lg-'] { transform-box: fill-box; }
+.lg-clouds { animation: lg-drift 40s ease-in-out infinite alternate; }
+.lg-glow { animation: lg-glow 2.2s ease-in-out infinite alternate; }
+.lg-flame { transform-origin: 50% 100%; animation: lg-flame 1.1s ease-in-out infinite alternate; }
+.lg-nod { transform-origin: 50% 100%; animation: lg-nod 3.4s ease-in-out infinite alternate; }
+.lg-write { transform-origin: 0% 0%; animation: lg-write 1.6s ease-in-out infinite; }
+.lg-ink { transform-origin: 0% 50%; animation: lg-ink 4.8s linear infinite; }
+.lg-cheers { transform-origin: 100% 0%; animation: lg-cheers 3.2s ease-in-out infinite alternate; }
+.lg-reach { animation: lg-reach 5s ease-in-out infinite; }
+.lg-pouch { animation: lg-pouch 5s ease-in-out infinite; }
+.lg-coin { opacity: 0; animation: lg-coin 5s ease-in infinite; }
+.lg-sneak { transform-origin: 50% 100%; animation: lg-sneak 5s ease-in-out infinite; }
+.lg-blink { transform-origin: 50% 0%; transform: scaleY(0); animation: lg-blink 4.5s infinite; }
+.lg-bookmark { transform-origin: 50% 0%; animation: lg-sway 3s ease-in-out infinite alternate; }
+.lg-wave { transform-origin: 100% 100%; animation: lg-wave 1.4s ease-in-out infinite alternate; }
+.lg-fly { animation: lg-fly 12s ease-in-out infinite; }
+.lg-wing { transform-origin: 30% 100%; animation: lg-wing .5s ease-in-out infinite alternate; }
+@keyframes lg-drift { from { transform: translateX(-30px) } to { transform: translateX(30px) } }
+@keyframes lg-glow { from { opacity: .6 } to { opacity: 1 } }
+@keyframes lg-flame { from { transform: scale(1, 1) rotate(-3deg) } to { transform: scale(.85, 1.12) rotate(3deg) } }
+@keyframes lg-nod { from { transform: rotate(-2deg) } to { transform: rotate(3deg) } }
+@keyframes lg-write { 0%, 100% { transform: translate(0, 0) } 25% { transform: translate(5px, -2px) } 50% { transform: translate(10px, 0) } 75% { transform: translate(15px, -2px) } }
+@keyframes lg-ink { 0% { transform: scaleX(.1) } 90% { transform: scaleX(2.4) } 100% { transform: scaleX(2.4); opacity: 0 } }
+@keyframes lg-cheers { from { transform: rotate(4deg) } to { transform: rotate(-6deg) } }
+@keyframes lg-reach { 0%, 12% { transform: translate(34px, -4px) } 38%, 52% { transform: translate(0, 0) } 80%, 100% { transform: translate(40px, -6px) } }
+@keyframes lg-pouch { 0% { transform: translate(0, 0); opacity: 0 } 10%, 52% { transform: translate(0, 0); opacity: 1 } 80% { transform: translate(40px, -6px); opacity: 1 } 92%, 100% { transform: translate(40px, -6px); opacity: 0 } }
+@keyframes lg-coin { 0%, 54% { transform: translate(0, 0); opacity: 0 } 56% { opacity: 1 } 72% { transform: translate(-6px, 62px); opacity: 1 } 80%, 100% { transform: translate(-6px, 62px); opacity: 0 } }
+@keyframes lg-sneak { 0%, 100% { transform: translateY(0) } 45% { transform: translateY(4px) rotate(-3deg) } }
+@keyframes lg-blink { 0%, 92%, 100% { transform: scaleY(0) } 95% { transform: scaleY(1) } }
+@keyframes lg-sway { from { transform: rotate(-3deg) } to { transform: rotate(3deg) } }
+@keyframes lg-wave { from { transform: rotate(-6deg) } to { transform: rotate(8deg) } }
+@keyframes lg-fly { 0% { transform: translate(-80px, 0) } 50% { transform: translate(60px, 24px) } 100% { transform: translate(-80px, 0) } }
+@keyframes lg-wing { from { transform: scaleY(1) } to { transform: scaleY(-.55) } }
+@media (prefers-reduced-motion: reduce) {
+  .lg-clouds, .lg-glow, .lg-flame, .lg-nod, .lg-write, .lg-ink, .lg-cheers, .lg-reach, .lg-pouch, .lg-coin, .lg-sneak, .lg-blink, .lg-bookmark, .lg-wave, .lg-fly, .lg-wing { animation: none; }
+}

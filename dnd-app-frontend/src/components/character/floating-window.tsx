@@ -166,7 +166,7 @@ export function FloatingWindow({
         <section ref={frame} aria-label={label} data-testid={testId} data-zoom={zoom} onPointerDownCapture={onFocus}
             className="fixed flex flex-col rounded-xl border-2 border-[#55301b] bg-[#8d5a34] px-1.5 pb-1.5 text-[#fff3dc] shadow-2xl dark:border-[#2a1528] dark:bg-[#5d3a42]"
             style={style}>
-            <div className="flex h-8 shrink-0 cursor-move touch-none select-none items-center gap-0.5 pl-1 text-sm [&_svg]:shrink-0" data-testid={`${testId}-bar`} onDoubleClick={e => { if (!(e.target as HTMLElement).closest('button,a,[role="combobox"]')) onBarDoubleClick?.(); }}
+            <div className="flex h-8 shrink-0 cursor-move touch-none select-none items-center gap-0.5 pl-1 pr-3 text-sm [&_svg]:shrink-0" data-testid={`${testId}-bar`} onDoubleClick={e => { if (!(e.target as HTMLElement).closest('button,a,[role="combobox"]')) onBarDoubleClick?.(); }}
                 onPointerDown={e => { if (!(e.target as HTMLElement).closest('button,a,[role="combobox"]')) drag(e, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy })); }}>
                 {icon}
                 <span className="min-w-0 flex-1 truncate font-semibold">{title}</span>

@@ -5,7 +5,7 @@
   Keep the same versions as de.md.
 -->
 
-## 1.48.0 – 2026-12-12
+## 1.48.1 – 2026-12-12
 
 ### New
 - **Books at the map table:** Next to the table stand two side tables, each with a book: the blue one for notes & books, the green one for NPCs & monsters. A click opens a movable window with search; click an entry to see its picture and text. Whatever the game master hides in the campaign is not on the table either.

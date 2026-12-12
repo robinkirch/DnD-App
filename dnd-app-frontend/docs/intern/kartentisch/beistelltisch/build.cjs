@@ -1,11 +1,11 @@
-// Beistelltische + Bücher für den Kartentisch (public/table/side-*.webp, book-*.webp).
-// Ausführen im Backend-Ordner (nutzt dessen sharp): node ../dnd-app-frontend/docs/intern/kartentisch/beistelltisch/build.cjs
+// Beistelltische + Bücher für den Kartentisch (public/table/side-*.svg, book-*.svg).
+// Als SVG statt WebP: der Browser zeichnet sie bei jeder Zoomstufe scharf (WebP wurde beim Herauszoomen unscharf).
+// Ausführen: node docs/intern/kartentisch/beistelltisch/build.cjs (im Frontend-Ordner)
 const path = require('path');
 const fs = require('fs');
-const sharp = require(require.resolve('sharp', { paths: [process.cwd()] }));
 const FRONT = path.resolve(__dirname, '../../../..');
 const OUT = path.join(FRONT, 'public/table');
-const SCALE = 2;
+const SCALE = 1;
 
 const iconPath = key => {
     const svg = fs.readFileSync(path.join(FRONT, 'public/map-icons', key + '.svg'), 'utf8');
@@ -67,7 +67,7 @@ function book(color, dark, icon, ribbon) {
 </svg>`;
 }
 
-(async () => {
+(() => {
     const jobs = {
         'side-light': sideTable(false),
         'side-dark': sideTable(true),
@@ -77,7 +77,8 @@ function book(color, dark, icon, ribbon) {
         'book-bestiary-dark': book(['#5d7330', '#3b4d1c', '#2f3e16'], true, 'dragon-head', 96),
     };
     for (const [name, svg] of Object.entries(jobs)) {
-        await sharp(Buffer.from(svg)).webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(OUT, name + '.webp'));
+        // Filter-/Verlaufs-IDs je Datei eindeutig, falls mehrere Bilder im selben Dokument landen
+        fs.writeFileSync(path.join(OUT, name + '.svg'), svg.replace(/id="(\w+)"/g, `id="${name}-$1"`).replace(/url\(#(\w+)\)/g, `url(#${name}-$1)`));
         console.log(name);
     }
 })();

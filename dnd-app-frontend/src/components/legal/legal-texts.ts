@@ -89,6 +89,7 @@ const privacy: Record<Lang, () => string> = {
     de: () => `## 1. Verantwortlicher
 
 ${contact('de')}
+
 E-Mail: ${mail('de')}
 
 ## 2. Das Wichtigste in Kürze
@@ -145,6 +146,7 @@ Es findet keine automatisierte Entscheidungsfindung und kein Profiling statt.`,
     en: () => `## 1. Controller
 
 ${contact('en')}
+
 Email: ${mail('en')}
 
 ## 2. In short

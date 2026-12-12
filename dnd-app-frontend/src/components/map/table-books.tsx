@@ -199,7 +199,7 @@ function BookWindow({ kind, campaign, state, update, z, onFocus }: {
                                 <button type="button" onClick={() => update({ selected: e.id })} data-testid="book-entry" data-name={e.title}
                                     className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-[#8d5a34]/15">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={e.image ? thumbnailUrl(e.image) : kind === 'bestiary' ? monsterplaceholder.src : '/table/book-notes-light.webp'} alt="" onError={handleImageError}
+                                    <img src={e.image ? thumbnailUrl(e.image) : kind === 'bestiary' ? monsterplaceholder.src : '/table/book-notes-light.svg'} alt="" onError={handleImageError}
                                         className="h-9 w-9 shrink-0 rounded object-cover" />
                                     <span className="min-w-0">
                                         <span className="block truncate text-sm font-semibold">{e.title}</span>
