@@ -18246,6 +18246,44 @@
         }
       }
     },
+    "/health/stream": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Diagnose-Stream für Live-Updates (SSE): Ticks je Sekunde mit Prozess-ID, dann Pause ohne Daten",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Anzahl Ticks im Sekundentakt (0–120, Standard 30)"
+            },
+            "required": false,
+            "description": "Anzahl Ticks im Sekundentakt (0–120, Standard 30)",
+            "name": "ticks",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sekunden ohne Daten nach den Ticks (0–300, Standard 0)"
+            },
+            "required": false,
+            "description": "Sekunden ohne Daten nach den Ticks (0–300, Standard 0)",
+            "name": "quiet",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream: `hello`, `tick` …, `end`"
+          },
+          "429": {
+            "description": "Mehr als 20 offene Diagnose-Streams"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [

@@ -19,6 +19,7 @@ import imagesRouter from './routes/images';
 import invitesRouter from './routes/invites';
 import templatesRouter from './routes/templates';
 import itemPackagesRouter from './routes/itemPackages';
+import { healthStream } from './routes/healthStream';
 
 /**
  * Express-App ohne Serverstart (für Tests mit Supertest). Gestartet wird in index.ts.
@@ -79,6 +80,8 @@ app.get('/api/health', async (_req, res) => {
         res.status(503).json({ status: 'degraded', app: config.appName });
     }
 });
+// Diagnose für Live-Updates (SSE) hinter dem Proxy, siehe routes/healthStream.ts
+app.get('/api/health/stream', healthStream);
 
 if (config.apiDocs) {
     const document = generateOpenApiDocument();
