@@ -1760,5 +1760,14 @@
     "{{n}} items": "{{n}} Items",
     "{{shown}} of {{total}} shown, refine the search.": "{{shown}} von {{total}} angezeigt, Suche verfeinern.",
     "{{total}} symbols": "{{total}} Symbole",
-    "Classes, species and backgrounds with starting equipment": "Klassen, Spezies und Hintergründe mit Startausrüstung"
+    "Classes, species and backgrounds with starting equipment": "Klassen, Spezies und Hintergründe mit Startausrüstung",
+    "New at level {{level}}": "Neu auf Stufe {{level}}",
+    "No new features at this level.": "Auf dieser Stufe kommen keine neuen Merkmale dazu.",
+    "Choose: {{label}}": "Wählen: {{label}}",
+    "Please choose": "Bitte wählen",
+    "You can also choose later on the sheet.": "Du kannst auch später im Bogen wählen.",
+    "Increase values": "Werte erhöhen",
+    "Feat instead ({{list}})": "Stattdessen Talent ({{list}})",
+    "Name of the feat": "Name des Talents",
+    "Or a list entry instead": "Oder stattdessen Eintrag in Liste"
 }

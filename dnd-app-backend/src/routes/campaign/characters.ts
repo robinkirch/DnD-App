@@ -365,7 +365,9 @@ r.post('/characters/:username/advance', {
     summary: 'Aufstieg durchführen',
     description: [
         'Eigener Charakter oder DM. `choices` je Schrittindex (`advancement[i]`): `rollOrAverage` `{ mode: "roll"|"average" }`,',
-        '`points` `{ alloc: { key: n } }`, `choose` `{ entries: [...] }`, `addEntry` `{ label }`, `note` `{ text }`.',
+        '`points` `{ alloc: { key: n } }` oder mit `orList` `{ feat: "Name" }` (Eintrag in die Liste statt Punkte),',
+        '`choose` `{ entries: [...] }`, `addEntry` `{ label }`, `note` `{ text }`.',
+        'Fällige Katalog-Auswahl (z. B. Unterklasse, siehe `advancementPreview`): `"catalog:<katalog>": { value: "<eintrag>" }`.',
         'Gewürfelt wird auf dem Server. 400, wenn kein Aufstieg möglich ist (oder die Freigabe fehlt).',
     ].join(' '),
     body: advanceSchema,

@@ -167,8 +167,9 @@ function CatalogCard({ template, catalog, readOnly, onChange, onRemove }: {
             </div>
 
             <div className="flex flex-col gap-1.5">
+                {/* Schlüssel = Position: Bezeichnung und Schlüssel ändern sich beim Tippen, sonst baut React den Eintrag neu auf (Fokus weg) */}
                 {catalog.entries.map((entry, i) => (
-                    <Collapsible key={`${entry.key}-${i}`} open={open === i} onOpenChange={o => setOpen(o ? i : null)} className="rounded-md border" data-testid="catalog-entry" data-entry={entry.key}>
+                    <Collapsible key={i} open={open === i} onOpenChange={o => setOpen(o ? i : null)} className="rounded-md border" data-testid="catalog-entry" data-entry={entry.key}>
                         <div className="flex items-center gap-2 px-2 py-1">
                             <CollapsibleTrigger className="flex flex-1 items-center gap-2 text-left text-sm min-w-0" data-testid="catalog-entry-toggle">
                                 <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', open === i && 'rotate-180')} />

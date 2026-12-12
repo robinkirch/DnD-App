@@ -843,23 +843,133 @@ export function trackStatus(template: GameTemplate, trackKey: string, data: Char
     };
 }
 
-/** Aufstiegsschritte, die für die neue Stufe gelten. */
-export function advancementStepsFor(template: GameTemplate, trackKey: string, newLevel: number): { index: number; step: AdvancementStep }[] {
+/**
+ * Aufstiegsschritte, die für die neue Stufe gelten. `when` kennt `level` (neue Stufe) und – mit `scope` – alle Werte
+ * des Bogens (z. B. `klasse == "kaempfer" and level == 6`).
+ */
+export function advancementStepsFor(
+    template: GameTemplate, trackKey: string, newLevel: number, scope?: FormulaScope,
+): { index: number; step: AdvancementStep }[] {
     return (template.advancement ?? []).map((step, index) => ({ index, step })).filter(({ step }) => {
         if (step.track !== trackKey) return false;
         const when = (step.when ?? 'always').trim();
         if (!when || when === 'always') return true;
         try {
-            return formulaTruthy(evaluateFormula(when, { resolve: name => (name === 'level' ? newLevel : undefined) }));
+            return formulaTruthy(evaluateFormula(when, { resolve: name => (name === 'level' ? newLevel : scope?.resolve(name)) }));
         } catch {
             return false;
         }
     });
 }
 
+/** Schlüssel einer Katalog-Auswahl im Aufstieg: `choices['catalog:<katalog>'] = { value: '<eintrag>' }`. */
+export const ADVANCEMENT_CATALOG_PREFIX = 'catalog:';
+
+export interface AdvancementFeature {
+    catalog: string;
+    catalogLabel: string;
+    /** Name des Eintrags (z. B. „Kämpfer“), aus dem das Merkmal stammt */
+    entryLabel: string;
+    key: string;
+    label: string;
+    description: string;
+}
+
+export interface AdvancementCatalogChoice {
+    catalog: string;
+    label: string;
+    /** Merkmal, das die Wahl verlangt (z. B. „Pfad des Barbaren“) */
+    reason: string;
+    reasonDescription: string;
+    options: { key: string; label: string; description: string; icon?: string }[];
+}
+
+export interface AdvancementPreview {
+    newLevel: number;
+    /** Merkmale, die mit der neuen Stufe (und den Auswahlen in `picks`) neu gelten */
+    features: AdvancementFeature[];
+    /** fällige Auswahlen aus Katalogen (z. B. Unterklasse), noch leer */
+    catalogChoices: AdvancementCatalogChoice[];
+}
+
+const isEmptyValue = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
+
+/** Charakterdaten mit gesetzter neuer Stufe und den Katalog-Auswahlen (ohne Prüfung). */
+function dataAtLevel(template: GameTemplate, data: CharacterData, trackKey: string, picks: Record<string, string>): { data: CharacterData; newLevel: number } {
+    const idx = indexTemplate(template);
+    const track = idx.tracks.get(trackKey);
+    const next: CharacterData = JSON.parse(JSON.stringify(data ?? {}));
+    next.values ??= {};
+    const state = next.progression?.[trackKey] ?? {};
+    const newLevel = track?.level ? num(next.values[track.level], 1) + 1 : num(state.applied) + 1;
+    if (track?.level) next.values[track.level] = newLevel;
+    for (const [key, value] of Object.entries(picks)) if (value) next.values[key] = value;
+    return { data: next, newLevel };
+}
+
+/** Katalog-Einträge, die für den Charakter wählbar sind (passender Elterneintrag). */
+function catalogOptionsFor(template: GameTemplate, catalog: TemplateCatalog, data: CharacterData): CatalogEntry[] {
+    if (!catalog.parent) return catalog.entries;
+    const parentCatalog = indexTemplate(template).catalogs.get(catalog.parent);
+    const parentEntry = parentCatalog ? catalogEntryFor(parentCatalog, data.values?.[catalog.parent]) : undefined;
+    if (!parentEntry) return [];
+    return catalog.entries.filter(e => !e.parent || e.parent === parentEntry.key);
+}
+
+/**
+ * Vorschau für den Aufstiegsdialog: was mit der neuen Stufe neu gilt und welche Katalog-Auswahlen fällig sind.
+ * Fällig = ein geltendes Merkmal trägt den Schlüssel eines Katalogs (z. B. `unterklasse`) und dessen Wert ist leer.
+ * `picks` (Katalog → Eintrag) zeigt die Merkmale einer schon im Dialog getroffenen Wahl mit an.
+ */
+export function advancementPreview(
+    template: GameTemplate, data: CharacterData, trackKey: string, picks: Record<string, string> = {},
+    equipped: EquippedItem[] = [], language = 'de',
+): AdvancementPreview {
+    const before = computeSheet(template, data, equipped, language);
+    const { data: next, newLevel } = dataAtLevel(template, data, trackKey, picks);
+    const after = computeSheet(template, next, equipped, language);
+    const idx = indexTemplate(template);
+    const features: AdvancementFeature[] = [];
+    const catalogChoices: AdvancementCatalogChoice[] = [];
+    for (const catalog of template.catalogs ?? []) {
+        if (catalog.disabled) continue;
+        const now = after.catalogs[catalog.key];
+        if (!now?.key) continue;
+        const was = before.catalogs[catalog.key];
+        const wasActive = new Set(was && was.key === now.key ? was.features.filter(f => f.active).map(f => f.key) : []);
+        for (const f of now.features) {
+            if (!f.active) continue;
+            const target = idx.catalogs.get(f.key);
+            if (target && !target.disabled && target.key !== catalog.key && isEmptyValue(data.values?.[target.key])) {
+                const options = catalogOptionsFor(template, target, next);
+                if (options.length && !catalogChoices.some(c => c.catalog === target.key)) {
+                    catalogChoices.push({
+                        catalog: target.key,
+                        label: labelText(target.label, language) || target.key,
+                        reason: f.label,
+                        reasonDescription: f.description,
+                        options: options.map(e => ({
+                            key: e.key, label: labelText(e.label, language) || e.key, description: labelText(e.description, language),
+                            ...(typeof e.icon === 'string' ? { icon: e.icon } : {}),
+                        })),
+                    });
+                }
+            }
+            if (wasActive.has(f.key)) continue;
+            features.push({
+                catalog: catalog.key, catalogLabel: labelText(catalog.label, language) || catalog.key, entryLabel: now.label,
+                key: f.key, label: f.label, description: f.description,
+            });
+        }
+    }
+    return { newLevel, features, catalogChoices };
+}
+
 export type AdvancementChoice =
     | { mode: 'roll' | 'average' }
     | { alloc: Record<string, number> }
+    | { alloc?: Record<string, number>; feat: string }
+    | { value: string }
     | { entries: string[] }
     | { label: string }
     | { text: string }
@@ -894,10 +1004,28 @@ export function applyAdvancement(
     const state = { ...(next.progression[trackKey] ?? {}) };
     const newLevel = track.level ? num(next.values[track.level], 1) + 1 : num(state.applied) + 1;
     const log: string[] = [];
+
+    // Katalog-Auswahlen (z. B. Unterklasse) zuerst: nur fällige, leere Kataloge, Eintrag muss passen
+    const catalogPicks = Object.entries(choices).filter(([key]) => key.startsWith(ADVANCEMENT_CATALOG_PREFIX));
+    if (catalogPicks.length) {
+        const due = new Set(advancementPreview(template, data, trackKey, {}, equipped, language).catalogChoices.map(c => c.catalog));
+        for (const [key, raw] of catalogPicks) {
+            const catalogKey = key.slice(ADVANCEMENT_CATALOG_PREFIX.length);
+            const value = String((raw as { value?: unknown })?.value ?? '').trim();
+            if (!value) continue;
+            const catalog = idx.catalogs.get(catalogKey);
+            if (!catalog || catalog.disabled || !due.has(catalogKey)) throw new FormulaError(`Catalog "${catalogKey}" cannot be chosen now`);
+            const entry = catalogOptionsFor(template, catalog, next).find(e => e.key === value);
+            if (!entry) throw new FormulaError(`Catalog "${catalogKey}": unknown entry "${value}"`);
+            next.values[catalogKey] = entry.key;
+            log.push(`${labelText(catalog.label, language) || catalogKey}: ${labelText(entry.label, language) || entry.key}`);
+        }
+    }
+
     const sheet = computeSheet(template, next, equipped, language);
     const scope = scopeFromSheet(template, sheet, { level: newLevel });
 
-    for (const { index, step } of advancementStepsFor(template, trackKey, newLevel)) {
+    for (const { index, step } of advancementStepsFor(template, trackKey, newLevel, scope)) {
         const choice = (choices[String(index)] ?? {}) as any;
         const label = labelText(step.label, language) || step.type;
         switch (step.type) {
@@ -914,6 +1042,20 @@ export function applyAdvancement(
                 break;
             }
             case 'points': {
+                const feat = typeof choice.feat === 'string' ? choice.feat.trim().slice(0, 100) : '';
+                if (feat && step.orList) {
+                    // Talent statt Punkte: Eintrag in die Liste (Schlüssel, wenn der Name einem Listeneintrag entspricht)
+                    const list = idx.lists.get(step.orList);
+                    if (!list || list.type !== 'chips') throw new FormulaError(`Step ${index}: orList must be a chips list`);
+                    const lower = feat.toLowerCase();
+                    const known = (list.entries ?? []).find(e => e.key === feat
+                        || (typeof e.label === 'string' ? [e.label] : Object.values(e.label ?? {})).some(n => typeof n === 'string' && n.toLowerCase() === lower));
+                    const chips = Array.isArray(next.lists[list.key]) ? [...(next.lists[list.key] as string[])] : [];
+                    chips.push(known ? known.key : feat);
+                    next.lists[list.key] = chips;
+                    log.push(`${label}: ${known ? labelText(known.label, language) || known.key : feat}`);
+                    break;
+                }
                 const alloc = isRecord(choice.alloc) ? choice.alloc as Record<string, number> : {};
                 const allowed = new Set(step.targets ?? []);
                 const amount = step.amount ?? 0;
@@ -1479,6 +1621,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
         if (s.type === 'points') {
             if (!s.targets?.length) error(path, 'Points step needs targets');
             for (const t of s.targets ?? []) if (!idx.values.has(t)) error(path, `Unknown value "${t}"`);
+            if (s.orList && idx.lists.get(s.orList)?.type !== 'chips') error(path, `orList "${s.orList}" must be a chips list`);
         }
         if ((s.type === 'choose' || s.type === 'addEntry') && (!s.list || !idx.lists.has(s.list))) error(path, `Unknown list "${s.list ?? ''}"`);
         if (s.type === 'choose' && !s.field) error(path, 'Choose step needs a field');

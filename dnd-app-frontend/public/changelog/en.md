@@ -5,9 +5,11 @@
   Keep the same versions as de.md.
 -->
 
-## 1.45.2 – 2026-12-10
+## 1.46.0 – 2026-12-10
 
 ### New
+- **Level up with everything that is new:** When you level up, the window now lists every feature you gain at the new level, with its description. If a choice is due, such as your subclass at level 3, you make it right there. For an ability score improvement you decide whether to raise scores or take a feat instead (with suggestions). Fighters and rogues now get their extra improvements as well. Existing campaigns get this after the game template is updated.
+- **Four more subclasses and a wild magic table:** D&D now also has the College of Swords (bard), Circle of Spores (druid), Hexblade (warlock) and Monster Slayer (ranger), each with its features per level. Wild magic sorcerers find their own table of 20 effects to roll on in their subclass description. Existing campaigns get this once the DM updates the game template.
 - **Character sheet at the map table:** The sheet on the table now opens your real character sheet in a narrow window, one section at a time, such as abilities, skills or languages. Use the arrows to page through, click a value to roll. The small button at the top right turns the section into its own narrow window whose height follows its content. All windows can be resized at their corners; if the content is taller than the window, you scroll inside it. Double-clicking the title bar fits the height to the content again. Use − and + in the slim title bar (or Ctrl + mouse wheel) to zoom each window's content separately. Your browser remembers which windows are open and where. DMs pick whose sheet they see in the window.
 - **A design for every class:** Besides tavern, barbarian, ranger and cleric there are now bard, druid, warlock, fighter, wizard, monk, paladin, rogue and sorcerer, each with its own colour, banner and furnishings. Pick it at the top right under "Design".
 - **All subclasses and lineages:** Every D&D class now has four subclasses with their features per level. Also new: the Aasimar species and the "Lineage" field: dragon type, drow, high elf or wood elf, forest or rock gnome, the goliath's giant ancestry and the tiefling's legacy. Resistances and speed are filled in automatically.
@@ -23,12 +25,16 @@
 - **Class medallions:** In D&D campaigns the character sheet now shows a painted medallion of your class, from barbarian to wizard: next to the class and on the banner below your picture, in the colour of your design, plus small on the miniature on the map table. Existing campaigns get it as soon as the DM updates the game template.
 
 ### Improved
+- **New logo:** Tavern Keeper has its own logo and a new icon in the browser tab, also on the home screen of iPhone and iPad.
 - **Design for everyone at the top of the campaign:** The design picker now sits next to date and weather, for game masters and players, even if the character sheet is hidden. All designs have new, matching preview images.
 - **No empty flag any more:** Without a class that has a symbol, no flag hangs below the character portrait.
 - **New picture frame on the character sheet:** Your character picture now sits in a painted gold frame that is the same for all designs. The picture fills the frame neatly and never sticks out.
 
 ### Safer
 - **Images protected:** Right-clicking an image no longer opens the browser menu, for example on maps, grimoire entries, banners and character pictures.
+
+### Fixed
+- **Template builder:** In catalogs (classes, species, backgrounds …) you could only type one letter into an entry's name or key before the field lost focus. You can now type normally.
 
 ## 1.38.0 – 2026-12-09
 

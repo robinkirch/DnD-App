@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-    advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
+    ADVANCEMENT_CATALOG_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
     scopeFromSheet,
     type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
     type InventoryItem, type ItemTemplateData, type RollSource, type TemplateDiff, type TrackStatus,
@@ -46,16 +46,32 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
     const idx = indexTemplate(template);
     const trackDef = idx.tracks.get(track);
     const newLevel = trackDef?.level ? Number(data.values?.[trackDef.level] ?? 1) + 1 : (status?.applied ?? 0) + 1;
-    const steps = useMemo(() => advancementStepsFor(template, track, newLevel), [template, track, newLevel]);
+    const scope = useMemo(() => scopeFromSheet(template, sheet, { level: newLevel }), [template, sheet, newLevel]);
+    const steps = useMemo(() => advancementStepsFor(template, track, newLevel, scope), [template, track, newLevel, scope]);
     const [choices, setChoices] = useState<Record<string, Record<string, unknown>>>({});
+    const [picks, setPicks] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
-    useEffect(() => { if (open) setChoices({}); }, [open]);
+    useEffect(() => { if (open) { setChoices({}); setPicks({}); } }, [open]);
     const setChoice = (index: number, value: Record<string, unknown>) => setChoices(prev => ({ ...prev, [String(index)]: { ...(prev[String(index)] ?? {}), ...value } }));
-    const scope = scopeFromSheet(template, sheet, { level: newLevel });
+    const replaceChoice = (index: number, value: Record<string, unknown>) => setChoices(prev => ({ ...prev, [String(index)]: value }));
+    // fällige Auswahlen aus der Vorschau ohne eigene Wahl (sonst verschwände die Auswahl, sobald gewählt)
+    const due = useMemo(() => advancementPreview(template, data, track, {}, [], language).catalogChoices, [template, data, track, language]);
+    const preview = useMemo(() => advancementPreview(template, data, track, picks, [], language), [template, data, track, picks, language]);
+    const featureGroups = useMemo(() => {
+        const groups = new Map<string, { title: string; features: typeof preview.features }>();
+        for (const f of preview.features) {
+            const id = `${f.catalog}:${f.entryLabel}`;
+            if (!groups.has(id)) groups.set(id, { title: `${f.entryLabel} · ${f.catalogLabel}`, features: [] });
+            groups.get(id)!.features.push(f);
+        }
+        return [...groups.values()];
+    }, [preview]);
+    const listOptions = (listKey?: string) => (listKey ? idx.lists.get(listKey)?.entries ?? [] : []).map(e => L(e.label, lang) || e.key);
 
     const submit = async () => {
         setBusy(true);
-        try { await onSubmit(choices); onOpenChange(false); } finally { setBusy(false); }
+        const catalogChoices = Object.fromEntries(Object.entries(picks).filter(([, v]) => v).map(([k, v]) => [`${ADVANCEMENT_CATALOG_PREFIX}${k}`, { value: v }]));
+        try { await onSubmit({ ...choices, ...catalogChoices }); onOpenChange(false); } finally { setBusy(false); }
     };
 
     return (
@@ -65,6 +81,42 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                     <DialogTitle>{t('Advance to {{label}} {{level}}', { label: L(trackDef?.label, lang), level: String(newLevel) })}</DialogTitle>
                     <DialogDescription>{t('Steps from the template. Dice are rolled on the server and logged.')}</DialogDescription>
                 </DialogHeader>
+                {(featureGroups.length > 0 || due.length > 0) && (
+                    <section className="rounded-lg border border-amber-500/60 bg-amber-500/5 p-3" data-testid="advance-new">
+                        <p className="font-semibold mb-2">{t('New at level {{level}}', { level: String(newLevel) })}</p>
+                        {featureGroups.map(group => (
+                            <div key={group.title} className="mb-3 last:mb-0">
+                                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{group.title}</p>
+                                <ul className="flex flex-col gap-2">
+                                    {group.features.map(f => (
+                                        <li key={f.key} data-testid="advance-feature" data-feature={f.key}>
+                                            <p className="text-sm font-medium">{f.label}</p>
+                                            {f.description && <p className="text-sm text-muted-foreground whitespace-pre-line">{f.description}</p>}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
+                        {featureGroups.length === 0 && <p className="text-sm text-muted-foreground mb-2">{t('No new features at this level.')}</p>}
+                        {due.map(choice => {
+                            const picked = choice.options.find(o => o.key === picks[choice.catalog]);
+                            return (
+                                <div key={choice.catalog} className="mt-3 rounded-md border bg-background p-3" data-testid="advance-catalog" data-catalog={choice.catalog}>
+                                    <Label className="font-medium">{t('Choose: {{label}}', { label: choice.reason || choice.label })}</Label>
+                                    <Select value={picks[choice.catalog] ?? ''} onValueChange={v => setPicks(prev => ({ ...prev, [choice.catalog]: v }))}>
+                                        <SelectTrigger className="mt-1" data-testid={`advance-catalog-${choice.catalog}`}><SelectValue placeholder={t('Please choose')} /></SelectTrigger>
+                                        <SelectContent>
+                                            {choice.options.map(o => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    {picked?.description
+                                        ? <p className="mt-2 text-sm text-muted-foreground whitespace-pre-line line-clamp-6">{picked.description}</p>
+                                        : <p className="mt-2 text-xs text-muted-foreground">{t('You can also choose later on the sheet.')}</p>}
+                                </div>
+                            );
+                        })}
+                    </section>
+                )}
                 <ol className="flex flex-col gap-4">
                     {steps.map(({ index, step }) => {
                         const choice = choices[String(index)] ?? {};
@@ -88,8 +140,29 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                         } else if (step.type === 'points') {
                             const alloc = (choice.alloc ?? {}) as Record<string, number>;
                             const used = Object.values(alloc).reduce((a, b) => a + (Number(b) || 0), 0);
+                            const featMode = !!step.orList && typeof choice.feat === 'string';
+                            const listId = `advance-feats-${index}`;
                             body = (
                                 <div>
+                                    {step.orList && (
+                                        <div className="mb-2 grid gap-2 sm:grid-cols-2">
+                                            <button type="button" data-testid="advance-mode-points" onClick={() => replaceChoice(index, { alloc: {} })}
+                                                className={cn('rounded-md border p-2 text-left text-sm', !featMode ? 'border-amber-500 ring-1 ring-amber-500' : '')}>
+                                                {t('Increase values')}
+                                            </button>
+                                            <button type="button" data-testid="advance-mode-feat" onClick={() => replaceChoice(index, { feat: '' })}
+                                                className={cn('rounded-md border p-2 text-left text-sm', featMode ? 'border-amber-500 ring-1 ring-amber-500' : '')}>
+                                                {t('Feat instead ({{list}})', { list: L(idx.lists.get(step.orList)?.label, lang) || step.orList })}
+                                            </button>
+                                        </div>
+                                    )}
+                                    {featMode ? (
+                                        <>
+                                            <Input list={listId} value={String(choice.feat ?? '')} data-testid="advance-feat"
+                                                onChange={e => replaceChoice(index, { feat: e.target.value })} placeholder={t('Name of the feat')} />
+                                            <datalist id={listId}>{listOptions(step.orList).map(o => <option key={o} value={o} />)}</datalist>
+                                        </>
+                                    ) : (<>
                                     <p className="text-sm text-muted-foreground mb-2">{t('{{used}} of {{amount}} points', { used: String(used), amount: String(step.amount ?? 0) })}</p>
                                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                         {(step.targets ?? []).map(key => (
@@ -100,6 +173,7 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                                             </label>
                                         ))}
                                     </div>
+                                    </>)}
                                 </div>
                             );
                         } else if (step.type === 'choose') {
@@ -117,7 +191,13 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                                 </div>
                             );
                         } else if (step.type === 'addEntry') {
-                            body = <Input value={String(choice.label ?? '')} onChange={e => setChoice(index, { label: e.target.value })} placeholder={t('New entry')} />;
+                            const listId = `advance-entries-${index}`;
+                            body = (
+                                <>
+                                    <Input list={listId} value={String(choice.label ?? '')} onChange={e => setChoice(index, { label: e.target.value })} placeholder={t('New entry')} data-testid="advance-entry" />
+                                    <datalist id={listId}>{listOptions(step.list).map(o => <option key={o} value={o} />)}</datalist>
+                                </>
+                            );
                         } else if (step.type === 'note') {
                             body = <Textarea rows={2} value={String(choice.text ?? '')} onChange={e => setChoice(index, { text: e.target.value })} placeholder={t('Note (optional)')} />;
                         } else if (step.type === 'set') {

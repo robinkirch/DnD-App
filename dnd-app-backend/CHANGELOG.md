@@ -9,6 +9,19 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.16.0 – 2026-12-10 (Shared 0.44.0, Frontend 1.46.0)
+
+🟢 **Aufstieg mit Katalog-Auswahl und Talent statt Punkte** (abwärtskompatibel, keine Migration):
+- `POST /campaigns/:id/characters/:username/advance` nimmt zusätzlich `choices["catalog:<katalog>"] = { value: "<eintrag>" }` an. Erlaubt nur, wenn die Wahl fällig ist (ein geltendes Merkmal trägt den Schlüssel des Katalogs, z. B. `unterklasse`, und der Wert ist leer) und der Eintrag zum Elterneintrag passt, sonst 400. Wird protokolliert.
+- Punkte-Schritte mit neuem Feld `orList` (Chips-Liste) nehmen statt `{ alloc }` auch `{ feat: "Name" }`: Eintrag in die Liste (Listenschlüssel, wenn der Name einem Eintrag entspricht), keine Punkte.
+- `when` von Aufstiegsschritten kennt jetzt alle Werte des Bogens (z. B. `klasse == "kaempfer" and level in [6, 14]`).
+- Shared: `advancementPreview()` liefert neue Merkmale der Stufe und fällige Katalog-Auswahlen; `advancementStepsFor()` hat einen optionalen `scope`.
+- **D&D-Vorlage** (`dnd5e.json` → neue Version beim Start): Attributswerterhöhung auch für Kämpfer (6, 14) und Schurke (10), mit Talent-Alternative (`orList: merkmale`), Talentnamen aus SRD 5.2.1 als Einträge von `merkmale`; Notiz-Schritt „Unterklasse“ entfernt (Wahl über den Katalog), „Klassenmerkmale dieser Stufe“ → `addEntry` in `merkmale`. `docs/openapi.json` neu exportiert.
+
+## 3.15.0 – 2026-12-10 (Shared 0.43.0, Frontend 1.45.6)
+
+🟢 **D&D-Vorlage: vier weitere Unterklassen** (`dnd5e.json` → neue Version beim Start, Kampagnen per Vorlagen-Update, keine Migration): `kollegium_schwerter` (Barde), `zirkel_sporen` (Druide), `hexklinge` (Hexenmeister), `monsterjaeger` (Waldläufer) als eigene Kurzfassungen aus Xanathars Ratgeber/Tashas Kessel, an die Stufen von 2024 angepasst (Merkmale nur Text). `wilde_magie` hat eine selbst geschriebene W20-Tabelle in der Beschreibung (Markdown-Liste). Lizenztext ergänzt. Keine API-Änderung.
+
 ## 3.14.1 – 2026-12-10 (Shared 0.43.0, Frontend 1.43.0)
 
 🟢 **Weitere Kampagnen-Designs:** `CAMPAIGN_DESIGNS` (Shared) enthält jetzt alle zwölf Klassen plus Taverne: `tavern`, `barbar`, `bard`, `druid`, `warlock`, `fighter`, `cleric`, `wizard`, `monk`, `paladin`, `rogue`, `ranger`, `sorcerer`. `PUT /campaigns/:id/design` nimmt sie an (Spalte `Users.design` VARCHAR(20) reicht, keine Migration); `docs/openapi.json` neu exportiert.

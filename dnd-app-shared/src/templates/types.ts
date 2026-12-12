@@ -238,6 +238,8 @@ export interface AdvancementStep {
     amount?: number;
     maxPer?: number;
     cap?: number;
+    /** Punkte-Schritt: statt der Punkte darf ein Eintrag (z. B. Talent) in diese Chips-Liste. */
+    orList?: string;
     list?: string;
     field?: string;
     value?: number | string;

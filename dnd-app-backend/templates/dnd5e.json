@@ -12,7 +12,7 @@
   },
   "system": "D&D 5e",
   "locale": "de",
-  "license": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Änderungen: ins Deutsche übersetzt, Maße in Meter umgerechnet, Inhalte als Vorlagendaten aufbereitet (Tavern Keeper). Nicht aus dem SRD: die weiteren Unterklassen und die Spezies Aasimar aus dem Spielerhandbuch (2024) als eigene Kurzfassungen; sie sind gekennzeichnet und fallen nicht unter CC BY 4.0."
+  "license": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode. Änderungen: ins Deutsche übersetzt, Maße in Meter umgerechnet, Inhalte als Vorlagendaten aufbereitet (Tavern Keeper). Nicht aus dem SRD: die weiteren Unterklassen und die Spezies Aasimar aus dem Spielerhandbuch (2024) sowie Unterklassen aus Xanathars Ratgeber für alles und Tashas Kessel der Kuriositäten als eigene Kurzfassungen; sie sind gekennzeichnet und fallen nicht unter CC BY 4.0. Die Tabelle wilder Magie ist selbst geschrieben."
  },
  "functions": [
   {
@@ -991,7 +991,128 @@
     "en": "Features & feats"
    },
    "type": "chips",
-   "allowCustom": true
+   "allowCustom": true,
+   "entries": [
+    {
+     "key": "wachsam",
+     "label": {
+      "de": "Wachsam",
+      "en": "Alert"
+     }
+    },
+    {
+     "key": "magie_eingeweihter",
+     "label": {
+      "de": "Magie-Eingeweihter",
+      "en": "Magic Initiate"
+     }
+    },
+    {
+     "key": "wilder_angreifer",
+     "label": {
+      "de": "Wilder Angreifer",
+      "en": "Savage Attacker"
+     }
+    },
+    {
+     "key": "geschickt",
+     "label": {
+      "de": "Geschickt",
+      "en": "Skilled"
+     }
+    },
+    {
+     "key": "attributswerterhoehung",
+     "label": {
+      "de": "Attributswerterhöhung",
+      "en": "Ability Score Improvement"
+     }
+    },
+    {
+     "key": "ringer",
+     "label": {
+      "de": "Ringer",
+      "en": "Grappler"
+     }
+    },
+    {
+     "key": "bogenschiessen",
+     "label": {
+      "de": "Kampfstil: Bogenschießen",
+      "en": "Fighting Style: Archery"
+     }
+    },
+    {
+     "key": "verteidigung",
+     "label": {
+      "de": "Kampfstil: Verteidigung",
+      "en": "Fighting Style: Defense"
+     }
+    },
+    {
+     "key": "kampf_grosse_waffen",
+     "label": {
+      "de": "Kampfstil: Kampf mit großen Waffen",
+      "en": "Fighting Style: Great Weapon Fighting"
+     }
+    },
+    {
+     "key": "kampf_zwei_waffen",
+     "label": {
+      "de": "Kampfstil: Kampf mit zwei Waffen",
+      "en": "Fighting Style: Two-Weapon Fighting"
+     }
+    },
+    {
+     "key": "gabe_kampfkunst",
+     "label": {
+      "de": "Gabe der Kampfkunst",
+      "en": "Boon of Combat Prowess"
+     }
+    },
+    {
+     "key": "gabe_dimensionsreise",
+     "label": {
+      "de": "Gabe der Dimensionsreise",
+      "en": "Boon of Dimensional Travel"
+     }
+    },
+    {
+     "key": "gabe_schicksal",
+     "label": {
+      "de": "Gabe des Schicksals",
+      "en": "Boon of Fate"
+     }
+    },
+    {
+     "key": "gabe_unwiderstehlicher_angriff",
+     "label": {
+      "de": "Gabe des unwiderstehlichen Angriffs",
+      "en": "Boon of Irresistible Offense"
+     }
+    },
+    {
+     "key": "gabe_zaubererinnerung",
+     "label": {
+      "de": "Gabe der Zaubererinnerung",
+      "en": "Boon of Spell Recall"
+     }
+    },
+    {
+     "key": "gabe_nachtgeist",
+     "label": {
+      "de": "Gabe des Nachtgeists",
+      "en": "Boon of the Night Spirit"
+     }
+    },
+    {
+     "key": "gabe_wahre_sicht",
+     "label": {
+      "de": "Gabe der wahren Sicht",
+      "en": "Boon of Truesight"
+     }
+    }
+   ]
   },
   {
    "key": "sprachen",
@@ -1580,11 +1701,11 @@
   },
   {
    "track": "stufe_ep",
-   "when": "level in [4, 8, 12, 16, 19]",
+   "when": "level in [4, 8, 12, 16, 19] or (klasse == \"kaempfer\" and level in [6, 14]) or (klasse == \"schurke\" and level == 10)",
    "type": "points",
    "label": {
-    "de": "Attributswerterhöhung (oder Talent als Notiz)",
-    "en": "Ability score improvement (or a feat as note)"
+    "de": "Attributswerterhöhung oder Talent",
+    "en": "Ability score improvement or feat"
    },
    "targets": [
     "str",
@@ -1596,24 +1717,17 @@
    ],
    "amount": 2,
    "maxPer": 2,
-   "cap": 20
-  },
-  {
-   "track": "stufe_ep",
-   "when": "level == 3",
-   "type": "note",
-   "label": {
-    "de": "Unterklasse",
-    "en": "Subclass"
-   }
+   "cap": 20,
+   "orList": "merkmale"
   },
   {
    "track": "stufe_ep",
    "when": "always",
-   "type": "note",
+   "type": "addEntry",
+   "list": "merkmale",
    "label": {
-    "de": "Klassenmerkmale dieser Stufe",
-    "en": "Class features of this level"
+    "de": "Weiteres gewähltes Merkmal (optional, z. B. Kampfstil)",
+    "en": "Other chosen feature (optional, e.g. fighting style)"
    }
   }
  ],
@@ -10697,6 +10811,75 @@
      ]
     },
     {
+     "key": "kollegium_schwerter",
+     "parent": "barde",
+     "label": {
+      "de": "Kollegium der Schwerter",
+      "en": "College of Swords"
+     },
+     "icon": "lucide:sword",
+     "description": {
+      "de": "Barden, die als fahrende Klingenkünstler mit kunstvollen Waffenfiguren unterhalten und kämpfen.\n\n*Quelle: Xanathars Ratgeber für alles (2017), Kurzfassung, an die Stufen von 2024 angepasst.*"
+     },
+     "features": [
+      {
+       "key": "schwerter_ausbildung",
+       "label": {
+        "de": "Klingenausbildung",
+        "en": "Bonus Proficiencies"
+       },
+       "description": {
+        "de": "Übung mit mittelschwerer Rüstung und Krummsäbeln; eine Nahkampfwaffe, mit der du geübt bist, dient als Zauberfokus."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "schwerter_kampfstil",
+       "label": {
+        "de": "Kampfstil",
+        "en": "Fighting Style"
+       },
+       "description": {
+        "de": "Wähle den Kampfstil Duellieren oder Kampf mit zwei Waffen."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "klingenfigur",
+       "label": {
+        "de": "Klingenfigur",
+        "en": "Blade Flourish"
+       },
+       "description": {
+        "de": "Führst du die Angriffsaktion aus, steigt deine Bewegungsrate bis Zugende um 3 m. Triffst du mit einer Waffe, darfst du einmal pro Zug eine Bardische Inspiration ausgeben und den Würfel auf den Schaden addieren, dazu eine Figur: **Abwehr** (Würfel zusätzlich bis zu deinem nächsten Zug auf die RK), **Schwung** (eine andere Kreatur in 1,5 m erleidet Schaden in Höhe des Würfels) oder **Stoß** (Ziel bis 1,5 m + Würfel weit wegstoßen, du folgst ohne Gelegenheitsangriff)."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "schwerter_zusaetzlicher_angriff",
+       "label": {
+        "de": "Zusätzlicher Angriff",
+        "en": "Extra Attack"
+       },
+       "description": {
+        "de": "Mit der Angriffsaktion greifst du zweimal an."
+       },
+       "if": "stufe >= 6"
+      },
+      {
+       "key": "meisterfigur",
+       "label": {
+        "de": "Meisterfigur",
+        "en": "Master's Flourish"
+       },
+       "description": {
+        "de": "Für eine Klingenfigur darfst du statt einer Bardischen Inspiration einen W6 würfeln."
+       },
+       "if": "stufe >= 14"
+      }
+     ]
+    },
+    {
      "key": "zirkel_land",
      "parent": "druide",
      "label": {
@@ -10967,6 +11150,86 @@
        },
        "description": {
         "de": "In Sternengestalt Resistenz gegen Wucht, Stich und Hieb."
+       },
+       "if": "stufe >= 14"
+      }
+     ]
+    },
+    {
+     "key": "zirkel_sporen",
+     "parent": "druide",
+     "label": {
+      "de": "Zirkel der Sporen",
+      "en": "Circle of Spores"
+     },
+     "icon": "lucide:sprout",
+     "description": {
+      "de": "Druiden, die Verfall und Pilze als Teil des Lebenskreislaufs sehen und Sporen als Waffe nutzen.\n\n*Quelle: Tashas Kessel der Kuriositäten (2020), Kurzfassung, an die Stufen von 2024 angepasst.*"
+     },
+     "features": [
+      {
+       "key": "sporenzauber",
+       "label": {
+        "de": "Zauber des Sporenzirkels",
+        "en": "Circle Spells"
+       },
+       "description": {
+        "de": "Zaubertrick „Kühle Berührung“; dazu sind für deine Stufe immer vorbereitet: Blindheit/Taubheit, Leichenruhe (3), Tote beleben, Gasförmige Gestalt (5), Pesthauch, Verwirrung (7), Todeswolke, Ansteckung (9)."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "sporenschleier",
+       "label": {
+        "de": "Sporenschleier",
+        "en": "Halo of Spores"
+       },
+       "description": {
+        "de": "Reaktion, wenn eine Kreatur, die du siehst, sich in 3 m um dich bewegt oder dort ihren Zug beginnt: Konstitutionsrettungswurf, sonst 1W4 nekrotischer Schaden (ab Stufe 6 1W6, ab 10 1W8, ab 14 1W10)."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "symbiotisches_wesen",
+       "label": {
+        "de": "Symbiotisches Wesen",
+        "en": "Symbiotic Entity"
+       },
+       "description": {
+        "de": "Für eine Nutzung der Tiergestalt erweckst du die Sporen statt dich zu verwandeln, 10 Minuten lang: temporäre TP = 4 × Druidenstufe, doppelter Würfel beim Sporenschleier, Nahkampftreffer +1W6 nekrotisch. Endet früher, wenn die temporären TP verbraucht sind."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "pilzbefall",
+       "label": {
+        "de": "Pilzbefall",
+        "en": "Fungal Infestation"
+       },
+       "description": {
+        "de": "Reaktion, wenn ein Tier oder Humanoider (klein oder mittelgroß) in 3 m stirbt: Er erhebt sich 1 Stunde als Zombie mit 1 TP und folgt deinen Befehlen. So oft wie dein Weisheitsmodifikator (mindestens 1) je lange Rast."
+       },
+       "if": "stufe >= 6"
+      },
+      {
+       "key": "sporenwolke",
+       "label": {
+        "de": "Sporenwolke",
+        "en": "Spreading Spores"
+       },
+       "description": {
+        "de": "Solange das Symbiotische Wesen wirkt, kannst du per Bonusaktion einen Würfel von 3 m Kantenlänge in 9 m mit Sporen füllen; wer ihn betritt oder darin den Zug beginnt, erleidet den Schaden des Sporenschleiers (Rettungswurf). Deinen eigenen Sporenschleier nutzt du dann nicht."
+       },
+       "if": "stufe >= 10"
+      },
+      {
+       "key": "pilzkoerper",
+       "label": {
+        "de": "Pilzkörper",
+        "en": "Fungal Body"
+       },
+       "description": {
+        "de": "Immun gegen blind, taub, verängstigt und vergiftet; kritische Treffer gegen dich zählen als normale Treffer, solange du nicht kampfunfähig bist."
        },
        "if": "stufe >= 14"
       }
@@ -11279,6 +11542,86 @@
        },
        "description": {
         "de": "Beschworene Aberrationen ohne Konzentration und mit temporären TP."
+       },
+       "if": "stufe >= 14"
+      }
+     ]
+    },
+    {
+     "key": "hexklinge",
+     "parent": "hexenmeister",
+     "label": {
+      "de": "Hexklinge",
+      "en": "Hexblade"
+     },
+     "icon": "lucide:sword",
+     "description": {
+      "de": "Ein Pakt mit einer geheimnisvollen Macht aus dem Schattenreich, die sich in empfindungsfähigen Waffen offenbart.\n\n*Quelle: Xanathars Ratgeber für alles (2017), Kurzfassung, an die Stufen von 2024 angepasst.*"
+     },
+     "features": [
+      {
+       "key": "hexklingen_zauber",
+       "label": {
+        "de": "Hexklingen-Zauber",
+        "en": "Hexblade Spells"
+       },
+       "description": {
+        "de": "Für deine Stufe immer vorbereitet: Schild, Zorniger Schlag, Verschwimmen, Brandmarkender Schlag (3), Blinzeln, Elementare Waffe (5), Tödliches Trugbild, Taumelnder Schlag (7), Verbannender Schlag, Kältekegel (9)."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "fluch_der_hexklinge",
+       "label": {
+        "de": "Fluch der Hexklinge",
+        "en": "Hexblade's Curse"
+       },
+       "description": {
+        "de": "Bonusaktion: Verfluche eine Kreatur in 9 m für 1 Minute. Gegen sie addierst du deinen Übungsbonus auf den Schaden, kritische Treffer bei 19–20; stirbt sie, heilst du Hexenmeisterstufe + Charismamodifikator TP. Einmal je kurze oder lange Rast."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "hexkrieger",
+       "label": {
+        "de": "Hexkrieger",
+        "en": "Hex Warrior"
+       },
+       "description": {
+        "de": "Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen. Mit einer Waffe ohne „Zweihändig“, an die du nach einer langen Rast gebunden bist (auch deine Paktwaffe), nutzt du Charisma statt Stärke oder Geschicklichkeit für Angriff und Schaden."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "verfluchter_geist",
+       "label": {
+        "de": "Verfluchter Geist",
+        "en": "Accursed Specter"
+       },
+       "description": {
+        "de": "Tötest du einen Humanoiden, erhebt sich sein Geist bis zur nächsten langen Rast als dein Diener, mit temporären TP = halbe Hexenmeisterstufe und Charismamodifikator auf seine Angriffe. Einmal je lange Rast."
+       },
+       "if": "stufe >= 6"
+      },
+      {
+       "key": "ruestung_der_flueche",
+       "label": {
+        "de": "Rüstung der Flüche",
+        "en": "Armor of Hexes"
+       },
+       "description": {
+        "de": "Reaktion, wenn dich die verfluchte Kreatur trifft: Würfle einen W6, bei 4 oder mehr verfehlt der Angriff."
+       },
+       "if": "stufe >= 10"
+      },
+      {
+       "key": "meister_der_flueche",
+       "label": {
+        "de": "Meister der Flüche",
+        "en": "Master of Hexes"
+       },
+       "description": {
+        "de": "Stirbt die verfluchte Kreatur, darfst du den Fluch ohne Nutzung auf eine andere Kreatur in 9 m übertragen (ohne die Heilung)."
        },
        "if": "stufe >= 14"
       }
@@ -13302,6 +13645,86 @@
      ]
     },
     {
+     "key": "monsterjaeger",
+     "parent": "waldlaeufer",
+     "label": {
+      "de": "Monsterjäger",
+      "en": "Monster Slayer"
+     },
+     "icon": "lucide:skull",
+     "description": {
+      "de": "Waldläufer, die übernatürliche Bedrohungen – Vampire, Drachen, Unholde – aufspüren und vernichten.\n\n*Quelle: Xanathars Ratgeber für alles (2017), Kurzfassung, an die Stufen von 2024 angepasst.*"
+     },
+     "features": [
+      {
+       "key": "monsterjaeger_zauber",
+       "label": {
+        "de": "Zauber des Monsterjägers",
+        "en": "Monster Slayer Spells"
+       },
+       "description": {
+        "de": "Für deine Stufe immer vorbereitet: Schutz vor Gut und Böse (3), Zone der Wahrheit (5), Magischer Kreis (9), Verbannung (13), Monster festhalten (17)."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "jaegersinn",
+       "label": {
+        "de": "Jägersinn",
+        "en": "Hunter's Sense"
+       },
+       "description": {
+        "de": "Aktion: Du erkennst Immunitäten, Resistenzen und Anfälligkeiten einer Kreatur in 18 m. So oft wie dein Weisheitsmodifikator (mindestens 1) je lange Rast."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "beute_des_jaegers_ms",
+       "label": {
+        "de": "Beute des Jägers",
+        "en": "Slayer's Prey"
+       },
+       "description": {
+        "de": "Bonusaktion: Markiere eine Kreatur in 18 m. Dein erster Waffentreffer je Zug gegen sie verursacht +1W6 Schaden. Hält bis zur nächsten kurzen oder langen Rast oder bis du ein neues Ziel wählst."
+       },
+       "if": "stufe >= 3"
+      },
+      {
+       "key": "uebernatuerliche_abwehr",
+       "label": {
+        "de": "Übernatürliche Abwehr",
+        "en": "Supernatural Defense"
+       },
+       "description": {
+        "de": "Bei Rettungswürfen gegen deine Beute und beim Befreien aus ihrem Griff addierst du 1W6."
+       },
+       "if": "stufe >= 7"
+      },
+      {
+       "key": "fluch_der_magier",
+       "label": {
+        "de": "Fluch der Magiewirker",
+        "en": "Magic-User's Nemesis"
+       },
+       "description": {
+        "de": "Reaktion, wenn eine Kreatur in 18 m zaubert oder sich teleportiert: Weisheitsrettungswurf gegen deinen Zauber-SG, sonst scheitert der Versuch (Zauberplatz verbraucht). Einmal je kurze oder lange Rast."
+       },
+       "if": "stufe >= 11"
+      },
+      {
+       "key": "jaegerkonter",
+       "label": {
+        "de": "Jägerkonter",
+        "en": "Slayer's Counter"
+       },
+       "description": {
+        "de": "Reaktion, wenn deine Beute dir einen Rettungswurf abverlangt: ein Waffenangriff gegen sie, vor dem Rettungswurf. Trifft er, gelingt der Rettungswurf automatisch."
+       },
+       "if": "stufe >= 15"
+      }
+     ]
+    },
+    {
      "key": "drachenblut",
      "parent": "zauberer",
      "label": {
@@ -13547,7 +13970,7 @@
      },
      "icon": "lucide:dices",
      "description": {
-      "de": "Zauberer, deren Magie aus dem Chaos stammt.\n\n*Quelle: Spielerhandbuch (2024), Kurzfassung.*"
+      "de": "Zauberer, deren Magie aus dem Chaos stammt.\n\n*Quelle: Spielerhandbuch (2024), Kurzfassung.*\n\n**Tabelle wilder Magie (W20, eigene Tabelle):**\n\n1. Eine kleine Regenwolke hängt 1 Minute lang über dir und folgt dir.\n2. Deine Haare wechseln bis zur nächsten langen Rast die Farbe (W6: rot, blau, grün, gold, silber, violett).\n3. Du schwebst 1 Minute lang eine Handbreit über dem Boden.\n4. Leise Glockenmusik geht 1 Minute lang von dir aus; Kreaturen in 9 m hören sie.\n5. Du erhältst 2W6 Trefferpunkte zurück.\n6. Glühwürmchen umschwirren dich 1 Minute lang: schwaches Licht im Umkreis von 3 m, Nachteil auf Heimlichkeit.\n7. Du tauschst den Platz mit einer zufälligen Kreatur in 9 m, die du sehen kannst.\n8. Der Zauber kostet keinen Zauberplatz.\n9. Ein Blitz entlädt sich: Du und jede Kreatur in 1,5 m erleiden 1W6 Blitzschaden.\n10. Eine Stunde lang dröhnt deine Stimme wie die eines Riesen: Vorteil auf Einschüchtern, Nachteil auf Heimlichkeit.\n11. Wo du gehst, sprießen 1 Minute lang Blumen.\n12. Du bist bis zum Ende deines nächsten Zugs unsichtbar.\n13. Ein geisterhafter Rabe sitzt 1 Stunde auf deiner Schulter und kommentiert alles – nur du verstehst ihn.\n14. Du erhältst 1W4 Zaubereipunkte zurück.\n15. Die Schwerkraft kippt: Du und alle Kreaturen in 3 m schweben bis zum Ende deines nächsten Zugs 3 m hoch und fallen dann sanft zurück.\n16. Du verlierst 1 Minute lang die Stimme und kannst keine Zauber mit verbaler Komponente wirken.\n17. Konfetti explodiert um dich: Kreaturen in 3 m legen einen Konstitutionsrettungswurf ab oder sind bis zum Ende deines nächsten Zugs geblendet.\n18. Du wächst oder schrumpfst (W2) 1 Minute lang um eine Größenkategorie.\n19. Du bist 1 Minute lang resistent gegen alle Schadensarten.\n20. Du darfst den Zauber sofort ein zweites Mal wirken, ohne Zauberplatz."
      },
      "features": [
       {
@@ -13557,7 +13980,7 @@
         "en": "Wild Magic Surge"
        },
        "description": {
-        "de": "Beim Zaubern mit einem Platz W20: bei 20 ein Effekt der Tabelle wilder Magie."
+        "de": "Wirkst du einen Zauber mit einem Zauberplatz, würfle einen W20; bei 20 würfle erneut auf der Tabelle wilder Magie (in der Beschreibung der Unterklasse)."
        },
        "if": "stufe >= 3"
       },
@@ -13601,7 +14024,7 @@
         "en": "Tamed Surge"
        },
        "description": {
-        "de": "Nach einem Zauber mit Platz einen Effekt der Tabelle frei wählen. Einmal je lange Rast."
+        "de": "Nach einem Zauber mit Platz wählst du einen Effekt der Tabelle wilder Magie frei (außer 20). Einmal je lange Rast."
        },
        "if": "stufe >= 18"
       }

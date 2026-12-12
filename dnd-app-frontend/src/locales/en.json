@@ -1760,5 +1760,14 @@
     "{{n}} items": "{{n}} items",
     "{{shown}} of {{total}} shown, refine the search.": "{{shown}} of {{total}} shown, refine the search.",
     "{{total}} symbols": "{{total}} symbols",
-    "Classes, species and backgrounds with starting equipment": "Classes, species and backgrounds with starting equipment"
+    "Classes, species and backgrounds with starting equipment": "Classes, species and backgrounds with starting equipment",
+    "New at level {{level}}": "New at level {{level}}",
+    "No new features at this level.": "No new features at this level.",
+    "Choose: {{label}}": "Choose: {{label}}",
+    "Please choose": "Please choose",
+    "You can also choose later on the sheet.": "You can also choose later on the sheet.",
+    "Increase values": "Increase values",
+    "Feat instead ({{list}})": "Feat instead ({{list}})",
+    "Name of the feat": "Name of the feat",
+    "Or a list entry instead": "Or a list entry instead"
 }

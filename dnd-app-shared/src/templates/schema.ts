@@ -165,6 +165,7 @@ export const gameTemplateSchema = z.object({
         amount: z.number().optional(),
         maxPer: z.number().optional(),
         cap: z.number().optional(),
+        orList: z.string().max(64).optional(),
         list: z.string().max(64).optional(),
         field: z.string().max(64).optional(),
         value: z.union([z.number(), z.string()]).optional(),

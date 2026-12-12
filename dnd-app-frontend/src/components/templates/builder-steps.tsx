@@ -510,6 +510,7 @@ export function AdvancementStep({ template, onChange, readOnly }: StepProps) {
         { key: 'amount', label: t('Points'), type: 'number', show: r => r.type === 'points' },
         { key: 'maxPer', label: t('Max per value'), type: 'number', show: r => r.type === 'points' },
         { key: 'cap', label: t('Cap'), type: 'number', show: r => r.type === 'points' },
+        { key: 'orList', label: t('Or a list entry instead'), type: 'select', options: keyed((template.lists ?? []).filter(l => l.type === 'chips'), language), show: r => r.type === 'points' },
         { key: 'list', label: t('List'), type: 'select', options: keyed(template.lists, language), show: r => r.type === 'choose' || r.type === 'addEntry' },
         { key: 'field', label: t('Field'), type: 'text', show: r => r.type === 'choose' || r.type === 'addEntry' },
         { key: 'count', label: t('Count'), type: 'number', show: r => r.type === 'choose' },

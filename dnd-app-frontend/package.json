@@ -1,6 +1,6 @@
 {
   "name": "tavern-frontend",
-  "version": "1.45.2",
+  "version": "1.46.0",
   "private": true,
   "scripts": {
     "shared:build": "npm --prefix \"../dnd-app-shared\" run build",

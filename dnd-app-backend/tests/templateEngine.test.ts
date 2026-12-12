@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import {
-    applyAdvancement, applyPhaseResults, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
+    advancementPreview, advancementStepsFor, applyAdvancement, applyPhaseResults, scopeFromSheet, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
     optionEmblem, parseDice, parseIcon, pendingStartItems, valueOptions, resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, TEMPLATE_EMBLEMS, trackStatus, validateTemplate,
     type GameTemplate,
 } from '@tavern/shared';
@@ -148,6 +148,38 @@ describe('Mitgelieferte Vorlagen', () => {
         expect(result.data.values.stufe).toBe(6);
     });
 
+    it('D&D: Aufstieg zeigt neue Merkmale, Unterklasse per Katalog, Talent statt Attributspunkte', () => {
+        const data = defaultCharacterData(dnd);
+        Object.assign(data.values, { klasse: 'kaempfer', stufe: 2, ep: 900, kon: 12, tp_basis: 18, str: 16 });
+        const preview = advancementPreview(dnd, data, 'stufe_ep');
+        expect(preview.newLevel).toBe(3);
+        expect(preview.features.map(f => f.key)).toContain('unterklasse');
+        const choice = preview.catalogChoices.find(c => c.catalog === 'unterklasse');
+        expect(choice?.options.map(o => o.key)).toContain('kampfmeister');
+        expect(choice?.options.every(o => dnd.catalogs!.find(c => c.key === 'unterklasse')!.entries.find(e => e.key === o.key)?.parent === 'kaempfer')).toBe(true);
+        // Merkmale der gewählten Unterklasse erscheinen in der Vorschau mit
+        const picked = advancementPreview(dnd, data, 'stufe_ep', { unterklasse: 'kampfmeister' });
+        expect(picked.features.some(f => f.catalog === 'unterklasse')).toBe(true);
+        expect(() => applyAdvancement(dnd, data, 'stufe_ep', { 'catalog:unterklasse': { value: 'dieb' } }, fixed(1))).toThrow();
+        const result = applyAdvancement(dnd, data, 'stufe_ep', { 'catalog:unterklasse': { value: 'kampfmeister' } }, fixed(1));
+        expect(result.data.values.unterklasse).toBe('kampfmeister');
+        // gewählt → nicht mehr fällig, nochmal wählen nicht erlaubt
+        expect(advancementPreview(dnd, result.data, 'stufe_ep').catalogChoices).toHaveLength(0);
+
+        // Kämpfer bekommt auf Stufe 6 eine Attributswerterhöhung, Magier nicht
+        const at6 = { ...data, values: { ...data.values, stufe: 5, ep: 14000 } };
+        const steps = (klasse: string) => {
+            const d = { ...at6, values: { ...at6.values, klasse } };
+            return advancementStepsFor(dnd, 'stufe_ep', 6, scopeFromSheet(dnd, computeSheet(dnd, d))).map(s => s.step.type);
+        };
+        expect(steps('kaempfer')).toContain('points');
+        expect(steps('magier')).not.toContain('points');
+        const feat = applyAdvancement(dnd, at6, 'stufe_ep', { 1: { feat: 'Wachsam' } }, fixed(1));
+        expect(feat.data.lists.merkmale).toContain('wachsam');
+        expect(feat.data.values.str).toBe(16);
+        expect(feat.log.some(l => l.includes('Wachsam'))).toBe(true);
+    });
+
     it('Pendragon: Winterphase steigert Häkchen, Gegenseite folgt, Häkchen werden gelöscht', () => {
         const data = defaultCharacterData(pendragon);
         data.lists.wesenszuege = { ...(data.lists.wesenszuege as object), tapfer: { left: 16, check: true } };
@@ -258,7 +290,8 @@ describe('Kataloge (Klassen, Unterklassen, Spezies, Hintergründe)', () => {
         expect(fremd.values.bewegung.value).toBe(9);
         const subclasses = dnd.catalogs!.find(c => c.key === 'unterklasse')!.entries;
         expect(new Set(subclasses.map(e => e.parent)).size).toBe(12);
-        expect(subclasses.every(e => subclasses.filter(s => s.parent === e.parent).length === 4)).toBe(true);
+        expect(subclasses.every(e => subclasses.filter(s => s.parent === e.parent).length >= 4)).toBe(true);
+        expect(subclasses.find(e => e.key === 'hexklinge')?.parent).toBe('hexenmeister');
     });
 
     it('Startausrüstung: offen je Klasse/Hintergrund, nach Übernahme nicht mehr', () => {
