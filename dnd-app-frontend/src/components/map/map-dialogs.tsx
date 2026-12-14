@@ -46,13 +46,15 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
     map: MapInfo | null;
     /** Figur für die Vorschau der Stempelgröße. */
     samplePlayer?: SamplePlayer;
-    onSubmit: (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[] }) => Promise<void>;
+    onSubmit: (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[]; openEditor: boolean }) => Promise<void>;
 }) {
     const { t } = useI18n();
     const [name, setName] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [hidden, setHidden] = useState(false);
     const [fog, setFog] = useState(false);
+    // Neue Karte: danach gleich im Karteneditor öffnen (Maßstab, Raster, Wände)
+    const [openEditor, setOpenEditor] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [boardIds, setBoardIds] = useState<string[]>([]);
@@ -71,7 +73,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
 
     useEffect(() => {
         if (!open) return;
-        setName(map?.name ?? ''); setFile(null); setHidden(false); setFog(false); setError(null); setBusy(false); setBoardIds(map?.questBoardIds ?? []);
+        setName(map?.name ?? ''); setFile(null); setHidden(false); setFog(false); setOpenEditor(!map); setError(null); setBusy(false); setBoardIds(map?.questBoardIds ?? []);
         setScaled(!map || map.stampSize !== null);
         setSample({ x: 0.4, y: 0.4, size: map?.stampSize ?? DEFAULT_MAP_STAMP_SIZE });
         // Nur beim Öffnen bzw. für eine andere Karte: die regelmäßige Abfrage darf Eingaben nicht zurücksetzen
@@ -86,7 +88,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
         try {
             const image = file ? await mapImageToDataUri(file) : undefined;
             const known = new Set((boards.data ?? []).map(b => b.id));
-            await onSubmit({ name: name.trim(), image, stampSize: scaled ? sample.size : null, questBoardIds: boardIds.filter(id => known.has(id)), ...(map ? {} : { hidden, fog }) });
+            await onSubmit({ name: name.trim(), image, stampSize: scaled ? sample.size : null, questBoardIds: boardIds.filter(id => known.has(id)), openEditor, ...(map ? {} : { hidden, fog }) });
             onOpenChange(false);
         } catch (err) {
             setError(errorText(err) ?? t('Error'));
@@ -120,7 +122,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
                             {scaled ? (
                                 <>
                                     <p className="text-xs text-muted-foreground">{t('Drag the token to a suitable spot and pull the red dot until it fits, e.g. one square of the grid. Zoom with the mouse wheel or the buttons.')}</p>
-                                    <MapCanvas key={fileUrl ?? map?.id} imageUrl={preview} markers={[]} selectedId={null} onSelect={() => {}} onMove={() => {}} sample={sample} samplePlayer={samplePlayer} onSample={setSample} className="h-[min(44dvh,400px)]" />
+                                    <MapCanvas key={fileUrl ?? map?.id} imageUrl={preview} markers={[]} onSelect={() => {}} onMove={() => {}} sample={sample} samplePlayer={samplePlayer} onSample={setSample} className="h-[min(44dvh,400px)]" />
                                     <StampsAcross size={sample.size} onChange={size => setSample(prev => ({ ...prev, size }))} />
                                 </>
                             ) : <p className="text-xs text-muted-foreground">{t('Stamps keep the same size on the screen, no matter how far you zoom.')}</p>}
@@ -135,6 +137,10 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
                             <label className="flex items-center gap-2 text-sm">
                                 <Checkbox checked={fog} onCheckedChange={v => setFog(v === true)} data-testid="map-fog-start" />
                                 {t('Start with fog of war (everything covered)')}
+                            </label>
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox checked={openEditor} onCheckedChange={v => setOpenEditor(v === true)} data-testid="map-open-editor" />
+                                {t('Then open the map editor (scale, grid, walls)')}
                             </label>
                         </div>
                     )}

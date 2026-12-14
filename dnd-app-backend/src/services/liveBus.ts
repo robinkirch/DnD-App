@@ -222,7 +222,7 @@ export function presenceOf(campaignId: string): Array<{ username: string; isDm: 
 
 /**
  * Flüchtige Nachricht (z. B. Markierung wird gezogen) an alle anderen Verbindungen der Kampagne; nicht gepuffert.
- * Nachrichten derselben Verbindung schneller als `LIVE_TRANSIENT_INTERVAL_MS` werden verworfen (außer `end`).
+ * Zwischenstände beim Ziehen derselben Verbindung schneller als `LIVE_TRANSIENT_INTERVAL_MS` werden verworfen (nicht `end`, nicht Auswahl).
  * Liefert, ob gesendet wurde.
  */
 export function sendTransient(campaignId: string, fromConnectionId: string, message: LiveTransient, options: { dmOnly?: boolean } = {}): boolean {
@@ -230,8 +230,10 @@ export function sendTransient(campaignId: string, fromConnectionId: string, mess
     if (!channel) return false;
     const sender = [...channel.connections].find(c => c.id === fromConnectionId && c.username === message.by);
     const now = Date.now();
-    if (sender && !message.end && now - sender.transientAt < LIVE_TRANSIENT_INTERVAL_MS * 0.8) return false;
-    if (sender) sender.transientAt = now;
+    // Auswahl und Loslassen nie verwerfen (selten, aber wichtig); nur Zwischenstände beim Ziehen werden gedrosselt
+    const throttled = message.kind === 'marker-drag' && !message.end;
+    if (sender && throttled && now - sender.transientAt < LIVE_TRANSIENT_INTERVAL_MS * 0.8) return false;
+    if (sender && throttled) sender.transientAt = now;
     const text = eventText(LIVE_EVENTS.transient, message);
     for (const connection of channel.connections) {
         if (connection === sender || (options.dmOnly && !connection.isDm)) continue;

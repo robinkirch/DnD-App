@@ -179,6 +179,14 @@ export function characterMovement(template: GameTemplate, data: CharacterData, v
     return result;
 }
 
+/** Sichtweite des Charakters laut Vorlage (`body.sight`); null = die Vorlage legt keine fest. */
+export function characterSight(template: GameTemplate, values: Record<string, ComputedValue>): { distance: number; unit: 'm' | 'ft' } | null {
+    const sight = template.body?.sight;
+    if (!sight?.value) return null;
+    const distance = num(values[sight.value]?.value);
+    return distance > 0 ? { distance, unit: sight.unit === 'ft' ? 'ft' : 'm' } : null;
+}
+
 // ============================================================================= Auswahlen (Talente, Kampfstil, Expertise …)
 
 /** Präfixe der Auswahl-IDs in `CharacterData.choices` (siehe dort). */
@@ -2159,6 +2167,10 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
         const def = idx.values.get(m.value);
         if (!def || (def.type ?? 'number') !== 'number') error(`body.movement[${i}]`, `"${m.value}" must be a number value`);
     });
+    if (template.body?.sight?.value) {
+        const def = idx.values.get(template.body.sight.value);
+        if (!def || (def.type ?? 'number') !== 'number') error('body.sight', `"${template.body.sight.value}" must be a number value`);
+    }
 
     const eventKeys = new Set((template.events ?? []).map(e => e.key));
     (template.resources ?? []).forEach((r, i) => {

@@ -36,6 +36,8 @@ export function fakeDb(rules: Rule[] = []) {
         end: vi.fn(async () => undefined),
         connection,
         calls,
+        /** Regel nachträglich hinzufügen; sie hat Vorrang vor allen bisherigen. */
+        on: (pattern: RegExp, result: Rule[1]) => { rules.unshift([pattern, result]); },
         /** Alle ausgeführten SQL-Statements, die auf das Muster passen. */
         callsMatching: (pattern: RegExp) => calls.filter(c => pattern.test(c.sql)),
     };

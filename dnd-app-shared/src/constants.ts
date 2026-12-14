@@ -32,7 +32,7 @@ export const MAIL_LANGUAGES = ['de', 'en'] as const;
 export type MailLanguage = (typeof MAIL_LANGUAGES)[number];
 
 /** Einführungs-Touren der Oberfläche (Frontend). Neue Touren hier ergänzen. */
-export const TOUR_IDS = ['dashboard', 'campaign', 'inventory', 'character', 'templateBuilder'] as const;
+export const TOUR_IDS = ['dashboard', 'campaign', 'inventory', 'character', 'templateBuilder', 'map', 'mapEditor'] as const;
 export type TourId = (typeof TOUR_IDS)[number];
 
 /** Zugriffsstufen für Rezept-Kategorien. */

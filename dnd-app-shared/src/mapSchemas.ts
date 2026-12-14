@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import {
-    FOG_DIRECTIONS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
+    FOG_DIRECTIONS, MAX_SELECTED_MARKERS, MAP_DOOR_STATES, MAP_UNITS, MAP_WALL_KINDS, MAX_MAP_WALLS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
+    MAP_SHAPES, MAP_SHAPE_BREADTH_MAX, MAP_SHAPE_BREADTH_MIN,
 } from './maps';
+import { SOUND_NAME_MAX, SOUND_RADIUS_MAX, SOUND_RADIUS_MIN } from './sounds';
 
 /** API-Schemas der Karten (über `@tavern/shared/schemas`). Fachliche Regeln: `maps.ts`. */
 
@@ -21,6 +23,12 @@ export const fogStyleSchema = z.object({
     lightness: z.number().min(8).max(85),
     direction: z.literal(FOG_DIRECTIONS),
     softness: z.number().min(0.2).max(1),
+});
+
+/** Automatische Sicht einer Karte: an/aus, abgetrennte Spieler (sehen nur ihre eigene Sicht). */
+export const mapVisionSchema = z.object({
+    enabled: z.boolean(),
+    separated: z.array(z.string().min(1).max(255)).max(100),
 });
 
 /** POST /campaigns/:id/maps – Bild als Data-URI (Pflicht). */
@@ -45,6 +53,8 @@ export const mapUpdateSchema = z.object({
     fog: z.boolean().optional(),
     fogStyle: fogStyleSchema.optional(),
     questBoardIds: questBoardIds.optional(),
+    /** Automatische Sicht (nur mit Nebel wirksam) und abgetrennte Spieler (Usernames). */
+    vision: mapVisionSchema.optional(),
 });
 
 /** PATCH /campaigns/:id/maps/settings – nur der DM. */
@@ -65,9 +75,15 @@ export const mapMarkerSchema = z.object({
     visibility: z.enum(MAP_MARKER_VISIBILITY).optional(),
     /** Schlüssel des Symbols bei `type: icon` (Pflicht), sonst ohne Bedeutung. */
     icon: z.string().regex(MAP_ICON_KEY_PATTERN).nullish(),
+    /** Nur DM: alle Spieler dürfen die Markierung verschieben (Spielerfiguren sind immer frei). */
+    playersMove: z.boolean().optional(),
+    /** Blickrichtung in Grad (0 = rechts, 90 = unten), zählt für die automatische Sicht; null = Standard (nach oben). */
+    facing: z.number().min(-360).max(360).nullish(),
+    /** Nur DM, nur Spielerfiguren: Sichtweite vorübergehend überschreiben (null = wieder aus der Spielvorlage). */
+    sightOverride: z.object({ distance: z.number().min(0).max(100_000), unit: z.enum(MAP_UNITS) }).nullish(),
 });
 
-/** PATCH /campaigns/:id/maps/:mapId/markers/:markerId – z. B. nur `x`/`y` beim Verschieben. */
+/** PATCH /campaigns/:id/maps/:mapId/markers/:markerId – z. B. nur `x`/`y` (und `facing`) beim Verschieben. */
 export const mapMarkerUpdateSchema = mapMarkerSchema.partial();
 
 /** POST /campaigns/:id/maps/:mapId/strokes – Freihand-Strich; `points` = [x1, y1, x2, y2, …] relativ zur Karte (0–1). */
@@ -76,7 +92,20 @@ export const mapStrokeSchema = z.object({
     width: z.enum(MAP_STROKE_WIDTH_KEYS as [MapStrokeWidth, ...MapStrokeWidth[]]),
     points: z.array(coordinate).min(4).max(MAX_STROKE_POINTS * 2)
         .refine(points => points.length % 2 === 0, 'Expected pairs of coordinates.'),
-});
+    /** Fläche statt Freihand: `points` = [Start x, y, Ende x, y] (siehe `MAP_SHAPES`). */
+    shape: z.enum(MAP_SHAPES).nullish(),
+    /** Breite des Streifens bei `shape: line` (Anteil der Kartenbreite). */
+    breadth: z.number().min(MAP_SHAPE_BREADTH_MIN).max(MAP_SHAPE_BREADTH_MAX).nullish(),
+}).refine(input => !input.shape || input.points.length === 4, 'A shape needs exactly a start and an end point.');
+
+/**
+ * PATCH /campaigns/:id/maps/:mapId/strokes/:strokeId – verschieben (`points` mit gleicher Anzahl Punkte; jedes Mitglied,
+ * solange nicht gesperrt) oder sperren/entsperren (`locked`; Ersteller oder DM).
+ */
+export const mapStrokeUpdateSchema = z.object({
+    points: z.array(coordinate).min(4).max(MAX_STROKE_POINTS * 2).refine(points => points.length % 2 === 0, 'Expected pairs of coordinates.').optional(),
+    locked: z.boolean().optional(),
+}).refine(input => input.points !== undefined || input.locked !== undefined, 'Nothing to change.');
 
 /** POST /campaigns/:id/maps/:mapId/fog – Pinselstrich (`width` + `points`) oder die ganze Karte (`all`). */
 export const mapFogSchema = z.object({
@@ -98,7 +127,65 @@ export const mapMarkerDragSchema = z.object({
     x: coordinate,
     y: coordinate,
     end: z.boolean().optional(),
+    /** Weitere gleichzeitig gezogene Markierungen (Mehrfachauswahl). */
+    others: z.array(z.object({ markerId: z.string().min(1).max(255), x: coordinate, y: coordinate })).max(MAX_SELECTED_MARKERS).optional(),
 });
+
+/**
+ * POST /campaigns/:id/maps/:mapId/select – „Ich habe diese Markierung gerade ausgewählt“ (null = nichts mehr), nur über die
+ * Live-Verbindung an die anderen (kleines Bild am Token). Der Browser wiederholt es, solange die Auswahl besteht.
+ */
+export const mapSelectSchema = z.object({
+    connectionId: z.string().min(1).max(64),
+    markerId: z.string().min(1).max(255).nullable(),
+    /** Mehrfachauswahl: alle ausgewählten (`markerId` = zuletzt gewählte). */
+    markerIds: z.array(z.string().min(1).max(255)).max(MAX_SELECTED_MARKERS).optional(),
+});
+
+/** POST /campaigns/:id/maps/:mapId/doors/:wallId – Tür öffnen/schließen (Spieler: in Reichweite der eigenen Figur), DM auch verschließen und geheim. */
+export const mapDoorUpdateSchema = z.object({
+    state: z.enum(MAP_DOOR_STATES),
+    secret: z.boolean().optional(),
+});
+
+/** Maßstab: Breite der ganzen Karte in Einheiten, Seitenverhältnis des Bilds (Breite/Höhe). */
+export const mapScaleSchema = z.object({
+    unit: z.enum(MAP_UNITS),
+    widthUnits: z.number().positive().max(1_000_000),
+    aspect: z.number().min(0.05).max(20),
+});
+
+/** Raster: Feldgröße in Einheiten, Versatz als Anteil eines Felds (0–1). */
+export const mapGridSchema = z.object({
+    show: z.boolean(),
+    size: z.number().positive().max(100_000),
+    offsetX: z.number().min(0).max(1),
+    offsetY: z.number().min(0).max(1),
+    color: hexColor,
+    opacity: z.number().min(0.05).max(1),
+});
+
+const wallPoint = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
+/** Kontrollpunkt einer Kurve darf neben der Karte liegen. */
+const controlPoint = z.tuple([z.number().min(-1).max(2), z.number().min(-1).max(2)]);
+
+export const mapWallSchema = z.object({
+    id: z.string().min(1).max(32),
+    kind: z.enum(MAP_WALL_KINDS),
+    a: wallPoint,
+    b: wallPoint,
+    c: controlPoint.optional(),
+    height: z.number().min(0).max(100_000).optional(),
+    sill: z.number().min(0).max(100_000).optional(),
+    door: z.object({ state: z.enum(MAP_DOOR_STATES), secret: z.boolean() }).optional(),
+});
+
+/** PUT /campaigns/:id/maps/:mapId/scene – ersetzt Maßstab, Raster und alle Wände (nur der DM). Raster nur mit Maßstab. */
+export const mapSceneSchema = z.object({
+    scale: mapScaleSchema.nullable(),
+    grid: mapGridSchema.nullable(),
+    walls: z.array(mapWallSchema).max(MAX_MAP_WALLS),
+}).refine(scene => !scene.grid || !!scene.scale, 'A grid needs a scale.');
 
 // ----------------------------------------------------------------------------- Antworten
 
@@ -120,6 +207,15 @@ export const mapResponseSchema = z.object({
     questBoardIds: z.array(z.string()),
     /** Quests, die auf dieser Karte markiert sind (nur für den Betrachter sichtbare Markierungen). */
     questIds: z.array(z.string()),
+    /** Maßstab und Raster aus dem Karteneditor (alle Mitglieder); Wände nur über `GET …/scene` (DM). */
+    scale: mapScaleSchema.nullable(),
+    grid: mapGridSchema.nullable(),
+    /** Anzahl Wände (für Spieler immer 0). */
+    wallCount: z.number(),
+    /** Automatische Sicht; Spieler sehen in `separated` höchstens sich selbst. */
+    vision: mapVisionSchema,
+    /** Ändert sich, sobald sich die Sicht des Betrachters ändert (Figur bewegt, gedreht, Tür …): Nebel dann neu laden. */
+    sightKey: z.string(),
 });
 
 export const mapsResponseSchema = z.object({
@@ -153,8 +249,24 @@ export const mapMarkerResponseSchema = z.object({
     mine: z.boolean(),
     /** Darf der Betrachter die Markierung ändern (DM oder Ersteller)? */
     editable: z.boolean(),
+    /** Darf der Betrachter sie verschieben: wer sie ändern darf, dazu alle Spieler bei Spielerfiguren und bei vom DM freigegebenen Markierungen (nur die Position). */
+    movable: z.boolean(),
+    /** Vom DM für alle Spieler zum Verschieben freigegeben. */
+    playersMove: z.boolean(),
     /** Liegt für Spieler unter dem Nebel (Spielerfiguren und alles vom DM); Markierungen von Spielern stehen darüber. */
     underFog: z.boolean(),
+    /** Blickrichtung in Grad (nur Spielerfiguren, sonst null; null = Standard). */
+    facing: z.number().nullable(),
+    /**
+     * Nur für den DM an Spielerfiguren, sonst null: aktuelle Sichtweite (`distance`/`unit`), woher sie kommt
+     * (`template` = Bogen, `default` = Standard 18 m, `override` = vom DM überschrieben) und der Wert ohne Überschreibung (`base`).
+     */
+    sight: z.object({
+        distance: z.number(),
+        unit: z.enum(MAP_UNITS),
+        source: z.enum(['template', 'default', 'override']),
+        base: z.object({ distance: z.number(), unit: z.enum(MAP_UNITS), source: z.enum(['template', 'default']) }),
+    }).nullable(),
     ref: mapMarkerRefSchema.nullable(),
     updatedAt: z.number(),
 });
@@ -165,15 +277,48 @@ export const mapStrokeResponseSchema = z.object({
     color: z.string(),
     width: z.enum(MAP_STROKE_WIDTH_KEYS as [MapStrokeWidth, ...MapStrokeWidth[]]),
     points: z.array(z.number()),
+    shape: z.enum(MAP_SHAPES).nullable(),
+    breadth: z.number().nullable(),
     /** Ersteller (Charaktername, sonst Username) und ob es der eigene Strich ist. */
     creatorName: z.string(),
     mine: z.boolean(),
+    /** Gesperrt: lässt sich weder verschieben noch radieren, bis Ersteller oder DM entsperren. */
+    locked: z.boolean(),
     createdAt: z.number(),
 });
 
-/** Form des Nebels: PNG als Data-URI, Deckkraft = Nebel. */
-export const mapFogResponseSchema = z.object({ version: z.number(), image: z.string() });
+/**
+ * Form des Nebels: PNG als Data-URI, Deckkraft = Nebel.
+ * - DM: `image` = Nebel bzw. Sichtbar (durchsichtig), dazu die Ebenen `explored` und `locked` (Deckkraft = gesetzt).
+ * - Spieler: `image` = was für sie Nebel ist (nie Gesehenes und Gesperrtes); `dim` = erkundet, aber gerade nicht sichtbar
+ *   (Markierungen fehlen dort), null = nichts abgedunkelt.
+ */
+export const mapFogResponseSchema = z.object({
+    version: z.number(),
+    image: z.string(),
+    explored: z.string().nullish(),
+    locked: z.string().nullish(),
+    dim: z.string().nullish(),
+});
 
+/** GET /campaigns/:id/maps/:mapId/vision – Sichtflächen (nur DM): je Spielerfigur ein Vieleck (Kartenkoordinaten, flach). */
+export const mapVisionResponseSchema = z.object({
+    enabled: z.boolean(),
+    tokens: z.array(z.object({ markerId: z.string(), username: z.string(), separated: z.boolean(), polygon: z.array(z.number()) })),
+});
+
+/** GET /campaigns/:id/maps/:mapId/doors – Türen, die der Betrachter sieht (Spieler: keine geheimen, keine im Nebel). */
+export const mapDoorResponseSchema = z.object({
+    id: z.string(),
+    a: z.tuple([z.number(), z.number()]),
+    b: z.tuple([z.number(), z.number()]),
+    c: z.tuple([z.number(), z.number()]).nullable(),
+    state: z.enum(MAP_DOOR_STATES),
+    secret: z.boolean(),
+});
+export type MapDoor = z.output<typeof mapDoorResponseSchema>;
+
+export type MapSceneInput = z.input<typeof mapSceneSchema>;
 export type MapFog = z.output<typeof mapFogResponseSchema>;
 export type MapFogInput = z.input<typeof mapFogSchema>;
 export type MapInfo = z.output<typeof mapResponseSchema>;
@@ -183,3 +328,103 @@ export type MapMarkerInput = z.input<typeof mapMarkerSchema>;
 export type MapMarkerUpdate = z.input<typeof mapMarkerUpdateSchema>;
 export type MapStroke = z.output<typeof mapStrokeResponseSchema>;
 export type MapStrokeInput = z.input<typeof mapStrokeSchema>;
+export type MapStrokeUpdate = z.input<typeof mapStrokeUpdateSchema>;
+export type MapMarkerSight = NonNullable<MapMarker['sight']>;
+export type MapVisionInfo = z.output<typeof mapVisionResponseSchema>;
+
+// ----------------------------------------------------------------------------- Soundboard & Geräuschquellen (sounds.ts)
+
+const soundVolume = z.number().min(0).max(1);
+const soundRadius = z.number().min(SOUND_RADIUS_MIN).max(SOUND_RADIUS_MAX);
+
+/** POST /campaigns/:id/sounds – Audiodatei als Data-URI (nur DM). `durationMs` misst der Browser vor dem Hochladen. */
+export const soundCreateSchema = z.object({
+    name: z.string().trim().min(1).max(SOUND_NAME_MAX),
+    file: z.string().startsWith('data:', 'Upload an audio file.'),
+    durationMs: z.number().int().min(0).max(24 * 3_600_000).nullish(),
+    volume: soundVolume.optional(),
+    loop: z.boolean().optional(),
+});
+
+/** PATCH /campaigns/:id/sounds/:soundId */
+export const soundUpdateSchema = z.object({
+    name: z.string().trim().min(1).max(SOUND_NAME_MAX).optional(),
+    volume: soundVolume.optional(),
+    loop: z.boolean().optional(),
+});
+
+/** POST /campaigns/:id/sounds/:soundId/play – für alle abspielen (ohne Ort). Ohne Angaben: Standard des Sounds. */
+export const soundPlaySchema = z.object({ volume: soundVolume.optional(), loop: z.boolean().optional() });
+
+/** POST /campaigns/:id/sounds/stop – eine Wiedergabe beenden, sonst alle (`all` beendet auch alle Geräuschquellen). */
+export const soundStopSchema = z.object({ playbackId: z.string().max(255).optional(), all: z.boolean().optional() });
+
+/** POST /campaigns/:id/maps/:mapId/sound-emitters */
+export const soundEmitterSchema = z.object({
+    soundId: z.string().min(1).max(255),
+    x: coordinate,
+    y: coordinate,
+    label: z.string().trim().max(MAP_MARKER_LABEL_MAX).nullish(),
+    radius: soundRadius.optional(),
+    volume: soundVolume.optional(),
+    loop: z.boolean().optional(),
+    playing: z.boolean().optional(),
+});
+
+/** PATCH …/sound-emitters/:emitterId – `playing: true` startet neu (auch wenn er schon lief). */
+export const soundEmitterUpdateSchema = soundEmitterSchema.partial();
+
+export const soundResponseSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    /** Signierte URL der Datei (gilt wie Bild-URLs 24–48 h). */
+    url: z.string(),
+    mime: z.string(),
+    sizeBytes: z.number(),
+    durationMs: z.number().nullable(),
+    volume: z.number(),
+    loop: z.boolean(),
+});
+
+export const soundPlaybackSchema = z.object({
+    id: z.string(),
+    soundId: z.string(),
+    name: z.string(),
+    url: z.string(),
+    loop: z.boolean(),
+    volume: z.number(),
+    durationMs: z.number().nullable(),
+    startedAt: z.number(),
+});
+
+export const soundEmitterResponseSchema = z.object({
+    id: z.string(),
+    mapId: z.string(),
+    soundId: z.string(),
+    /** Name des Sounds (Spieler sehen ihn nicht, nur `label`). */
+    soundName: z.string().nullable(),
+    url: z.string().nullable(),
+    x: z.number(),
+    y: z.number(),
+    label: z.string().nullable(),
+    radius: z.number(),
+    volume: z.number(),
+    loop: z.boolean(),
+    durationMs: z.number().nullable(),
+    playing: z.boolean(),
+    startedAt: z.number().nullable(),
+});
+
+/** GET /campaigns/:id/sounds – Bibliothek (nur DM, Spieler: leer), laufende Wiedergaben, Geräuschquellen (Spieler: nur laufende). */
+export const soundStateSchema = z.object({
+    now: z.number(),
+    sounds: z.array(soundResponseSchema),
+    usedBytes: z.number(),
+    playbacks: z.array(soundPlaybackSchema),
+    emitters: z.array(soundEmitterResponseSchema),
+});
+
+export type SoundInfo = z.output<typeof soundResponseSchema>;
+export type SoundPlayback = z.output<typeof soundPlaybackSchema>;
+export type SoundEmitter = z.output<typeof soundEmitterResponseSchema>;
+export type SoundState = z.output<typeof soundStateSchema>;

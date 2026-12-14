@@ -9,6 +9,83 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.38.0 – 2026-12-14 (Shared 0.63.2, Frontend 1.67.5)
+
+- 🟡 **DM verschiebt Spielerfiguren (ersetzt 3.37.2):** Beim Ziehen keine Live-Sicht; beim Loslassen entscheidet die Zielstelle (aus Sicht des Spielers der Figur): **im Nebel** → die Figur verliert ihre Sicht (`MapMarkers.sightOff`, kein Sichtkegel, bis der DM sie auf Erkundetes/Sichtbares stellt oder der Spieler sie normal zieht); **auf Erkundetem oder Sichtbarem** → Sicht von der neuen Stelle. **Grimoire-Migration 032.**
+
+## 3.37.2 – 2026-12-14 (Shared 0.63.2, Frontend 1.67.4)
+
+- 🟡 **DM deckt nichts auf:** Verschiebt der DM eine Spielerfigur (`PATCH` mit `x`/`y`), bleibt ihre Sicht immer an der bisherigen Stelle stehen (`sightX`/`sightY`/`sightFacing`), auch beim Loslassen. Erst wenn ein Spieler sie wieder normal zieht, folgt die Sicht der Figur.
+
+## 3.37.1 – 2026-12-14 (Shared 0.63.2, Frontend 1.67.3)
+
+- 🟡 **Türreichweite verdoppelt:** `DOOR_REACH_M` = 3 m (ohne Maßstab `DOOR_REACH_FALLBACK` = 0,06 der Kartenbreite).
+- 🟡 **DM zieht ohne Sicht:** Zieht der DM eine Spielerfigur, rechnet die Drag-Route keine Sicht; beim Loslassen (PATCH) wie immer.
+- 🟡 **Sicht nicht mehr einen Schritt hinterher:** Zwischenmeldungen, die nach dem Speichern ankommen (eigene Anfragen), setzten die alte Zwischenlage wieder – Kartenliste/`sightKey` und `GET …/vision` rechneten bis zu 5 s mit dem vorletzten Stand. Sie werden 1,5 s nach dem Speichern ignoriert.
+
+## 3.37.0 – 2026-12-14 (Shared 0.63.1, Frontend 1.67.2)
+
+- 🟡 **Zu schnell gezogen = Sicht bleibt stehen:** War eine Spielerfigur beim Ziehen einmal zu schnell (`SIGHT_DRAG_MAX_SPEED_M`), rechnet der Rest dieses Ziehens keine Sicht mehr. Liegt die Stelle beim Loslassen (`PATCH` mit `x`/`y`) nicht im Sichtbaren ihres Spielers, bleibt die Sicht an der zuletzt angenommenen Lage (neue Spalten `MapMarkers.sightX`/`sightY`/`sightFacing`, nur intern, nicht in der Ausgabe) – bis die Figur wieder normal gezogen wird. **Grimoire-Migration 031** (vorher Grimoire-DB sichern).
+
+## 3.36.0 – 2026-12-14 (Shared 0.63.1, Frontend 1.67.1)
+
+- 🟡 **Sicht beim Ziehen:** `POST /maps/:mapId/markers/:markerId/drag` rechnet bei Spielerfiguren (auch in `others`) auf Karten mit Nebel und automatischer Sicht die Sicht an der Zwischenlage – im Hintergrund, höchstens alle `SIGHT_DRAG_INTERVAL_MS` (350 ms) je Karte, und **nicht**, solange eine Figur schneller als `SIGHT_DRAG_MAX_SPEED_M` (12 m/s; ohne Maßstab `SIGHT_DRAG_MAX_SPEED_FALLBACK` = 0,2 Kartenbreiten/s) gezogen wird. Blickrichtung = Bewegungsrichtung. Danach kommen wie beim Speichern die Signale `maps` (und `mapFog`, wenn Neues erkundet wurde); Kartenliste, Nebel und sichtbare Markierungen nutzen die Zwischenlage, bis das PATCH beim Loslassen sie speichert (oder 5 s nichts kam). **Aktion nötig:** keine, die vorhandenen Signale reichen.
+- 🟡 **Türen sichtbar für Spieler:** Eine geschlossene Tür begrenzt die Sicht und lag damit genau auf deren Rand – die Mitte galt als Nebel, `GET …/doors` ließ sie weg und `POST …/doors/:wallId` antwortete 404. Jetzt wird an Punkten auf und neben der Tür geprüft (`doorSamples` in Shared).
+
+## 3.35.0 – 2026-12-14 (Shared 0.63.0, Frontend 1.67.0)
+
+- 🟢 **Türen auf der Karte:** `GET /maps/:mapId/doors` → `MapDoor[]` `{ id (= Wand-ID), a, b, c | null, state: open|closed|locked, secret }`. DM: alle Türen; Spieler: keine geheimen und nur Türen, deren Mitte nicht im Nebel liegt. Wände selbst gehen weiterhin nie an Spieler.
+- 🟢 `POST /maps/:mapId/doors/:wallId` `{ state, secret? }` → `MapDoor`. DM: jeder Zustand und `secret`. Spieler: nur `open`/`closed` (`locked` oder `secret` → 403), nur sichtbare Türen (sonst 404), verschlossene → 403, und nur, wenn eine eigene Spielerfigur höchstens 1,5 m entfernt ist (ohne Maßstab 0,03 der Kartenbreite, plus halbe Stempelgröße; sonst 403). Ändert die Szene und rechnet danach die automatische Sicht neu. Live-Signal `maps`.
+- 🟢 **Mehrfachauswahl live:** `POST /maps/:mapId/select` nimmt zusätzlich `markerIds` (bis 50) und reicht sie im `marker-select` weiter; `POST …/markers/:markerId/drag` nimmt `others: [{ markerId, x, y }]` (gemeinsam gezogene Markierungen, jede wird wie die Hauptmarkierung geprüft) und reicht sie im `marker-drag` weiter. „Nur DM“, sobald eine der Markierungen nicht für alle sichtbar ist.
+- Keine Migration.
+
+## 3.34.0 – 2026-12-14 (Shared 0.62.0, Frontend 1.66.0)
+
+- 🟢 **Sichtweite am Token (DM):** Markierungen haben das Feld `sight` – nur für den DM und nur an Spielerfiguren, sonst null: `{ distance, unit, source: template|default|override, base: { distance, unit, source } }` (Einheit = Maßstab der Karte bei Überschreibung). `PATCH …/markers/:id` mit `sightOverride: { distance, unit } | null` überschreibt sie vorübergehend bzw. setzt sie zurück (nur DM → sonst 403, nur Spielerfiguren → sonst 400); die automatische Sicht nutzt die Überschreibung sofort.
+- 🟢 **Flächen verschieben und sperren:** `PATCH /maps/:mapId/strokes/:strokeId` `{ points?, locked? }` → `MapStroke`. Verschieben: jedes Mitglied, gleiche Punktzahl (sonst 400), gesperrt → 409. Sperren/Entsperren: Ersteller oder DM (sonst 403). Striche haben das neue Feld `locked`.
+- 🟡 `POST /strokes/erase` überspringt gesperrte Striche; „Alles löschen“ (DM) entfernt auch sie.
+- **Aktion nötig:** Grimoire-Migration 030 (`MapMarkers.sightOverride`, `MapStrokes.locked`) – vor dem Deployment Grimoire-DB(s) sichern.
+
+## 3.33.0 – 2026-12-14 (Shared 0.61.0, Frontend 1.65.0)
+
+- 🟢 **Automatische Sicht:** neues Kartenfeld `vision: { enabled, separated: string[] }` (PATCH `/maps/:mapId` nur DM, `normalizeMapVision`; Spieler sehen in `separated` nur sich selbst) und `sightKey` (ändert sich, sobald sich die Sicht ändert). Ist sie an, sieht jede Spielerfigur (`type: player`, Sichtbarkeit alle) einen Kegel von 120° in Blickrichtung bis zur Sichtweite und rundum ein Drittel davon; Wände (`wall`, geschlossene Türen) versperren, Halbwände/Fenster/offene Türen nicht. Sichtweite aus der Vorlage (`body.sight = { value, unit }`, Engine `characterSight`), sonst 18 m; ohne Maßstab 0,2 der Kartenbreite. Spieler sehen die Vereinigung der Sicht aller nicht abgetrennten Spieler, abgetrennte nur die eigene. Gerechnet wird beim Speichern (Figur anlegen/verschieben/drehen/löschen, Szene, Sicht-Einstellung), nicht beim Ziehen.
+- 🟢 **Drei Zustände im Nebel:** Nebel · **Erkundet** (Karte sichtbar, Markierungen/DM-Zeichnungen nicht) · **Sichtbar**. Erkundet wächst automatisch aus der Sicht (gemeinsam für alle). `POST /fog` kennt zusätzlich `mode: explore` (als erkundet markieren) und `mode: lock` (Nebel, den die Sicht nicht aufdeckt); `reveal` = immer sichtbar, `cover` = Nebel (Sicht deckt ihn auf).
+- 🟡 **`GET /fog`:** DM bekommt `{ version, image, explored, locked }` (je PNG-Data-URI, Deckkraft = gesetzt, `explored`/`locked` ggf. null), Spieler `{ version, image, dim }` (`image` = Nebelmaske inkl. Erkundetem/Gesperrtem, `dim` = Abdunkelung des Erkundeten oder null). Markierungen und DM-Zeichnungen sind für Spieler nur noch im **sichtbaren** Bereich enthalten.
+- 🟢 `GET /maps/:mapId/vision` (nur DM): Sichtflächen `{ enabled, tokens: [{ markerId, username, separated, polygon }] }` (Polygon flach x,y in 0–1).
+- 🟢 Markierungen: Feld `facing` (Grad, 0 = rechts, 90 = unten; nur an Spielerfiguren ausgegeben, sonst null). Spieler dürfen beim Verschieben `x`, `y` und `facing` senden.
+- 🟢 Zeichnungen: Flächen `shape: cone|circle|triangle|line` mit genau 4 Punkten (Start, Ende), beim Strich `breadth` (Anteil der Kartenbreite). Ausgabe `shape`/`breadth` (sonst null).
+- 🟢 `POST /maps/:mapId/select` `{ connectionId, markerId | null }` → Live-`transient` `marker-select` an die anderen (ungedrosselt; wiederholen alle 20 s, verfällt nach 45 s).
+- 🟡 Zwischenstände beim Ziehen gehen jetzt **an alle**, auch auf Karten mit Nebel (außer verborgene Karten, „nur DM“-Markierungen). Loslassen und Auswahl werden nicht gedrosselt.
+- **Aktion nötig:** Grimoire-Migration 029 (`MapFog.explored/locked`, `Maps.vision`, `MapMarkers.facing`, `MapStrokes.shape/breadth`) – vor dem Deployment Grimoire-DB(s) sichern. Bestehende D&D-Kampagnen bekommen die Sichtweite erst mit dem Vorlagen-Update.
+
+## 3.32.0 – 2026-12-14 (Shared 0.60.0, Frontend 1.64.0)
+
+- 🟡 **Verschieben für Spieler neu geregelt:** Spielerfiguren (`type: player`) darf **jeder** Spieler verschieben (nicht mehr nur die eigene). Andere Markierungen nur, wenn der DM sie freigibt: neues Feld `playersMove` (Eingabe nur vom DM bei POST/PATCH, von Spielern ignoriert; Ausgabe an jeder Markierung, bei Spielerfiguren immer `true`). `movable` = DM, Ersteller oder `playersMove`. Spieler senden dabei nur `x`/`y` (sonst 403).
+- 🟢 Zwischenstände beim Ziehen auf Karten mit Nebel gehen nur an den DM, außer bei Markierungen, die ein Spieler selbst gesetzt hat (die liegen über dem Nebel).
+- 🟢 Geräuschquelle: `loop: false` bei einer laufenden Schleife verschiebt `startedAt` auf den Beginn des aktuellen Durchgangs → er spielt zu Ende, danach gilt die Quelle als aus.
+- **Aktion nötig:** Grimoire-Migration 028 (`MapMarkers.playersMove`) – vor dem Deployment Grimoire-DB(s) sichern.
+
+## 3.31.0 – 2026-12-14 (Shared 0.59.0, Frontend 1.63.0)
+
+- 🟡 **Eigene Spielerfigur verschieben:** Markierungen haben das neue Feld `movable` (DM, Ersteller und jeder Spieler bei seiner eigenen Spielerfigur, d. h. `type: player` mit Verweis auf seinen Username). Ziehen im Frontend bitte an `movable` statt `editable` hängen. Spieler dürfen ihre Figur nur verschieben: `PATCH …/markers/:id` mit ausschließlich `x`/`y` → 200, andere Felder → 403; `POST …/drag` erlaubt, Löschen weiter 403.
+- 🟢 Die eigene Spielerfigur sieht ihr Spieler auch unter Nebel. Zwischenstände beim Ziehen von Spielerfiguren auf Karten mit Nebel gehen nur an den DM (Position könnte Verdecktes verraten).
+
+## 3.30.0 – 2026-12-14 (Shared 0.57.0, Frontend 1.61.0)
+
+- 🟢 **Soundboard & Geräuschquellen:** `GET /campaigns/:id/sounds` → `SoundState` `{ now, sounds, usedBytes, playbacks, emitters }` (`now` = Server-Zeit in ms; abspielen ab `now − startedAt`, Schleifen modulo Länge). DM: Bibliothek (`sounds` mit signierter `url`, `mime`, `sizeBytes`, `durationMs`, `volume`, `loop`), alle Wiedergaben und Geräuschquellen. Spieler: `sounds` leer, `usedBytes` 0, Wiedergaben ohne Namen, nur **laufende** Quellen auf **sichtbaren** Karten (`soundName` null). Abgelaufene einmalige Wiedergaben verschwinden beim Lesen, abgelaufene einmalige Quellen gelten als aus (`playing: false`).
+- 🟢 Nur DM (sonst 403): `POST /sounds` (`{ name, file: Data-URI, durationMs?, volume?, loop? }`, MP3/OGG/WAV/WebM/M4A/FLAC, Typ an den ersten Bytes erkannt, höchstens 10 MB je Datei, 100 Sounds und 250 MB je Kampagne → sonst 400; großes Body-Limit), `PATCH /sounds/:soundId`, `DELETE /sounds/:soundId` (entfernt auch Wiedergaben und Quellen), `POST /sounds/:soundId/play` (`{ volume?, loop? }`, höchstens 20 gleichzeitig), `POST /sounds/stop` (`{ playbackId? }` sonst alle Wiedergaben, `all: true` schaltet zusätzlich alle Quellen aus), `POST /maps/:mapId/sound-emitters` (`{ soundId, x, y, label?, radius?, volume?, loop?, playing? }`, `radius` = Reichweite als Anteil der Kartenbreite 0,02–2, Standard 0,25; Schleife Standard an; höchstens 100 je Karte), `PATCH …/sound-emitters/:emitterId` (`playing: true` startet neu), `DELETE …/sound-emitters/:emitterId`. Antworten (außer DELETE) = neuer `SoundState`.
+- 🟢 **Audiodateien:** `GET /api/sounds/f/<schlüssel>.<endung>?exp=&sig=` ohne Token (signiert wie Bilder, gilt 24–48 h), mit Range-Anfragen (206).
+- 🟢 Live-Signal `sounds` (Änderungen an ausgeschalteten Quellen, an Quellen auf verborgenen Karten und an der Bibliothek nur an den DM). Karte löschen entfernt ihre Quellen und meldet `sounds`. Kein Eintrag im Kampagnenprotokoll.
+- Shared: `emitterGain(distance, radius)` (Lautstärke nach Abstand: voll bis ¼ der Reichweite, dann weich bis 0), `soundStillPlaying`, `sniffSoundMime`, Grenzen `MAX_SOUND_*`, Schemas `sound*Schema`, Typen `SoundState`, `SoundEmitter`, `SoundPlayback`, `SoundInfo`.
+- **Aktion nötig:** vor dem Deployment Grimoire-DB(s) sichern (Grimoire-Migration 027: `CampaignSounds`, `SoundPlaybacks`, `MapSoundEmitters`). Dateien liegen unter `UPLOAD_DIR/sounds` (mitsichern). Der Proxy muss Uploads bis ca. 14 MB durchlassen (10 MB als Base64).
+
+## 3.29.0 – 2026-12-14 (Shared 0.56.0, Frontend 1.60.0)
+
+- 🟢 **Karteneditor (Maßstab, Raster, Wände):** neue Routen `GET /campaigns/:id/maps/:mapId/scene` und `PUT …/scene` (nur DM, sonst 403; PUT ersetzt alles, großes Body-Limit). Szene = `{ scale: { unit: 'm'|'ft', widthUnits, aspect } | null, grid: { show, size, offsetX, offsetY, color, opacity } | null, walls: MapWall[] }` (Schema `mapSceneSchema`, Typen `MapScene`/`MapWall` in Shared). Wände: `kind` `wall|low|door|window`, Punkte `a`/`b` relativ zur Karte (0–1), optional `c` (Kontrollpunkt einer Kurve, −1…2), `height`, bei Fenstern `sill`, bei Türen `door: { state: closed|open|locked, secret }` (fehlt → geschlossen). Höchstens 4000 Wände, IDs eindeutig, Raster nur mit Maßstab (sonst 400). Nicht im Protokoll; Live-Signal `maps` (bei verborgenen Karten nur an den DM).
+- 🟡 **Kartenliste:** `GET /maps` liefert je Karte zusätzlich `scale`, `grid` (für alle Mitglieder, damit Spieler das Raster sehen) und `wallCount` (für Spieler immer 0; Wände bekommen sie nicht).
+- Shared: `mapDistance`, `gridCell`, `defaultWallHeight`, `MAP_WALL_KINDS`, `MAP_UNITS`, `EMPTY_MAP_SCENE`.
+- **Aktion nötig:** vor dem Deployment Grimoire-DB(s) sichern (Grimoire-Migration 026 `Maps.scene`).
+
 ## 3.28.0 – 2026-12-13 (Shared 0.55.0, Frontend 1.59.0)
 
 - 🟢 **Charakter-Import: Längeneinheit:** `POST /characters/:username/import` nimmt `units: 'auto' | 'ft' | 'm'` (Standard `auto`). D&D Beyond schreibt bei metrischer Einstellung Meter, beschriftet sie aber teils mit „ft.“; `auto` wertet „m“ im Text als Meter, sonst eine Gehen-Bewegung unter 10 als Meter. Die Vorschau meldet die verwendete Einheit in `preview.units` (`ft`/`m`) und zeigt die Bewegung jetzt immer (vorher bei Werten unter 10 Fuß übersprungen, Hinweis `speedSkipped` nur noch bei 0). Kommazahlen („7,5 m“) werden gelesen.

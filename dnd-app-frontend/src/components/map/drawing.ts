@@ -1,13 +1,67 @@
-import { MAP_STROKE_WIDTHS, MAX_STROKE_POINTS, type MapStrokeWidth } from '@tavern/shared';
+import { MAP_CONE_DEG, MAP_STROKE_WIDTHS, MAX_STROKE_POINTS, mapDistance, type MapScale, type MapShape, type MapStrokeWidth } from '@tavern/shared';
 
 /**
  * Hilfsfunktionen für Zeichnungen auf Karten. Punkte sind flache Listen [x1, y1, x2, y2, …] relativ zur Karte (0–1);
  * gerechnet wird in Pixeln der Karte bei Zoom 1 (`w` × `h`), damit Abstände in x und y gleich zählen.
  */
 
-/** `fogCover`/`fogReveal`: Kriegsnebel malen bzw. wegwischen (nur DM). */
-export type MapTool = 'move' | 'pen' | 'eraser' | 'fogCover' | 'fogReveal';
-export interface PenSettings { color: string; width: MapStrokeWidth }
+/** `fog…`: Kriegsnebel-Pinsel (nur DM); `shape…`: Flächen (Wirkungsbereiche) einzeichnen. */
+export type MapTool = 'move' | 'select' | 'pen' | 'eraser' | 'measure' | 'fogCover' | 'fogReveal' | 'fogExplore' | 'fogLock' | 'shapeCone' | 'shapeCircle' | 'shapeTriangle' | 'shapeLine';
+/** `breadth`: Breite des Streifens bei der Linie (Anteil der Kartenbreite). */
+export interface PenSettings { color: string; width: MapStrokeWidth; breadth: number }
+
+export const SHAPE_TOOLS = { shapeCone: 'cone', shapeCircle: 'circle', shapeTriangle: 'triangle', shapeLine: 'line' } as const satisfies Record<string, MapShape>;
+export const shapeOfTool = (tool: MapTool): MapShape | null => (tool in SHAPE_TOOLS ? SHAPE_TOOLS[tool as keyof typeof SHAPE_TOOLS] : null);
+export const FOG_TOOLS = { fogCover: 'cover', fogReveal: 'reveal', fogExplore: 'explore', fogLock: 'lock' } as const;
+export const fogModeOfTool = (tool: MapTool) => (tool in FOG_TOOLS ? FOG_TOOLS[tool as keyof typeof FOG_TOOLS] : null);
+
+/**
+ * Umriss einer Fläche in Pixeln der Karte (geschlossen, flach [x1, y1, …]). `points` = [Start x, y, Ende x, y] (0–1),
+ * `breadth` = Breite der Linie als Anteil der Kartenbreite.
+ */
+export function shapeOutline(shape: MapShape, points: number[], breadth: number | null, w: number, h: number): number[] {
+    const ax = points[0] * w, ay = points[1] * h, bx = points[2] * w, by = points[3] * h;
+    const length = Math.hypot(bx - ax, by - ay);
+    const angle = Math.atan2(by - ay, bx - ax);
+    const at = (r: number, a: number) => [ax + Math.cos(a) * r, ay + Math.sin(a) * r];
+    if (shape === 'circle') return Array.from({ length: 48 }, (_, i) => at(length, (i / 48) * Math.PI * 2)).flat();
+    if (shape === 'cone') {
+        const half = MAP_CONE_DEG * Math.PI / 360;
+        const arc = Array.from({ length: 17 }, (_, i) => at(length, angle - half + (i / 16) * half * 2)).flat();
+        return [ax, ay, ...arc];
+    }
+    const nx = -Math.sin(angle), ny = Math.cos(angle);
+    if (shape === 'triangle') return [ax, ay, bx + nx * length / 2, by + ny * length / 2, bx - nx * length / 2, by - ny * length / 2];
+    const half = ((breadth ?? 0.01) * w) / 2;
+    return [ax + nx * half, ay + ny * half, bx + nx * half, by + ny * half, bx - nx * half, by - ny * half, ax - nx * half, ay - ny * half];
+}
+
+/** SVG-Pfad einer Fläche (Kegel mit echtem Bogen). */
+export function shapePath(shape: MapShape, points: number[], breadth: number | null, w: number, h: number): string {
+    const ax = points[0] * w, ay = points[1] * h, bx = points[2] * w, by = points[3] * h;
+    const length = Math.hypot(bx - ax, by - ay);
+    if (shape === 'circle') return `M${ax - length} ${ay}a${length} ${length} 0 1 0 ${length * 2} 0a${length} ${length} 0 1 0 ${-length * 2} 0Z`;
+    if (shape === 'cone') {
+        const angle = Math.atan2(by - ay, bx - ax);
+        const half = MAP_CONE_DEG * Math.PI / 360;
+        const p1 = [ax + Math.cos(angle - half) * length, ay + Math.sin(angle - half) * length];
+        const p2 = [ax + Math.cos(angle + half) * length, ay + Math.sin(angle + half) * length];
+        return `M${ax} ${ay}L${p1[0]} ${p1[1]}A${length} ${length} 0 0 1 ${p2[0]} ${p2[1]}Z`;
+    }
+    const outline = shapeOutline(shape, points, breadth, w, h);
+    let d = '';
+    for (let i = 0; i < outline.length; i += 2) d += `${i === 0 ? 'M' : 'L'}${outline[i].toFixed(1)} ${outline[i + 1].toFixed(1)}`;
+    return `${d}Z`;
+}
+
+/** Maße einer Fläche in Einheiten der Karte (ohne Maßstab null): Länge/Radius und Breite. */
+export function shapeSize(shape: MapShape, points: number[], breadth: number | null, scale: MapScale | null): { length: number; width: number } | null {
+    const length = mapDistance(scale, [points[0], points[1]], [points[2], points[3]]);
+    if (length === null || !scale) return null;
+    if (shape === 'circle') return { length, width: length * 2 };
+    if (shape === 'line') return { length, width: (breadth ?? 0) * scale.widthUnits };
+    return { length, width: length };
+}
 
 /** Strichstärke in Pixeln der Karte (bei Zoom 1). */
 export const strokePx = (width: string, mapWidth: number) =>

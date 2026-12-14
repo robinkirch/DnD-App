@@ -2,8 +2,10 @@ import type { FogStyle } from '@tavern/shared';
 
 /** Längste Kante der Zeichenfläche. Die Karte vergrößert sie beim Zoomen, Nebel darf weich sein. */
 const EDGE = 1040;
-/** Rand um die Maske, damit die weiche Kante nicht am Kartenrand durchscheint. */
-const PAD = 32;
+/** Rand um die Maske, damit die weiche Kante nicht am Kartenrand durchscheint (größer als `SHRINK` + Weichzeichnen). */
+const PAD = 96;
+/** Wie weit der Nebel vor dem Weichzeichnen zurückweicht (Viertel-Bildpunkte je Stufe der Weichheit). */
+const SHRINK = 5;
 const TILE = 512;
 
 type Puff = [x: number, y: number, r: number, light: number];
@@ -49,8 +51,10 @@ function smear(source: HTMLCanvasElement, strength: number) {
 }
 
 /**
- * Ziehender Nebel für Spieler. Die Kante läuft nur ins Aufgedeckte aus: Die Maske wird erst vergrößert, dann weichgezeichnet,
- * Verdecktes bleibt dicht. `draw` ist billig (Maske und Wolken sind vorberechnet), alles andere passiert bei neuen Werten.
+ * Ziehender Nebel für Spieler. Die weiche Kante liegt über dem Verdeckten: Die Maske weicht erst zurück, dann wird sie
+ * weichgezeichnet. So bleibt Aufgedecktes ganz klar, auch schmale Gänge; am Rand scheint höchstens das Grau durch, das der
+ * Server ins Kartenbild der Spieler einrechnet (Verdecktes kommt nie an). `draw` ist billig (Maske und Wolken sind
+ * vorberechnet), alles andere passiert bei neuen Werten.
  */
 export function createFogPainter(canvas: HTMLCanvasElement, aspect: number, mask: CanvasImageSource, style: FogStyle) {
     const w = canvas.width = Math.round(aspect >= 1 ? EDGE : EDGE * aspect);
@@ -60,17 +64,24 @@ export function createFogPainter(canvas: HTMLCanvasElement, aspect: number, mask
     const far = cloudTile(style, FAR, v => L * (0.56 + v * 0.5));
     const near = cloudTile(style, NEAR, v => L + (100 - L) * (0.08 + v * 0.46));
 
-    // Maske mit Rand: die äußersten Bildpunkte gelten auch außerhalb der Karte
+    // Maske mit Rand: außerhalb der Karte ist Nebel (sonst würde das Zurückweichen dort Lücken reißen)
     const padded = makeCanvas(w + PAD * 2, h + PAD * 2);
     const p = padded.getContext('2d')!;
-    p.drawImage(mask, 0, 0, w + PAD * 2, h + PAD * 2);
+    p.fillRect(0, 0, padded.width, padded.height);
     p.clearRect(PAD, PAD, w, h);
     p.drawImage(mask, PAD, PAD, w, h);
-    const grown = makeCanvas(padded.width / 4, padded.height / 4);
-    const g = grown.getContext('2d')!;
-    for (let i = 0; i < 16; i++) g.drawImage(padded, Math.cos(i * Math.PI / 8) * 4.6 * style.softness, Math.sin(i * Math.PI / 8) * 4.6 * style.softness, grown.width, grown.height);
-    g.drawImage(padded, 0, 0, grown.width, grown.height);
-    const soft = smear(smear(grown, style.softness), style.softness);
+    // Zurückweichen = Schnittmenge versetzter Kopien (Nebel bleibt nur, wo ringsum überall Nebel ist)
+    const shrunk = makeCanvas(padded.width / 4, padded.height / 4);
+    const g = shrunk.getContext('2d')!;
+    g.drawImage(padded, 0, 0, shrunk.width, shrunk.height);
+    g.globalCompositeOperation = 'destination-in';
+    const reach = SHRINK * style.softness;
+    for (const ring of [1 / 3, 2 / 3, 1]) {
+        for (let i = 0; i < 16; i++) {
+            g.drawImage(padded, Math.cos(i * Math.PI / 8) * reach * ring, Math.sin(i * Math.PI / 8) * reach * ring, shrunk.width, shrunk.height);
+        }
+    }
+    const soft = smear(shrunk, style.softness);
 
     const angle = style.direction * Math.PI / 180;
     const tile = (image: HTMLCanvasElement, distance: number, size: number) => {

@@ -33,7 +33,7 @@ export function MapQuestList({ boards, markers, canPlace, onPlaceDown, onPlaceKe
     const markerOf = (questId: string) => markers.find(m => m.ref?.type === 'quest' && m.ref.id === questId);
 
     return (
-        <section className="rounded-lg border bg-card p-3" data-testid="map-quests" aria-label={t('Quests of the linked boards')}>
+        <section className="rounded-lg border bg-card p-3" data-testid="map-quests" data-tour="map-quests" aria-label={t('Quests of the linked boards')}>
             <h4 className="mb-2 flex items-center gap-2 font-headline text-lg"><ScrollText className="h-5 w-5" />{t('Quests of the linked boards')}</h4>
             {canPlace && <p className="mb-2 text-xs text-muted-foreground">{t('Drag a quest onto the map to mark where it takes place.')}</p>}
             <div className={cn('grid gap-3', !narrow && 'md:grid-cols-2 xl:grid-cols-3')}>

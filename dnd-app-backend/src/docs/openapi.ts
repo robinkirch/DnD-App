@@ -92,7 +92,11 @@ export const schemas = {
     MapsResponse: named('MapsResponse', shared.mapsResponseSchema),
     MapMarker: named('MapMarker', shared.mapMarkerResponseSchema),
     MapFog: named('MapFog', shared.mapFogResponseSchema),
+    MapVision: named('MapVision', shared.mapVisionResponseSchema),
     MapStroke: named('MapStroke', shared.mapStrokeResponseSchema),
+    MapDoor: named('MapDoor', shared.mapDoorResponseSchema),
+    MapScene: named('MapScene', shared.mapSceneSchema),
+    SoundState: named('SoundState', shared.soundStateSchema),
     LivePresence: named('LivePresence', shared.livePresenceResponseSchema),
 };
 

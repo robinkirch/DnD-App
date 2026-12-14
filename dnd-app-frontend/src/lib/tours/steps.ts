@@ -14,6 +14,8 @@ export interface TourStepDef {
     /** Nur für den DM der Kampagne bzw. Accounts mit Rolle `dm` (Startseite). */
     dmOnly?: boolean;
     side?: Side;
+    /** Abzeichen im Titel: freiwilliger Schritt bzw. empfohlener erster Schritt. */
+    badge?: 'optional' | 'recommended';
 }
 
 export const TOURS: Record<TourId, TourStepDef[]> = {
@@ -71,5 +73,31 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'builder-issues', title: 'Check', description: 'Errors and warnings of the template. Click an entry to jump to its step.', side: 'left' },
         { anchor: 'builder-preview', title: 'Preview', description: 'Shows the character sheet on desktop and phone with the sample values.' },
         { anchor: 'builder-actions', title: 'Save & publish', description: 'Save the draft at any time. Publishing creates a new version; campaigns keep their version and see an update hint.', side: 'bottom' },
+    ],
+    map: [
+        { anchor: 'map-list', title: 'Maps', description: 'All maps of the campaign. Click one to open it. The small pictures show who is looking at which map.', side: 'bottom' },
+        { anchor: 'map-add', title: 'Add a map', description: 'Upload an image as a new map. Afterwards the map editor opens, where you can set scale, grid and walls.', dmOnly: true },
+        { anchor: 'map-dm-tools', title: 'Show or hide', description: 'Show the map to everyone (players jump to it) or hide it from players. Under "…" you find edit, map editor, stamps for players and delete.', dmOnly: true, side: 'bottom' },
+        { anchor: 'map-canvas', title: 'The map', description: 'Zoom with the mouse wheel or two fingers, drag to move. Click a marker to see or change its details.', side: 'top' },
+        { anchor: 'map-stamps', title: 'Stamps', description: 'Drag a stamp onto the map to mark a place. The DM decides which stamps players may use.', side: 'right' },
+        { anchor: 'map-players', title: 'Player tokens', description: 'Drag a player onto the map as a token. Players hear sound sources depending on how close their token is.', dmOnly: true, side: 'right', badge: 'optional' },
+        { anchor: 'map-draw', title: 'Drawing', description: 'Draw on the map with the pen, the eraser removes whole strokes. Everyone sees the drawings.', side: 'bottom', badge: 'optional' },
+        { anchor: 'map-shapes', title: 'Areas', description: 'Cone, circle, triangle and line mark areas of effect. While dragging you see length and width (with a scale from the map editor).', side: 'bottom', badge: 'optional' },
+        { anchor: 'map-fog', title: 'Fog of war', description: 'Paint with four brushes: Visible (players see everything), Explored (map without markers), Fog and Locked (stays fog even when a token looks).', dmOnly: true, side: 'bottom', badge: 'optional' },
+        { anchor: 'map-vision', title: 'Automatic sight', description: 'Player tokens reveal what they see: a cone in their view direction and a smaller circle around them. Walls block the view. Separated players only see their own sight.', dmOnly: true, side: 'bottom', badge: 'optional' },
+        { anchor: 'map-sound', title: 'Soundboard', description: 'Upload sounds, play them for everyone or drag them onto the map as a sound source. Players see sound waves and hear them by distance.', dmOnly: true, side: 'bottom', badge: 'optional' },
+        { anchor: 'map-quests', title: 'Quests on the map', description: 'Quests of the linked questboards. Drag a quest onto the map to mark where it takes place.', side: 'left', badge: 'optional' },
+        { anchor: 'map-open-tab', title: 'Map table', description: 'Opens the map in its own tab on the drawn table – with character sheet, books and sound.' },
+    ],
+    mapEditor: [
+        { anchor: 'editor-help', title: 'Map editor', description: 'Here you prepare the map for play. Everything except the scale is optional – use only what you need. This button starts the tour again.', side: 'bottom' },
+        { anchor: 'editor-scale', title: 'Scale', description: 'Start here: drag a known distance on the map (e.g. a door or a scale bar) and enter its length, or enter the width of the whole map. Lengths and the grid need it.', side: 'left', badge: 'recommended' },
+        { anchor: 'editor-grid', title: 'Grid', description: 'Shows squares to everyone. Set the square size or the squares across the map, then shift it onto the grid of the image.', side: 'left', badge: 'optional' },
+        { anchor: 'editor-wall-tools', title: 'Walls', description: 'Draw walls as a polyline (double-click or Enter ends it), as a curve or as a whole room. Players do not see walls – they are prepared for line of sight later.', side: 'right', badge: 'optional' },
+        { anchor: 'editor-wall-kinds', title: 'Wall, low wall, door, window', description: 'Choose what you draw (keys 1–4). Doors and windows placed on a wall cut it open automatically.', side: 'right', badge: 'optional' },
+        { anchor: 'editor-snap-tools', title: 'Snapping', description: 'The magnet joins wall ends (hold Alt to turn it off for a moment), the grid button snaps to the squares. Shift keeps 15° steps.', side: 'right', badge: 'optional' },
+        { anchor: 'editor-selection', title: 'Change walls', description: 'With the arrow (V) you select walls: move ends, bend them, set height, door state or secret door. Shift adds to the selection.', side: 'left', badge: 'optional' },
+        { anchor: 'editor-canvas', title: 'Moving around', description: 'Zoom with the mouse wheel, move with the hand (H) or by holding the space bar. Ctrl+Z / Ctrl+Y undo and redo.', side: 'top' },
+        { anchor: 'editor-save', title: 'Save', description: 'Nothing is saved until you click here. Players then see scale and grid.', side: 'bottom' },
     ],
 };

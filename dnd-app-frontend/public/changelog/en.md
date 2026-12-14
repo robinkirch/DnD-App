@@ -5,6 +5,39 @@
   Keep the same versions as de.md.
 -->
 
+## 1.67.5 – 2026-12-14
+
+### New
+- **Doors on the map:** Doors from the map editor now appear on the map (before, only in the editor). Players open and close a door by clicking its icon when their token is at most 3 m away; locked doors stay shut. The game master opens, closes and locks any door and can make it a **secret door** that players don't see. Closed doors block automatic sight, open ones don't.
+- **Select several markers:** Shift- or Ctrl-click adds tokens and markers to the selection; the new "Select several" tool (or Shift + drag) draws a frame. Drag one of them and all move along. Esc clears the selection; markers you placed can be deleted together.
+- **Sight range on the token (game master):** Click a player token to see its current sight range and where it comes from. You can override it temporarily (e.g. mist, darkness) and reset it with one click.
+- **Measuring tape for everyone:** With the ruler tool you drag a distance and see its length (and the number of squares if the map has a grid). Only you see the measurement.
+- **Edit areas:** In move mode, click a painted area to select it, drag it elsewhere, delete it or **lock** it so nobody moves or erases it by accident. The game master and whoever painted it can lock it.
+- **Automatic sight on maps (the game master turns it on in the fog section):** Player tokens reveal what they see – a cone in their view direction and a smaller circle around them. Walls from the map editor and closed doors block the view, windows and low walls do not. After moving, a token looks in its direction of travel; when selected, it can be turned with the small handle. What everyone sees together, everyone sees. The game master can **separate** single players – they then only see their own sight – and show the sight areas. The sight range comes from the character sheet (D&D: "Sight range", default 18 m).
+- **Explored, visible, locked:** What was seen once stays **explored**: the map is visible there, markers are not. The game master paints with four brushes: **Visible** (players see everything), **Explored**, **Fog** and **Locked** (stays fog even when a token looks at it).
+- **Draw areas:** Cone, circle, triangle and line in your color, dashed and semi-transparent – for spells and areas of effect. While dragging you see length and width (if the map has a scale); for the line you set the width.
+- **Who selected what:** When someone selects or drags a marker or token, their small picture appears at its top right.
+- **Soundboard and sounds on the map (game master):** With "Soundboard" on the map table you upload your own sounds (MP3, OGG, WAV, M4A, FLAC, up to 10 MB each) and play them for everyone, once or looped. Drag a sound onto the map and it becomes a **sound source**: a speaker icon you switch on and off, move and label, with adjustable reach and volume. Players see running sources with **sound waves** spreading out to their reach and hear them louder the closer their token is. "Stop all" ends everything at once.
+- **Volume for everyone:** While a sound plays, a speaker button appears (at the top of the map table, otherwise at the bottom next to the dice). Set your volume or mute there. If the browser blocks sound, it says "Enable sound" – one click is enough.
+- **Map editor (game master):** After uploading a map, the map editor can open right away; later you find it under "…" → "Map editor". Set the **scale** (drag along a known distance and enter its length, in meters or feet), show a **grid** (square size, shift, color, opacity; players see it too) and draw **walls, low walls, doors and windows**: as a polyline, curve or whole room, with a magnet on wall ends, 15° steps with Shift and snapping to the grid. Doors and windows drawn onto a wall cut it to fit. Doors can be open, closed, locked or secret, walls get a height. "Stamps and tokens = one square" fits the stamp size to the grid. Players do not see the walls – they are the basis for sight and movement on battle maps, coming next.
+- **Tours for map and map editor:** The first time you open them, a short tour explains the map and the map editor; start it again any time with "?" (on the map table and at the top of the editor). Optional parts such as grid, walls, drawing, fog and soundboard are marked **"Optional"**, the scale **"Recommended"** – in the editor itself too.
+
+### Improved
+- **Game master drags tokens:** While the game master drags a token, its sight does not follow – only when it is dropped. Dropped into the fog, the token loses its sight cone; dropped on explored or visible ground, it sees from the new spot.
+- **Show sight:** shows the new sight right after dropping instead of the previous one.
+- **Doors:** Players can now open and close doors from up to 3 m away.
+- **Dragged too fast:** If a token was dragged too fast, its sight stays put for the rest of that drag. Drop it outside the visible area and it reveals nothing there – the sight only follows once you drag it again at a normal pace.
+- **Open doors:** now show only their icon, without the line.
+- **Sight while dragging:** When you drag a player token, its automatic sight follows before you let go. Drag very fast and only the token moves – the sight catches up once you slow down or let go, so nothing can be revealed by sweeping across the map.
+- **Shorter tool names:** The selection tool is now just called “Select”; the explanations appear when you hover.
+- **Dragging live for everyone:** Everyone now sees tokens and markers being dragged, also on maps with fog.
+- **Moving tokens:** All players can move player tokens on the map. The game master releases other markers one by one ("Players may move it"). Placing, changing and removing stays with the game master or whoever placed the marker.
+- **Sound sources:** The reach changes immediately while you drag the slider, for everyone. One-time sounds stop by themselves when they end; if you switch off loop, the current pass still plays to the end. For players, the icon and sound waves lie under the fog – the waves come out of the fog.
+
+### Fixed
+- **Doors for players:** With a token right in front of a closed door, the map reported “Door not found” because the door lay exactly on the edge of the sight. A door now counts as seen as soon as it is visible from one side.
+- **Fog in narrow corridors:** On large maps, revealed areas often still looked hazy for players and narrow corridors stayed fogged. Now everything revealed is clear; the soft edge lies over the covered area.
+
 ## 1.59.0 – 2026-12-13
 
 ### New

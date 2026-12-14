@@ -76,6 +76,26 @@
   }
 }
 /* Einführungs-Touren (driver.js), passend zum App-Design */
+.tavern-tour-badge {
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 9999px;
+    vertical-align: 0.15em;
+    font-family: 'PT Sans', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: hsl(199 89% 48% / 0.18);
+    color: hsl(199 89% 32%);
+}
+.tavern-tour-badge[data-badge='recommended'] {
+    background: hsl(38 92% 50% / 0.22);
+    color: hsl(30 90% 30%);
+}
+.dark .tavern-tour-badge { color: hsl(199 89% 72%); }
+.dark .tavern-tour-badge[data-badge='recommended'] { color: hsl(38 92% 68%); }
 .driver-popover.tavern-tour {
   background-color: hsl(var(--popover));
   color: hsl(var(--popover-foreground));

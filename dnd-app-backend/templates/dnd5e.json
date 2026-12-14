@@ -463,6 +463,18 @@
    "group": "Kampf"
   },
   {
+   "key": "sichtweite",
+   "label": {
+    "de": "Sichtweite (m)",
+    "en": "Sight range (m)"
+   },
+   "kind": "input",
+   "type": "number",
+   "min": 0,
+   "default": 18,
+   "group": "Kampf"
+  },
+  {
    "key": "ueb",
    "label": {
     "de": "Übungsbonus",
@@ -7719,7 +7731,8 @@
      "block": "valueList",
      "source": [
       "tp_basis",
-      "bewegung"
+      "bewegung",
+      "sichtweite"
      ],
      "style": "rows"
     },
@@ -21911,6 +21924,10 @@
     "mode": "swim",
     "value": "schwimmen"
    }
-  ]
+  ],
+  "sight": {
+   "value": "sichtweite",
+   "unit": "m"
+  }
  }
 }

@@ -16,6 +16,7 @@ import meRouter from './routes/me';
 import campaignsRouter from './routes/campaigns';
 import grimoiresRouter from './routes/grimoires';
 import imagesRouter from './routes/images';
+import soundsRouter from './routes/sounds';
 import invitesRouter from './routes/invites';
 import templatesRouter from './routes/templates';
 import itemPackagesRouter from './routes/itemPackages';
@@ -54,6 +55,10 @@ const IMAGE_UPLOAD_ROUTES = [
     /^\/api\/templates(\/[^/]+(\/draft)?)?\/?$/,
     // Item-Pakete (hochgeladenes JSON)
     /^\/api\/grimoires\/[^/]+\/item-packages\/import$/,
+    // Karteneditor (viele Wände)
+    /^\/api\/campaigns\/[^/]+\/maps\/[^/]+\/scene$/,
+    // Soundboard (Audiodatei als Base64)
+    /^\/api\/campaigns\/[^/]+\/sounds\/?$/,
     // Charakter-Import (PDF als Base64)
     /^\/api\/campaigns\/[^/]+\/characters\/[^/]+\/import$/,
 ];
@@ -94,6 +99,8 @@ if (config.apiDocs) {
 app.use('/api/auth', authRouter);
 // Bilder: Zugriff über signierte URLs statt Bearer-Token (siehe services/images.ts)
 app.use('/api/images', imagesRouter);
+// Audiodateien des Soundboards, ebenso signiert (siehe services/soundFiles.ts)
+app.use('/api/sounds', soundsRouter);
 
 // ----------------------------------------------------------------------------- mit Token
 

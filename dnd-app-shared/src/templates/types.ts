@@ -386,6 +386,11 @@ export interface TemplateBody {
      * berechnete Wert > 0 ist (also Spezies, Merkmal oder Bonus ihn gibt), Standardwert 0 = keine Fähigkeit.
      */
     movement?: { mode: MovementMode; value: string }[];
+    /**
+     * Sichtweite für die automatische Sicht auf Karten: Zahlenwert der Vorlage (z. B. `sichtweite`) und seine Einheit.
+     * Ohne: Standard 18 m. Der Sichtkegel nach vorn reicht so weit, rundum ein Drittel davon.
+     */
+    sight?: { value: string; unit?: 'm' | 'ft' } | null;
 }
 
 export interface CatalogEntry {

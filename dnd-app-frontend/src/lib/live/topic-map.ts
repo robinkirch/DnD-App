@@ -28,13 +28,15 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
         questboards: [{ key: queryKeys.questboards(id) }],
         sessions: [{ key: queryKeys.sessions(id) }],
         log: [{ key: queryKeys.sessions(id) }],
-        maps: [{ key: queryKeys.maps(id), exact: true }],
+        // Türen hängen an der Szene (Karteneditor, Tür bedient) → mit der Kartenliste neu laden
+        maps: [{ key: queryKeys.maps(id), exact: true }, { key: [...queryKeys.maps(id), 'doors'] }],
         mapMarkers: maps('markers'),
         mapStrokes: maps('strokes'),
         // Der Server filtert Markierungen und Zeichnungen der Spieler nach dem Nebel → mitladen
-        mapFog: [{ key: queryKeys.maps(id), exact: true }, ...maps('markers'), ...maps('strokes')],
+        mapFog: [{ key: queryKeys.maps(id), exact: true }, ...maps('markers'), ...maps('strokes'), { key: [...queryKeys.maps(id), 'doors'] }],
         presence: [{ key: queryKeys.presence(id) }],
         spells: [{ key: queryKeys.spells(id) }],
+        sounds: [{ key: queryKeys.sounds(id) }],
     };
     return table[signal.topic] ?? [];
 }

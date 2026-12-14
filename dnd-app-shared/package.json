@@ -1,6 +1,6 @@
 {
   "name": "@tavern/shared",
-  "version": "0.55.0",
+  "version": "0.63.2",
   "private": true,
   "description": "Gemeinsame Typen und Konstanten für Frontend und Backend",
   "main": "dist/index.js",

@@ -27,6 +27,7 @@ export const LIVE_TOPICS = [
     'mapFog',        // Kriegsnebel (`scope` = Karte)
     'presence',      // wer online ist und wo (Karte; für den DM auch Reiter, Bogen, Buch)
     'spells',
+    'sounds',        // Soundboard, laufende Wiedergaben, Geräuschquellen
 ] as const;
 export type LiveTopic = (typeof LIVE_TOPICS)[number];
 
@@ -94,9 +95,23 @@ export interface LiveMarkerDrag {
     y: number;
     /** true = losgelassen (Speichern folgt über die API). */
     end?: boolean;
+    /** Weitere gleichzeitig gezogene Markierungen (Mehrfachauswahl). */
+    others?: { markerId: string; x: number; y: number }[];
     by: string;
 }
-export type LiveTransient = LiveMarkerDrag;
+/** Jemand hat eine Markierung ausgewählt (null = Auswahl aufgehoben); kommt wiederholt, solange die Auswahl besteht. */
+export interface LiveMarkerSelect {
+    kind: 'marker-select';
+    mapId: string;
+    markerId: string | null;
+    /** Mehrfachauswahl: alle ausgewählten Markierungen. */
+    markerIds?: string[];
+    by: string;
+}
+/** So oft wiederholt der Browser eine bestehende Auswahl; ohne Wiederholung verfällt sie bei den anderen nach `LIVE_SELECT_TTL_MS`. */
+export const LIVE_SELECT_REPEAT_MS = 20_000;
+export const LIVE_SELECT_TTL_MS = 45_000;
+export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect;
 
 /** Höchstens so oft schickt der Browser Zwischenstände beim Ziehen (der Server verwirft schnellere). */
 export const LIVE_TRANSIENT_INTERVAL_MS = 100;

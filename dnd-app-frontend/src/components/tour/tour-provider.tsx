@@ -40,6 +40,11 @@ function findAnchor(anchor: string): Element | null {
     return null;
 }
 
+/** driver.js setzt Titel/Text als HTML – Übersetzungen deshalb maskieren. */
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 /**
  * Einführungs-Touren (driver.js). Seiten melden ihre Tour mit `useTourPage()` an; der „?“-Knopf im Header
  * startet die Tour der aktuellen Seite. Beim ersten Besuch startet sie automatisch. Gesehene Touren werden am
@@ -79,7 +84,14 @@ export function TourProvider({ children }: { children: ReactNode }) {
             .filter(step => findAnchor(step.anchor) !== null)
             .map(step => ({
                 element: () => findAnchor(step.anchor) ?? document.body,
-                popover: { title: t(step.title), description: t(step.description), side: step.side },
+                popover: {
+                    // Abzeichen „Optional“/„Empfohlen“ vor dem Titel (Stil `.tavern-tour-badge` in globals.css)
+                    title: (step.badge
+                        ? `<span class="tavern-tour-badge" data-badge="${step.badge}">${escapeHtml(t(step.badge === 'optional' ? 'Optional' : 'Recommended'))}</span>`
+                        : '') + escapeHtml(t(step.title)),
+                    description: escapeHtml(t(step.description)),
+                    side: step.side,
+                },
             }));
         if (steps.length === 0) {
             log.debug('No visible steps for tour', { id: tour.id });

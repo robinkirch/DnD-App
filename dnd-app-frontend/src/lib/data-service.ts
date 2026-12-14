@@ -3,8 +3,9 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import type { SoundState } from '@tavern/shared/schemas';
+import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo } from '@tavern/shared/schemas';
+import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterImportResponseSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
@@ -668,8 +669,61 @@ export async function createMap(campaignId: string, input: { name: string; image
 }
 
 /** Karte ändern (nur DM): Name, Bild (Data-URI), verborgen, Reihenfolge, Stempelgröße, verknüpfte Questbretter (ersetzt alle). */
-export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; hidden?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[] }): Promise<MapInfo> {
+export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; hidden?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[]; vision?: MapVision }): Promise<MapInfo> {
     return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}`), input)).data;
+}
+
+/** Karteneditor: Maßstab, Raster und Wände (nur der DM). */
+export async function getMapScene(campaignId: string, mapId: string): Promise<MapScene> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/scene`))).data;
+}
+
+export async function saveMapScene(campaignId: string, mapId: string, scene: MapScene): Promise<MapScene> {
+    return (await api.put(campaignPath(campaignId, `/maps/${enc(mapId)}/scene`), scene)).data;
+}
+
+// ----------------------------------------------------------------------------- Soundboard & Geräuschquellen (nur DM schreibt)
+
+/** Stand mit Empfangszeit, damit der Browser seine Uhr an die Server-Zeit (`now`) angleichen kann. */
+export type SoundStateWithClock = SoundState & { receivedAt: number };
+
+export async function getSounds(campaignId: string): Promise<SoundStateWithClock> {
+    const data: SoundState = (await api.get(campaignPath(campaignId, '/sounds'))).data;
+    return { ...data, receivedAt: Date.now() };
+}
+
+export async function uploadSound(campaignId: string, input: { name: string; file: string; durationMs?: number | null; loop?: boolean }): Promise<SoundState> {
+    return (await api.post(campaignPath(campaignId, '/sounds'), input)).data;
+}
+
+export async function updateSound(campaignId: string, soundId: string, input: { name?: string; volume?: number; loop?: boolean }): Promise<SoundState> {
+    return (await api.patch(campaignPath(campaignId, `/sounds/${enc(soundId)}`), input)).data;
+}
+
+export async function deleteSound(campaignId: string, soundId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/sounds/${enc(soundId)}`));
+}
+
+export async function playSound(campaignId: string, soundId: string, input: { volume?: number; loop?: boolean } = {}): Promise<SoundState> {
+    return (await api.post(campaignPath(campaignId, `/sounds/${enc(soundId)}/play`), input)).data;
+}
+
+export async function stopSounds(campaignId: string, input: { playbackId?: string; all?: boolean } = {}): Promise<SoundState> {
+    return (await api.post(campaignPath(campaignId, '/sounds/stop'), input)).data;
+}
+
+export interface SoundEmitterInput { soundId?: string; x?: number; y?: number; label?: string | null; radius?: number; volume?: number; loop?: boolean; playing?: boolean }
+
+export async function createSoundEmitter(campaignId: string, mapId: string, input: SoundEmitterInput & { soundId: string; x: number; y: number }): Promise<SoundState> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/sound-emitters`), input)).data;
+}
+
+export async function updateSoundEmitter(campaignId: string, mapId: string, emitterId: string, input: SoundEmitterInput): Promise<SoundState> {
+    return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}/sound-emitters/${enc(emitterId)}`), input)).data;
+}
+
+export async function deleteSoundEmitter(campaignId: string, mapId: string, emitterId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}/sound-emitters/${enc(emitterId)}`));
 }
 
 export async function deleteMap(campaignId: string, mapId: string): Promise<void> {
@@ -717,6 +771,11 @@ export async function createMapStroke(campaignId: string, mapId: string, input: 
 }
 
 /** Striche entfernen (jedes Mitglied, auch fremde). */
+/** Fläche verschieben (`points`) oder sperren/entsperren (`locked`). */
+export async function updateMapStroke(campaignId: string, mapId: string, strokeId: string, input: MapStrokeUpdate): Promise<MapStroke> {
+    return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}/strokes/${enc(strokeId)}`), input)).data;
+}
+
 export async function eraseMapStrokes(campaignId: string, mapId: string, ids: string[]): Promise<void> {
     await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/strokes/erase`), { ids });
 }
@@ -738,6 +797,26 @@ export async function getLivePresence(campaignId: string): Promise<LivePresenceE
 }
 
 /** Zwischenstand beim Ziehen einer Markierung an die anderen weiterreichen (wird nicht gespeichert). */
-export async function sendMarkerDrag(campaignId: string, mapId: string, markerId: string, body: { connectionId: string; x: number; y: number; end?: boolean }): Promise<void> {
+export async function sendMarkerDrag(campaignId: string, mapId: string, markerId: string, body: { connectionId: string; x: number; y: number; end?: boolean; others?: { markerId: string; x: number; y: number }[] }): Promise<void> {
     await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}/drag`), body);
+}
+
+/** Eigene Auswahl einer Markierung melden (null = keine); nur live an die anderen (kleines Bild am Token). */
+export async function sendMarkerSelect(campaignId: string, mapId: string, body: { connectionId: string; markerId: string | null; markerIds?: string[] }): Promise<void> {
+    await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/select`), body);
+}
+
+/** Türen einer Karte (Spieler: nur sichtbare, keine geheimen). */
+export async function getMapDoors(campaignId: string, mapId: string): Promise<MapDoor[]> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/doors`))).data;
+}
+
+/** Tür öffnen/schließen (Spieler in Reichweite der eigenen Figur), DM auch verschließen/geheim. */
+export async function setMapDoor(campaignId: string, mapId: string, wallId: string, body: { state: MapDoorState; secret?: boolean }): Promise<MapDoor> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/doors/${enc(wallId)}`), body)).data;
+}
+
+/** Sichtflächen der Spielerfiguren (nur DM). */
+export async function getMapVision(campaignId: string, mapId: string): Promise<MapVisionInfo> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/vision`))).data;
 }

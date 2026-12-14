@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Trash2 } from 'lucide-react';
+import { BoxSelect, CircleHelp, DraftingCompass, ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_MARKER_COLOR, DEFAULT_STROKE_COLOR, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, isCampaignDm, type Campaign, type MapFogMode, type MapMarkerType, type MapStamp } from '@tavern/shared';
-import type { LivePresenceEntry, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
+import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
+import type { LivePresenceEntry, MapDoor, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
 import type { Quest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -13,9 +13,9 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { thumbnailUrl } from '@/lib/image-url';
 import { handleImageError } from '@/lib/image-expiry';
-import { queryKeys, useInvalidate, useLivePresenceList, useMapMarkers, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
+import { queryKeys, useInvalidate, useLivePresenceList, useMapDoors, useMapMarkers, useMapStrokes, useMapVision, useMaps, useQuestboards } from '@/lib/queries';
 import {
-    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, eraseMapStrokes, sendMarkerDrag, updateMap, updateMapMarker, updateMapSettings,
+    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, eraseMapStrokes, setMapDoor, sendMarkerDrag, sendMarkerSelect, updateMap, updateMapMarker, updateMapStroke, updateMapSettings,
 } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
 import { useLive, useLivePresence } from '@/lib/live/live-context';
@@ -25,8 +25,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { colorOf } from '@/components/dice/dice-faces';
 import { TavernThemeToggle } from '@/components/tavern/tavern-theme';
 import { LiveStatusIcon } from '@/components/live/live-status';
-import { MapCanvas, type MapCanvasHandle, type TableSheet, type TableSides } from './map-canvas';
+import { MapCanvas, type MapCanvasHandle, type MarkerSelector, type TableSheet, type TableSides } from './map-canvas';
 import { MapFormDialog, PlayerStampsDialog } from './map-dialogs';
+import { MapEditor } from './editor/map-editor';
 import { MarkerPanel } from './marker-panel';
 import { DrawToolbar } from './draw-toolbar';
 import { FogToolbar, useMapFog } from './map-fog';
@@ -36,6 +37,9 @@ import { MapQuestList } from './quest-list';
 import { PlayerToken, STAMP_LABELS, StampIcon } from './stamps';
 import { IconPickerDialog } from './icon-picker';
 import { gameIcon } from './game-icons';
+import { SoundControl } from '@/components/sound/sound-provider';
+import { useTour, useTourPage } from '@/components/tour/tour-provider';
+import { SoundEmitterLayer, SoundEmitterPanel, Soundboard, useEmitterMove } from '@/components/sound/sound-map';
 
 const storageKey = (campaignId: string) => `tavern-map:${campaignId}`;
 const readStored = (campaignId: string) => { try { return localStorage.getItem(storageKey(campaignId)); } catch { return null; } };
@@ -88,9 +92,15 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const allowedStamps: MapStamp[] = isDm ? [...MAP_STAMPS] : playerStamps;
 
     const [currentId, setCurrentId] = useState<string | null>(null);
-    const [selectedMarker, setSelectedMarker] = useState<string | null>(null);
+    // Ausgewählte Markierungen (mehrere möglich); `selectedMarker` = genau eine (für das Panel)
+    const [selection, setSelection] = useState<string[]>([]);
+    const selectedMarker = selection.length === 1 ? selection[0] : null;
+    const setSelectedMarker = useCallback((id: string | null) => setSelection(id ? [id] : []), []);
+    const [selectedSound, setSelectedSound] = useState<string | null>(null);
     const [formOpen, setFormOpen] = useState<'create' | 'edit' | null>(null);
     const [stampsOpen, setStampsOpen] = useState(false);
+    // Karteneditor (DM): Karte, die gerade bearbeitet wird
+    const [editorMap, setEditorMap] = useState<MapInfo | null>(null);
     // Eigenes Symbol: Auswahl öffnen, danach in der Kartenmitte setzen
     const [iconPickerOpen, setIconPickerOpen] = useState(false);
     const [toolsShown, setToolsShown] = useState(true);
@@ -119,7 +129,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     }, [highlightedMapId, mapsQuery.isSuccess, isDm, maps, t]);
 
     const current = maps.find(m => m.id === currentId) ?? null;
-    const choose = (mapId: string) => { setCurrentId(mapId); setSelectedMarker(null); writeStored(campaignId, mapId); };
+    // Tour „Karte“ (nur mit geöffneter Karte; im Karteneditor übernimmt dessen eigene Tour)
+    useTourPage('map', { ready: !!current && !editorMap, isDm });
+    const tour = useTour();
+    const choose = (mapId: string) => { setCurrentId(mapId); setSelectedMarker(null); setSelectedSound(null); writeStored(campaignId, mapId); };
 
     // Sprung von außen (Questbrett): Karte wählen, danach die Markierung des Auftrags auswählen
     const [pendingQuest, setPendingQuest] = useState<string | null>(null);
@@ -153,9 +166,50 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const [remoteDrag, setRemoteDrag] = useState<Record<string, { x: number; y: number; end: boolean; at: number }>>({});
     useEffect(() => live.subscribeTransient(message => {
         if (message.kind !== 'marker-drag' || message.mapId !== currentId) return;
-        setRemoteDrag(prev => ({ ...prev, [message.markerId]: { x: message.x, y: message.y, end: !!message.end, at: Date.now() } }));
+        const at = Date.now();
+        setRemoteDrag(prev => {
+            const next = { ...prev, [message.markerId]: { x: message.x, y: message.y, end: !!message.end, at } };
+            for (const o of message.others ?? []) next[o.markerId] = { x: o.x, y: o.y, end: !!message.end, at };
+            return next;
+        });
     }), [live, currentId]);
     useEffect(() => { setRemoteDrag({}); }, [currentId]);
+    // Wer welche Markierung ausgewählt hat (andere): kommt per Live, wiederholt, verfällt ohne Wiederholung.
+    // Ziehen zählt auch als Auswahl.
+    const [remoteSelect, setRemoteSelect] = useState<Record<string, { markerIds: string[]; at: number }>>({});
+    useEffect(() => live.subscribeTransient(message => {
+        if (message.mapId !== currentId) return;
+        if (message.kind === 'marker-select') {
+            setRemoteSelect(prev => {
+                if (!message.markerId) { const { [message.by]: _gone, ...rest } = prev; return rest; }
+                const markerIds = message.markerIds?.length ? message.markerIds : [message.markerId];
+                return { ...prev, [message.by]: { markerIds, at: Date.now() } };
+            });
+        } else if (message.kind === 'marker-drag') {
+            const markerIds = [message.markerId, ...(message.others ?? []).map(o => o.markerId)];
+            setRemoteSelect(prev => ({ ...prev, [message.by]: { markerIds, at: Date.now() } }));
+        }
+    }), [live, currentId]);
+    useEffect(() => { setRemoteSelect({}); }, [currentId]);
+    useEffect(() => {
+        if (Object.keys(remoteSelect).length === 0) return;
+        const timer = setInterval(() => setRemoteSelect(prev => {
+            const keep = Object.entries(prev).filter(([, s]) => Date.now() - s.at < LIVE_SELECT_TTL_MS);
+            return keep.length === Object.keys(prev).length ? prev : Object.fromEntries(keep);
+        }), 5000);
+        return () => clearInterval(timer);
+    }, [remoteSelect]);
+    const selectedBy = useMemo(() => {
+        const people = campaign.invitedUsernames ?? [];
+        const byMarker = new Map<string, MarkerSelector[]>();
+        for (const [username, sel] of Object.entries(remoteSelect)) {
+            if (username === user?.username) continue;
+            const p = people.find(q => q.username === username);
+            const entry: MarkerSelector = { username, name: p?.characterName || username, image: p?.characterImage || p?.avatar, color: colorOf(people, username) };
+            for (const markerId of sel.markerIds) byMarker.set(markerId, [...(byMarker.get(markerId) ?? []), entry]);
+        }
+        return byMarker;
+    }, [remoteSelect, campaign.invitedUsernames, user?.username]);
     useEffect(() => {
         const ids = Object.keys(remoteDrag);
         if (ids.length === 0) return;
@@ -186,18 +240,77 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 
     // Eigenes Ziehen an die anderen weiterreichen (gedrosselt; das Loslassen kommt immer an)
     const dragSent = useRef(0);
-    const reportDrag = useCallback((markerId: string, x: number, y: number, end: boolean) => {
+    const reportDrag = useCallback((markerId: string, x: number, y: number, end: boolean, others?: { markerId: string; x: number; y: number }[]) => {
         if (!live.connectionId || !currentId) return;
         const now = Date.now();
         if (!end && now - dragSent.current < LIVE_TRANSIENT_INTERVAL_MS) return;
         dragSent.current = now;
-        sendMarkerDrag(campaignId, currentId, markerId, { connectionId: live.connectionId, x, y, ...(end ? { end } : {}) }).catch(() => undefined);
+        sendMarkerDrag(campaignId, currentId, markerId, {
+            connectionId: live.connectionId, x, y, ...(end ? { end } : {}), ...(others?.length ? { others } : {}),
+        }).catch(() => undefined);
     }, [live.connectionId, currentId, campaignId]);
     useEffect(() => {
         const done = (markersQuery.data ?? []).filter(m => pending[m.id] && isSettled(pending[m.id], m)).map(m => m.id);
         if (done.length > 0) setPending(prev => Object.fromEntries(Object.entries(prev).filter(([id]) => !done.includes(id))));
     }, [markersQuery.data, pending]);
     const marker = markers.find(m => m.id === selectedMarker) ?? null;
+    // Eigene Auswahl an die anderen melden und wiederholen, solange sie besteht; beim Wechsel/Abwählen aufheben
+    // (Aufheben nur, wenn danach nichts Neues auf derselben Karte gewählt ist – sonst käme es womöglich nach der neuen Auswahl an)
+    const ownSelect = useRef<{ mapId: string } | null>(null);
+    useEffect(() => () => { ownSelect.current = null; }, []);
+    const selectionKey = selection.join(',');
+    useEffect(() => {
+        const connectionId = live.connectionId;
+        const ids = selectionKey ? selectionKey.split(',') : [];
+        ownSelect.current = connectionId && currentId && ids.length > 0 ? { mapId: currentId } : null;
+        if (!connectionId || !currentId || ids.length === 0) return;
+        const mapId = currentId;
+        const send = (markerIds: string[]) => sendMarkerSelect(campaignId, mapId, {
+            connectionId, markerId: markerIds[0] ?? null, ...(markerIds.length > 1 ? { markerIds: markerIds.slice(0, MAX_SELECTED_MARKERS) } : {}),
+        }).catch(() => undefined);
+        void send(ids);
+        const timer = setInterval(() => void send(ids), LIVE_SELECT_REPEAT_MS);
+        return () => {
+            clearInterval(timer);
+            queueMicrotask(() => { if (ownSelect.current?.mapId !== mapId) void send([]); });
+        };
+    }, [selectionKey, currentId, campaignId, live.connectionId]);
+    // Mehrfachauswahl: Umschalten, Rahmen, Escape hebt auf
+    const selectMarker = useCallback((id: string | null, mode?: 'toggle') => {
+        if (id) { setSelectedSound(null); setSelectedStroke(null); }
+        if (mode === 'toggle' && id) {
+            setSelection(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id].slice(-MAX_SELECTED_MARKERS)));
+        } else setSelection(id ? [id] : []);
+    }, []);
+    const selectMany = useCallback((ids: string[], add: boolean) => {
+        if (ids.length > 0) { setSelectedSound(null); setSelectedStroke(null); }
+        setSelection(prev => (add ? [...new Set([...prev, ...ids])] : ids).slice(0, MAX_SELECTED_MARKERS));
+    }, []);
+    useEffect(() => {
+        if (selection.length === 0) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            const el = e.target as HTMLElement | null;
+            if (el?.closest('input,textarea,[role="dialog"],[contenteditable="true"]')) return;
+            setSelection([]);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [selection.length]);
+    // Gelöschte oder nicht mehr sichtbare Markierungen fallen aus der Auswahl
+    useEffect(() => {
+        if (!markersQuery.data || selection.length === 0) return;
+        const known = new Set(markersQuery.data.map(m => m.id));
+        if (selection.some(id => !known.has(id))) setSelection(prev => prev.filter(id => known.has(id)));
+    }, [markersQuery.data, selection]);
+    const multi = useMemo(() => (selection.length > 1 ? markers.filter(m => selection.includes(m.id)) : []), [selection, markers]);
+    // Eigene Spielerfigur (zuletzt bewegte) = Ohr für Geräuschquellen; der DM hört alles voll
+    const listener = useMemo(() => {
+        if (isDm || !user) return null;
+        const own = markers.filter(m => m.type === 'player' && m.ref?.id === user.username).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        return own ? { x: own.x, y: own.y } : null;
+    }, [isDm, user, markers]);
+    const moveEmitter = useEmitterMove(campaignId, currentId ?? '');
     useEffect(() => {
         if (!pendingQuest || !markersQuery.isSuccess) return;
         const target = markers.find(m => m.ref?.type === 'quest' && m.ref.id === pendingQuest);
@@ -255,13 +368,46 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         },
     );
 
+    const removeMany = (targets: MapMarker[]) => showConfirm(
+        t('Delete markers'), t('Really delete {{count}} markers?', { count: targets.length }), t('Markers deleted'),
+        async () => {
+            const done = new Set<string>();
+            try {
+                for (const target of targets) { await deleteMapMarker(campaignId, target.mapId, target.id); done.add(target.id); }
+            } finally {
+                setMarkers(list => list.filter(m => !done.has(m.id)));
+                setSelection(prev => prev.filter(id => !done.has(id)));
+                invalidate(queryKeys.maps(campaignId));
+            }
+        },
+    );
+
+    // Türen aus dem Karteneditor: DM stellt jeden Zustand ein, Spieler öffnen/schließen in Reichweite ihrer Figur
+    const doorsQuery = useMapDoors(campaignId, currentId);
+    const doorsKey = currentId ? queryKeys.mapDoors(campaignId, currentId) : null;
+    const changeDoor = async (door: MapDoor, state: MapDoorState, secret?: boolean) => {
+        if (!currentId || !doorsKey) return;
+        if (!isDm && door.state === 'locked') { toast({ title: t('The door is locked') }); return; }
+        const previous = queryClient.getQueryData<MapDoor[]>(doorsKey);
+        queryClient.setQueryData<MapDoor[]>(doorsKey, list => list?.map(d => (d.id === door.id ? { ...d, state, secret: secret ?? d.secret } : d)));
+        try {
+            await setMapDoor(campaignId, currentId, door.id, secret === undefined ? { state } : { state, secret });
+        } catch (error) {
+            queryClient.setQueryData(doorsKey, previous);
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+        } finally {
+            invalidate(doorsKey);
+            invalidate(queryKeys.maps(campaignId));
+        }
+    };
+
     // Zeichnungen: jeder malt und radiert (auch fremde Striche), „Alles löschen“ nur der DM.
     // Eigene, noch nicht vom Server gelieferte Striche und lokal radierte IDs werden mit dem Serverstand verrechnet –
     // so kann eine regelmäßige Abfrage einen gerade gemalten Strich nie wieder verschwinden lassen.
     const [chosenTool, setTool] = useState<MapTool>('move');
     // Nebel-Werkzeuge gibt es nur auf Karten mit Nebel
     const tool: MapTool = chosenTool.startsWith('fog') && !current?.fog ? 'move' : chosenTool;
-    const [pen, setPen] = useState<PenSettings>({ color: DEFAULT_STROKE_COLOR, width: 'medium' });
+    const [pen, setPen] = useState<PenSettings>({ color: DEFAULT_STROKE_COLOR, width: 'medium', breadth: DEFAULT_SHAPE_BREADTH });
     // Eigene Striche dieser Sitzung (für „Rückgängig“); noch nicht gespeicherte mit vorläufiger ID `tmp-…`
     const [myStrokes, setMyStrokes] = useState<string[]>([]);
     const [localStrokes, setLocalStrokes] = useState<MapStroke[]>([]);
@@ -277,11 +423,36 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         const known = new Set(server.map(s => s.id));
         setLocalStrokes(list => (list.some(s => known.has(s.id)) ? list.filter(s => !known.has(s.id)) : list));
     }, [strokesQuery.data]);
+    // Eigene Änderungen an Flächen (Lage, Sperre) liegen über dem Serverstand, bis dieser sie enthält
+    const [strokePatch, setStrokePatch] = useState<Record<string, { points?: number[]; locked?: boolean }>>({});
+    const [selectedStroke, setSelectedStroke] = useState<string | null>(null);
+    useEffect(() => { setStrokePatch({}); setSelectedStroke(null); }, [currentId]);
+    useEffect(() => {
+        const server = strokesQuery.data;
+        if (!server) return;
+        const done = Object.entries(strokePatch).filter(([id, patch]) => {
+            const s = server.find(x => x.id === id);
+            return !s || ((patch.points === undefined || patch.points.every((v, i) => Math.abs(v - s.points[i]) < 1e-6)) && (patch.locked === undefined || patch.locked === s.locked));
+        }).map(([id]) => id);
+        if (done.length > 0) setStrokePatch(prev => Object.fromEntries(Object.entries(prev).filter(([id]) => !done.includes(id))));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [strokesQuery.data]);
     const strokes = useMemo(() => {
         const server = strokesQuery.data ?? [];
         const known = new Set(server.map(s => s.id));
-        return [...server, ...localStrokes.filter(s => !known.has(s.id))].filter(s => !hiddenStrokes.has(s.id));
-    }, [strokesQuery.data, localStrokes, hiddenStrokes]);
+        return [...server, ...localStrokes.filter(s => !known.has(s.id))].filter(s => !hiddenStrokes.has(s.id)).map(s => (strokePatch[s.id] ? { ...s, ...strokePatch[s.id] } : s));
+    }, [strokesQuery.data, localStrokes, hiddenStrokes, strokePatch]);
+    const patchStroke = async (strokeId: string, patch: { points?: number[]; locked?: boolean }) => {
+        if (!currentId || strokeId.startsWith('tmp-')) return;
+        setStrokePatch(prev => ({ ...prev, [strokeId]: { ...prev[strokeId], ...patch } }));
+        try {
+            const saved = await updateMapStroke(campaignId, currentId, strokeId, patch);
+            setLocalStrokes(list => list.map(s => (s.id === strokeId ? saved : s)));
+        } catch (error) {
+            setStrokePatch(prev => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== strokeId)));
+            drawFailed(error);
+        }
+    };
     const strokesKey = currentId ? queryKeys.mapStrokes(campaignId, currentId) : null;
     const drawFailed = useCallback((error: unknown) => {
         toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
@@ -292,14 +463,15 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         for (const id of ids) { if (hidden) next.add(id); else next.delete(id); }
         return next;
     });
-    const draw = async (points: number[]) => {
+    /** Freihand-Strich oder Fläche (`shape`, Start und Ende in `points`). */
+    const draw = async (points: number[], shape: MapShape | null = null, breadth: number | null = null) => {
         if (!currentId) return;
         const mapId = currentId;
         const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         setMyStrokes(ids => [...ids, tempId]);
-        setLocalStrokes(list => [...list, { id: tempId, mapId, color: pen.color, width: pen.width, points, creatorName: '', mine: true, createdAt: Date.now() }]);
+        setLocalStrokes(list => [...list, { id: tempId, mapId, color: pen.color, width: pen.width, points, shape, breadth, creatorName: '', mine: true, locked: false, createdAt: Date.now() }]);
         try {
-            const saved = await createMapStroke(campaignId, mapId, { color: pen.color, width: pen.width, points });
+            const saved = await createMapStroke(campaignId, mapId, { color: pen.color, width: pen.width, points, ...(shape ? { shape, breadth } : {}) });
             setLocalStrokes(list => list.map(s => (s.id === tempId ? saved : s)));
             if (erasedTemps.current.delete(tempId)) {
                 // Schon wieder radiert/zurückgenommen, bevor der Server geantwortet hat
@@ -330,7 +502,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         }
     };
     const undo = () => {
-        const present = myStrokes.filter(id => strokes.some(s => s.id === id));
+        const present = myStrokes.filter(id => strokes.some(s => s.id === id && !s.locked));
         const lastId = present[present.length - 1];
         if (lastId) void erase([lastId]);
         else setMyStrokes([]);
@@ -349,7 +521,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Kriegsnebel (nur DM). Aufdecken lässt sich bei den Spielern nicht zurücknehmen → vor den großen Schritten nachfragen
     const [fogBrush, setFogBrush] = useState(0.08);
     const { fog, paint: paintFog } = useMapFog(campaignId, current, isDm, error => toast({ title: t('Error'), description: errorText(error), variant: 'destructive' }));
-    const { imageUrl, playerFog } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
+    const { imageUrl, playerFog, dim } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
     const toggleFog = () => {
         if (!current) return;
         if (!current.fog) { void run(() => updateMap(campaignId, current.id, { fog: true })); return; }
@@ -358,6 +530,14 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             await invalidate(queryKeys.maps(campaignId));
         });
     };
+    // Automatische Sicht: Ein/Aus und abgetrennte Spieler (DM); Sichtflächen zum Anzeigen
+    const vision: MapVision = current?.vision ?? DEFAULT_MAP_VISION;
+    const [showSight, setShowSight] = useState(false);
+    const sightQuery = useMapVision(campaignId, current?.id ?? null, current?.sightKey ?? '', isDm && vision.enabled && showSight);
+    const sight = useMemo(() => (isDm && vision.enabled && showSight ? (sightQuery.data?.tokens ?? []).map(token => token.polygon) : undefined),
+        [isDm, vision.enabled, showSight, sightQuery.data]);
+    const visionPlayers = (campaign.invitedUsernames ?? []).filter(p => !isCampaignDm(campaign, p.username)).map(p => ({ username: p.username, name: p.characterName || p.username }));
+    const changeVision = (next: MapVision) => current && void run(() => updateMap(campaignId, current.id, { vision: next }));
     const fogAll = (mode: MapFogMode) => {
         if (mode === 'cover') showConfirm(t('Cover all'), t('Really cover the whole map again?'), t('Map covered'), () => paintFog({ mode, all: true }));
         else showConfirm(t('Reveal all'), t('Really show the whole map to the players?'), t('Map revealed'), () => paintFog({ mode, all: true }));
@@ -407,12 +587,13 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const onQuestKey = (quest: Quest) => { const p = canvas.current?.center(); if (p && questStamp) void place(questStamp, p, questExtra(quest)); };
 
     // DM-Aktionen an der Karte
-    const saveMap = async (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[] }) => {
+    const saveMap = async (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[]; openEditor: boolean }) => {
         if (formOpen === 'edit' && current) {
             await updateMap(campaignId, current.id, { name: input.name, stampSize: input.stampSize, questBoardIds: input.questBoardIds, ...(input.image ? { image: input.image } : {}) });
         } else {
             const created = await createMap(campaignId, { name: input.name, image: input.image!, hidden: input.hidden, fog: input.fog, stampSize: input.stampSize, questBoardIds: input.questBoardIds });
             choose(created.id);
+            if (input.openEditor) setEditorMap(created);
         }
         await invalidate(queryKeys.maps(campaignId));
     };
@@ -489,13 +670,13 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                 </div>
                 {!standalone && (
                     <Button size="sm" variant="outline" className="ml-auto" asChild>
-                        <a href={`/campaigns/${encodeURIComponent(campaignId)}/map?map=${encodeURIComponent(current.id)}`} target="_blank" rel="noopener" data-testid="map-open-tab">
+                        <a href={`/campaigns/${encodeURIComponent(campaignId)}/map?map=${encodeURIComponent(current.id)}`} target="_blank" rel="noopener" data-testid="map-open-tab" data-tour="map-open-tab">
                             <ExternalLink className="mr-2 h-4 w-4" />{t('Open in new tab')}
                         </a>
                     </Button>
                 )}
                 {isDm && (
-                    <div className="flex flex-wrap gap-2" data-testid="map-dm-tools">
+                    <div className="flex flex-wrap gap-2" data-testid="map-dm-tools" data-tour="map-dm-tools">
                         <Button size="sm" variant={current.id === highlightedMapId ? 'default' : 'outline'} onClick={toggleHighlight} disabled={current.hidden} data-testid="map-highlight">
                             {current.id === highlightedMapId ? <StarOff className="mr-2 h-4 w-4" /> : <Star className="mr-2 h-4 w-4" />}
                             {current.id === highlightedMapId ? t('Stop showing') : t('Show to everyone')}
@@ -507,6 +688,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                             <DropdownMenuTrigger asChild><Button size="sm" variant="outline" aria-label={t('More actions')} title={t('More actions')} data-testid="map-more"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onSelect={() => setFormOpen('edit')} data-testid="map-edit"><Pencil className="mr-2 h-4 w-4" />{t('Edit')}</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setEditorMap(current)} data-testid="map-editor-open"><DraftingCompass className="mr-2 h-4 w-4" />{t('Map editor')}</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setStampsOpen(true)} data-testid="map-player-stamps"><Settings2 className="mr-2 h-4 w-4" />{t('Stamps for players')}</DropdownMenuItem>
                                 <DropdownMenuItem className="text-destructive" onSelect={removeMap} data-testid="map-delete"><Trash2 className="mr-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
                             </DropdownMenuContent>
@@ -543,7 +725,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                     );
                 })}
                 {isDm && (
-                    <button type="button" onClick={() => setFormOpen('create')} data-testid="map-add"
+                    <button type="button" onClick={() => setFormOpen('create')} data-testid="map-add" data-tour="map-add"
                         className={cn('flex w-32 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-sm', standalone ? 'opacity-80 hover:opacity-100' : 'text-muted-foreground hover:border-primary hover:text-foreground cr-mapcard')}>
                         <ImagePlus className="h-6 w-6" />{t('Add map')}
                     </button>
@@ -556,6 +738,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                     <Button variant="ghost" size="icon" className="hidden h-9 w-9 lg:inline-flex" aria-pressed={toolsShown} onClick={() => setToolsShown(!toolsShown)} data-testid="map-toggle-tools"
                         aria-label={toolsShown ? t('Hide tools') : t('Show tools')} title={toolsShown ? t('Hide tools') : t('Show tools')}><PanelsTopLeft className="h-4 w-4" /></Button>
                     {/* Live-Verbindung direkt neben hell/dunkel */}
+                    <SoundControl />
+                    {/* Kartentisch hat keine Kopfzeile mit „?“ */}
+                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => tour.start('map')} data-testid="map-help"
+                        aria-label={t('Help & tour')} title={t('Help & tour')}><CircleHelp className="h-4 w-4" /></Button>
                     <LiveStatusIcon />
                     <TavernThemeToggle />
                 </div>
@@ -585,9 +771,9 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                         <StampIcon stamp={stamp} size={28} /><span className="lg:sr-only">{t(STAMP_LABELS[stamp])}</span>
                                     </button>
                                 ))}
-                            {players.length > 0 && <p className="col-span-full mt-2 text-xs font-semibold text-muted-foreground">{t('Players')}</p>}
-                            {players.map(player => (
-                                <button key={player.username} type="button"
+                            {players.length > 0 && <p className="col-span-full mt-2 text-xs font-semibold text-muted-foreground" >{t('Players')}</p>}
+                            {players.map((player, i) => (
+                                <button key={player.username} type="button" data-tour={i === 0 ? 'map-players' : undefined}
                                     onPointerDown={e => startDrag(e, size => <PlayerToken name={player.name} image={player.image} color={player.color} size={size} />, true, point => placePlayer(player, point))}
                                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); placePlayer(player, canvas.current?.center()); } }}
                                     data-testid="map-player" data-username={player.username} title={player.name}
@@ -599,7 +785,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                         </div>
                         <div className={cn('min-w-0', standalone ? 'isolate flex flex-col gap-2 lg:absolute lg:inset-0 lg:block' : 'space-y-2')}>
                             <div className={standalone ? cn('flex flex-col gap-2 lg:pointer-events-none lg:absolute lg:left-[174px] lg:top-3 lg:z-20 lg:flex-row lg:flex-wrap lg:items-start lg:[&>*]:pointer-events-auto lg:[&>*]:shadow-lg',
-                                questList || marker ? 'lg:right-[312px]' : 'lg:right-16', !toolsShown && 'lg:hidden') : 'space-y-2'}>
+                                questList || marker || selectedSound ? 'lg:right-[312px]' : 'lg:right-16', !toolsShown && 'lg:hidden') : 'flex flex-wrap items-start gap-2'}>
                             <DrawToolbar
                                 tool={tool}
                                 onTool={setTool}
@@ -610,38 +796,80 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 isDm={isDm}
                                 hasStrokes={strokes.length > 0}
                                 onClear={clearAll}
+                                scale={current.scale}
                             />
                             {isDm && <FogToolbar enabled={current.fog} onToggle={toggleFog} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll}
+                                vision={vision} onVision={changeVision} players={visionPlayers} showSight={showSight} onShowSight={setShowSight}
                                 key={`fog-${current.id}`} style={current.fogStyle} image={current.image} onStyle={fogStyle => void run(() => updateMap(campaignId, current.id, { fogStyle }))} />}
+                            {isDm && <Soundboard campaignId={campaignId} mapId={current.id} onPlaceStart={(e, icon, onDrop) => startDrag(e, icon, true, onDrop)} />}
                             </div>
                             <MapCanvas
                                 key={current.id}
                                 ref={canvas}
                                 imageUrl={imageUrl}
                                 stampSize={current.stampSize}
+                                scale={current.scale}
+                                grid={current.grid}
                                 className={standalone ? 'h-[75dvh] lg:h-full lg:rounded-none lg:border-0' : undefined}
                                 table={insets}
                                 sheet={sheet}
                                 sides={sides}
                                 markers={markers}
-                                selectedId={selectedMarker}
-                                onSelect={setSelectedMarker}
-                                onMove={(id, x, y) => change(id, { x, y })}
+                                selectedIds={selection}
+                                onSelect={selectMarker}
+                                onSelectMany={selectMany}
+                                doors={doorsQuery.data}
+                                doorMode={isDm ? 'dm' : 'player'}
+                                onDoor={(door, state, secret) => void changeDoor(door, state, secret)}
+                                onMove={(id, x, y, facing) => change(id, facing === undefined ? { x, y } : { x, y, facing })}
+                                onRotate={(id, facing) => change(id, { facing })}
                                 onDragging={reportDrag}
                                 movingIds={movingIds}
+                                selectedBy={selectedBy}
+                                vision={vision.enabled}
+                                sight={sight}
+                                dim={dim}
                                 strokes={strokes}
                                 tool={tool}
                                 pen={pen}
                                 onDraw={points => void draw(points)}
+                                selectedStrokeId={selectedStroke}
+                                onSelectStroke={id => { setSelectedStroke(id); if (id) { setSelectedMarker(null); setSelectedSound(null); } }}
+                                onStrokeMove={(id, points) => void patchStroke(id, { points })}
+                                onStrokeLock={(id, locked) => void patchStroke(id, { locked })}
+                                canLockStroke={s => isDm || s.mine}
+                                onShape={(shape, points, breadth) => void draw(points, shape, breadth)}
                                 onErase={ids => void erase(ids)}
                                 fog={fog}
                                 playerFog={playerFog}
                                 fogBrush={fogBrush}
                                 onFog={(mode, points) => void paintFog({ mode, width: fogBrush, points })}
+                                overlay={view => (
+                                    <SoundEmitterLayer view={view} mapId={current.id} isDm={isDm} selectedId={selectedSound} listener={listener}
+                                        onSelect={id => { setSelectedSound(id); if (id) setSelectedMarker(null); }} onMove={moveEmitter} />
+                                )}
                             />
                         </div>
                         <div className={cn('flex min-w-0 flex-col gap-4', standalone && 'lg:absolute lg:right-14 lg:top-3 lg:z-10 lg:max-h-[calc(100%-1.5rem)] lg:w-60 lg:overflow-y-auto')}>
-                        <div className={cn(standalone && !marker && 'lg:hidden')}>
+                        {isDm && selectedSound && (
+                            <SoundEmitterPanel campaignId={campaignId} mapId={current.id} emitterId={selectedSound} onClose={() => setSelectedSound(null)} />
+                        )}
+                        {multi.length > 1 && (
+                            <div className="space-y-2 rounded-lg border bg-card p-3 text-sm shadow-sm" data-testid="map-multi-select" data-count={multi.length}>
+                                <p className="flex items-center gap-2 font-semibold" title={t('Drag one of them to move all. Shift + click adds or removes a marker, Esc clears the selection.')}>
+                                    <BoxSelect className="h-4 w-4" />{t('{{count}} markers selected', { count: multi.length })}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button size="sm" variant="outline" onClick={() => setSelection([])} data-testid="map-multi-clear">{t('Clear selection')}</Button>
+                                    {multi.some(m => m.editable) && (
+                                        <Button size="sm" variant="destructive" onClick={() => removeMany(multi.filter(m => m.editable))} data-testid="map-multi-delete">
+                                            <Trash2 className="mr-1 h-4 w-4" />{t('Delete ({{count}})', { count: multi.filter(m => m.editable).length })}
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                        <div className={cn(standalone && !marker && 'lg:hidden', (selectedSound || multi.length > 1) && !marker && 'hidden')}>
                         <MarkerPanel
                             campaignId={campaignId}
                             marker={marker}
@@ -666,6 +894,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                 </div>
             )}
             <MapFormDialog campaignId={campaignId} open={formOpen !== null} onOpenChange={open => !open && setFormOpen(null)} map={formOpen === 'edit' ? current : null} samplePlayer={players[0]} onSubmit={saveMap} />
+            {isDm && (
+                <MapEditor campaignId={campaignId} map={editorMap ? maps.find(m => m.id === editorMap.id) ?? editorMap : null} open={!!editorMap} onOpenChange={open => { if (!open) setEditorMap(null); }}
+                    onStampSize={async stampSize => { if (editorMap) await run(() => updateMap(campaignId, editorMap.id, { stampSize }), t('Stamp size adjusted')); }} />
+            )}
             <PlayerStampsDialog open={stampsOpen} onOpenChange={setStampsOpen} value={playerStamps}
                 onSave={stamps => run(() => updateMapSettings(campaignId, { playerStamps: stamps }), t('Saved'))} />
             {confirmDialog}

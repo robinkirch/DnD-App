@@ -4697,6 +4697,106 @@
             "items": {
               "type": "string"
             }
+          },
+          "scale": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "ft"
+                ]
+              },
+              "widthUnits": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "aspect": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 20
+              }
+            },
+            "required": [
+              "unit",
+              "widthUnits",
+              "aspect"
+            ]
+          },
+          "grid": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "show": {
+                "type": "boolean"
+              },
+              "size": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100000
+              },
+              "offsetX": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "offsetY": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "show",
+              "size",
+              "offsetX",
+              "offsetY",
+              "color",
+              "opacity"
+            ]
+          },
+          "wallCount": {
+            "type": "number"
+          },
+          "vision": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "separated": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "maxItems": 100
+              }
+            },
+            "required": [
+              "enabled",
+              "separated"
+            ]
+          },
+          "sightKey": {
+            "type": "string"
           }
         },
         "required": [
@@ -4711,7 +4811,12 @@
           "fogStyle",
           "markerCount",
           "questBoardIds",
-          "questIds"
+          "questIds",
+          "scale",
+          "grid",
+          "wallCount",
+          "vision",
+          "sightKey"
         ]
       },
       "MapsResponse": {
@@ -4804,6 +4909,106 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "scale": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "m",
+                        "ft"
+                      ]
+                    },
+                    "widthUnits": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000000
+                    },
+                    "aspect": {
+                      "type": "number",
+                      "minimum": 0.05,
+                      "maximum": 20
+                    }
+                  },
+                  "required": [
+                    "unit",
+                    "widthUnits",
+                    "aspect"
+                  ]
+                },
+                "grid": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "show": {
+                      "type": "boolean"
+                    },
+                    "size": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 100000
+                    },
+                    "offsetX": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "offsetY": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "opacity": {
+                      "type": "number",
+                      "minimum": 0.05,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "show",
+                    "size",
+                    "offsetX",
+                    "offsetY",
+                    "color",
+                    "opacity"
+                  ]
+                },
+                "wallCount": {
+                  "type": "number"
+                },
+                "vision": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "separated": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "maxItems": 100
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "separated"
+                  ]
+                },
+                "sightKey": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -4818,7 +5023,12 @@
                 "fogStyle",
                 "markerCount",
                 "questBoardIds",
-                "questIds"
+                "questIds",
+                "scale",
+                "grid",
+                "wallCount",
+                "vision",
+                "sightKey"
               ]
             }
           },
@@ -4924,8 +5134,79 @@
           "editable": {
             "type": "boolean"
           },
+          "movable": {
+            "type": "boolean"
+          },
+          "playersMove": {
+            "type": "boolean"
+          },
           "underFog": {
             "type": "boolean"
+          },
+          "facing": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sight": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "distance": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "ft"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "template",
+                  "default",
+                  "override"
+                ]
+              },
+              "base": {
+                "type": "object",
+                "properties": {
+                  "distance": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "m",
+                      "ft"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "template",
+                      "default"
+                    ]
+                  }
+                },
+                "required": [
+                  "distance",
+                  "unit",
+                  "source"
+                ]
+              }
+            },
+            "required": [
+              "distance",
+              "unit",
+              "source",
+              "base"
+            ]
           },
           "ref": {
             "type": [
@@ -4988,7 +5269,11 @@
           "creatorName",
           "mine",
           "editable",
+          "movable",
+          "playersMove",
           "underFog",
+          "facing",
+          "sight",
           "ref",
           "updatedAt"
         ]
@@ -5001,11 +5286,70 @@
           },
           "image": {
             "type": "string"
+          },
+          "explored": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dim": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "version",
           "image"
+        ]
+      },
+      "MapVision": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "markerId": {
+                  "type": "string"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "separated": {
+                  "type": "boolean"
+                },
+                "polygon": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "markerId",
+                "username",
+                "separated",
+                "polygon"
+              ]
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "tokens"
         ]
       },
       "MapStroke": {
@@ -5034,10 +5378,32 @@
               "type": "number"
             }
           },
+          "shape": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cone",
+              "circle",
+              "triangle",
+              "line",
+              null
+            ]
+          },
+          "breadth": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "creatorName": {
             "type": "string"
           },
           "mine": {
+            "type": "boolean"
+          },
+          "locked": {
             "type": "boolean"
           },
           "createdAt": {
@@ -5050,9 +5416,451 @@
           "color",
           "width",
           "points",
+          "shape",
+          "breadth",
           "creatorName",
           "mine",
+          "locked",
           "createdAt"
+        ]
+      },
+      "MapDoor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "a": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "b": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "c": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "open",
+              "locked"
+            ]
+          },
+          "secret": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "a",
+          "b",
+          "c",
+          "state",
+          "secret"
+        ]
+      },
+      "MapScene": {
+        "type": "object",
+        "properties": {
+          "scale": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "ft"
+                ]
+              },
+              "widthUnits": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "aspect": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 20
+              }
+            },
+            "required": [
+              "unit",
+              "widthUnits",
+              "aspect"
+            ]
+          },
+          "grid": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "show": {
+                "type": "boolean"
+              },
+              "size": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100000
+              },
+              "offsetX": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "offsetY": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "show",
+              "size",
+              "offsetX",
+              "offsetY",
+              "color",
+              "opacity"
+            ]
+          },
+          "walls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "wall",
+                    "low",
+                    "door",
+                    "window"
+                  ]
+                },
+                "a": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  ]
+                },
+                "b": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  ]
+                },
+                "c": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 2
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -1,
+                      "maximum": 2
+                    }
+                  ]
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "sill": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "door": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "closed",
+                        "open",
+                        "locked"
+                      ]
+                    },
+                    "secret": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "secret"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "a",
+                "b"
+              ]
+            },
+            "maxItems": 4000
+          }
+        },
+        "required": [
+          "scale",
+          "grid",
+          "walls"
+        ]
+      },
+      "SoundState": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "number"
+          },
+          "sounds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "mime": {
+                  "type": "string"
+                },
+                "sizeBytes": {
+                  "type": "number"
+                },
+                "durationMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "volume": {
+                  "type": "number"
+                },
+                "loop": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "url",
+                "mime",
+                "sizeBytes",
+                "durationMs",
+                "volume",
+                "loop"
+              ]
+            }
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "playbacks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "soundId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "loop": {
+                  "type": "boolean"
+                },
+                "volume": {
+                  "type": "number"
+                },
+                "durationMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "startedAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "soundId",
+                "name",
+                "url",
+                "loop",
+                "volume",
+                "durationMs",
+                "startedAt"
+              ]
+            }
+          },
+          "emitters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "mapId": {
+                  "type": "string"
+                },
+                "soundId": {
+                  "type": "string"
+                },
+                "soundName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "type": "number"
+                },
+                "volume": {
+                  "type": "number"
+                },
+                "loop": {
+                  "type": "boolean"
+                },
+                "durationMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "playing": {
+                  "type": "boolean"
+                },
+                "startedAt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "mapId",
+                "soundId",
+                "soundName",
+                "url",
+                "x",
+                "y",
+                "label",
+                "radius",
+                "volume",
+                "loop",
+                "durationMs",
+                "playing",
+                "startedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "now",
+          "sounds",
+          "usedBytes",
+          "playbacks",
+          "emitters"
         ]
       },
       "LivePresence": {
@@ -13387,6 +14195,27 @@
                       "maxLength": 255
                     },
                     "maxItems": 50
+                  },
+                  "vision": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "separated": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "maxItems": 100
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "separated"
+                    ]
                   }
                 }
               }
@@ -13478,6 +14307,355 @@
         "responses": {
           "204": {
             "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/scene": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Szene einer Karte (Maßstab, Raster, Wände)",
+        "description": "Nur der DM. Maßstab und Raster stehen für alle auch in der Kartenliste; die Wände bekommen Spieler nicht.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapScene"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Szene einer Karte speichern (Karteneditor)",
+        "description": "Nur der DM. Ersetzt Maßstab, Raster und alle Wände. Ein Raster braucht einen Maßstab (sonst 400). Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scale": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      },
+                      "widthUnits": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000000
+                      },
+                      "aspect": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 20
+                      }
+                    },
+                    "required": [
+                      "unit",
+                      "widthUnits",
+                      "aspect"
+                    ]
+                  },
+                  "grid": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "show": {
+                        "type": "boolean"
+                      },
+                      "size": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 100000
+                      },
+                      "offsetX": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "offsetY": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      "opacity": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "show",
+                      "size",
+                      "offsetX",
+                      "offsetY",
+                      "color",
+                      "opacity"
+                    ]
+                  },
+                  "walls": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 32
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "wall",
+                            "low",
+                            "door",
+                            "window"
+                          ]
+                        },
+                        "a": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          ]
+                        },
+                        "b": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          ]
+                        },
+                        "c": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": -1,
+                              "maximum": 2
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -1,
+                              "maximum": 2
+                            }
+                          ]
+                        },
+                        "height": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "sill": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "door": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "closed",
+                                "open",
+                                "locked"
+                              ]
+                            },
+                            "secret": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "secret"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "a",
+                        "b"
+                      ]
+                    },
+                    "maxItems": 4000
+                  }
+                },
+                "required": [
+                  "scale",
+                  "grid",
+                  "walls"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapScene"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           },
           "401": {
             "description": "Nicht angemeldet / Token abgelaufen",
@@ -13697,6 +14875,41 @@
                       "null"
                     ],
                     "pattern": "^[a-z0-9-]{1,64}$"
+                  },
+                  "playersMove": {
+                    "type": "boolean"
+                  },
+                  "facing": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -360,
+                    "maximum": 360
+                  },
+                  "sightOverride": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distance",
+                      "unit"
+                    ]
                   }
                 },
                 "required": [
@@ -13768,7 +14981,7 @@
           "Maps"
         ],
         "summary": "Markierung ändern oder verschieben",
-        "description": "DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit.",
+        "description": "DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). `sightOverride` nur DM und nur an Spielerfiguren (null = wieder aus der Spielvorlage). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit. Spielerfiguren und vom DM freigegebene Markierungen (`playersMove`, setzt nur der DM) dürfen alle Spieler verschieben (nur `x`/`y`, sonst 403).",
         "security": [
           {
             "bearerAuth": []
@@ -13890,6 +15103,41 @@
                       "null"
                     ],
                     "pattern": "^[a-z0-9-]{1,64}$"
+                  },
+                  "playersMove": {
+                    "type": "boolean"
+                  },
+                  "facing": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -360,
+                    "maximum": 360
+                  },
+                  "sightOverride": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distance",
+                      "unit"
+                    ]
                   }
                 }
               }
@@ -14029,7 +15277,7 @@
           "Maps"
         ],
         "summary": "Zwischenstand beim Ziehen einer Markierung",
-        "description": "Wird nicht gespeichert, nur über die Live-Verbindung an die anderen weitergereicht (`event: transient`, `kind: marker-drag`). Wer die Markierung ändern darf (DM oder Ersteller). Spieler bekommen nichts von verborgenen Karten, „nur DM“-Markierungen und Markierungen des DM auf Karten mit Nebel. Zu schnelle Nachrichten werden verworfen. Das Loslassen speichert wie bisher per PATCH.",
+        "description": "Wird nicht gespeichert, nur über die Live-Verbindung an die anderen weitergereicht (`event: transient`, `kind: marker-drag`). Wer die Markierung verschieben darf (DM, Ersteller, Spielerfiguren, freigegebene Markierungen). Alle sehen das Ziehen live (Wunsch des Users), Spieler aber nichts von verborgenen Karten und „nur DM“-Markierungen; Markierungen, die ein Spieler nicht kennt, zeigt sein Browser nicht. Zu schnelle Nachrichten werden verworfen. Das Loslassen speichert wie bisher per PATCH. Spielerfiguren mit automatischer Sicht: die Sicht wandert im Hintergrund mit (höchstens alle 350 ms, Signale `maps`/`mapFog`), aber nicht mehr, sobald eine Figur in diesem Ziehen schneller als 12 m/s war. Wird sie dann außerhalb der Sicht ihres Spielers losgelassen, bleibt die Sicht beim PATCH stehen (`sightX`/`sightY`), bis sie wieder normal gezogen wird. Zieht der DM, rechnet nichts mit; beim Loslassen im Nebel (für den Spieler der Figur) verliert sie ihre Sicht (`sightOff`), auf Erkundetem/Sichtbarem sieht sie von der neuen Stelle.",
         "security": [
           {
             "bearerAuth": []
@@ -14084,6 +15332,35 @@
                   },
                   "end": {
                     "type": "boolean"
+                  },
+                  "others": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "markerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "x": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "markerId",
+                        "x",
+                        "y"
+                      ]
+                    },
+                    "maxItems": 50
                   }
                 },
                 "required": [
@@ -14142,13 +15419,301 @@
         }
       }
     },
+    "/campaigns/{campaignId}/maps/{mapId}/select": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Ausgewählte Markierung melden",
+        "description": "Wird nicht gespeichert: geht über die Live-Verbindung an die anderen (`event: transient`, `kind: marker-select`), die am Token das kleine Bild des Auswählenden zeigen. `markerId: null` = Auswahl aufgehoben. Der Browser wiederholt es, solange die Auswahl besteht (sonst verfällt sie). Spieler bekommen nichts von verborgenen Karten und „nur DM“-Markierungen.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "markerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "markerIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "connectionId",
+                  "markerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/doors": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Türen einer Karte",
+        "description": "Türen aus dem Karteneditor mit Zustand. DM: alle (auch geheime). Spieler: keine geheimen und keine, die ganz im Nebel liegen (geprüft an Punkten auf und neben der Tür, `doorSamples`; Erkundetes zählt als sichtbar). Andere Wände bekommen Spieler nie.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapDoor"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/doors/{wallId}": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Tür öffnen, schließen, verschließen",
+        "description": "DM: jeder Zustand (`open`, `closed`, `locked`) und `secret`. Spieler: nur `open`/`closed`, nur sichtbare, nicht verschlossene Türen (sonst 403) und nur, wenn eine eigene Spielerfigur höchstens 3 m entfernt steht (ohne Maßstab 0.06 der Kartenbreite; sonst 403). Die automatische Sicht rechnet danach neu. Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "wallId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "closed",
+                      "open",
+                      "locked"
+                    ]
+                  },
+                  "secret": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapDoor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/maps/{mapId}/fog": {
       "get": {
         "tags": [
           "Maps"
         ],
         "summary": "Form des Kriegsnebels einer Karte",
-        "description": "PNG als Data-URI, Deckkraft = Nebel. Alle Mitglieder: Spieler zeichnen damit den animierten Nebel über das Kartenbild, in dem der Nebel schon eingerechnet ist.",
+        "description": "PNG als Data-URI, Deckkraft = gesetzt. DM: `image` = Nebel (durchsichtig = sichtbar), dazu `explored` und `locked`. Spieler: `image` = was für sie Nebel ist (nie Gesehenes, Gesperrtes) – damit zeichnen sie den animierten Nebel über das Kartenbild, in dem er schon eingerechnet ist; `dim` = erkundet, aber gerade nicht sichtbar (abgedunkelt, Markierungen fehlen dort).",
         "security": [
           {
             "bearerAuth": []
@@ -14209,8 +15774,8 @@
         "tags": [
           "Maps"
         ],
-        "summary": "Kriegsnebel malen oder entfernen (nur DM)",
-        "description": "`mode: cover|reveal` mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.",
+        "summary": "Kriegsnebel malen (nur DM)",
+        "description": "`mode`: `cover` = Nebel, `explore` = erkundet (Karte sichtbar, Markierungen nicht), `reveal` = sichtbar, `lock` = gesperrt (bleibt Nebel, auch in Sicht einer Figur). Mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -14244,7 +15809,9 @@
                     "type": "string",
                     "enum": [
                       "cover",
-                      "reveal"
+                      "reveal",
+                      "explore",
+                      "lock"
                     ]
                   },
                   "all": {
@@ -14290,6 +15857,80 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/vision": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Sichtflächen der Spielerfiguren (nur DM)",
+        "description": "Je Spielerfigur ein Vieleck (Kartenkoordinaten, flach) und ob der Spieler abgetrennt ist. Ohne Nebel oder ohne automatische Sicht leer.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapVision"
                 }
               }
             }
@@ -14398,7 +16039,7 @@
           "Maps"
         ],
         "summary": "Strich zeichnen",
-        "description": "Jedes Mitglied. Punkte relativ zur Karte (0–1), werden auf 4 Nachkommastellen gerundet. Höchstens 2000 Striche je Karte. Nicht im Protokoll.",
+        "description": "Jedes Mitglied. Punkte relativ zur Karte (0–1), werden auf 4 Nachkommastellen gerundet. Fläche statt Freihand: `shape` (cone, circle, triangle, line) mit Start und Ende, bei `line` die Breite `breadth`. Höchstens 2000 Striche je Karte. Nicht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -14449,6 +16090,27 @@
                     },
                     "minItems": 4,
                     "maxItems": 3000
+                  },
+                  "shape": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "cone",
+                      "circle",
+                      "triangle",
+                      "line",
+                      null
+                    ]
+                  },
+                  "breadth": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0.001,
+                    "maximum": 0.5
                   }
                 },
                 "required": [
@@ -14569,13 +16231,139 @@
         }
       }
     },
+    "/campaigns/{campaignId}/maps/{mapId}/strokes/{strokeId}": {
+      "patch": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Strich verschieben oder sperren",
+        "description": "`points` = neue Lage mit gleicher Anzahl Punkte (jedes Mitglied, nur wenn nicht gesperrt, sonst 409). `locked` sperrt/entsperrt (Ersteller oder DM, sonst 403). Gesperrte Striche lassen sich weder verschieben noch radieren; „Alles löschen“ des DM entfernt auch sie. Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "strokeId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "minItems": 4,
+                    "maxItems": 3000
+                  },
+                  "locked": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapStroke"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/maps/{mapId}/strokes/erase": {
       "post": {
         "tags": [
           "Maps"
         ],
         "summary": "Striche entfernen",
-        "description": "Jedes Mitglied, auch fremde Striche (Radierer, Rückgängig). Unbekannte IDs werden ignoriert. Nicht im Protokoll.",
+        "description": "Jedes Mitglied, auch fremde Striche (Radierer, Rückgängig). Unbekannte und gesperrte IDs werden ignoriert. Nicht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -14660,13 +16448,904 @@
         }
       }
     },
+    "/campaigns/{campaignId}/sounds": {
+      "get": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Soundboard und Geräuschquellen",
+        "description": "DM: Bibliothek, laufende Wiedergaben und alle Geräuschquellen. Spieler: keine Bibliothek, nur Laufendes (Geräuschquellen nur auf sichtbaren Karten, ohne Namen des Sounds). `now` = Server-Zeit (ms) zum Ausgleich der Uhr; abspielen ab `now - startedAt`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Sound hochladen",
+        "description": "Nur der DM. Audiodatei als Data-URI (MP3, OGG, WAV, WebM, M4A, FLAC; höchstens 10 MB, je Kampagne 100 Sounds und 250 MB). Wird unverändert gespeichert, der Typ an den ersten Bytes erkannt. `durationMs` misst der Browser.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "durationMs": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 86400000
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/sounds/{soundId}": {
+      "patch": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Sound ändern",
+        "description": "Nur der DM. Name, Standard-Lautstärke, Schleife (gilt für neue Wiedergaben).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "soundId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Sound löschen",
+        "description": "Nur der DM. Beendet seine Wiedergaben und entfernt seine Geräuschquellen von allen Karten.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "soundId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/sounds/stop": {
+      "post": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Wiedergabe beenden",
+        "description": "Nur der DM. `playbackId` beendet eine Wiedergabe, ohne Angabe alle Wiedergaben des Soundboards; `all` schaltet zusätzlich alle Geräuschquellen aus.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "playbackId": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "all": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/sounds/{soundId}/play": {
+      "post": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Sound für alle abspielen",
+        "description": "Nur der DM. Ohne Ort (überall gleich laut), einmal oder in Schleife (ohne Angabe: Standard des Sounds). Höchstens 20 gleichzeitig.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "soundId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/sound-emitters": {
+      "post": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Geräuschquelle auf die Karte legen",
+        "description": "Nur der DM. Position 0–1, Reichweite `radius` als Anteil der Kartenbreite (Standard 0.25), Schleife (Standard an). `playing: true` startet sofort. Höchstens 100 je Karte.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "soundId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": 0.02,
+                    "maximum": 2
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  },
+                  "playing": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "soundId",
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/sound-emitters/{emitterId}": {
+      "patch": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Geräuschquelle ändern oder schalten",
+        "description": "Nur der DM. `playing: true` startet (auch neu, wenn sie schon lief), `false` schaltet aus. Ein anderer Sound (`soundId`) startet eine laufende Quelle neu. `loop: false` bei einer laufenden Schleife: der aktuelle Durchgang spielt zu Ende (Startzeit wird verschoben), danach ist sie aus.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "emitterId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "soundId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": 0.02,
+                    "maximum": 2
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  },
+                  "playing": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoundState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Geräuschquelle entfernen",
+        "description": "Nur der DM.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "emitterId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/live": {
       "get": {
         "tags": [
           "Live"
         ],
         "summary": "Live-Signale der Kampagne (text/event-stream)",
-        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapFog, presence, spells. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
+        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapFog, presence, spells, sounds. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
         "security": [
           {
             "bearerAuth": []
@@ -18380,6 +21059,79 @@
           },
           "404": {
             "description": "Kein Bild",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sounds/f/{file}": {
+      "get": {
+        "tags": [
+          "Sounds"
+        ],
+        "summary": "Audiodatei abrufen (signierte URL, ohne Token)",
+        "description": "Die URLs stehen in `GET /campaigns/{campaignId}/sounds`. Gültig 24–48 h; danach Daten neu laden. Unterstützt Range-Anfragen (Vorspulen).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Schlüssel inkl. Endung, z. B. `grimoires/g1/campaigns/c1/s1-<hash>.mp3`"
+            },
+            "required": true,
+            "description": "Schlüssel inkl. Endung, z. B. `grimoires/g1/campaigns/c1/s1-<hash>.mp3`",
+            "name": "file",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "exp",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sig",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audiodatei",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Teil der Datei (Range)"
+          },
+          "403": {
+            "description": "Signatur ungültig oder abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Keine Datei",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,4 +1,5 @@
 'use client';
+import { SoundControl, SoundProvider } from '@/components/sound/sound-provider';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -130,6 +131,7 @@ export default function CampaignPage() {
 				campaign={campaign}
 			/>
 			<LiveProvider campaignId={campaign.id} enabled={!!campaign.grimoireId}>
+			<SoundProvider campaignId={campaign.id} enabled={!!campaign.grimoireId}>
 			<DiceOverlayProvider campaignId={campaign.id}>
 			<DiceLogLayout campaignId={campaign.id} enabled={!!campaign.grimoireId}>
 			<div className="min-h-screen flex flex-col">
@@ -250,7 +252,9 @@ export default function CampaignPage() {
 			</div>
 			</DiceLogLayout>
 			{campaign.grimoireId && <DiceButton campaignId={campaign.id} username={user.username} isDm={isCreator} />}
+			<SoundControl floating />
 			</DiceOverlayProvider>
+			</SoundProvider>
 			</LiveProvider>
 		</>
 	);

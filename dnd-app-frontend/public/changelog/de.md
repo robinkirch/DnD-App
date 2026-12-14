@@ -5,6 +5,39 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.67.5 – 2026-12-14
+
+### Neu
+- **Türen auf der Karte:** Türen aus dem Karteneditor erscheinen jetzt auf der Karte (vorher nur im Editor). Spieler öffnen und schließen eine Tür mit einem Klick auf ihr Symbol, wenn ihre Figur höchstens 3 m entfernt steht; verschlossene Türen bleiben zu. Der Spielleiter öffnet, schließt und verschließt jede Tür und macht sie zur **Geheimtür**, die Spieler nicht sehen. Geschlossene Türen versperren die automatische Sicht, offene nicht.
+- **Mehrere Markierungen auswählen:** Mit Umschalt- oder Strg-Klick nimmst du Figuren und Markierungen zur Auswahl hinzu, mit dem neuen Werkzeug „Mehrere auswählen“ (oder Umschalt + Ziehen) ziehst du einen Rahmen. Ziehst du eine davon, bewegen sich alle mit. Esc hebt die Auswahl auf; was du gesetzt hast, kannst du gemeinsam löschen.
+- **Sichtweite am Token (Spielleiter):** Klickst du eine Spielerfigur an, siehst du ihre aktuelle Sichtweite und woher sie kommt. Du kannst sie vorübergehend überschreiben (z. B. Nebel, Dunkelheit) und mit einem Klick zurücksetzen.
+- **Maßband für alle:** Mit dem Lineal-Werkzeug ziehst du eine Strecke und siehst ihre Länge (und die Zahl der Felder, wenn die Karte ein Raster hat). Nur du siehst die Messung.
+- **Flächen bearbeiten:** Im Bewegen-Modus wählst du eine gemalte Fläche per Klick aus, ziehst sie an eine andere Stelle, löschst sie oder **sperrst** sie, damit niemand sie versehentlich verschiebt oder wegradiert. Sperren dürfen der Spielleiter und wer sie gemalt hat.
+- **Automatische Sicht auf Karten (Spielleiter schaltet sie im Nebel-Bereich ein):** Spielerfiguren decken auf, was sie sehen – einen Kegel in Blickrichtung und einen kleineren Kreis um sich. Wände aus dem Karteneditor und geschlossene Türen versperren die Sicht, Fenster und Halbwände nicht. Die Figur schaut nach dem Verschieben in Bewegungsrichtung; ausgewählt lässt sie sich am kleinen Griff drehen. Was alle zusammen sehen, sehen alle. Der Spielleiter kann einzelne Spieler **abtrennen** – sie sehen dann nur ihre eigene Sicht – und sich die Sichtflächen anzeigen lassen. Die Sichtweite kommt aus dem Charakterbogen (D&D: „Sichtweite“, Standard 18 m).
+- **Erkundet, Sichtbar, Gesperrt:** Einmal Gesehenes bleibt **erkundet**: Die Karte ist dort zu sehen, Markierungen aber nicht. Der Spielleiter malt mit vier Pinseln: **Sichtbar** (Spieler sehen alles), **Erkundet**, **Nebel** und **Gesperrt** (bleibt Nebel, auch wenn eine Figur hinschaut).
+- **Flächen zeichnen:** Kegel, Kreis, Dreieck und Strich in deiner Farbe, gestrichelt und halb durchsichtig – für Zauber und Wirkungsbereiche. Beim Ziehen siehst du Länge und Breite (wenn die Karte einen Maßstab hat), beim Strich stellst du die Breite ein.
+- **Wer was ausgewählt hat:** Wählt jemand eine Markierung oder Figur aus oder zieht sie, erscheint oben rechts daran sein kleines Bild.
+- **Soundboard und Geräusche auf der Karte (Spielleiter):** Über „Soundboard“ am Kartentisch lädst du eigene Sounds hoch (MP3, OGG, WAV, M4A, FLAC, je bis 10 MB) und spielst sie für alle ab, einmal oder in Schleife. Ziehst du einen Sound auf die Karte, wird er zur **Geräuschquelle**: ein Lautsprecher-Symbol, das du an- und ausschaltest, verschiebst und beschriftest, mit einstellbarer Reichweite und Lautstärke. Die Spieler sehen laufende Quellen mit **Schallwellen**, die sich bis zur Reichweite ausbreiten, und hören sie umso lauter, je näher ihre Figur ist. „Alles stoppen“ beendet alles auf einmal.
+- **Lautstärke für alle:** Läuft ein Sound, erscheint ein Lautsprecher-Knopf (am Kartentisch oben, sonst unten neben dem Würfel). Dort stellst du deine Lautstärke ein oder schaltest stumm. Blockiert der Browser den Ton, steht dort „Ton aktivieren“ – ein Klick genügt.
+- **Karteneditor (Spielleiter):** Nach dem Hochladen einer Karte öffnet sich auf Wunsch gleich der Karteneditor, später erreichbar über „…“ → „Karteneditor“. Dort legst du den **Maßstab** fest (eine bekannte Strecke ziehen und ihre Länge eingeben, in Metern oder Fuß), blendest ein **Raster** ein (Feldgröße, verschieben, Farbe, Deckkraft; die Spieler sehen es auch) und zeichnest **Wände, Halbwände, Türen und Fenster** ein: als Linienzug, Kurve oder ganzen Raum, mit Magnet an Wand-Enden, 15°-Schritten mit der Umschalttaste und Einrasten am Raster. Türen und Fenster, die du auf eine Wand zeichnest, schneiden sie passend auf. Türen können offen, geschlossen, verschlossen oder geheim sein, Wände bekommen eine Höhe. „Stempel und Figuren = ein Feld“ passt die Stempelgröße an das Raster an. Die Wände sehen die Spieler nicht – sie sind die Grundlage für Sicht und Bewegung auf Kampfkarten, die als Nächstes kommen.
+- **Touren für Karte und Karteneditor:** Beim ersten Öffnen erklärt eine kurze Tour die Karte und den Karteneditor, jederzeit erneut über „?“ (am Kartentisch und im Editor oben). Freiwillige Bereiche wie Raster, Wände, Zeichnen, Nebel und Soundboard sind mit **„Optional“** markiert, der Maßstab mit **„Empfohlen“** – auch direkt im Editor.
+
+### Verbessert
+- **Spielleiter zieht Figuren:** Beim Ziehen durch den Spielleiter wandert die Sicht nicht mit, erst beim Absetzen. Setzt er eine Figur in den Nebel, verliert sie ihren Sichtkegel (sie ist dort ja nicht zu sehen); setzt er sie auf erkundetes oder sichtbares Gebiet, sieht sie von der neuen Stelle aus.
+- **Sicht anzeigen:** zeigt nach dem Loslassen sofort die neue Sicht statt der vorherigen.
+- **Türen:** Spieler können Türen jetzt aus bis zu 3 m Entfernung öffnen und schließen.
+- **Zu schnell gezogen:** War eine Figur beim Ziehen zu schnell, bleibt die Sicht für den Rest dieses Ziehens stehen. Lässt du sie außerhalb des Sichtbaren los, deckt sie dort nichts auf – erst wenn du sie wieder in normalem Tempo ziehst, folgt die Sicht.
+- **Offene Türen:** zeigen nur noch ihr Symbol, ohne Linie.
+- **Sicht beim Ziehen:** Ziehst du eine Spielerfigur, wandert die automatische Sicht mit, schon bevor du loslässt. Ziehst du sehr schnell, bewegt sich nur die Figur – die Sicht folgt erst, wenn du langsamer wirst oder loslässt. So lässt sich nichts im Vorbeiwischen aufdecken.
+- **Kürzere Werkzeugnamen:** Das Auswahl-Werkzeug heißt nur noch „Auswählen“; die Erklärungen stehen im Hinweis beim Überfahren.
+- **Ziehen live für alle:** Alle sehen jetzt, wie Figuren und Markierungen gezogen werden, auch auf Karten mit Nebel.
+- **Figuren verschieben:** Alle Spieler können Spielerfiguren auf der Karte verschieben. Andere Markierungen gibt der Spielleiter einzeln frei („Spieler dürfen sie verschieben“). Anlegen, Ändern und Entfernen bleibt beim Spielleiter bzw. bei dem, der sie gesetzt hat.
+- **Geräuschquellen:** Die Reichweite ändert sich beim Ziehen des Reglers sofort, für alle. Einmalige Sounds hören nach ihrem Ende von selbst auf; schaltest du die Schleife aus, spielt der laufende Durchgang noch zu Ende. Für Spieler liegen Symbol und Schallwellen unter dem Nebel – die Wellen kommen aus dem Nebel heraus.
+
+### Behoben
+- **Türen für Spieler:** Stand eine Spielerfigur direkt vor einer geschlossenen Tür, meldete die Karte „Tür nicht gefunden“, weil die Tür genau am Rand der Sicht lag. Jetzt zählt die Tür als gesehen, sobald man sie von einer Seite sieht.
+- **Nebel in schmalen Gängen:** Aufgedeckte Stellen waren für Spieler auf großen Karten oft noch trüb, schmale Gänge blieben ganz im Nebel. Jetzt ist alles Aufgedeckte klar, der weiche Rand liegt über dem verdeckten Bereich.
+
 ## 1.59.0 – 2026-12-13
 
 ### Neu

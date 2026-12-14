@@ -3,6 +3,7 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { normalizeMapSettings } from '@tavern/shared';
 import { fakeDb, type FakeDb } from './fakeDb';
+import { tokenSight } from '../src/services/mapVision';
 
 /**
  * Karten-API ohne echte DB. Kampagne c1 (Grimoire g1), DM = "dm", Spieler = "player" und "other".
@@ -72,12 +73,13 @@ beforeEach(() => {
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0]).map(m => ({ ...m, fog: fog && m.id === 'm1' ? 1 : 0, fogVersion: fog?.version ?? null }))],
         [/SELECT mapId, type, x, y, refType, refId, creatorId FROM MapMarkers/, () => MARKERS.filter(k => k.mapId === 'm1' && k.visibility === 'all')],
         [/FROM MapFog WHERE mapId = \?/, () => (fog ? [fog] : [])],
-        [/UPDATE MapFog SET mask = \?, version = \?/, (p: unknown[]) => { fog = { ...fog!, mask: String(p[0]), version: Number(p[1]) }; return { affectedRows: 1 }; }],
+        [/UPDATE MapFog SET mask = \?, version = \?/, (p: unknown[]) => { fog = { ...fog!, mask: String(p[0]), version: Number(p[1]), explored: p[2] as string | null, locked: p[3] as string | null }; return { affectedRows: 1 }; }],
         [/UPDATE MapFog SET renderedKey = \?/, (p: unknown[]) => { fog = { ...fog!, renderedKey: String(p[0]), renderedFor: String(p[1]) }; return { affectedRows: 1 }; }],
         [/INSERT IGNORE INTO MapFog/, (p: unknown[]) => { fog = { mask: String(p[1]), version: 1 }; return { affectedRows: 1 }; }],
         [/SELECT COUNT\(\*\) AS n, COALESCE\(MAX\(sortOrder\), -1\) AS maxOrder FROM Maps/, [{ n: 2, maxOrder: 1 }]],
+        [/FROM MapMarkers WHERE mapId = \? AND campaignId = \? AND id IN/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && p.slice(2).includes(k.id))],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \?/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && (p[2] === undefined || k.id === p[2]))],
-        [/SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
+        [/SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightX, sightY, sightFacing, sightOff FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
         [/SELECT name, hidden FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
         [/SELECT COUNT\(\*\) AS n FROM MapMarkers/, [{ n: 3 }]],
         [/SELECT id, cityName FROM QuestBoards WHERE campaignId = \? AND id IN/, (p: unknown[]) => BOARDS.filter(b => p.slice(1).includes(b.id))],
@@ -86,10 +88,19 @@ beforeEach(() => {
         [/SELECT mapId, questBoardId FROM MapQuestBoards/, [{ mapId: 'm1', questBoardId: 'qb1' }, { mapId: 'm2', questBoardId: 'qb2' }]],
         [/SELECT DISTINCT mapId, refId FROM MapMarkers/, (p: unknown[]) => (p[1] ? [{ mapId: 'm1', refId: 'q1' }, { mapId: 'm1', refId: 'q-geheim' }] : [{ mapId: 'm1', refId: 'q1' }])],
         [/SELECT id, title AS name FROM Notes/, [{ id: 'n1', name: 'Der alte Turm' }]],
-        [/SELECT id, mapId, color, width, points, creatorId, createdAt FROM MapStrokes/, (p: unknown[]) => STROKES.filter(s => s.mapId === p[0] && (p[2] === undefined || s.id === p[2]))],
+        [/SELECT id, mapId, color, width, points, shape, breadth, locked, creatorId, createdAt FROM MapStrokes/, (p: unknown[]) => STROKES.filter(s => s.mapId === p[0] && (p[2] === undefined || s.id === p[2]))],
         [/SELECT COUNT\(\*\) AS n FROM MapStrokes/, () => [{ n: strokeCount }]],
-        [/INSERT INTO MapStrokes/, (p: unknown[]) => { STROKES.push({ id: String(p[0]), mapId: String(p[1]), color: String(p[3]), width: String(p[4]), points: String(p[5]), creatorId: String(p[6]), createdAt: Number(p[7]) }); return { affectedRows: 1 }; }],
+        [/INSERT INTO MapStrokes/, (p: unknown[]) => { STROKES.push({ id: String(p[0]), mapId: String(p[1]), color: String(p[3]), width: String(p[4]), points: String(p[5]), creatorId: String(p[6]), createdAt: Number(p[7]), shape: p[8] ?? null, breadth: p[9] ?? null } as any); return { affectedRows: 1 }; }],
         [/DELETE FROM MapStrokes WHERE mapId = \? AND campaignId = \?$/, () => ({ affectedRows: 2 })],
+        [/SELECT creatorId FROM MapStrokes WHERE id = \?/, (p: unknown[]) => STROKES.filter(s => s.id === p[0])],
+        [/UPDATE MapStrokes SET/, (p: unknown[]) => {
+            const stroke = STROKES.find(s => s.id === p[p.length - 3]) as any;
+            const sql = grimoire.calls.at(-1)!.sql;
+            let i = 0;
+            if (/locked = \?/.test(sql)) stroke.locked = p[i++];
+            if (/points = \?/.test(sql)) stroke.points = p[i++];
+            return { affectedRows: 1 };
+        }],
     ]);
     state.main = main;
     state.grimoire = grimoire;
@@ -213,6 +224,37 @@ describe('Markierungen', () => {
         expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k1').set('Authorization', dm).send({ type: 'player' })).status).toBe(400);
     });
 
+    it('Verschieben: Spielerfiguren für alle Spieler frei, andere Markierungen nur nach Freigabe durch den DM (nur die Position)', async () => {
+        MARKERS.push({ id: 'k4', mapId: 'm1', type: 'player', x: 0.5, y: 0.5, label: null, color: null, refType: 'user', refId: 'player', visibility: 'all', creatorId: 'u-dm', updatedAt: 4 });
+        MARKERS.push({ id: 'k5', mapId: 'm1', type: 'flag', x: 0.6, y: 0.5, label: 'Kiste', color: null, refType: null, refId: null, visibility: 'all', creatorId: 'u-dm', updatedAt: 5, playersMove: 1 } as any);
+        try {
+            const player = tokenFor('player');
+            const patch = (auth: string, id: string, body: object) => request(app).patch(`/api/campaigns/c1/maps/m1/markers/${id}`).set('Authorization', auth).send(body);
+            const list = await request(app).get('/api/campaigns/c1/maps/m1/markers').set('Authorization', player);
+            const byId = Object.fromEntries((list.body as any[]).map(k => [k.id, k]));
+            expect(byId.k4).toMatchObject({ editable: false, movable: true, playersMove: true });
+            expect(byId.k5).toMatchObject({ editable: false, movable: true, playersMove: true });
+            expect(byId.k1).toMatchObject({ editable: false, movable: false, playersMove: false });
+            // Fremde Spielerfigur (Verweis auf „player“) verschiebt auch „other“
+            expect((await patch(tokenFor('other'), 'k4', { x: 0.3, y: 0.4 })).status).toBe(200);
+            expect((await patch(player, 'k5', { x: 0.3 })).status).toBe(200);
+            expect(grimoire.callsMatching(/UPDATE MapMarkers SET x = \?/)).toHaveLength(2);
+            expect((await patch(player, 'k1', { x: 0.3 })).status).toBe(403);
+            expect((await patch(player, 'k4', { x: 0.3, label: 'Ich' })).status).toBe(403);
+            expect((await patch(player, 'k5', { playersMove: false })).status).toBe(403);
+            expect((await request(app).delete('/api/campaigns/c1/maps/m1/markers/k4').set('Authorization', player)).status).toBe(403);
+            const drag = await request(app).post('/api/campaigns/c1/maps/m1/markers/k5/drag').set('Authorization', player).send({ connectionId: 'conn-player', x: 0.2, y: 0.5 });
+            expect(drag.status).toBe(204);
+            // Freigabe setzt nur der DM
+            expect((await patch(tokenFor('dm', 'dm'), 'k1', { playersMove: true })).status).toBe(200);
+            expect(grimoire.callsMatching(/UPDATE MapMarkers SET playersMove = \?/).at(-1)?.params[0]).toBe(1);
+            await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', player).send({ type: 'flag', x: 0.5, y: 0.5, playersMove: true });
+            expect(grimoire.callsMatching(/INSERT INTO MapMarkers/).at(-1)?.params[14]).toBe(0);
+        } finally {
+            for (const id of ['k4', 'k5']) MARKERS.splice(MARKERS.findIndex(k => k.id === id), 1);
+        }
+    });
+
     it('Spieler setzen nur erlaubte Stempel, Sichtbarkeit immer „alle“', async () => {
         const auth = tokenFor('player');
         const denied = await request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'battle', x: 0.5, y: 0.5 });
@@ -260,6 +302,59 @@ describe('Markierungen', () => {
     });
 });
 
+describe('Sichtweite überschreiben', () => {
+    it('nur der DM und nur an Spielerfiguren', async () => {
+        const body = { sightOverride: { distance: 30, unit: 'm' } };
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k3').set('Authorization', tokenFor('other')).send(body)).status).toBe(403);
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/markers/k1').set('Authorization', tokenFor('dm', 'dm')).send(body)).status).toBe(400);
+    });
+
+    it('Überschreibung vor Bogen vor Standard, in der Einheit der Karte', () => {
+        const ranges = new Map([['anna', { distance: 24, unit: 'm' as const }]]);
+        expect(tokenSight(ranges, 'anna', null, 'm')).toMatchObject({ distance: 24, unit: 'm', source: 'template' });
+        expect(tokenSight(ranges, 'ben', null, 'ft')).toMatchObject({ distance: 18, unit: 'm', source: 'default' });
+        expect(tokenSight(ranges, 'anna', 10, 'ft')).toMatchObject({ distance: 32.81, unit: 'ft', source: 'override', base: { distance: 24, source: 'template' } });
+    });
+});
+
+describe('Sicht einfrieren', () => {
+    const TOKEN = { id: 'kp', mapId: 'm1', type: 'player', x: 0.3, y: 0.3, label: null, color: null, refType: 'user', refId: 'player', visibility: 'all', creatorId: 'u-dm', updatedAt: 9, facing: 45, sightX: null, sightY: null, sightFacing: null };
+    const withVision = async () => {
+        const mask = await sharp({ create: { width: 20, height: 20, channels: 4, background: { r: 107, g: 110, b: 116, alpha: 1 } } }).png().toBuffer();
+        fog = { mask: mask.toString('base64'), version: 1 };
+        grimoire.on(/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, () => [{ ...MAPS[0], fog: 1, fogVersion: fog?.version ?? 1, vision: JSON.stringify({ enabled: true }) }]);
+        grimoire.on(/FROM MapMarkers WHERE id = \?/, (p: unknown[]) => (p[0] === 'kp' ? [TOKEN] : MARKERS.filter(k => k.id === p[0])));
+    };
+    const sightParams = () => {
+        const call = grimoire.callsMatching(/UPDATE MapMarkers SET/).at(-1)!;
+        const columns = call.sql.slice(call.sql.indexOf('SET') + 4, call.sql.indexOf('WHERE')).split(',').map(c => c.trim().split(' ')[0]);
+        return Object.fromEntries(columns.map((c, i) => [c, call.params[i]]).filter(([c]) => String(c).startsWith('sight')));
+    };
+
+    it('stellt der DM eine Spielerfigur in den Nebel, verliert sie ihre Sicht', async () => {
+        await withVision();
+        const res = await request(app).patch('/api/campaigns/c1/maps/m1/markers/kp').set('Authorization', tokenFor('dm', 'dm')).send({ x: 0.8, y: 0.8 });
+        expect(res.status).toBe(200);
+        expect(sightParams()).toEqual({ sightX: null, sightY: null, sightFacing: null, sightOff: 1 });
+    });
+
+    it('stellt der DM sie auf Erkundetes oder Sichtbares, sieht sie von dort', async () => {
+        await withVision();
+        const clear = await sharp({ create: { width: 20, height: 20, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+        fog = { mask: clear.toString('base64'), version: 7 }; // andere Version, sonst greift der Zwischenspeicher der Maske
+        const res = await request(app).patch('/api/campaigns/c1/maps/m1/markers/kp').set('Authorization', tokenFor('dm', 'dm')).send({ x: 0.8, y: 0.8 });
+        expect(res.status).toBe(200);
+        expect(sightParams()).toEqual({ sightX: null, sightY: null, sightFacing: null, sightOff: 0 });
+    });
+
+    it('ein Spieler, der normal zieht, löst die Sicht wieder', async () => {
+        await withVision();
+        const res = await request(app).patch('/api/campaigns/c1/maps/m1/markers/kp').set('Authorization', tokenFor('player')).send({ x: 0.31, y: 0.3 });
+        expect(res.status).toBe(200);
+        expect(sightParams()).toEqual({ sightX: null, sightY: null, sightFacing: null, sightOff: 0 });
+    });
+});
+
 describe('Ziehen (flüchtig)', () => {
     const fakeRes = () => { const res = { text: '', write(chunk: string) { res.text += chunk; return true; }, end() {} }; return res; };
     const listen = (username: string, isDm = false) => {
@@ -285,11 +380,37 @@ describe('Ziehen (flüchtig)', () => {
         expect(grimoire.callsMatching(/UPDATE MapMarkers/)).toHaveLength(0);
     });
 
-    it('Markierungen des DM auf Karten mit Nebel gehen nur an den DM', async () => {
+    it('Mehrfachauswahl und gemeinsames Ziehen: nur erlaubte Markierungen, „nur DM“ bleibt beim DM', async () => {
+        const playerSees = listen('player');
+        const select = await request(app).post('/api/campaigns/c1/maps/m1/select').set('Authorization', tokenFor('dm', 'dm'))
+            .send({ connectionId: 'conn-dm', markerId: 'k3', markerIds: ['k1', 'k3', 'gibtsnicht'] });
+        expect(select.status).toBe(204);
+        expect(playerSees()).toEqual([{ kind: 'marker-select', mapId: 'm1', markerId: 'k3', markerIds: ['k1', 'k3'], by: 'dm' }]);
+        const drag = (user: string, others: object[]) => request(app).post('/api/campaigns/c1/maps/m1/markers/k3/drag')
+            .set('Authorization', tokenFor(user, user === 'dm' ? 'dm' : 'player')).send({ connectionId: `conn-${user}`, x: 0.3, y: 0.5, end: true, others });
+        expect((await drag('other', [{ markerId: 'k1', x: 0.1, y: 0.1 }])).status).toBe(403);   // k1 darf „other“ nicht verschieben
+        expect((await drag('dm', [{ markerId: 'k1', x: 0.1, y: 0.1 }])).status).toBe(204);
+        expect(playerSees().at(-1)).toMatchObject({ markerId: 'k3', others: [{ markerId: 'k1', x: 0.1, y: 0.1 }] });
+        await drag('dm', [{ markerId: 'k2', x: 0.1, y: 0.1 }]);
+        expect(playerSees()).toHaveLength(2);                                                    // mit „nur DM“-Markierung nur an den DM
+    });
+
+    it('Ziehen auf Karten mit Nebel sehen alle live (Wunsch des Users)', async () => {
         fog = { mask: '', version: 1 };
         const playerSees = listen('player');
         await request(app).post('/api/campaigns/c1/maps/m1/markers/k1/drag').set('Authorization', tokenFor('dm', 'dm')).send({ connectionId: 'conn-dm', x: 0.5, y: 0.5 });
-        expect(playerSees()).toEqual([]);
+        expect(playerSees()).toEqual([expect.objectContaining({ kind: 'marker-drag', markerId: 'k1' })]);
+    });
+
+    it('Auswahl einer Markierung geht an alle anderen, auch direkt hintereinander (nicht gedrosselt)', async () => {
+        const playerSees = listen('player');
+        const dm = tokenFor('dm', 'dm');
+        await request(app).post('/api/campaigns/c1/maps/m1/select').set('Authorization', dm).send({ connectionId: 'conn-dm', markerId: 'k1' }).expect(204);
+        await request(app).post('/api/campaigns/c1/maps/m1/select').set('Authorization', dm).send({ connectionId: 'conn-dm', markerId: null }).expect(204);
+        expect(playerSees()).toEqual([
+            { kind: 'marker-select', mapId: 'm1', markerId: 'k1', by: 'dm' },
+            { kind: 'marker-select', mapId: 'm1', markerId: null, by: 'dm' },
+        ]);
     });
 });
 
@@ -381,9 +502,24 @@ describe('Zeichnungen', () => {
     it('Radieren: Spieler entfernen auch fremde Striche, nur auf dieser Karte', async () => {
         const res = await request(app).post('/api/campaigns/c1/maps/m1/strokes/erase').set('Authorization', tokenFor('player')).send({ ids: ['s1', 's2', 's1'] });
         expect(res.status).toBe(204);
-        const call = grimoire.callsMatching(/DELETE FROM MapStrokes WHERE mapId = \? AND campaignId = \? AND id IN/)[0];
+        const call = grimoire.callsMatching(/DELETE FROM MapStrokes WHERE mapId = \? AND campaignId = \? AND locked = 0 AND id IN/)[0];
         expect(call.params).toEqual(['m1', 'c1', 's1', 's2']);
         expect(grimoire.callsMatching(/INSERT INTO Logs/)).toHaveLength(0);
+    });
+
+    it('Flächen verschieben (jedes Mitglied), sperren nur Ersteller oder DM; gesperrt → 409', async () => {
+        const player = tokenFor('player');
+        const moved = await request(app).patch('/api/campaigns/c1/maps/m1/strokes/s2').set('Authorization', player).send({ points: [0.5, 0.5, 0.6, 0.55] });
+        expect(moved.status).toBe(200);
+        expect(moved.body.points).toEqual([0.5, 0.5, 0.6, 0.55]);
+        // Andere Punktzahl
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/strokes/s2').set('Authorization', player).send({ points: [0, 0, 1, 1, 0.5, 0.5] })).status).toBe(400);
+        // s2 gehört „other“: der Spieler darf es nicht sperren, der DM schon
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/strokes/s2').set('Authorization', player).send({ locked: true })).status).toBe(403);
+        const locked = await request(app).patch('/api/campaigns/c1/maps/m1/strokes/s2').set('Authorization', tokenFor('dm', 'dm')).send({ locked: true });
+        expect(locked.body.locked).toBe(true);
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/strokes/s2').set('Authorization', player).send({ points: [0.1, 0.1, 0.2, 0.2] })).status).toBe(409);
+        expect((await request(app).patch('/api/campaigns/c1/maps/m1/strokes/zz').set('Authorization', player).send({ locked: true })).status).toBe(404);
     });
 
     it('Alles löschen: nur der DM, landet im Protokoll; auf verborgenen Karten nicht', async () => {
@@ -492,5 +628,89 @@ describe('Kriegsnebel', () => {
         await ensureFog(grimoire as any, 'm1', 'k');
         vi.spyOn(storage, 'put').mockRejectedValue(new Error('Platte voll'));
         expect((await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('player'))).body.maps[0].image).toBeNull();
+    });
+});
+
+describe('Karteneditor (Szene)', () => {
+    const WALLS = [
+        { id: 'w1', kind: 'wall', a: [0.1, 0.1], b: [0.5, 0.1] },
+        { id: 'w2', kind: 'door', a: [0.5, 0.1], b: [0.6, 0.1] },
+        { id: 'w3', kind: 'window', a: [0.6, 0.1], b: [0.7, 0.1], sill: 1, c: [0.65, -0.2] },
+        { id: 'w4', kind: 'low', a: [0.123456789, 0.2], b: [0.3, 0.2], height: 1.2, door: { state: 'open', secret: false } },
+    ];
+    const scene = { scale: { unit: 'm', widthUnits: 45, aspect: 1.5 }, grid: { show: true, size: 1.5, offsetX: 0.2, offsetY: 0, color: '#FF0000', opacity: 0.4 }, walls: WALLS };
+    let stored: string | null;
+    beforeEach(() => {
+        stored = null;
+        grimoire.on(/UPDATE Maps SET scene = \?/, (p: unknown[]) => { stored = String(p[0]); return { affectedRows: 1 }; });
+        grimoire.on(/SELECT scene FROM Maps/, () => [{ scene: stored }]);
+    });
+
+    it('nur der DM liest und speichert; Spieler 403', async () => {
+        const player = tokenFor('player');
+        expect((await request(app).get('/api/campaigns/c1/maps/m1/scene').set('Authorization', player)).status).toBe(403);
+        expect((await request(app).put('/api/campaigns/c1/maps/m1/scene').set('Authorization', player).send(scene)).status).toBe(403);
+    });
+
+    it('speichert bereinigt: Farbe klein, gerundet, Tür bekommt Zustand, fremde Felder fallen weg', async () => {
+        const dm = tokenFor('dm', 'dm');
+        const res = await request(app).put('/api/campaigns/c1/maps/m1/scene').set('Authorization', dm).send(scene);
+        expect(res.status).toBe(200);
+        expect(res.body.grid.color).toBe('#ff0000');
+        expect(res.body.walls[1].door).toEqual({ state: 'closed', secret: false });
+        expect(res.body.walls[2]).toMatchObject({ sill: 1, c: [0.65, -0.2] });
+        expect(res.body.walls[3]).toEqual({ id: 'w4', kind: 'low', a: [0.12346, 0.2], b: [0.3, 0.2], height: 1.2 });
+        const read = await request(app).get('/api/campaigns/c1/maps/m1/scene').set('Authorization', dm);
+        expect(read.body).toEqual(res.body);
+    });
+
+    it('Raster ohne Maßstab, doppelte IDs, Punkte außerhalb → 400', async () => {
+        const dm = tokenFor('dm', 'dm');
+        const put = (body: unknown) => request(app).put('/api/campaigns/c1/maps/m1/scene').set('Authorization', dm).send(body);
+        expect((await put({ ...scene, scale: null })).status).toBe(400);
+        expect((await put({ ...scene, walls: [WALLS[0], WALLS[0]] })).status).toBe(400);
+        expect((await put({ ...scene, walls: [{ ...WALLS[0], b: [1.2, 0] }] })).status).toBe(400);
+    });
+
+    it('Kartenliste: Maßstab und Raster für alle, Wände zählt nur der DM', async () => {
+        const dm = tokenFor('dm', 'dm');
+        await request(app).put('/api/campaigns/c1/maps/m1/scene').set('Authorization', dm).send(scene);
+        const withScene = MAPS.map(m => (m.id === 'm1' ? { ...m, scene: stored } : m));
+        grimoire.on(/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.campaignId = \?/, () => withScene.map(m => ({ ...m, fog: 0, fogVersion: null })));
+        const player = await request(app).get('/api/campaigns/c1/maps').set('Authorization', tokenFor('player'));
+        expect(player.body.maps[0]).toMatchObject({ scale: { widthUnits: 45 }, grid: { size: 1.5 }, wallCount: 0 });
+        const dmList = await request(app).get('/api/campaigns/c1/maps').set('Authorization', dm);
+        expect(dmList.body.maps[0].wallCount).toBe(4);
+        expect(dmList.body.maps[1]).toMatchObject({ scale: null, grid: null, wallCount: 0 });
+    });
+    it('Türen: DM sieht alle (auch geheime), Spieler nur offene Türen ohne Geheimnis', async () => {
+        stored = JSON.stringify({ ...scene, walls: [...WALLS, { id: 'w5', kind: 'door', a: [0.2, 0.5], b: [0.3, 0.5], door: { state: 'closed', secret: true } }] });
+        const dm = await request(app).get('/api/campaigns/c1/maps/m1/doors').set('Authorization', tokenFor('dm', 'dm'));
+        expect(dm.body.map((d: any) => d.id)).toEqual(['w2', 'w5']);
+        expect(dm.body[1]).toMatchObject({ secret: true, state: 'closed', c: null });
+        const player = await request(app).get('/api/campaigns/c1/maps/m1/doors').set('Authorization', tokenFor('player'));
+        expect(player.body.map((d: any) => d.id)).toEqual(['w2']);
+    });
+
+    it('Türen öffnen: Spieler nur mit eigener Figur in Reichweite, nicht verschlossen; DM alles', async () => {
+        stored = JSON.stringify({ ...scene, walls: [...WALLS, { id: 'w5', kind: 'door', a: [0.2, 0.5], b: [0.3, 0.5], door: { state: 'locked', secret: false } }] });
+        let tokens: { x: number; y: number }[] = [];
+        grimoire.on(/SELECT x, y FROM MapMarkers/, () => tokens);
+        const player = tokenFor('player');
+        const open = (door: string, body: object, auth = player) => request(app).post(`/api/campaigns/c1/maps/m1/doors/${door}`).set('Authorization', auth).send(body);
+        expect((await open('w2', { state: 'open' })).status).toBe(403);               // keine Figur
+        tokens = [{ x: 0.9, y: 0.9 }];
+        expect((await open('w2', { state: 'open' })).status).toBe(403);               // zu weit weg
+        tokens = [{ x: 0.55, y: 0.12 }];                                              // ~0,9 m bei 45 m Breite
+        const ok = await open('w2', { state: 'open' });
+        expect(ok.status).toBe(200);
+        expect(ok.body.state).toBe('open');
+        expect(JSON.parse(stored!).walls.find((w: any) => w.id === 'w2').door).toEqual({ state: 'open', secret: false });
+        expect((await open('w2', { state: 'locked' })).status).toBe(403);             // verschließen nur DM
+        tokens = [{ x: 0.25, y: 0.51 }];
+        expect((await open('w5', { state: 'open' })).status).toBe(403);               // verschlossen
+        expect((await open('w1', { state: 'open' })).status).toBe(404);               // keine Tür
+        const dm = await open('w5', { state: 'closed', secret: true }, tokenFor('dm', 'dm'));
+        expect(dm.body).toMatchObject({ state: 'closed', secret: true });
     });
 });

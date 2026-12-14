@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Brush, CloudFog, Eraser, Palette, Square, SquareDashed } from 'lucide-react';
-import { MAX_STROKE_POINTS, type FogStyle } from '@tavern/shared';
+import { Brush, CloudFog, Eye, Footprints, Lock, Palette, ScanEye, Square, SquareDashed, Sun, Unlink } from 'lucide-react';
+import { MAX_STROKE_POINTS, type FogStyle, type MapFogMode, type MapVision } from '@tavern/shared';
 import type { MapFog, MapFogInput, MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { getMapFog, paintMapFog } from '@/lib/data-service';
@@ -10,8 +10,19 @@ import { cn } from '@/lib/utils';
 import type { MapTool } from './drawing';
 import { FogStylePanel } from './player-fog';
 
-/** Kriegsnebel für die DM-Ansicht: letzter Serverstand und eigene, noch nicht bestätigte Änderungen darüber. */
-export interface FogState { image: HTMLImageElement | null; ops: MapFogInput[] }
+/** Kriegsnebel für die DM-Ansicht: letzter Serverstand (drei Ebenen) und eigene, noch nicht bestätigte Änderungen darüber. */
+export interface FogState { image: HTMLImageElement | null; explored: HTMLImageElement | null; locked: HTMLImageElement | null; ops: MapFogInput[] }
+
+type LayerOp = 'set' | 'clear' | null;
+/** Wie auf dem Server (`services/mapFog.ts`): was ein Pinsel mit den Ebenen macht. */
+const LAYER_OPS: Record<MapFogMode, { mask: LayerOp; explored: LayerOp; locked: LayerOp }> = {
+    cover: { mask: 'set', explored: 'clear', locked: 'clear' },
+    reveal: { mask: 'clear', explored: null, locked: 'clear' },
+    explore: { mask: 'set', explored: 'set', locked: 'clear' },
+    lock: { mask: 'set', explored: 'clear', locked: 'set' },
+};
+const EXPLORED_COLOR = '#6f9fc4';
+const LOCKED_COLOR = '#5b1420';
 
 const FOG_COLOR = 'rgb(107,110,116)';
 /** Längste Kante der Nebel-Zeichenfläche (wie die Maske auf dem Server). */
@@ -19,14 +30,19 @@ const FOG_EDGE = 1024;
 const EDGE_COLOR = '#f4e8cb';
 const EDGE_PX = 2;
 
-async function decode(fog: MapFog): Promise<HTMLImageElement> {
+async function decodeUri(src: string): Promise<HTMLImageElement> {
     const image = new Image();
-    image.src = fog.image;
+    image.src = src;
     await image.decode();
     return image;
 }
+const decode = async (fog: MapFog) => ({
+    image: await decodeUri(fog.image),
+    explored: fog.explored ? await decodeUri(fog.explored) : null,
+    locked: fog.locked ? await decodeUri(fog.locked) : null,
+});
 
-interface Base { mapId: string; version: number; image: HTMLImageElement }
+interface Base { mapId: string; version: number; image: HTMLImageElement; explored: HTMLImageElement | null; locked: HTMLImageElement | null }
 interface Op { id: number; mapId: string; input: MapFogInput }
 
 /** Gleiche Art und Breite, beides Striche: das neue Stück kann an das wartende angehängt werden. */
@@ -48,9 +64,9 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
     const current = useRef(mapId);
     current.current = mapId;
     const apply = useCallback(async (id: string, fog: MapFog) => {
-        const image = await decode(fog);
+        const layers = await decode(fog);
         if (current.current !== id) return;
-        setBase(prev => (prev?.mapId === id && prev.version > fog.version ? prev : { mapId: id, version: fog.version, image }));
+        setBase(prev => (prev?.mapId === id && prev.version > fog.version ? prev : { mapId: id, version: fog.version, ...layers }));
     }, []);
 
     // Neuer Stand auf dem Server (erstes Öffnen oder Änderung in einem anderen Tab)
@@ -93,40 +109,70 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
     };
 
     const fog: FogState | null = mapId
-        ? { image: base?.mapId === mapId ? base.image : null, ops: ops.filter(o => o.mapId === mapId).map(o => o.input) }
+        ? {
+            image: base?.mapId === mapId ? base.image : null,
+            explored: base?.mapId === mapId ? base.explored : null,
+            locked: base?.mapId === mapId ? base.locked : null,
+            ops: ops.filter(o => o.mapId === mapId).map(o => o.input),
+        }
         : null;
     return { fog, paint };
 }
 
-/** Nebel auf der Karte des DM: halb durchsichtig mit klarer Grenzlinie, damit er sieht, was darunter liegt und wo der Nebel endet. */
+/** Pinselstrich bzw. ganze Fläche auf eine Ebene anwenden. */
+function applyOp(ctx: CanvasRenderingContext2D, op: MapFogInput, how: LayerOp, w: number, h: number) {
+    if (!how) return;
+    ctx.globalCompositeOperation = how === 'set' ? 'source-over' : 'destination-out';
+    if (op.all) { ctx.fillRect(0, 0, w, h); return; }
+    const points = op.points ?? [];
+    ctx.lineWidth = (op.width ?? 0) * w;
+    ctx.beginPath();
+    ctx.moveTo(points[0] * w, points[1] * h);
+    for (let i = 2; i + 1 < points.length; i += 2) ctx.lineTo(points[i] * w, points[i + 1] * h);
+    ctx.lineTo(points[points.length - 2] * w + 0.1, points[points.length - 1] * h);
+    ctx.stroke();
+}
+
+const canvasOf = (ref: { current: HTMLCanvasElement | null }, w: number, h: number) => {
+    const canvas = (ref.current ??= document.createElement('canvas'));
+    canvas.width = w;
+    canvas.height = h;
+    return canvas;
+};
+
+/**
+ * Nebel auf der Karte des DM: halb durchsichtig mit klarer Grenzlinie, damit er sieht, was darunter liegt und wo der Nebel endet.
+ * Erkundetes bläulich, Gesperrtes dunkelrot; Sichtbares bleibt frei.
+ */
 export function FogLayer({ fog, live, width, height }: { fog: FogState; live: MapFogInput | null; width: number; height: number }) {
     const canvas = useRef<HTMLCanvasElement>(null);
-    const buffer = useRef<HTMLCanvasElement | null>(null);
+    const maskBuf = useRef<HTMLCanvasElement | null>(null);
+    const exploredBuf = useRef<HTMLCanvasElement | null>(null);
+    const lockedBuf = useRef<HTMLCanvasElement | null>(null);
+    const tintBuf = useRef<HTMLCanvasElement | null>(null);
     const scale = FOG_EDGE / Math.max(width, height);
     const w = Math.max(1, Math.round(width * scale));
     const h = Math.max(1, Math.round(height * scale));
 
     useEffect(() => {
         const target = canvas.current?.getContext('2d');
-        const shape = (buffer.current ??= document.createElement('canvas'));
-        shape.width = w;
-        shape.height = h;
-        const ctx = shape.getContext('2d');
-        if (!target || !ctx) return;
-        if (fog.image) ctx.drawImage(fog.image, 0, 0, w, h);
-        ctx.fillStyle = ctx.strokeStyle = FOG_COLOR;
-        ctx.lineCap = ctx.lineJoin = 'round';
-        for (const op of live ? [...fog.ops, live] : fog.ops) {
-            ctx.globalCompositeOperation = op.mode === 'cover' ? 'source-over' : 'destination-out';
-            if (op.all) { ctx.fillRect(0, 0, w, h); continue; }
-            const points = op.points ?? [];
-            ctx.lineWidth = (op.width ?? 0) * w;
-            ctx.beginPath();
-            ctx.moveTo(points[0] * w, points[1] * h);
-            for (let i = 2; i + 1 < points.length; i += 2) ctx.lineTo(points[i] * w, points[i + 1] * h);
-            ctx.lineTo(points[points.length - 2] * w + 0.1, points[points.length - 1] * h);
-            ctx.stroke();
+        const layers = { mask: canvasOf(maskBuf, w, h), explored: canvasOf(exploredBuf, w, h), locked: canvasOf(lockedBuf, w, h) };
+        const contexts = { mask: layers.mask.getContext('2d'), explored: layers.explored.getContext('2d'), locked: layers.locked.getContext('2d') };
+        if (!target || !contexts.mask || !contexts.explored || !contexts.locked) return;
+        if (fog.image) contexts.mask.drawImage(fog.image, 0, 0, w, h);
+        if (fog.explored) contexts.explored.drawImage(fog.explored, 0, 0, w, h);
+        if (fog.locked) contexts.locked.drawImage(fog.locked, 0, 0, w, h);
+        for (const ctx of Object.values(contexts)) {
+            ctx!.fillStyle = ctx!.strokeStyle = FOG_COLOR;
+            ctx!.lineCap = ctx!.lineJoin = 'round';
         }
+        for (const op of live ? [...fog.ops, live] : fog.ops) {
+            const how = LAYER_OPS[op.mode];
+            applyOp(contexts.mask, op, how.mask, w, h);
+            applyOp(contexts.explored, op, how.explored, w, h);
+            applyOp(contexts.locked, op, how.locked, w, h);
+        }
+        const shape = layers.mask;
         // Grenzlinie: Nebelform ringsum versetzt, einfärben, Form selbst ausstanzen
         target.globalAlpha = 1;
         target.globalCompositeOperation = 'source-over';
@@ -137,16 +183,41 @@ export function FogLayer({ fog, live, width, height }: { fog: FogState; live: Ma
         target.fillRect(0, 0, w, h);
         target.globalCompositeOperation = 'destination-out';
         target.drawImage(shape, 0, 0);
-        target.globalCompositeOperation = 'source-over';
-        target.globalAlpha = 0.6;
-        target.drawImage(shape, 0, 0);
+        // Reiner Nebel (ohne Erkundetes und Gesperrtes) grau, die beiden anderen eingefärbt
+        const tint = canvasOf(tintBuf, w, h);
+        const tctx = tint.getContext('2d')!;
+        const paintLayer = (source: HTMLCanvasElement, color: string | null, alpha: number, cut: HTMLCanvasElement[] = []) => {
+            tctx.globalCompositeOperation = 'source-over';
+            tctx.clearRect(0, 0, w, h);
+            tctx.drawImage(source, 0, 0);
+            tctx.globalCompositeOperation = 'destination-out';
+            for (const c of cut) tctx.drawImage(c, 0, 0);
+            if (color) {
+                tctx.globalCompositeOperation = 'source-in';
+                tctx.fillStyle = color;
+                tctx.fillRect(0, 0, w, h);
+            }
+            target.globalCompositeOperation = 'source-over';
+            target.globalAlpha = alpha;
+            target.drawImage(tint, 0, 0);
+        };
+        paintLayer(layers.mask, null, 0.6, [layers.explored, layers.locked]);
+        paintLayer(layers.explored, EXPLORED_COLOR, 0.38);
+        paintLayer(layers.locked, LOCKED_COLOR, 0.62);
+        target.globalAlpha = 1;
     });
 
     return <canvas ref={canvas} width={w} height={h} className="pointer-events-none absolute inset-0 h-full w-full" style={{ zIndex: 1 }} data-testid="map-fog" data-ready={!!fog.image} />;
 }
 
-/** Werkzeuge für den Kriegsnebel (nur DM). */
-export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, onAll, style, image, onStyle }: {
+/** Spieler für das Abtrennen der Sicht (Username, Anzeige). */
+export interface VisionPlayer { username: string; name: string }
+
+/**
+ * Werkzeuge für den Kriegsnebel (nur DM): Pinsel „Sichtbar“, „Erkundet“, „Nebel“, „Gesperrt“ (nur mit automatischer Sicht nötig),
+ * ganze Karte aufdecken/verdecken, Aussehen; automatische Sicht an/aus, Sichtflächen zeigen, Spieler abtrennen.
+ */
+export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, onAll, style, image, onStyle, vision, onVision, players = [], showSight = false, onShowSight }: {
     enabled: boolean;
     onToggle: () => void;
     tool: MapTool;
@@ -159,24 +230,34 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
     style: FogStyle;
     image: string | null;
     onStyle: (style: FogStyle) => void;
+    vision?: MapVision;
+    onVision?: (vision: MapVision) => void;
+    players?: VisionPlayer[];
+    showSight?: boolean;
+    onShowSight?: (show: boolean) => void;
 }) {
     const { t } = useI18n();
     const [styling, setStyling] = useState(false);
     const button = 'flex h-8 items-center gap-1.5 rounded-md border px-2 text-sm hover:border-primary';
     const active = 'border-primary bg-primary text-primary-foreground';
+    const brushes: { key: MapTool; label: string; hint: string; icon: React.ReactNode; testId: string }[] = [
+        { key: 'fogReveal', label: t('Visible'), hint: t('Players see everything here, even without a token looking'), icon: <Sun className="h-4 w-4" />, testId: 'map-fog-reveal' },
+        { key: 'fogExplore', label: t('Explored'), hint: t('Players see the map here, but no markers'), icon: <Footprints className="h-4 w-4" />, testId: 'map-fog-explore' },
+        { key: 'fogCover', label: t('Fog'), hint: t('Hidden again; with automatic sight tokens can reveal it'), icon: <Brush className="h-4 w-4" />, testId: 'map-fog-cover' },
+        { key: 'fogLock', label: t('Locked area'), hint: t('Stays fog, even when a token looks at it'), icon: <Lock className="h-4 w-4" />, testId: 'map-fog-lock' },
+    ];
     return (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-2 py-1.5" role="toolbar" aria-label={t('Fog of war')} data-testid="map-fog-toolbar">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-2 py-1.5" role="toolbar" aria-label={t('Fog of war')} data-testid="map-fog-toolbar" data-tour="map-fog">
             <button type="button" onClick={onToggle} aria-pressed={enabled} className={cn(button, enabled && active)} data-testid="map-fog-toggle">
                 <CloudFog className="h-4 w-4" />{t('Fog of war')}
             </button>
             {enabled && (
                 <>
-                    <button type="button" onClick={() => onTool('fogReveal')} aria-pressed={tool === 'fogReveal'} className={cn(button, tool === 'fogReveal' && active)} data-testid="map-fog-reveal">
-                        <Eraser className="h-4 w-4" />{t('Reveal')}
-                    </button>
-                    <button type="button" onClick={() => onTool('fogCover')} aria-pressed={tool === 'fogCover'} className={cn(button, tool === 'fogCover' && active)} data-testid="map-fog-cover">
-                        <Brush className="h-4 w-4" />{t('Cover')}
-                    </button>
+                    {brushes.filter(b => b.key !== 'fogLock' || vision?.enabled || tool === 'fogLock').map(b => (
+                        <button key={b.key} type="button" onClick={() => onTool(b.key)} aria-pressed={tool === b.key} className={cn(button, tool === b.key && active)} data-testid={b.testId} title={b.hint}>
+                            {b.icon}{b.label}
+                        </button>
+                    ))}
                     <label className="flex items-center gap-2 text-sm">
                         {t('Brush')}
                         <input type="range" min={1} max={40} step={1} value={Math.round(brush * 100)} onChange={e => onBrush(Number(e.target.value) / 100)} className="w-24 accent-primary" data-testid="map-fog-brush" />
@@ -188,6 +269,33 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
                         <button type="button" onClick={() => onAll('reveal')} className={button} data-testid="map-fog-reveal-all"><SquareDashed className="h-4 w-4" />{t('Reveal all')}</button>
                         <button type="button" onClick={() => onAll('cover')} className={button} data-testid="map-fog-cover-all"><Square className="h-4 w-4 fill-current" />{t('Cover all')}</button>
                     </div>
+                    {onVision && vision && (
+                        <div className="flex w-full flex-wrap items-center gap-2 border-t pt-1.5" data-testid="map-vision" data-tour="map-vision">
+                            <button type="button" onClick={() => onVision({ ...vision, enabled: !vision.enabled })} aria-pressed={vision.enabled} className={cn(button, vision.enabled && active)}
+                                data-testid="map-vision-toggle" title={t('Player tokens reveal what they see: a cone ahead, a smaller circle around them. Walls from the map editor block the view.')}>
+                                <Eye className="h-4 w-4" />{t('Automatic sight')}
+                            </button>
+                            {vision.enabled && (
+                                <>
+                                    <button type="button" onClick={() => onShowSight?.(!showSight)} aria-pressed={showSight} className={cn(button, showSight && 'border-primary')} data-testid="map-vision-show">
+                                        <ScanEye className="h-4 w-4" />{t('Show sight')}
+                                    </button>
+                                    {players.length > 0 && <span className="text-xs text-muted-foreground">{t('Separate:')}</span>}
+                                    {players.map(player => {
+                                        const separated = vision.separated.includes(player.username);
+                                        return (
+                                            <button key={player.username} type="button" aria-pressed={separated} data-testid="map-vision-separate" data-username={player.username}
+                                                title={separated ? t('{{name}} only sees their own sight. Click to share the view again.', { name: player.name }) : t('{{name}} shares the view with the group. Click to separate.', { name: player.name })}
+                                                onClick={() => onVision({ ...vision, separated: separated ? vision.separated.filter(u => u !== player.username) : [...vision.separated, player.username] })}
+                                                className={cn('flex h-7 items-center gap-1 rounded-full border px-2 text-xs', separated ? 'border-amber-600 bg-amber-500/20' : 'hover:border-primary')}>
+                                                {separated && <Unlink className="h-3 w-3" />}{player.name}
+                                            </button>
+                                        );
+                                    })}
+                                </>
+                            )}
+                        </div>
+                    )}
                     {styling && <FogStylePanel style={style} image={image} onSave={onStyle} />}
                 </>
             )}

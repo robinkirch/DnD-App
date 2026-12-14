@@ -1,5 +1,6 @@
 'use client';
 
+import { SoundProvider } from '@/components/sound/sound-provider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -105,6 +106,7 @@ export default function MapPage() {
 
     return (
         <LiveProvider campaignId={campaignId}>
+        <SoundProvider campaignId={campaignId}>
         <DiceOverlayProvider campaignId={campaignId} place="table" deferEngine={!mapFirst}>
             <DiceLogLayout campaignId={campaignId} enabled>
             <main className="flex min-h-dvh flex-col lg:h-dvh" data-testid="map-page">
@@ -133,6 +135,7 @@ export default function MapPage() {
             <DiceButton campaignId={campaignId} username={user.username} isDm={isDm} />
             <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={sheetOpen} onOpenChange={setSheetOpen} />
         </DiceOverlayProvider>
+        </SoundProvider>
         </LiveProvider>
     );
 }

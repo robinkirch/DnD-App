@@ -17,7 +17,7 @@ function fogDb(mask: Buffer) {
         row,
         execute: vi.fn(async (sql: string, params: unknown[]) => {
             if (sql.startsWith('SELECT version, renderedKey')) return [[{ ...row }]];
-            if (sql.startsWith('SELECT mask, version')) return [[{ mask: mask.toString('base64'), version: row.version }]];
+            if (sql.startsWith('SELECT mask, explored, locked, version')) return [[{ mask: mask.toString('base64'), version: row.version }]];
             if (sql.startsWith('UPDATE MapFog SET renderedKey')) { row.renderedKey = String(params[0]); row.renderedFor = String(params[1]); return [{}]; }
             throw new Error(`unerwartet: ${sql}`);
         }),

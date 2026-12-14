@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { TOUR_IDS } from '@tavern/shared';
 import { test, expect, asUser, openCampaign } from './fixtures/test';
 import { T } from './fixtures/i18n';
 import { Api, storageStateFor } from './fixtures/api';
@@ -75,8 +76,13 @@ test.describe('Karte (DM)', () => {
         expect(after.width - before.width).toBeGreaterThan(30);
         expect(Math.abs(after.x - before.x)).toBeLessThan(2);
         await dialog.getByTestId('map-stamps-across').fill('10');
+        // Neue Karten öffnen danach den Karteneditor (Haken ist gesetzt); ohne Änderung schließt er sofort
+        await expect(dialog.getByTestId('map-open-editor')).toBeChecked();
         await dialog.getByTestId('map-form-submit').click();
         await expect(dialog).toBeHidden({ timeout: 20_000 });
+        await expect(page.getByTestId('map-editor')).toBeVisible();
+        await page.getByTestId('editor-close').click();
+        await expect(page.getByTestId('map-editor')).toBeHidden();
         await expect(page.getByTestId('map-card').filter({ hasText: MAP_NAME })).toBeVisible();
 
         // Allen zeigen
@@ -391,6 +397,265 @@ test.describe('Karte (Spielerin)', () => {
         for (const map of maps.maps.filter((m: any) => m.name === MAP_NAME)) await dm.delete(`campaigns/${seed.campaignId}/maps/${map.id}`);
         const boards = await dm.get<any[]>(`campaigns/${seed.campaignId}/questboards`);
         for (const board of boards.filter(b => b.cityName === BOARD_NAME)) await dm.delete(`campaigns/${seed.campaignId}/questboards/${board.id}`);
+        await dm.dispose();
+    });
+});
+
+test.describe('Karteneditor', () => {
+    const EDITOR_MAP = 'E2E Gewölbe';
+    asUser('dm');
+
+    /** Punkt im Editor (Anteile der Zeichenfläche). */
+    const editorPoint = async (page: Page, fx: number, fy: number): Promise<[number, number]> => {
+        const box = (await page.getByTestId('editor-canvas').boundingBox())!;
+        return [box.x + box.width * fx, box.y + box.height * fy];
+    };
+    const sceneOf = async (campaignId: string, as: 'dm' | 'anna' = 'dm') => {
+        const api = await Api.as(as);
+        const maps = await api.get<any>(`campaigns/${campaignId}/maps`);
+        const map = maps.maps.find((m: any) => m.name === EDITOR_MAP);
+        const scene = as === 'dm' ? await api.get<any>(`campaigns/${campaignId}/maps/${map.id}/scene`) : null;
+        const denied = as === 'anna' ? await api.raw('get', `campaigns/${campaignId}/maps/${map.id}/scene`) : null;
+        await api.dispose();
+        return { map, scene, deniedStatus: denied?.status() ?? null };
+    };
+
+    test('DM lädt eine Karte hoch, misst den Maßstab, stellt ein Raster ein und zeichnet Wände, Tür und Raum', async ({ page, seed }) => {
+        await openMapTab(page, seed.campaignId);
+        await page.getByTestId('map-add').first().click();
+        const dialog = page.getByTestId('map-form-dialog');
+        await dialog.getByTestId('map-name').fill(EDITOR_MAP);
+        await dialog.getByTestId('map-file').setInputFiles({ name: 'gewoelbe.png', mimeType: 'image/png', buffer: PNG });
+        await dialog.getByTestId('map-form-submit').click();
+        const editor = page.getByTestId('map-editor');
+        await expect(editor).toBeVisible({ timeout: 20_000 });
+        await expect(editor.getByTestId('editor-wall-count')).toBeVisible();
+
+        // Maßstab: Strecke ziehen, Länge eingeben → danach Breite der Karte direkt auf 30 m setzen
+        await editor.getByTestId('editor-tool-measure').click();
+        await page.mouse.move(...await editorPoint(page, 0.3, 0.8));
+        await page.mouse.down();
+        await page.mouse.move(...await editorPoint(page, 0.5, 0.8), { steps: 6 });
+        await page.mouse.up();
+        await editor.getByTestId('editor-measure-length').fill('6');
+        await editor.getByTestId('editor-measure-apply').click();
+        await expect(editor.getByTestId('editor-width-units')).not.toHaveValue('');
+        await editor.getByTestId('editor-width-units').fill('30');
+
+        // Raster: 1,5-m-Felder, für alle sichtbar
+        await editor.getByTestId('editor-grid-show').click();
+        await editor.getByTestId('editor-grid-size').fill('1.5');
+        await expect(editor.getByTestId('editor-grid-cells')).toHaveValue('20');
+        await expect(editor.getByTestId('map-grid')).toBeVisible();
+
+        // Linienzug mit zwei Wänden, dann eine Tür in die erste Wand (teilt sie)
+        await editor.getByTestId('editor-tool-line').click();
+        await page.mouse.click(...await editorPoint(page, 0.3, 0.4));
+        await page.mouse.click(...await editorPoint(page, 0.7, 0.4));
+        await page.mouse.click(...await editorPoint(page, 0.7, 0.7));
+        await page.keyboard.press('Enter');
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(2);
+        await editor.getByTestId('editor-kind-door').click();
+        await page.mouse.move(...await editorPoint(page, 0.45, 0.4));
+        await expect(editor.getByTestId('editor-snap')).toHaveAttribute('data-snap', 'wall');
+        await page.mouse.click(...await editorPoint(page, 0.45, 0.4));
+        await page.mouse.click(...await editorPoint(page, 0.5, 0.4));
+        await page.keyboard.press('Enter');
+        await expect(editor.locator('[data-testid="editor-wall"][data-kind="door"]')).toHaveCount(1);
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(4);
+
+        // Raum (vier Wände), Rückgängig und Wiederholen
+        await editor.getByTestId('editor-kind-wall').click();
+        await editor.getByTestId('editor-tool-room').click();
+        await page.mouse.move(...await editorPoint(page, 0.15, 0.55));
+        await page.mouse.down();
+        await page.mouse.move(...await editorPoint(page, 0.25, 0.7), { steps: 6 });
+        await page.mouse.up();
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(8);
+        await editor.getByTestId('editor-undo').click();
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(4);
+        await editor.getByTestId('editor-redo').click();
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(8);
+
+        // Tür auswählen und verschließen
+        await editor.getByTestId('editor-tool-select').click();
+        await page.mouse.click(...await editorPoint(page, 0.475, 0.4));
+        await expect(editor.getByTestId('editor-selection')).toContainText(T('Selected wall'));
+        await editor.getByTestId('editor-door-locked').click();
+
+        await editor.getByTestId('editor-save').click();
+        await expect(editor).toHaveAttribute('data-dirty', 'false', { timeout: 15_000 });
+        await expect(editor).toHaveAttribute('data-saving', 'false');
+        await editor.getByTestId('editor-close').click();
+        await expect(editor).toBeHidden();
+        await expect(page.getByTestId('map-canvas').getByTestId('map-grid')).toBeVisible();
+
+        const { scene } = await sceneOf(seed.campaignId);
+        expect(scene.scale).toMatchObject({ unit: 'm', widthUnits: 30 });
+        expect(scene.grid).toMatchObject({ show: true, size: 1.5 });
+        expect(scene.walls.map((w: any) => w.kind).sort()).toEqual(['door', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall', 'wall']);
+        expect(scene.walls.find((w: any) => w.kind === 'door').door).toEqual({ state: 'locked', secret: false });
+    });
+
+    test('Ungespeicherte Änderungen: Schließen fragt nach', async ({ page, seed }) => {
+        await openMapTab(page, seed.campaignId);
+        await page.getByTestId('map-card').filter({ hasText: EDITOR_MAP }).click();
+        await page.getByTestId('map-more').click();
+        await page.getByTestId('map-editor-open').click();
+        const editor = page.getByTestId('map-editor');
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(8);
+        await editor.getByTestId('editor-tool-select').click();
+        await page.mouse.click(...await editorPoint(page, 0.475, 0.4));
+        await page.keyboard.press('Delete');
+        await expect(editor.getByTestId('editor-wall')).toHaveCount(7);
+        await editor.getByTestId('editor-close').click();
+        await page.getByRole('button', { name: T('Confirm') }).click();
+        await expect(editor).toBeHidden();
+        expect((await sceneOf(seed.campaignId)).scene.walls).toHaveLength(8);
+    });
+
+    test('Touren: Karte und Karteneditor starten beim ersten Besuch, optionale Schritte tragen ein Abzeichen', async ({ page, seed }) => {
+        const dm = await Api.as('dm');
+        const others = TOUR_IDS.filter(id => id !== 'map' && id !== 'mapEditor');
+        await dm.patch('me/onboarding', { resetTours: true });
+        await dm.patch('me/onboarding', { completedTours: others });
+        const popover = page.locator('.driver-popover');
+        const closeTour = async () => {
+            await popover.locator('.driver-popover-close-btn').click();
+            await expect(page.locator('body')).not.toHaveClass(/driver-active/);
+        };
+        try {
+            await openMapTab(page, seed.campaignId);
+            await expect(popover.locator('.driver-popover-title')).toHaveText(T('Maps'), { timeout: 15_000 });
+            await closeTour();
+
+            await page.getByTestId('map-card').filter({ hasText: EDITOR_MAP }).click();
+            await page.getByTestId('map-more').click();
+            await page.getByTestId('map-editor-open').click();
+            const editor = page.getByTestId('map-editor');
+            await expect(editor.getByTestId('editor-section-badge').first()).toHaveAttribute('data-badge', 'recommended');
+            await expect(popover.locator('.driver-popover-title')).toHaveText(T('Map editor'), { timeout: 15_000 });
+            await popover.getByRole('button', { name: T('Next'), exact: true }).click();
+            await expect(popover.locator('.tavern-tour-badge')).toHaveAttribute('data-badge', 'recommended');
+            await popover.getByRole('button', { name: T('Next'), exact: true }).click();
+            await expect(popover.locator('.tavern-tour-badge')).toHaveAttribute('data-badge', 'optional');
+            await expect(popover.locator('.driver-popover-title')).toContainText(T('Grid'));
+            await closeTour();
+            await expect.poll(async () => (await dm.get<any>('me/onboarding')).completedTours).toEqual(expect.arrayContaining(['map', 'mapEditor']));
+
+            // „?“ im Editor startet die Tour erneut, danach bleibt der Editor bedienbar
+            await editor.getByTestId('editor-help').click();
+            await expect(popover.locator('.driver-popover-title')).toHaveText(T('Map editor'));
+            await closeTour();
+            await editor.getByTestId('editor-tool-room').click();
+            await expect(editor.getByTestId('editor-canvas')).toHaveAttribute('data-tool', 'room');
+            await editor.getByTestId('editor-close').click();
+            await expect(editor).toBeHidden();
+        } finally {
+            await dm.patch('me/onboarding', { completedTours: [...TOUR_IDS] });
+            await dm.dispose();
+        }
+    });
+
+    test.describe('Spielerin', () => {
+        asUser('anna');
+        test('sieht das Raster, aber keine Wände', async ({ page, seed }) => {
+            await openMapTab(page, seed.campaignId);
+            await page.getByTestId('map-card').filter({ hasText: EDITOR_MAP }).click();
+            await expect(page.getByTestId('map-canvas').getByTestId('map-grid')).toBeVisible();
+            await expect(page.getByTestId('map-more')).toHaveCount(0);
+            const { map, deniedStatus } = await sceneOf(seed.campaignId, 'anna');
+            expect(map.wallCount).toBe(0);
+            expect(map.grid).toMatchObject({ show: true });
+            expect(deniedStatus).toBe(403);
+        });
+    });
+
+    test.afterAll(async ({ seed }) => {
+        const dm = await Api.as('dm');
+        const maps = await dm.get<any>(`campaigns/${seed.campaignId}/maps`);
+        for (const map of maps.maps.filter((m: any) => m.name === EDITOR_MAP)) await dm.delete(`campaigns/${seed.campaignId}/maps/${map.id}`);
+        await dm.dispose();
+    });
+});
+
+test.describe('Soundboard', () => {
+    const SOUND_MAP = 'E2E Wasserfall';
+    asUser('dm');
+
+    /** Kleinste gültige WAV-Datei (1 s Stille). */
+    const wav = () => {
+        const data = Buffer.alloc(16000);
+        const header = Buffer.alloc(44);
+        header.write('RIFF', 0); header.writeUInt32LE(36 + data.length, 4); header.write('WAVE', 8);
+        header.write('fmt ', 12); header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22);
+        header.writeUInt32LE(8000, 24); header.writeUInt32LE(16000, 28); header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
+        header.write('data', 36); header.writeUInt32LE(data.length, 40);
+        return Buffer.concat([header, data]);
+    };
+
+    test('DM lädt einen Sound hoch, legt ihn auf die Karte, die Spielerin sieht die Schallwellen', async ({ page, browser, seed }) => {
+        const dm = await Api.as('dm');
+        await dm.post(`campaigns/${seed.campaignId}/maps`, { name: SOUND_MAP, image: `data:image/png;base64,${PNG.toString('base64')}` });
+        await dm.dispose();
+
+        await openMapTab(page, seed.campaignId);
+        await page.getByTestId('map-card').filter({ hasText: SOUND_MAP }).click();
+        await page.getByTestId('soundboard-toggle').click();
+        await page.getByTestId('soundboard-file').setInputFiles({ name: 'wasserfall.wav', mimeType: 'audio/wav', buffer: wav() });
+        const row = page.locator('[data-testid="soundboard-sound"][data-sound-name="wasserfall"]');
+        await expect(row).toBeVisible({ timeout: 20_000 });
+
+        // Auf die Karte ziehen → Quelle läuft sofort
+        // Liste mittig ins Bild holen (oben liegt die Kopfzeile), abgelegt wird im sichtbaren Teil der Karte darunter
+        await row.getByTestId('soundboard-drag').evaluate(el => el.scrollIntoView({ block: 'center' }));
+        const source = await row.getByTestId('soundboard-drag').boundingBox();
+        const target = await page.getByTestId('map-canvas').boundingBox();
+        const viewport = page.viewportSize();
+        if (!source || !target || !viewport) throw new Error('Sound oder Karte nicht sichtbar');
+        const dropY = Math.min(target.y + target.height * 0.6, viewport.height - 40);
+        await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(target.x + target.width * 0.6, dropY, { steps: 12 });
+        await page.mouse.up();
+        const sound = page.getByTestId('map-sound');
+        await expect(sound).toHaveAttribute('data-playing', 'true');
+
+        // Beschriftung setzen
+        await page.getByTestId('map-sound-icon').click();
+        const panel = page.getByTestId('sound-emitter-panel');
+        await panel.getByTestId('sound-emitter-label').fill('Wasserfall');
+        await panel.getByTestId('sound-emitter-label').press('Enter');
+        await expect(sound).toHaveAttribute('data-sound-label', 'Wasserfall');
+
+        // Spielerin sieht die laufende Quelle mit Wellen
+        const context = await browser.newContext({ storageState: storageStateFor('anna') });
+        const anna = await context.newPage();
+        await openMapTab(anna, seed.campaignId);
+        await anna.getByTestId('map-card').filter({ hasText: SOUND_MAP }).click();
+        await expect(anna.getByTestId('map-sound-waves')).toHaveCount(1, { timeout: 15_000 });
+        await expect(anna.getByTestId('map-sound')).toHaveAttribute('data-sound-label', 'Wasserfall');
+        await expect(anna.getByTestId('soundboard')).toHaveCount(0);
+
+        // DM stoppt → bei der Spielerin verschwindet die Quelle
+        await panel.getByTestId('sound-emitter-toggle').click();
+        await expect(sound).toHaveAttribute('data-playing', 'false');
+        await expect(anna.getByTestId('map-sound')).toHaveCount(0, { timeout: 15_000 });
+
+        // Soundboard für alle: Spielerin hört etwas (Lautstärke-Knopf erscheint)
+        await row.getByTestId('soundboard-play').click();
+        await expect(anna.getByTestId('sound-control')).toHaveAttribute('data-audible', 'true', { timeout: 15_000 });
+        await page.getByTestId('soundboard-stop-all').click();
+        await expect(anna.getByTestId('sound-control')).toHaveCount(0, { timeout: 15_000 });
+        await context.close();
+    });
+
+    test.afterAll(async ({ seed }) => {
+        const dm = await Api.as('dm');
+        const maps = await dm.get<any>(`campaigns/${seed.campaignId}/maps`);
+        for (const map of maps.maps.filter((m: any) => m.name === SOUND_MAP)) await dm.delete(`campaigns/${seed.campaignId}/maps/${map.id}`);
+        const state = await dm.get<any>(`campaigns/${seed.campaignId}/sounds`);
+        for (const sound of state.sounds) await dm.delete(`campaigns/${seed.campaignId}/sounds/${sound.id}`);
         await dm.dispose();
     });
 });

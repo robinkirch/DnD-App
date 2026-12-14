@@ -30,6 +30,7 @@ import sessionsRouter from './campaign/sessions';
 import inventoryRouter from './campaign/inventory';
 import charactersRouter from './campaign/characters';
 import mapsRouter from './campaign/maps';
+import soundsRouter from './campaign/sounds';
 import liveRouter from './campaign/live';
 import { kick } from '../services/liveBus';
 
@@ -575,7 +576,7 @@ r.delete('/:campaignId/players/:username/login-lock', {
 
 // Alle Unter-Router definieren ihre Pfade relativ zu /campaigns/:campaignId (siehe routes/campaign/*).
 const content = Router({ mergeParams: true });
-content.use(campaignGrimoireRouter, monstersRouter, notesRouter, questboardsRouter, sessionsRouter, inventoryRouter, charactersRouter, mapsRouter, liveRouter);
+content.use(campaignGrimoireRouter, monstersRouter, notesRouter, questboardsRouter, sessionsRouter, inventoryRouter, charactersRouter, mapsRouter, soundsRouter, liveRouter);
 
 r.router.use('/:campaignId', campaignContext(), content);
 

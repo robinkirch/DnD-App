@@ -8,7 +8,7 @@ import {
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
-    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes,
+    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getSounds,
 } from './data-service';
 
 /**
@@ -61,6 +61,10 @@ export const queryKeys = {
     mapMarkers: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'markers', mapId] as const,
     presence: (campaignId: string) => ['campaign', campaignId, 'presence'] as const,
     mapStrokes: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'strokes', mapId] as const,
+    mapVision: (campaignId: string, mapId: string, sightKey: string) => ['campaign', campaignId, 'maps', 'vision', mapId, sightKey] as const,
+    mapScene: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'scene', mapId] as const,
+    mapDoors: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'doors', mapId] as const,
+    sounds: (campaignId: string) => ['campaign', campaignId, 'sounds'] as const,
 };
 
 /** Invalidiert einen oder mehrere Schlüssel (inkl. aller Unterschlüssel). */
@@ -229,6 +233,22 @@ export const useMapMarkers = (campaignId: string, mapId: string | null, enabled 
 /** Zeichnungen einer Karte (Polling wie die Markierungen). */
 export const useMapStrokes = (campaignId: string, mapId: string | null, enabled = true) =>
     useQuery({ queryKey: queryKeys.mapStrokes(campaignId, mapId ?? ''), queryFn: () => getMapStrokes(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: useLiveInterval(5_000), staleTime: 2_500 });
+
+/** Sichtflächen der Spielerfiguren (nur DM); neu geladen, sobald sich `sightKey` der Karte ändert. */
+export const useMapVision = (campaignId: string, mapId: string | null, sightKey: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.mapVision(campaignId, mapId ?? '', sightKey), queryFn: () => getMapVision(campaignId, mapId!), enabled: enabled && !!mapId && !!sightKey, staleTime: Infinity, placeholderData: previous => previous });
+
+/** Türen einer Karte (neu per Signal `maps`/`mapFog`, sonst langsames Polling). */
+export const useMapDoors = (campaignId: string, mapId: string | null, enabled = true) =>
+    useQuery({ queryKey: queryKeys.mapDoors(campaignId, mapId ?? ''), queryFn: () => getMapDoors(campaignId, mapId!), enabled: enabled && !!mapId, refetchInterval: useLiveInterval(10_000), staleTime: 3_000 });
+
+/** Karteneditor: Szene einer Karte (nur DM), ohne Polling – der Editor arbeitet auf einer eigenen Kopie. */
+export const useMapScene = (campaignId: string, mapId: string | null, enabled = true) =>
+    useQuery({ queryKey: queryKeys.mapScene(campaignId, mapId ?? ''), queryFn: () => getMapScene(campaignId, mapId!), enabled: enabled && !!mapId, staleTime: 0, gcTime: 0 });
+
+/** Soundboard und Geräuschquellen (Spieler: nur Laufendes). Neu geladen per Signal `sounds`, sonst langsames Polling. */
+export const useSoundState = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.sounds(campaignId), queryFn: () => getSounds(campaignId), enabled, refetchInterval: useLiveInterval(15_000), staleTime: 2_000 });
 
 /** Wer online ist und wo (Live-Präsenz). Neu geladen per Signal `presence`; ohne Live-Verbindung gibt es keine Präsenz. */
 export const useLivePresenceList = (campaignId: string, enabled = true) =>

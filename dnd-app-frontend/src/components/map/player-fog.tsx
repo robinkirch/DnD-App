@@ -18,17 +18,21 @@ async function loadImage(src: string) {
     return image;
 }
 
-interface Shown { mapId: string; image: string; version: number; mask: HTMLImageElement | null }
+interface Shown { mapId: string; image: string; version: number; sightKey: string; mask: HTMLImageElement | null; dim: string | null }
 
 /**
  * Karte und Nebel eines Spielers. Im Kartenbild ist der Nebel schon grau eingerechnet (Verdecktes kommt nie an), darüber zieht
  * der animierte. Beide wechseln gemeinsam, sonst wäre beim Aufdecken kurz das Grau darunter zu sehen.
  */
-export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: boolean, reload: () => void): { imageUrl: string | null; playerFog: PlayerFog | null } {
+/**
+ * `dim` = Abdunkelung für Erkundetes (Karte zu sehen, Markierungen nicht) als PNG-Data-URI, Deckkraft = abgedunkelt.
+ */
+export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: boolean, reload: () => void): { imageUrl: string | null; playerFog: PlayerFog | null; dim: string | null } {
     const active = !isDm && !!map?.fog && !!map.image;
     const mapId = map?.id ?? '';
     const image = map?.image ?? '';
     const version = map?.fogVersion ?? 0;
+    const sightKey = map?.sightKey ?? '';
     const [shown, setShown] = useState<Shown | null>(null);
     const misses = useRef(0);
     const reloadRef = useRef(reload);
@@ -46,18 +50,27 @@ export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: bool
                 const mask = await loadImage(fog.image);
                 if (cancelled) return;
                 misses.current = 0;
-                setShown({ mapId, image, version, mask });
+                setShown({ mapId, image, version, sightKey, mask, dim: fog.dim ?? null });
             } catch {
                 // Ohne Animation bleibt das Bild mit dem eingerechneten Grau
-                if (!cancelled) setShown({ mapId, image, version, mask: null });
+                if (!cancelled) setShown({ mapId, image, version, sightKey, mask: null, dim: null });
             }
         })();
         return () => { cancelled = true; };
-    }, [active, campaignId, mapId, image, version]);
+    }, [active, campaignId, mapId, image, version, sightKey]);
 
-    if (!active) return { imageUrl: map?.image ?? null, playerFog: null };
-    if (shown?.mapId !== mapId) return { imageUrl: null, playerFog: null };
-    return { imageUrl: shown.image, playerFog: shown.mask ? { mask: shown.mask, style: map!.fogStyle } : null };
+    if (!active) return { imageUrl: map?.image ?? null, playerFog: null, dim: null };
+    if (shown?.mapId !== mapId) return { imageUrl: null, playerFog: null, dim: null };
+    return { imageUrl: shown.image, playerFog: shown.mask ? { mask: shown.mask, style: map!.fogStyle } : null, dim: shown.dim };
+}
+
+/** Abdunkelung des Erkundeten (Karte sichtbar, Markierungen nicht), liegt unter dem ziehenden Nebel. */
+export function PlayerDimLayer({ dim, zIndex }: { dim: string; zIndex?: number }) {
+    const mask = `url("${dim}")`;
+    return (
+        <div aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" data-testid="map-player-dim"
+            style={{ zIndex, background: 'rgba(12, 14, 22, 0.55)', maskImage: mask, WebkitMaskImage: mask, maskSize: '100% 100%', WebkitMaskSize: '100% 100%' }} />
+    );
 }
 
 /** Ziehender Nebel, füllt seinen Rahmen. Steht still, wenn das Gerät weniger Bewegung wünscht. */
@@ -154,7 +167,7 @@ export function FogStylePanel({ style, image, onSave }: { style: FogStyle; image
                 <div className="relative aspect-[2/1] w-full overflow-hidden rounded-md bg-[#b9a983] bg-cover bg-center" style={image ? { backgroundImage: `url("${image}")` } : undefined}>
                     {mask && <PlayerFogLayer fog={{ mask, style: draft }} aspect={2} />}
                 </div>
-                <figcaption className="text-xs text-muted-foreground">{t('This is how players see the fog. A softer edge makes narrow revealed spots look smaller.')}</figcaption>
+                <figcaption className="text-xs text-muted-foreground">{t('This is how players see the fog. Revealed areas stay clear, a softer edge lets the fog fade out further over covered ground.')}</figcaption>
             </figure>
         </div>
     );
