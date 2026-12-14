@@ -2960,6 +2960,51 @@
               "number",
               "null"
             ]
+          },
+          "lastAdvance": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "track": {
+                "type": "string"
+              },
+              "trackLabel": {
+                "type": "string"
+              },
+              "fromLevel": {
+                "type": "number"
+              },
+              "toLevel": {
+                "type": "number"
+              },
+              "at": {
+                "type": "number"
+              },
+              "by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "changedSince": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "track",
+              "trackLabel",
+              "fromLevel",
+              "toLevel",
+              "at",
+              "by",
+              "changedSince"
+            ]
           }
         },
         "required": [
@@ -2970,6 +3015,430 @@
           "data",
           "equipped",
           "updatedAt"
+        ]
+      },
+      "CharacterImport": {
+        "type": "object",
+        "properties": {
+          "preview": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "dndbeyond-pdf"
+                ]
+              },
+              "units": {
+                "type": "string",
+                "enum": [
+                  "ft",
+                  "m"
+                ]
+              },
+              "characterName": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "original": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "approx",
+                        "custom",
+                        "missing"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "value",
+                    "status"
+                  ]
+                }
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "recipeName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "equipped": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "quantity",
+                    "recipeName",
+                    "equipped"
+                  ]
+                }
+              },
+              "money": {
+                "type": "string"
+              },
+              "spells": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "matched": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "prepared": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "matched",
+                    "prepared"
+                  ]
+                }
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              },
+              "bonuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              },
+              "notices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "default": {}
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "source",
+              "units",
+              "characterName",
+              "fields",
+              "items",
+              "money",
+              "spells",
+              "choices",
+              "bonuses",
+              "notices"
+            ]
+          },
+          "character": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "userId": {
+                "type": "string"
+              },
+              "characterName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "templateVersion": {
+                "type": "number"
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "equipped": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "recipeId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "slot": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "slot": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 64
+                        },
+                        "occupies": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 10
+                        },
+                        "modifiers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "target": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 130
+                              },
+                              "op": {
+                                "type": "string",
+                                "enum": [
+                                  "add",
+                                  "set",
+                                  "min",
+                                  "max",
+                                  "append",
+                                  "variant"
+                                ]
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "when": {
+                                "type": "string",
+                                "enum": [
+                                  "equipped",
+                                  "always",
+                                  "carried"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "target",
+                              "op",
+                              "value"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          "maxItems": 50
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  },
+                                  {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "maxLength": 300
+                                    }
+                                  }
+                                ]
+                              },
+                              "check": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "bonus": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "damage": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "damageType": {
+                                "type": "string",
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "check"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          "maxItems": 10
+                        },
+                        "fields": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "recipeId",
+                    "slot",
+                    "data"
+                  ]
+                }
+              },
+              "updatedAt": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "lastAdvance": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "track": {
+                    "type": "string"
+                  },
+                  "trackLabel": {
+                    "type": "string"
+                  },
+                  "fromLevel": {
+                    "type": "number"
+                  },
+                  "toLevel": {
+                    "type": "number"
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "changedSince": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "track",
+                  "trackLabel",
+                  "fromLevel",
+                  "toLevel",
+                  "at",
+                  "by",
+                  "changedSince"
+                ]
+              }
+            },
+            "required": [
+              "username",
+              "userId",
+              "characterName",
+              "templateVersion",
+              "data",
+              "equipped",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "preview",
+          "character"
         ]
       },
       "EquippedItem": {
@@ -11041,7 +11510,7 @@
           "Characters"
         ],
         "summary": "Aufstieg durchführen",
-        "description": "Eigener Charakter oder DM. `choices` je Schrittindex (`advancement[i]`): `rollOrAverage` `{ mode: \"roll\"|\"average\" }`, `points` `{ alloc: { key: n } }` oder mit `orList` `{ feat: \"Name\" }` (Eintrag in die Liste statt Punkte), `choose` `{ entries: [...] }`, `addEntry` `{ label }`, `note` `{ text }`. Fällige Katalog-Auswahl (z. B. Unterklasse, siehe `advancementPreview`): `\"catalog:<katalog>\": { value: \"<eintrag>\" }`. Gewürfelt wird auf dem Server. 400, wenn kein Aufstieg möglich ist (oder die Freigabe fehlt).",
+        "description": "Eigener Charakter oder DM. `choices` je Schrittindex (`advancement[i]`): `rollOrAverage` `{ mode: \"roll\"|\"average\" }`, `points` `{ alloc: { key: n } }` oder mit `orCatalog` `{ feat: \"<eintrag>\" }` (Talent statt Punkte, Voraussetzungen geprüft; alt: `orList` `{ feat: \"Name\" }`), `choose` `{ entries: [...] }`, `addEntry` `{ label }`, `note` `{ text }`. Fällige Katalog-Auswahl (z. B. Unterklasse, siehe `advancementPreview`): `\"catalog:<katalog>\": { value: \"<eintrag>\" }`. Auswahlen an Merkmalen (Kampfstil, Expertise, Unterauswahl eines Talents …): `\"choice:<auswahl-id>\": { entries: [...] }`; mit dieser Stufe neu fällige Auswahlen sind Pflicht (400 `Missing choice`), ältere offene dürfen offen bleiben. Gewürfelt wird auf dem Server. 400, wenn kein Aufstieg möglich ist (oder die Freigabe fehlt).",
         "security": [
           {
             "bearerAuth": []
@@ -11099,6 +11568,242 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/characters/{username}/undo-advance": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Letzten Aufstieg rückgängig machen",
+        "description": "Eigener Charakter oder DM. Stellt den Bogen von vor dem letzten Aufstieg wieder her (`lastAdvance` in der Antwort von `GET /characters/:username`). Punkte (EP) und übernommene Startausrüstung bleiben; andere Änderungen am Bogen seit dem Aufstieg gehen verloren (`changedSince`). Mehrfach möglich (Stufe für Stufe). Gewürfelte Werte werden beim erneuten Aufstieg auf dieselbe Stufe wiederverwendet. 409, wenn `id` nicht mehr der letzte Aufstieg ist.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/characters/{username}/import": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Charakter importieren (nur DM)",
+        "description": "Importiert einen Charakter aus einer externen Quelle, vorerst `dndbeyond-pdf` (PDF-Export eines Charakters von D&D Beyond, Base64 oder Data-URI). `apply: false` liefert nur die Vorschau (`character: null`). `units` = Längeneinheit des Exports (`auto` erkennt sie, Ergebnis in `preview.units`). `apply: true` **ersetzt** Charakterbogen, Aufstiegs-Historie und das Hauptinventar (inkl. Geld, Köcher, Ausrüstung) des Spielers vollständig; Gruppeninventare und Würfelprotokoll bleiben. Werte, die die Vorlage anders berechnet, werden als sichtbare Boni mit dem Grund „D&D Beyond“ angeglichen. Nur für Vorlagen im Stil von D&D 5e (Werte `klasse`, `stufe`, Attribute), sonst 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "dndbeyond-pdf"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 14000000
+                  },
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "units": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "ft",
+                      "m"
+                    ],
+                    "default": "auto"
+                  }
+                },
+                "required": [
+                  "source",
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterImport"
                 }
               }
             }

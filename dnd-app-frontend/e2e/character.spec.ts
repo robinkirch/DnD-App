@@ -19,7 +19,7 @@ async function openCharacter(page: Page, campaignId: string) {
 
 const annaCharacter = async (campaignId: string) => {
     const anna = await Api.as('anna');
-    const character = await anna.get<{ data: { values: Record<string, unknown> }; equipped: { name: string; slot: string }[] }>(`campaigns/${campaignId}/characters/${USERS.anna.username}`);
+    const character = await anna.get<{ data: { values: Record<string, unknown>; choices?: Record<string, string[]> }; equipped: { name: string; slot: string }[] }>(`campaigns/${campaignId}/characters/${USERS.anna.username}`);
     await anna.dispose();
     return character;
 };
@@ -191,6 +191,68 @@ test.describe('EP und Stufenaufstieg', () => {
             // Kämpfer: Ø W10 = 6, KON 10 → +0
             expect(Number(after.data.values.tp_basis)).toBe(Number(before.data.values.tp_basis ?? 10) + 6);
             await expect(page.getByTestId('advance-button')).toHaveCount(0);
+        });
+
+        test('Merkmale: Kampfstil wählen, Wirkung im Bogen, Details am Chip', async ({ page, seed }) => {
+            await openCharacter(page, seed.campaignId);
+            const button = page.getByTestId('sheet-choices');
+            await expect(button).toBeVisible();
+            const pending = Number(await button.getAttribute('data-pending'));
+            expect(pending).toBeGreaterThan(0);
+            await button.click();
+            const dialog = page.getByTestId('choices-dialog');
+            const style = dialog.locator('[data-testid="choice"][data-choice="klasse:kaempfer:kampfstil"]');
+            await style.getByTestId('choice-select').click();
+            // Paladin-Option ist für Kämpfer gesperrt
+            await expect(page.locator('[data-testid="choice-option"][data-key="gesegneter_krieger"]')).toHaveAttribute('data-available', 'false');
+            await page.locator('[data-testid="choice-option"][data-key="verteidigung"]').click();
+            // erledigt: verschwindet aus „Offen“, steht unter „Alle“ als gewählt
+            await expect(style).toHaveCount(0);
+            await page.getByTestId('choices-all').click();
+            await expect(style.getByTestId('choice-picked')).toHaveAttribute('data-key', 'verteidigung');
+            await page.keyboard.press('Escape');
+            await expect(button).toHaveAttribute('data-pending', String(pending - 1));
+            // gespeichert und als Chip mit Wirkung „wird berechnet“
+            await expect.poll(async () => (await annaCharacter(seed.campaignId)).data.choices?.['klasse:kaempfer:kampfstil']).toEqual(['verteidigung']);
+            const chip = page.locator('[data-testid="sheet-chip"][data-key="verteidigung"]');
+            await expect(chip).toHaveAttribute('data-effect', 'auto');
+            // Details als aufklappbare Zeile, „Alle aufklappen“ schaltet alle Zeilen um
+            await chip.getByTestId('sheet-chip-toggle').click();
+            await expect(chip).toHaveAttribute('data-expanded', 'true');
+            await expect(chip.getByTestId('feature-detail')).toContainText(T('Calculated'));
+            await chip.getByTestId('sheet-chip-toggle').click();
+            await expect(chip.getByTestId('feature-detail')).toHaveCount(0);
+            const toggleAll = page.getByTestId('sheet-chips-toggle-all').first();
+            await toggleAll.click();
+            const rows = page.locator('[data-testid="sheet-chip"][data-expanded]');
+            await expect(rows.first()).toBeVisible();
+            await expect(page.locator('[data-testid="sheet-chip"][data-expanded="false"]')).toHaveCount(0);
+            await toggleAll.click();
+            await expect(page.locator('[data-testid="sheet-chip"][data-expanded="true"]')).toHaveCount(0);
+        });
+
+        test('Letzten Aufstieg rückgängig, erneuter Aufstieg mit denselben Werten', async ({ page, seed }) => {
+            const before = await annaCharacter(seed.campaignId);
+            expect(before.data.values.stufe).toBe(2);
+            await openCharacter(page, seed.campaignId);
+            await page.getByTestId('undo-advance').click();
+            const confirm = page.getByRole('dialog').filter({ hasText: T('Undo last advancement?') });
+            // Kampfstil wurde nach dem Aufstieg gewählt → Hinweis, dass Änderungen verloren gehen
+            await expect(confirm).toContainText(T('The sheet was changed after this advancement – those changes will be lost.'));
+            await confirm.getByRole('button', { name: T('Confirm') }).click();
+            await expect.poll(async () => (await annaCharacter(seed.campaignId)).data.values.stufe).toBe(1);
+            await expect(page.getByTestId('undo-advance')).toHaveCount(0);
+            // EP bleiben, Aufstieg wieder möglich
+            const undone = await annaCharacter(seed.campaignId);
+            expect(undone.data.values.ep).toBe(before.data.values.ep);
+            await page.getByTestId('advance-button').click();
+            const dialog = page.getByTestId('advance-dialog');
+            await dialog.getByTestId('advance-submit').click();
+            await expect(dialog).toBeHidden();
+            const after = await annaCharacter(seed.campaignId);
+            expect(after.data.values.stufe).toBe(2);
+            expect(after.data.values.tp_basis).toBe(before.data.values.tp_basis);
+            await expect(page.getByTestId('undo-advance')).toBeVisible();
         });
     });
 });

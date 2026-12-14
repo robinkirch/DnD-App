@@ -1,15 +1,18 @@
 import {
     FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText, pendingStartItems,
     resolveRollSource, rollCheck, rollCheckmarkPhase, maskedFaces, rollDice, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
-    type AdvancementChoice, type CharacterData, type GameTemplate, type ItemTemplateData,
+    type AdvancementChoice, type CharacterData, type DiceRng, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
     advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
-    requestAdvanceSchema, rollAnimationSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
+    characterImportSchema, requestAdvanceSchema, rollAnimationSchema, undoAdvanceSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, requireCampaignDm, type CampaignContext } from '../../campaignAccess';
 import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
+import { lastAdvanceOf, recordAdvance, replayRollsFor, undoLastAdvance } from '../../services/advancements';
+import { applyCharacterImport, parseDndBeyond, planDndBeyondImport } from '../../services/characterImport';
+import { PdfFormError, readPdfFormFields } from '../../services/pdfForm';
 import { customLogger, itemRef, loadPeople, userRef } from '../../logService';
 import { baseUrlOf } from '../../services/images';
 import { randomInt } from 'node:crypto';
@@ -70,6 +73,7 @@ async function characterResponse(ctx: CampaignContext, user: User, loaded?: { te
         data,
         equipped,
         updatedAt,
+        lastAdvance: await lastAdvanceOf(ctx.pool, user.id, t.template, updatedAt, languageOf(t.template)),
     };
 }
 
@@ -405,9 +409,11 @@ r.post('/characters/:username/advance', {
     summary: 'Aufstieg durchführen',
     description: [
         'Eigener Charakter oder DM. `choices` je Schrittindex (`advancement[i]`): `rollOrAverage` `{ mode: "roll"|"average" }`,',
-        '`points` `{ alloc: { key: n } }` oder mit `orList` `{ feat: "Name" }` (Eintrag in die Liste statt Punkte),',
+        '`points` `{ alloc: { key: n } }` oder mit `orCatalog` `{ feat: "<eintrag>" }` (Talent statt Punkte, Voraussetzungen geprüft; alt: `orList` `{ feat: "Name" }`),',
         '`choose` `{ entries: [...] }`, `addEntry` `{ label }`, `note` `{ text }`.',
         'Fällige Katalog-Auswahl (z. B. Unterklasse, siehe `advancementPreview`): `"catalog:<katalog>": { value: "<eintrag>" }`.',
+        'Auswahlen an Merkmalen (Kampfstil, Expertise, Unterauswahl eines Talents …): `"choice:<auswahl-id>": { entries: [...] }`;',
+        'mit dieser Stufe neu fällige Auswahlen sind Pflicht (400 `Missing choice`), ältere offene dürfen offen bleiben.',
         'Gewürfelt wird auf dem Server. 400, wenn kein Aufstieg möglich ist (oder die Freigabe fehlt).',
     ].join(' '),
     body: advanceSchema,
@@ -422,14 +428,109 @@ r.post('/characters/:username/advance', {
     const { data } = await characterDataOf(ctx.pool, user.id, t.template);
     const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
     const language = languageOf(t.template);
-    const result = engine(() => applyAdvancement(t.template, data, track, choices as Record<string, AdvancementChoice>, serverRng, t.settings, equipped, language));
-    await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, result.data);
+    // Würfel eines rückgängig gemachten Aufstiegs auf dieselbe Stufe wiederverwenden (kein Neu-Würfeln per Rückgängig)
+    const advance = (queue: { sides: number; value: number }[]) => {
+        const drawn: { sides: number; value: number }[] = [];
+        const rng: DiceRng = sides => {
+            const value = queue[0]?.sides === sides ? queue.shift()!.value : serverRng(sides);
+            drawn.push({ sides, value });
+            return value;
+        };
+        const result = engine(() => applyAdvancement(t.template, data, track, choices as Record<string, AdvancementChoice>, rng, t.settings, equipped, language));
+        return { result, drawn };
+    };
+    let { result, drawn } = advance([]);
+    // Würfel eines rückgängig gemachten Aufstiegs auf dieselbe Stufe wiederverwenden (kein Neu-Würfeln per Rückgängig);
+    // die Engine rechnet rein, der erste Lauf liefert nur die Zielstufe
+    const replay = await replayRollsFor(ctx.pool, user.id, track, result.newLevel);
+    if (replay?.length) ({ result, drawn } = advance([...replay]));
+    await withTransaction(ctx.pool, async conn => {
+        await conn.execute('SELECT userId FROM Characters WHERE userId = ? FOR UPDATE', [user.id]);
+        const updatedAt = await saveCharacterData(conn, ctx.campaignId, user.id, t.version, result.data);
+        await recordAdvance(conn, {
+            userId: user.id, campaignId: ctx.campaignId, track, fromLevel: result.newLevel - 1, toLevel: result.newLevel,
+            dataBefore: data, templateVersion: t.version, rolls: drawn, createdBy: ctx.username, updatedAfter: updatedAt,
+        });
+    });
     const trackLabel = labelText((t.template.progression ?? []).find(p => p.key === track)?.label, language);
     await customLogger({
         level: 'info', message: `${userRef(user.id)} advanced: ${trackLabel} ${result.newLevel}${result.log.length ? ` – ${result.log.join('; ')}` : ''}`,
         user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
     });
     res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/undo-advance', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
+    summary: 'Letzten Aufstieg rückgängig machen',
+    description: [
+        'Eigener Charakter oder DM. Stellt den Bogen von vor dem letzten Aufstieg wieder her (`lastAdvance` in der Antwort von `GET /characters/:username`).',
+        'Punkte (EP) und übernommene Startausrüstung bleiben; andere Änderungen am Bogen seit dem Aufstieg gehen verloren (`changedSince`).',
+        'Mehrfach möglich (Stufe für Stufe). Gewürfelte Werte werden beim erneuten Aufstieg auf dieselbe Stufe wiederverwendet.',
+        '409, wenn `id` nicht mehr der letzte Aufstieg ist.',
+    ].join(' '),
+    body: undoAdvanceSchema,
+    response: { schema: schemas.Character },
+    errors: [403, 404, 409],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const { id } = req.body as z.output<typeof undoAdvanceSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const undone = await withTransaction(ctx.pool, conn => undoLastAdvance(conn, ctx.campaignId, user.id, id, t.template, t.version));
+    const language = languageOf(t.template);
+    const trackLabel = labelText((t.template.progression ?? []).find(p => p.key === undone.track)?.label, language);
+    await customLogger({
+        level: 'info', message: `${userRef(ctx.user.id)} undid the advancement of ${userRef(user.id)}: ${trackLabel} ${undone.toLevel} → ${undone.fromLevel}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/import', {
+    live: req => ((req.body as { apply?: boolean } | undefined)?.apply
+        ? [{ topic: 'characters', id: (req.params as { username: string }).username }, { topic: 'inventory' }]
+        : []),
+    summary: 'Charakter importieren (nur DM)',
+    description: [
+        'Importiert einen Charakter aus einer externen Quelle, vorerst `dndbeyond-pdf` (PDF-Export eines Charakters von D&D Beyond, Base64 oder Data-URI).',
+        '`apply: false` liefert nur die Vorschau (`character: null`). `units` = Längeneinheit des Exports (`auto` erkennt sie, Ergebnis in `preview.units`). `apply: true` **ersetzt** Charakterbogen, Aufstiegs-Historie und das Hauptinventar',
+        '(inkl. Geld, Köcher, Ausrüstung) des Spielers vollständig; Gruppeninventare und Würfelprotokoll bleiben.',
+        'Werte, die die Vorlage anders berechnet, werden als sichtbare Boni mit dem Grund „D&D Beyond“ angeglichen.',
+        'Nur für Vorlagen im Stil von D&D 5e (Werte `klasse`, `stufe`, Attribute), sonst 400.',
+    ].join(' '),
+    body: characterImportSchema,
+    response: { schema: schemas.CharacterImport },
+    errors: [400, 403, 404],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    const { file, apply, units } = req.body as z.output<typeof characterImportSchema>;
+    const base64 = file.replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+    const buffer = Buffer.from(base64, 'base64');
+    if (buffer.length < 16) throw badRequest('The file is empty.');
+    let fields: Record<string, string>;
+    try {
+        fields = readPdfFormFields(buffer);
+    } catch (err) {
+        if (err instanceof PdfFormError) throw badRequest(err.message);
+        throw err;
+    }
+    const t = await loadCampaignTemplate(ctx);
+    const plan = await planDndBeyondImport(ctx.pool, ctx.campaignId, t.templateId, t.template, parseDndBeyond(fields), { units });
+    if (!apply) {
+        res.json({ preview: plan.preview, character: null });
+        return;
+    }
+    const settings = await loadInventorySettings(ctx.pool, ctx.campaignId);
+    await withTransaction(ctx.pool, conn => applyCharacterImport(conn, ctx.campaignId, { id: user.id, name: user.name }, t.version, plan, settings));
+    await customLogger({
+        level: 'info', message: `${userRef(ctx.user.id)} imported a character from D&D Beyond for ${userRef(user.id)}: ${plan.characterName}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json({ preview: plan.preview, character: await characterResponse(ctx, user, t) });
 });
 
 r.post('/characters/:username/request', {

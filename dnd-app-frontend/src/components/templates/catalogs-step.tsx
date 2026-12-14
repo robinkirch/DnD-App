@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import {
-    labelText, MODIFIER_OPS,
-    type CatalogEntry, type CatalogFeature, type CatalogItem, type GameTemplate, type Modifier, type TemplateCatalog, type TemplateValue,
+    BODY_SIZE_LABELS, BODY_SIZES, FEATURE_EFFECTS, labelText, MODIFIER_OPS, MOVEMENT_MODE_LABELS, MOVEMENT_MODES,
+    type CatalogChoice, type CatalogEntry, type CatalogFeature, type FeatureEffect, type CatalogItem, type GameTemplate, type Modifier, type MovementMode, type TemplateBody, type TemplateCatalog, type TemplateValue,
 } from '@tavern/shared';
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
@@ -91,9 +91,14 @@ export function CatalogsStep({ template, onChange, readOnly }: StepProps) {
                 {catalogs.map((catalog, index) => (
                     <CatalogCard key={catalog.key} template={template} catalog={catalog} readOnly={readOnly}
                         onChange={next => updateCatalog(index, next)}
-                        onRemove={() => setCatalogs(catalogs.filter((_, i) => i !== index))} />
+                        onRemove={() => {
+                            const next = catalogs.filter((_, i) => i !== index);
+                            const body = template.body?.sizeCatalog === catalog.key ? { ...template.body, sizeCatalog: undefined } : template.body;
+                            onChange({ ...template, catalogs: next.length ? next : undefined, body });
+                        }} />
                 ))}
                 {catalogs.length === 0 && <p className="text-sm text-muted-foreground">{t('No catalogs yet.')}</p>}
+                <BodySettings template={template} readOnly={readOnly} onChange={onChange} />
                 {!readOnly && (
                     <div className="flex flex-wrap items-center gap-2">
                         <Select value={pick} onValueChange={setPick}>
@@ -108,6 +113,10 @@ export function CatalogsStep({ template, onChange, readOnly }: StepProps) {
                             <Plus className="mr-1 h-4 w-4" />{t('Add catalog')}
                         </Button>
                         {candidates.length === 0 && <span className="text-xs text-muted-foreground">{t('Create a base value of type text or choice first (step 2).')}</span>}
+                        <Button size="sm" variant="outline" data-testid="catalog-add-pool" onClick={() => {
+                            const key = freshKey('auswahl', [...catalogs.map(c => c.key), ...template.values.map(v => v.key)]);
+                            setCatalogs([...catalogs, { key, label: setLabel(undefined, t('New selection catalog'), language), pool: true, entries: [] }]);
+                        }}><Plus className="mr-1 h-4 w-4" />{t('Add selection catalog (feats …)')}</Button>
                     </div>
                 )}
             </div>
@@ -129,7 +138,11 @@ function CatalogCard({ template, catalog, readOnly, onChange, onRemove }: {
     return (
         <div className={cn('rounded-md border p-3 flex flex-col gap-3', catalog.disabled && 'opacity-70')} data-testid="catalog-card" data-catalog={catalog.key}>
             <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">{catalog.key}</span>
+                {catalog.pool && !readOnly
+                    ? <Input className="h-8 w-32 font-mono text-xs" aria-label={t('Key')} value={catalog.key} data-testid="catalog-key"
+                        onChange={e => onChange({ ...catalog, key: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || catalog.key })} />
+                    : <span className="font-mono text-xs text-muted-foreground">{catalog.key}</span>}
+                {catalog.pool && <span className="rounded-full border px-2 py-0.5 text-xs" data-testid="catalog-pool">{t('Selection catalog')}</span>}
                 <Input className="h-8 w-56" aria-label={t('Label')} value={labelText(catalog.label, language)} readOnly={readOnly}
                     onChange={e => onChange({ ...catalog, label: setLabel(catalog.label, e.target.value, language) })} />
                 <label className="flex items-center gap-1.5 text-sm">
@@ -143,6 +156,14 @@ function CatalogCard({ template, catalog, readOnly, onChange, onRemove }: {
                 <span className="flex-1" />
                 {!readOnly && <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t('Remove')} onClick={onRemove}><Trash2 className="h-4 w-4" /></Button>}
             </div>
+            {catalog.pool && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                    <p className="text-xs text-muted-foreground">{t('Selection catalog: no value of its own on the sheet. Entries come from choices on features (e.g. fighting style), from advancement (feat instead of points) or are granted by the DM.')}</p>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Categories (one per line: key = label)')}
+                        <CategoriesField value={catalog.categories} readOnly={readOnly} lang={lang} onChange={categories => onChange(patch(catalog, { categories }))} />
+                    </label>
+                </div>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                     {t('Sub-catalog of (e.g. subclass → class)')}
@@ -248,6 +269,29 @@ function EntryEditor({ template, catalog, parentCatalog, entry, readOnly, lang, 
                     </label>
                 )}
             </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {(catalog.categories?.length ?? 0) > 0 && (
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Category')}
+                        <Select value={entry.category ?? NONE} onValueChange={v => set({ category: v === NONE ? undefined : v })} disabled={readOnly}>
+                            <SelectTrigger className="h-8" data-testid="catalog-entry-category"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NONE}>–</SelectItem>
+                                {catalog.categories!.map(c => <SelectItem key={c.key} value={c.key}>{labelText(c.label, lang) || c.key}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                )}
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Prerequisite (formula)')}
+                    <Input className="h-8 font-mono" placeholder="stufe >= 4" value={entry.requires ?? ''} readOnly={readOnly} data-testid="catalog-entry-requires"
+                        onChange={e => set({ requires: e.target.value || undefined })} />
+                </label>
+                <EffectSelect value={entry.effect} readOnly={readOnly} onChange={effect => set({ effect })} testId="catalog-entry-effect" />
+                <label className="flex items-center gap-1.5 self-end pb-1 text-sm">
+                    <Switch checked={!!entry.repeatable} disabled={readOnly} onCheckedChange={on => set({ repeatable: on || undefined })} data-testid="catalog-entry-repeatable" />
+                    {t('Can be chosen more than once')}
+                </label>
+            </div>
+            {template.body?.sizeCatalog === catalog.key && <SizeToggles value={entry.sizes} readOnly={readOnly} lang={lang} onChange={sizes => set({ sizes })} />}
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Description (Markdown)')}
                 <Textarea rows={3} value={labelText(entry.description, lang)} readOnly={readOnly} data-testid="catalog-entry-description"
                     onChange={e => set({ description: e.target.value ? setLabel(entry.description, e.target.value, lang) : undefined })} />
@@ -256,6 +300,78 @@ function EntryEditor({ template, catalog, parentCatalog, entry, readOnly, lang, 
                 value={entry.modifiers ?? []} onChange={modifiers => set({ modifiers })} testId="catalog-entry-modifiers" />
             <FeatureRows template={template} lang={lang} readOnly={readOnly} value={entry.features ?? []} onChange={features => set({ features })} />
             <ItemRows readOnly={readOnly} value={entry.items ?? []} onChange={items => set({ items })} />
+        </div>
+    );
+}
+
+/** Körper: aus welchem Katalog die Größe kommt, welcher Wert Fliegen/Schwimmen freischaltet. */
+function BodySettings({ template, readOnly, onChange }: { template: GameTemplate; readOnly: boolean; onChange: (next: GameTemplate) => void }) {
+    const { t, language } = useI18n();
+    const body: TemplateBody = template.body ?? {};
+    const setBody = (next: TemplateBody) => {
+        const clean = { ...next, sizeCatalog: next.sizeCatalog || undefined, movement: next.movement?.length ? next.movement : undefined };
+        onChange({ ...template, body: clean.sizeCatalog || clean.movement ? clean : undefined });
+    };
+    const numbers = (template.values ?? []).filter(v => (v.type ?? 'number') === 'number');
+    const movementValue = (mode: MovementMode) => body.movement?.find(m => m.mode === mode)?.value;
+    const setMovement = (mode: MovementMode, value: string | undefined) => {
+        const rest = (body.movement ?? []).filter(m => m.mode !== mode);
+        setBody({ ...body, movement: value ? [...rest, { mode, value }].sort((a, b) => MOVEMENT_MODES.indexOf(a.mode) - MOVEMENT_MODES.indexOf(b.mode)) : rest });
+    };
+    const lang = language === 'en' ? 'en' : 'de';
+    return (
+        <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="builder-body">
+            <span className="text-sm font-medium">{t('Body & movement')}</span>
+            <div className="grid gap-2 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Body size comes from')}
+                    <Select value={body.sizeCatalog ?? NONE} onValueChange={v => setBody({ ...body, sizeCatalog: v === NONE ? undefined : v })} disabled={readOnly}>
+                        <SelectTrigger className="h-8" data-testid="body-size-catalog"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={NONE}>{t('nothing (medium, freely selectable)')}</SelectItem>
+                            {(template.catalogs ?? []).map(c => <SelectItem key={c.key} value={c.key}>{labelText(c.label, language) || c.key}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </label>
+                {MOVEMENT_MODES.map(mode => (
+                    <label key={mode} className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Switch {{mode}} uses value', { mode: MOVEMENT_MODE_LABELS[mode][lang] })}
+                        <Select value={movementValue(mode) ?? NONE} onValueChange={v => setMovement(mode, v === NONE ? undefined : v)} disabled={readOnly}>
+                            <SelectTrigger className="h-8" data-testid={`body-movement-${mode}`}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NONE}>{t('no switch')}</SelectItem>
+                                {numbers.map(v => <SelectItem key={v.key} value={v.key}>{labelText(v.label, language) || v.key} ({v.key})</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                ))}
+            </div>
+            <span className="text-xs text-muted-foreground">{t('The size buttons appear at the entries of the chosen catalog. A movement switch appears on the sheet only while its value is above 0, e.g. set by a species feature (default 0 = cannot).')}</span>
+        </div>
+    );
+}
+
+/** Körpergrößen des Eintrags (z. B. Spezies): erste = Standard, mehrere = der Charakter wählt. Keine = Eintrag legt nichts fest. */
+function SizeToggles({ value, readOnly, lang, onChange }: { value?: CatalogEntry['sizes']; readOnly: boolean; lang: Lang; onChange: (next: CatalogEntry['sizes']) => void }) {
+    const { t } = useI18n();
+    const current = value ?? [];
+    const toggle = (size: typeof BODY_SIZES[number]) => {
+        const next = current.includes(size) ? current.filter(s => s !== size) : [...current, size];
+        onChange(next.length ? next : undefined);
+    };
+    return (
+        <div className="flex flex-col gap-1" data-testid="catalog-entry-sizes">
+            <span className="text-xs font-medium">{t('Body size')}</span>
+            <div className="flex flex-wrap gap-1">
+                {BODY_SIZES.map(size => {
+                    const index = current.indexOf(size);
+                    return (
+                        <Button key={size} type="button" size="sm" variant={index >= 0 ? 'default' : 'outline'} className="h-7 px-2 text-xs" disabled={readOnly}
+                            aria-pressed={index >= 0} onClick={() => toggle(size)} data-testid={`catalog-entry-size-${size}`}>
+                            {BODY_SIZE_LABELS[size][lang === 'en' ? 'en' : 'de']}{index === 0 && current.length > 1 ? ` (${t('default')})` : ''}
+                        </Button>
+                    );
+                })}
+            </div>
+            <span className="text-xs text-muted-foreground">{t('Used for the map. The first selected size is the default; with several, the character chooses. None selected: no size from this entry.')}</span>
         </div>
     );
 }
@@ -316,6 +432,10 @@ function FeatureRows({ template, lang, readOnly, value, onChange }: { template: 
                         onChange={e => set(i, { description: e.target.value ? setLabel(f.description, e.target.value, lang) : undefined })} />
                     <ModifierRows template={template} lang={lang} readOnly={readOnly} title={t('Modifiers (while active)')}
                         value={f.modifiers ?? []} onChange={modifiers => set(i, { modifiers })} />
+                    <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)]">
+                        <EffectSelect value={f.effect} readOnly={readOnly} onChange={effect => set(i, { effect })} testId="catalog-feature-effect" />
+                        <ChoiceEditor template={template} lang={lang} readOnly={readOnly} feature={f} onChange={changes => set(i, changes)} />
+                    </div>
                 </div>
             ))}
             {value.length === 0 && <p className="text-xs text-muted-foreground">{t('Features appear on the sheet; a condition such as "stufe >= 3" makes them active from that level.')}</p>}
@@ -341,6 +461,130 @@ function ItemRows({ readOnly, value, onChange }: { readOnly: boolean; value: Cat
                 </div>
             ))}
             {value.length > 0 && <p className="text-xs text-muted-foreground">{t('Items with the same name from the grimoire are used, everything else becomes a free item.')}</p>}
+        </div>
+    );
+}
+
+/** Wirkung: rechnet die App (aus den Modifikatoren abgeleitet) oder ausdrücklich teilweise/selbst anwenden. */
+function EffectSelect({ value, readOnly, onChange, testId }: { value?: FeatureEffect; readOnly: boolean; onChange: (next?: FeatureEffect) => void; testId?: string }) {
+    const { t } = useI18n();
+    const labels: Record<FeatureEffect, string> = { auto: t('Calculated'), partial: t('Partly calculated'), manual: t('Apply yourself') };
+    return (
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Effect')}
+            <Select value={value ?? NONE} onValueChange={v => onChange(v === NONE ? undefined : v as FeatureEffect)} disabled={readOnly}>
+                <SelectTrigger className="h-8" data-testid={testId}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={NONE}>{t('Automatic (from modifiers)')}</SelectItem>
+                    {FEATURE_EFFECTS.map(e => <SelectItem key={e} value={e}>{labels[e]}</SelectItem>)}
+                </SelectContent>
+            </Select>
+        </label>
+    );
+}
+
+/** Kategorien eines Auswahl-Katalogs als Zeilen `schlüssel = Name`. */
+function CategoriesField({ value, readOnly, lang, onChange }: { value?: TemplateCatalog['categories']; readOnly: boolean; lang: Lang; onChange: (next?: TemplateCatalog['categories']) => void }) {
+    const [text, setText] = useState(() => (value ?? []).map(c => `${c.key} = ${labelText(c.label, lang)}`).join('\n'));
+    const commit = (raw: string) => {
+        const rows = raw.split('\n').map(line => line.split('=')).filter(([k]) => k?.trim())
+            .map(([k, ...rest]) => {
+                const key = k.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+                const old = value?.find(c => c.key === key);
+                return { key, label: setLabel(old?.label, rest.join('=').trim() || key, lang) };
+            }).filter(c => c.key);
+        onChange(rows.length ? rows : undefined);
+    };
+    return <Textarea rows={3} className="font-mono text-xs" value={text} readOnly={readOnly} data-testid="catalog-categories"
+        onChange={e => setText(e.target.value)} onBlur={() => commit(text)} placeholder={'herkunft = Herkunft\nkampfstil = Kampfstil'} />;
+}
+
+/**
+ * Auswahl an einem Merkmal (z. B. Kampfstil aus dem Katalog „Talente“, Expertise mit eigenen Optionen) oder feste
+ * Vergabe von Einträgen eines Auswahl-Katalogs (z. B. Hintergrund → Herkunftstalent).
+ */
+function ChoiceEditor({ template, lang, readOnly, feature, onChange }: {
+    template: GameTemplate; lang: Lang; readOnly: boolean; feature: CatalogFeature; onChange: (changes: Partial<CatalogFeature>) => void;
+}) {
+    const { t } = useI18n();
+    const pools = (template.catalogs ?? []).filter(c => c.pool);
+    const mode = feature.choose ? 'choose' : feature.grant ? 'grant' : 'none';
+    const choose = feature.choose;
+    const setChoose = (changes: Partial<CatalogChoice>) => onChange({ choose: patch({ ...(choose ?? {}) } as CatalogChoice, changes) });
+    const [optionsText, setOptionsText] = useState(() => (choose?.options ? JSON.stringify(choose.options, null, 2) : ''));
+    const [optionsError, setOptionsError] = useState(false);
+    return (
+        <div className="flex flex-col gap-1.5 rounded-md border border-dashed p-2" data-testid="catalog-feature-choice">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Choice on this feature')}
+                <Select value={mode} disabled={readOnly} onValueChange={v => onChange(v === 'choose'
+                    ? { choose: { catalog: pools[0]?.key, count: '1' }, grant: undefined }
+                    : v === 'grant' ? { grant: { catalog: pools[0]?.key ?? '', entries: [] }, choose: undefined } : { choose: undefined, grant: undefined })}>
+                    <SelectTrigger className="h-8" data-testid="catalog-feature-choice-mode"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="none">{t('none')}</SelectItem>
+                        <SelectItem value="choose">{t('Character chooses')}</SelectItem>
+                        <SelectItem value="grant" disabled={!pools.length}>{t('Grants fixed entries')}</SelectItem>
+                    </SelectContent>
+                </Select>
+            </label>
+            {choose && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Options from')}
+                        <Select value={choose.catalog ?? NONE} disabled={readOnly} onValueChange={v => setChoose({ catalog: v === NONE ? undefined : v })}>
+                            <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NONE}>{t('own options (JSON)')}</SelectItem>
+                                {pools.map(c => <SelectItem key={c.key} value={c.key}>{labelText(c.label, lang) || c.key}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Label')}
+                        <Input className="h-8" value={labelText(choose.label, lang)} readOnly={readOnly} onChange={e => setChoose({ label: e.target.value ? setLabel(choose.label, e.target.value, lang) : undefined })} />
+                    </label>
+                    {choose.catalog && (
+                        <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Only categories (comma-separated)')}
+                            <Input className="h-8 font-mono" value={(choose.categories ?? []).join(', ')} readOnly={readOnly}
+                                onChange={e => setChoose({ categories: e.target.value.split(',').map(x => x.trim()).filter(Boolean).length ? e.target.value.split(',').map(x => x.trim()).filter(Boolean) : undefined })} />
+                        </label>
+                    )}
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Count (formula)')}
+                        <Input className="h-8 font-mono" value={choose.count ?? ''} placeholder="1" readOnly={readOnly} onChange={e => setChoose({ count: e.target.value || undefined })} />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Same option at most')}
+                        <Input className="h-8" type="number" min={1} value={choose.maxPer ?? 1} readOnly={readOnly} onChange={e => setChoose({ maxPer: Number(e.target.value) > 1 ? Number(e.target.value) : undefined })} />
+                    </label>
+                    <label className="flex items-center gap-1.5 self-end pb-1 text-sm">
+                        <Switch checked={!!choose.optional} disabled={readOnly} onCheckedChange={on => setChoose({ optional: on || undefined })} />{t('optional')}
+                    </label>
+                    {!choose.catalog && (
+                        <label className="flex flex-col gap-1 text-xs text-muted-foreground sm:col-span-2">{t('Options (JSON: list of entries with key, label, description, modifiers)')}
+                            <Textarea rows={5} className={cn('font-mono text-xs', optionsError && 'border-destructive')} value={optionsText} readOnly={readOnly} data-testid="catalog-feature-options"
+                                onChange={e => setOptionsText(e.target.value)}
+                                onBlur={() => {
+                                    if (!optionsText.trim()) { setOptionsError(false); setChoose({ options: undefined }); return; }
+                                    try {
+                                        const parsed = JSON.parse(optionsText);
+                                        if (!Array.isArray(parsed)) throw new Error('array');
+                                        setOptionsError(false); setChoose({ options: parsed as CatalogEntry[] });
+                                    } catch { setOptionsError(true); }
+                                }} />
+                        </label>
+                    )}
+                </div>
+            )}
+            {feature.grant && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Catalog')}
+                        <Select value={feature.grant.catalog || NONE} disabled={readOnly} onValueChange={v => onChange({ grant: { catalog: v === NONE ? '' : v, entries: [] } })}>
+                            <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                            <SelectContent>{pools.map(c => <SelectItem key={c.key} value={c.key}>{labelText(c.label, lang) || c.key}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Entries (keys, comma-separated)')}
+                        <Input className="h-8 font-mono" value={feature.grant.entries.join(', ')} readOnly={readOnly}
+                            onChange={e => onChange({ grant: { ...feature.grant!, entries: e.target.value.split(',').map(x => x.trim()).filter(Boolean) } })} />
+                    </label>
+                </div>
+            )}
         </div>
     );
 }

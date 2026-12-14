@@ -23,6 +23,17 @@ import { config } from '../config';
 const PASSWORD = 'Taverne-Test-2026';
 const DM = { username: 'test-dm', email: 'test-dm@example.invalid' };
 const PLAYER = { username: 'test-spieler', characterName: 'Kael Sturmwind' };
+/** Zweite Spielerin für den Aufstieg auf Stufe 4 (Attributswerterhöhung oder Talent). */
+const PLAYER2 = { username: 'test-spielerin', characterName: 'Lyra Funkenweber' };
+
+/**
+ * Charaktere zum Testen des Aufstiegs (D&D 5e): genug EP für die nächste Stufe, „Stufenaufstieg“ ist sofort möglich.
+ * Kael: Kämpfer 2 → 3 (Unterklasse wählen, neue Merkmale). Lyra: Magierin 3 (Hervorrufer) → 4 (Werte erhöhen oder Talent).
+ */
+const LEVEL_UP_CHARACTERS = [
+    { username: PLAYER.username, values: { klasse: 'kaempfer', spezies: 'mensch', hintergrund: 'soldat', stufe: 2, ep: 900, str: 16, ges: 13, kon: 15, int: 10, wei: 12, cha: 8, tp_basis: 20 }, tp: 20 },
+    { username: PLAYER2.username, values: { klasse: 'magier', unterklasse: 'hervorrufer', spezies: 'elf', abstammung: 'hochelf', hintergrund: 'weiser', stufe: 3, ep: 2700, str: 8, ges: 14, kon: 13, int: 16, wei: 12, cha: 10, tp_basis: 17 }, tp: 17 },
+] as const;
 const CAMPAIGN_NAME = 'Testkampagne';
 const GRIMOIRE_NAME = 'Test-Grimoire';
 const API = process.env.DEV_SEED_API ?? `http://127.0.0.1:${config.port}/api`;
@@ -90,7 +101,7 @@ async function main() {
     // --- Accounts
     const db = await mysql.createConnection({ host: config.mainDb.host, port: config.mainDb.port, user: config.mainDb.user, password: config.mainDb.password, database: config.mainDb.database });
     try {
-        const [rows]: any = await db.execute('SELECT username FROM Users WHERE username IN (?, ?)', [DM.username, PLAYER.username]);
+        const [rows]: any = await db.execute('SELECT username FROM Users WHERE username IN (?, ?, ?)', [DM.username, PLAYER.username, PLAYER2.username]);
         const existing = new Set((rows as any[]).map(r => r.username));
         if (!existing.has(DM.username)) {
             await db.execute(
@@ -102,16 +113,23 @@ async function main() {
             await call('POST', 'auth/register', null, { username: PLAYER.username, password: PASSWORD, role: 'player', avatar: null });
             console.log(`Spieler ${PLAYER.username} angelegt`);
         } else console.log(`Spieler ${PLAYER.username} gibt es schon`);
+        if (!existing.has(PLAYER2.username)) {
+            await call('POST', 'auth/register', null, { username: PLAYER2.username, password: PASSWORD, role: 'player', avatar: null });
+            console.log(`Spielerin ${PLAYER2.username} angelegt`);
+        } else console.log(`Spielerin ${PLAYER2.username} gibt es schon`);
     } finally {
         await db.end();
     }
 
     const dm = await login(DM.username);
     const player = await login(PLAYER.username);
+    const player2 = await login(PLAYER2.username);
 
     const campaigns = await call<Json[]>('GET', 'campaigns', dm);
-    if (campaigns.some(c => c.name === CAMPAIGN_NAME)) {
-        console.log(`Kampagne „${CAMPAIGN_NAME}“ gibt es schon – nichts weiter angelegt.`);
+    const existingCampaign = campaigns.find(c => c.name === CAMPAIGN_NAME);
+    if (existingCampaign) {
+        console.log(`Kampagne „${CAMPAIGN_NAME}“ gibt es schon – nur Aufstiegs-Charaktere ergänzt.`);
+        await seedLevelUp(existingCampaign.id, dm, player2);
         return;
     }
 
@@ -191,10 +209,38 @@ async function main() {
     await call('POST', `${c}/maps/${map.id}/markers`, dm, { type: 'city', x: 0.36, y: 0.47, label: 'Velmar', ref: { type: 'questboard', id: board.id } });
     await call('POST', `${c}/maps/${map.id}/markers`, dm, { type: 'question', x: 0.27, y: 0.22, label: 'Schmuggler im Leuchtturm', ref: { type: 'quest', id: quest.id } });
 
+    await seedLevelUp(campaign.id, dm, player2);
+
     // Touren als gesehen markieren (lassen sich über „?“ jederzeit starten)
-    for (const token of [dm, player]) await call('PATCH', 'me/onboarding', token, { completedTours: [...TOUR_IDS] });
+    for (const token of [dm, player, player2]) await call('PATCH', 'me/onboarding', token, { completedTours: [...TOUR_IDS] });
 
     console.log(`Kampagne „${CAMPAIGN_NAME}“ mit Grimoire „${GRIMOIRE_NAME}“, Karte und Questbrett angelegt.`);
+}
+
+/** Zweite Spielerin einladen und die Aufstiegs-Charaktere anlegen. Schon gespielte Charaktere (gespeichert, mit EP) bleiben unverändert. */
+async function seedLevelUp(campaignId: string, dm: string, player2: string) {
+    const c = `campaigns/${campaignId}`;
+    // Vorlage auf die neueste Version heben (neue Felder wie Körpergrößen sonst erst nach dem Update im Builder)
+    const template = await call<Json>('GET', `${c}/template`, dm);
+    if (template.latestVersion && template.latestVersion > template.version) {
+        await call('PATCH', `${c}/template`, dm, { version: template.latestVersion });
+        console.log(`Spielvorlage der Testkampagne: v${template.version} → v${template.latestVersion}`);
+    }
+    const campaign = await call<Json>('GET', c, dm);
+    if (!(campaign.invitedUsernames ?? []).some((p: Json) => p.username === PLAYER2.username)) {
+        const invite = await call<{ token: string }>('POST', `${c}/invite`, dm, { days: 1 });
+        await call('POST', 'invites/accept', player2, { token: invite.token });
+        await call('PATCH', 'me', player2, { currentPassword: PASSWORD, characterNames: { [campaignId]: PLAYER2.characterName } }).catch(error => console.warn(`Charaktername: ${error.message}`));
+    }
+    for (const character of LEVEL_UP_CHARACTERS) {
+        const current = await call<Json>('GET', `${c}/characters/${character.username}`, dm);
+        // Ungespeicherte Charaktere liefern Standardwerte (Klasse = erste Option), daher am Speicherstand erkennen
+        if (current?.updatedAt && Number(current.data?.values?.ep ?? 0) > 0) { console.log(`Charakter von ${character.username} wird schon gespielt – unverändert.`); continue; }
+        await call('PUT', `${c}/characters/${character.username}`, dm, {
+            data: { values: character.values, lists: {}, resources: { tp: { current: character.tp } }, bonuses: [], notes: {} },
+        });
+        console.log(`Charakter von ${character.username}: ${character.values.klasse} Stufe ${character.values.stufe}, ${character.values.ep} EP (Aufstieg möglich)`);
+    }
 }
 
 main().catch(error => {

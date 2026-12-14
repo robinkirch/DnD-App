@@ -6,7 +6,7 @@ import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResp
 import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapStroke, MapStrokeInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
-    campaignTemplateSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
+    campaignTemplateSchema, characterImportResponseSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
 } from '@tavern/shared/schemas';
 import api from './api';
@@ -523,6 +523,23 @@ export async function applyCharacterEvent(campaignId: string, username: string, 
 
 export async function advanceCharacter(campaignId: string, username: string, track: string, choices: Record<string, Record<string, unknown>>): Promise<CharacterRecord> {
     return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/advance`), { track, choices })).data;
+}
+
+/** Letzten Aufstieg rückgängig machen (`id` = `record.lastAdvance.id`). */
+export async function undoAdvance(campaignId: string, username: string, id: string): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/undo-advance`), { id })).data;
+}
+
+export type CharacterImportResult = Omit<z.output<typeof characterImportResponseSchema>, 'character'> & { character: CharacterRecord | null };
+
+/**
+ * Charakter importieren (nur DM), vorerst PDF-Export von D&D Beyond. `apply: false` = nur Vorschau;
+ * `apply: true` ersetzt Charakter, Aufstiegs-Historie und Hauptinventar des Spielers vollständig.
+ */
+export type ImportUnits = 'auto' | 'ft' | 'm';
+
+export async function importCharacter(campaignId: string, username: string, file: string, apply: boolean, units: ImportUnits = 'auto'): Promise<CharacterImportResult> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/import`), { source: 'dndbeyond-pdf', file, apply, units })).data;
 }
 
 export async function requestAdvance(campaignId: string, username: string, track: string): Promise<CharacterRecord> {

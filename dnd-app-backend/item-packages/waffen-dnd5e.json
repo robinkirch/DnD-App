@@ -400,7 +400,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + max(mod(str), mod(ges))",
+      "bonus": "ueb + max(mod(str), mod(ges)) + fernkampf_bonus",
       "damage": "1d4+{max(mod(str), mod(ges))}",
       "damageType": "Stich"
      }
@@ -434,7 +434,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d8+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -468,7 +468,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d6+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -499,7 +499,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d4+{mod(ges)}",
       "damageType": "Wucht"
      }
@@ -1155,7 +1155,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -1186,7 +1186,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d6+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -1220,7 +1220,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d10+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -1254,7 +1254,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d8+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -1288,7 +1288,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d12+{mod(ges)}",
       "damageType": "Stich"
      }
@@ -1319,7 +1319,7 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(ges)",
+      "bonus": "ueb + mod(ges) + fernkampf_bonus",
       "damage": "1d10+{mod(ges)}",
       "damageType": "Stich"
      }

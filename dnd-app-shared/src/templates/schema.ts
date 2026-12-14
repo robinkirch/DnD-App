@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
+    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, BODY_SIZES, FEATURE_EFFECTS, MOVEMENT_MODES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
 } from './types';
 
 /**
@@ -47,6 +47,41 @@ const listEntrySchema = z.object({
     modifiers: z.array(modifierSchema).max(50).optional(),
 }).loose();
 
+type CatalogEntryInput = Record<string, unknown>;
+/** Katalog-Eintrag; feste Optionen einer Auswahl sind wieder Einträge (rekursiv). */
+const catalogEntrySchema: z.ZodType<CatalogEntryInput> = z.lazy(() => z.object({
+    key,
+    label,
+    description: longLabel.optional(),
+    icon: icon.optional(),
+    parent: z.string().max(64).optional(),
+    category: z.string().max(64).optional(),
+    requires: formula.optional(),
+    repeatable: z.boolean().optional(),
+    effect: z.enum(FEATURE_EFFECTS).optional(),
+    modifiers: z.array(modifierSchema).max(50).optional(),
+    features: z.array(z.object({
+        key,
+        label,
+        description: longLabel.optional(),
+        if: formula.optional(),
+        modifiers: z.array(modifierSchema).max(30).optional(),
+        effect: z.enum(FEATURE_EFFECTS).optional(),
+        choose: z.object({
+            label: label.optional(),
+            catalog: z.string().max(64).optional(),
+            categories: z.array(z.string().max(64)).max(20).optional(),
+            options: z.array(catalogEntrySchema).max(100).optional(),
+            count: formula.optional(),
+            maxPer: z.number().int().min(1).max(20).optional(),
+            optional: z.boolean().optional(),
+        }).loose().optional(),
+        grant: z.object({ catalog: z.string().max(64), entries: z.array(z.string().max(64)).max(20) }).loose().optional(),
+    }).loose()).max(80).optional(),
+    items: z.array(z.object({ name: z.string().trim().min(1).max(200), quantity: z.number().int().min(1).max(999).optional() }).loose()).max(60).optional(),
+    sizes: z.array(z.enum(BODY_SIZES)).max(6).optional(),
+}).loose());
+
 export const gameTemplateSchema = z.object({
     format: z.literal(TEMPLATE_FORMAT),
     formatVersion: z.number().int().min(1),
@@ -81,23 +116,10 @@ export const gameTemplateSchema = z.object({
         parent: z.string().max(64).optional(),
         allowCustom: z.boolean().optional(),
         featureList: z.string().max(64).optional(),
-        entries: z.array(z.object({
-            key,
-            label,
-            description: longLabel.optional(),
-            icon: icon.optional(),
-            parent: z.string().max(64).optional(),
-            modifiers: z.array(modifierSchema).max(50).optional(),
-            features: z.array(z.object({
-                key,
-                label,
-                description: longLabel.optional(),
-                if: formula.optional(),
-                modifiers: z.array(modifierSchema).max(30).optional(),
-            }).loose()).max(80).optional(),
-            items: z.array(z.object({ name: z.string().trim().min(1).max(200), quantity: z.number().int().min(1).max(999).optional() }).loose()).max(60).optional(),
-        }).loose()).max(300),
-    }).loose()).max(20).optional(),
+        pool: z.boolean().optional(),
+        categories: z.array(z.object({ key, label }).loose()).max(30).optional(),
+        entries: z.array(catalogEntrySchema).max(300),
+    }).loose()).max(30).optional(),
     functions: z.array(z.object({ key, params: z.array(z.string().max(64)).max(10), formula }).loose()).max(100).optional(),
     tables: z.array(z.object({ key, label: label.optional(), rows: z.record(z.string(), z.union([z.number(), z.string().max(200)])) }).loose()).max(100).optional(),
     checks: z.array(z.object({
@@ -123,6 +145,7 @@ export const gameTemplateSchema = z.object({
         highlightFrom: z.number().optional(),
         allowCustom: z.boolean().optional(),
         editableBy: z.enum(['player', 'dm']).optional(),
+        spellAccess: z.object({ field: z.string().min(1).max(64), list: z.string().min(1).max(64) }).loose().optional(),
     }).loose()).max(100).optional(),
     resources: z.array(z.object({
         key,
@@ -138,6 +161,10 @@ export const gameTemplateSchema = z.object({
     slots: z.array(z.object({ key, label, count: z.number().int().min(1).max(20).optional() }).loose()).max(50).optional(),
     itemFields: z.array(listFieldSchema).max(30).optional(),
     ammo: z.object({ label, defaultSlots: z.number().int().min(0).max(20).optional() }).loose().nullish(),
+    body: z.object({
+        sizeCatalog: z.string().max(64).nullish(),
+        movement: z.array(z.object({ mode: z.enum(MOVEMENT_MODES), value: z.string().max(64) }).loose()).max(MOVEMENT_MODES.length).optional(),
+    }).loose().nullish(),
     inventory: z.object({ mode: z.enum(INVENTORY_MODES), weightField: z.string().max(64).optional(), unit: z.string().max(20).optional() }).loose().nullish(),
     progression: z.array(z.object({
         key,
@@ -166,6 +193,8 @@ export const gameTemplateSchema = z.object({
         maxPer: z.number().optional(),
         cap: z.number().optional(),
         orList: z.string().max(64).optional(),
+        orCatalog: z.string().max(64).optional(),
+        orCategories: z.array(z.string().max(64)).max(20).optional(),
         list: z.string().max(64).optional(),
         field: z.string().max(64).optional(),
         value: z.union([z.number(), z.string()]).optional(),
@@ -344,6 +373,17 @@ export const characterResponseSchema = z.object({
     data: z.record(z.string(), z.unknown()),
     equipped: z.array(equippedItemSchema),
     updatedAt: z.number().nullable(),
+    /** Letzter Aufstieg, der sich rückgängig machen lässt (Schnappschuss davor). `changedSince` = Bogen seitdem geändert. */
+    lastAdvance: z.object({
+        id: z.string(),
+        track: z.string(),
+        trackLabel: z.string(),
+        fromLevel: z.number(),
+        toLevel: z.number(),
+        at: z.number(),
+        by: z.string().nullable(),
+        changedSince: z.boolean(),
+    }).nullable().optional(),
 });
 
 export const rollResponseSchema = z.object({
@@ -418,6 +458,49 @@ export const rollsQuerySchema = z.object({ limit: z.coerce.number().int().min(1)
 
 /** POST /campaigns/:id/characters/:username/request – Spieler bittet um Freigabe eines Aufstiegs. */
 export const requestAdvanceSchema = z.object({ track: z.string().min(1).max(64) });
+
+/** Letzten Aufstieg rückgängig machen: `id` = `lastAdvance.id` (Schutz gegen doppeltes Rückgängig). */
+export const undoAdvanceSchema = z.object({ id: z.string().min(1).max(64) });
+
+// ============================================================================= Charakter-Import
+
+/** Quellen für den Charakter-Import (vorerst nur der PDF-Export von D&D Beyond). */
+export const CHARACTER_IMPORT_SOURCES = ['dndbeyond-pdf'] as const;
+export type CharacterImportSource = typeof CHARACTER_IMPORT_SOURCES[number];
+
+/**
+ * Charakter importieren (nur DM): `file` = Datei als Base64 oder Data-URI. `apply: false` = nur Vorschau,
+ * `apply: true` ersetzt Charakter, Aufstiegs-Historie und Hauptinventar des Spielers vollständig.
+ */
+export const characterImportSchema = z.object({
+    source: z.enum(CHARACTER_IMPORT_SOURCES),
+    file: z.string().min(1).max(14_000_000),
+    apply: z.boolean().default(false),
+    /** Längeneinheit im Export (Bewegung): `auto` = erkennen, sonst Fuß oder Meter. */
+    units: z.enum(['auto', 'ft', 'm']).default('auto'),
+});
+
+/** Hinweis der Vorschau: `code` für die Übersetzung, `params` als Text. */
+export const importNoticeSchema = z.object({ code: z.string(), params: z.record(z.string(), z.string()).default({}) });
+
+export const characterImportPreviewSchema = z.object({
+    source: z.enum(CHARACTER_IMPORT_SOURCES),
+    /** Verwendete Längeneinheit (bei `auto` die erkannte). */
+    units: z.enum(['ft', 'm']),
+    characterName: z.string(),
+    /** Übernommene Grundangaben (Bezeichnung aus der Vorlage, Wert, Original aus der Quelle). */
+    fields: z.array(z.object({ key: z.string(), label: z.string(), value: z.string(), original: z.string().optional(), status: z.enum(['ok', 'approx', 'custom', 'missing']) })),
+    items: z.array(z.object({ name: z.string(), quantity: z.number(), recipeName: z.string().nullable(), equipped: z.string().nullable() })),
+    money: z.string(),
+    spells: z.array(z.object({ name: z.string(), matched: z.string().nullable(), prepared: z.boolean() })),
+    choices: z.array(z.object({ label: z.string(), value: z.string() })),
+    bonuses: z.array(z.object({ label: z.string(), value: z.number() })),
+    notices: z.array(importNoticeSchema),
+});
+export const characterImportResponseSchema = z.object({
+    preview: characterImportPreviewSchema,
+    character: characterResponseSchema.nullable(),
+});
 
 // ============================================================================= Item-Pakete
 

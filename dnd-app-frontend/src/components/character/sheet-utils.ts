@@ -1,6 +1,6 @@
 import {
     catalogOf, defaultValueOf, evaluateFormula, formulaNumber, labelText, optionKey, optionLabel, parseIcon, progressionControlledValues, scopeFromSheet, valueOptions,
-    type CharacterData, type ComputedSheet, type DerivationPart, type GameTemplate, type TemplateEmblem, type TemplateIcon, type TemplateLabel, type TemplateValue,
+    type BodySize, type CharacterData, type MovementMode, type ComputedSheet, type DerivationPart, type GameTemplate, type TemplateEmblem, type TemplateIcon, type TemplateLabel, type TemplateValue,
 } from '@tavern/shared';
 
 /** Hilfen für den Charakterbogen (Anzeige, Änderungen an CharacterData). */
@@ -123,6 +123,29 @@ export const edit = {
         ...d, resources: { ...d.resources, [key]: { ...(d.resources?.[key] ?? {}), ...patch } },
     }),
     note: (key: string, value: string) => (d: CharacterData): CharacterData => ({ ...d, notes: { ...d.notes, [key]: value } }),
+    size: (size: BodySize) => (d: CharacterData): CharacterData => ({ ...d, size }),
+    movement: (mode: MovementMode, on: boolean) => (d: CharacterData): CharacterData => {
+        const rest = (d.movement ?? []).filter(m => m !== mode);
+        return { ...d, movement: on ? [...rest, mode] : rest };
+    },
+    /**
+     * Auswahl setzen (`CharacterData.choices[id]`). Wird die Wahl an Stelle `removed` entfernt, rücken die Unterauswahlen
+     * der späteren Stellen nach (`<id>#<i>>…`), die der entfernten verschwinden.
+     */
+    choice: (id: string, keys: string[], removed?: number) => (d: CharacterData): CharacterData => {
+        const choices: Record<string, string[]> = {};
+        const prefix = `${id}#`;
+        for (const [key, value] of Object.entries(d.choices ?? {})) {
+            if (removed === undefined || !key.startsWith(prefix)) { choices[key] = value; continue; }
+            const m = /^(\d+)>(.*)$/.exec(key.slice(prefix.length));
+            if (!m) continue;
+            const index = Number(m[1]);
+            if (index < removed) choices[key] = value;
+            else if (index > removed) choices[`${prefix}${index - 1}>${m[2]}`] = value;
+        }
+        if (keys.length) choices[id] = keys; else delete choices[id];
+        return { ...d, choices };
+    },
 };
 
 export const toneClass = (tone: string | null | undefined) => ({

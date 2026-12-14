@@ -9,8 +9,8 @@ import {
     type FormulaScope, type FormulaValue,
 } from './formula';
 import {
-    BLOCK_TYPES, labelText, optionKey, parseIcon, TEMPLATE_ICON_MAX,
-    type AdvancementStep, type CatalogEntry, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
+    BLOCK_TYPES, BODY_SIZES, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, parseIcon, TEMPLATE_ICON_MAX,
+    type AdvancementStep, type BodySize, type MovementMode, type CatalogChoice, type CatalogEntry, type FeatureEffect, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
     type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateValue,
 } from './types';
@@ -120,7 +120,7 @@ export function selectedCatalogEntries(template: GameTemplate, data: CharacterDa
         return v === undefined || v === null ? String(def?.default ?? '') : String(v);
     };
     for (const catalog of template.catalogs ?? []) {
-        if (catalog.disabled) continue;
+        if (catalog.disabled || catalog.pool) continue;
         const value = stored(catalog.key);
         const entry = catalogEntryFor(catalog, value);
         let parentMismatch = false;
@@ -132,6 +132,289 @@ export function selectedCatalogEntries(template: GameTemplate, data: CharacterDa
         result.push({ catalog, value, entry, parentMismatch });
     }
     return result;
+}
+
+export interface CharacterSize {
+    size: BodySize;
+    /** Wählbare Größen; leer = fest vorgegeben. */
+    options: BodySize[];
+    /** Eintrag, der die Größe vorgibt (Name), null = Standard. */
+    source: string | null;
+}
+
+/**
+ * Körpergröße eines Charakters: Der gewählte Eintrag im Katalog `body.sizeCatalog` gibt sie vor (bei mehreren wählt der
+ * Charakter, sonst die erste). Kein Größen-Katalog, eigener Text oder Eintrag ohne Größe → frei wählbar, Standard mittelgroß.
+ */
+export function characterSize(template: GameTemplate, data: CharacterData, language = 'de'): CharacterSize {
+    const catalogKey = template.body?.sizeCatalog;
+    const selected = catalogKey ? selectedCatalogEntries(template, data).find(s => s.catalog.key === catalogKey) : undefined;
+    const from = selected?.entry && !selected.parentMismatch && selected.entry.sizes?.some(isBodySize) ? selected.entry : undefined;
+    const chosen = isBodySize(data.size) ? data.size : undefined;
+    if (!from) return { size: chosen ?? DEFAULT_BODY_SIZE, options: [...BODY_SIZES], source: null };
+    const sizes = from.sizes!.filter(isBodySize);
+    const size = chosen && sizes.includes(chosen) ? chosen : sizes[0];
+    return { size, options: sizes.length > 1 ? sizes : [], source: labelText(from.label, language) || from.key };
+}
+
+export interface CharacterMovement {
+    mode: MovementMode;
+    /** Wert der Vorlage (z. B. `flug`). */
+    value: string;
+    /** Berechnete Geschwindigkeit. */
+    speed: number;
+    /** Schalter an (nur möglich, solange `speed` > 0). */
+    active: boolean;
+}
+
+/** Bewegungsarten mit Schalter, die der Charakter gerade kann (Wert > 0). */
+export function characterMovement(template: GameTemplate, data: CharacterData, values: Record<string, ComputedValue>): CharacterMovement[] {
+    const on = new Set((data.movement ?? []).filter(isMovementMode));
+    const result: CharacterMovement[] = [];
+    for (const m of template.body?.movement ?? []) {
+        if (!isMovementMode(m.mode) || result.some(r => r.mode === m.mode)) continue;
+        const speed = num(values[m.value]?.value);
+        if (speed > 0) result.push({ mode: m.mode, value: m.value, speed, active: on.has(m.mode) });
+    }
+    return result;
+}
+
+// ============================================================================= Auswahlen (Talente, Kampfstil, Expertise …)
+
+/** Präfixe der Auswahl-IDs in `CharacterData.choices` (siehe dort). */
+export const CHOICE_ADV_PREFIX = 'adv:';
+export const CHOICE_FREE_PREFIX = 'free:';
+const CHOICE_LEGACY_PREFIX = 'legacy:';
+const MAX_CHOICE_DEPTH = 4;
+const CHOICE_ID_PATTERN = /^[A-Za-z0-9_:#>.-]{1,400}$/;
+const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+const andIf = (a?: string, b?: string): string | undefined => (a && b ? `(${a}) and (${b})` : a || b || undefined);
+
+/** Wie weit die App ein Merkmal/einen Eintrag rechnet (explizit oder aus den Modifikatoren abgeleitet). */
+export function featureEffect(item: { effect?: FeatureEffect; modifiers?: Modifier[]; features?: CatalogFeature[]; choose?: CatalogChoice; grant?: unknown }): FeatureEffect {
+    if (item.effect) return item.effect;
+    const parts: FeatureEffect[] = [];
+    if ((item.modifiers?.length ?? 0) > 0) parts.push('auto');
+    for (const f of item.features ?? []) parts.push(featureEffect(f));
+    if (item.choose?.options?.length) parts.push(item.choose.options.some(o => featureEffect(o) !== 'manual') ? 'auto' : 'manual');
+    else if (item.choose || item.grant) parts.push('auto');
+    if (!parts.length) return 'manual';
+    if (parts.every(e => e === 'auto')) return 'auto';
+    if (parts.every(e => e === 'manual')) return 'manual';
+    return 'partial';
+}
+
+export interface ChoicePick {
+    /** Auswahl bzw. Vergabe, in der der Eintrag steht */
+    id: string;
+    index: number;
+    /** Auswahl-Katalog; leer = feste Option der Auswahl */
+    catalog?: string;
+    entry: CatalogEntry;
+    /** Bedingung (Merkmal ab Stufe …, Aufstieg ab Stufe …) */
+    if?: string;
+    /** Herkunft für die Anzeige (z. B. „Kämpfer: Kampfstil“) */
+    source: string;
+    granted: boolean;
+    depth: number;
+}
+
+export interface ChoiceSite {
+    id: string;
+    choose: CatalogChoice;
+    feature: CatalogFeature;
+    if?: string;
+    /** Eintrag, zu dem das Merkmal gehört (z. B. „Kämpfer“) */
+    source: string;
+    depth: number;
+}
+
+function choiceOptionsOf(idx: TemplateIndex, choose: CatalogChoice): { catalog?: string; entry: CatalogEntry }[] {
+    if (choose.options?.length) return choose.options.map(entry => ({ entry }));
+    const catalog = choose.catalog ? idx.catalogs.get(choose.catalog) : undefined;
+    if (!catalog || catalog.disabled) return [];
+    const categories = choose.categories?.length ? new Set(choose.categories) : null;
+    return catalog.entries.filter(e => !categories || (e.category && categories.has(e.category))).map(entry => ({ catalog: catalog.key, entry }));
+}
+
+function choiceOptionFor(idx: TemplateIndex, choose: CatalogChoice, key: string): { catalog?: string; entry: CatalogEntry } | undefined {
+    if (choose.options?.length) {
+        const entry = choose.options.find(o => o.key === key);
+        return entry ? { entry } : undefined;
+    }
+    // Gespeicherte Wahl gilt auch, wenn sich die Kategorie-Filter später ändern
+    const catalog = choose.catalog ? idx.catalogs.get(choose.catalog) : undefined;
+    const entry = catalog && !catalog.disabled ? catalog.entries.find(e => e.key === key) : undefined;
+    return entry ? { catalog: catalog!.key, entry } : undefined;
+}
+
+const storedChoice = (data: CharacterData, id: string): string[] => {
+    const raw = data.choices?.[id];
+    return Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : [];
+};
+
+/**
+ * Alle Auswahlen und gewählten/vergebenen Einträge eines Charakters: Merkmale gewählter Katalog-Einträge (rekursiv in
+ * gewählten Talenten …), Talente aus Aufstiegen, frei hinzugefügte und alte Chips gleichen Schlüssels (vor 0.52).
+ */
+export function walkChoices(template: GameTemplate, data: CharacterData, language = 'de'): { picks: ChoicePick[]; sites: ChoiceSite[] } {
+    const idx = indexTemplate(template);
+    const picks: ChoicePick[] = [];
+    const sites: ChoiceSite[] = [];
+    const name = (entry: CatalogEntry) => labelText(entry.label, language) || entry.key;
+    const visit = (entry: CatalogEntry, prefix: string, cond: string | undefined, source: string, depth: number) => {
+        if (depth > MAX_CHOICE_DEPTH) return;
+        for (const f of entry.features ?? []) {
+            const fif = andIf(cond, f.if || undefined);
+            const id = prefix + f.key;
+            const fsource = `${source}: ${labelText(f.label, language) || f.key}`;
+            if (f.grant) {
+                const catalog = idx.catalogs.get(f.grant.catalog);
+                if (catalog && !catalog.disabled) {
+                    f.grant.entries.forEach((key, i) => {
+                        const granted = catalog.entries.find(e => e.key === key);
+                        if (!granted) return;
+                        picks.push({ id, index: i, catalog: catalog.key, entry: granted, if: fif, source, granted: true, depth });
+                        visit(granted, `${id}#${i}>`, fif, name(granted), depth + 1);
+                    });
+                }
+            }
+            if (f.choose) {
+                sites.push({ id, choose: f.choose, feature: f, if: fif, source, depth });
+                storedChoice(data, id).forEach((key, i) => {
+                    const found = choiceOptionFor(idx, f.choose!, key);
+                    if (!found) return;
+                    picks.push({ id, index: i, catalog: found.catalog, entry: found.entry, if: fif, source: fsource, granted: false, depth });
+                    visit(found.entry, `${id}#${i}>`, fif, name(found.entry), depth + 1);
+                });
+            }
+        }
+    };
+    for (const selected of selectedCatalogEntries(template, data)) {
+        if (!selected.entry || selected.parentMismatch) continue;
+        visit(selected.entry, `${selected.catalog.key}:${selected.entry.key}:`, undefined, name(selected.entry), 0);
+    }
+    for (const id of Object.keys(data.choices ?? {})) {
+        let catalogKey: string | undefined;
+        let cond: string | undefined;
+        let source: string;
+        if (id.startsWith(CHOICE_ADV_PREFIX)) {
+            const [, trackKey, level, cat] = id.split(':');
+            const track = idx.tracks.get(trackKey);
+            catalogKey = cat;
+            cond = track?.level && Number.isFinite(Number(level)) ? `${track.level} >= ${Number(level)}` : undefined;
+            source = `${labelText(track?.label, language) || trackKey} ${level}`;
+        } else if (id.startsWith(CHOICE_FREE_PREFIX)) {
+            catalogKey = id.slice(CHOICE_FREE_PREFIX.length);
+            source = '';
+        } else continue;
+        const catalog = catalogKey ? idx.catalogs.get(catalogKey) : undefined;
+        if (!catalog?.pool || catalog.disabled) continue;
+        storedChoice(data, id).forEach((key, i) => {
+            const entry = catalog.entries.find(e => e.key === key);
+            if (!entry) return;
+            picks.push({ id, index: i, catalog: catalog.key, entry, if: cond, source: source || labelText(catalog.label, language) || catalog.key, granted: false, depth: 0 });
+            visit(entry, `${id}#${i}>`, cond, name(entry), 1);
+        });
+    }
+    // Alte Chips (Talent frei in „Merkmale & Talente“ eingetragen) zählen als frei gewählt
+    for (const catalog of template.catalogs ?? []) {
+        if (!catalog.pool || catalog.disabled || !catalog.featureList) continue;
+        const list = idx.lists.get(catalog.featureList);
+        if (list?.type !== 'chips') continue;
+        const id = `${CHOICE_LEGACY_PREFIX}${list.key}`;
+        chipsOf(list, data).forEach((key, i) => {
+            const entry = catalog.entries.find(e => e.key === key);
+            if (!entry) return;
+            picks.push({ id, index: i, catalog: catalog.key, entry, source: labelText(catalog.label, language) || catalog.key, granted: false, depth: 0 });
+            visit(entry, `${id}#${i}>`, undefined, name(entry), 1);
+        });
+    }
+    return { picks, sites };
+}
+
+export interface ChoiceFeatureInfo {
+    key: string;
+    label: string;
+    description: string;
+    effect: FeatureEffect;
+}
+
+export interface ChoiceOptionInfo {
+    key: string;
+    label: string;
+    description: string;
+    effect: FeatureEffect;
+    icon?: string;
+    category?: string;
+    /** Voraussetzung (Formel) */
+    requires?: string;
+    features: ChoiceFeatureInfo[];
+}
+
+export interface ComputedChoiceOption extends ChoiceOptionInfo {
+    available: boolean;
+    /** `taken` = schon gewählt (nicht wiederholbar), `requires` = Voraussetzung nicht erfüllt, `max` = Höchstzahl erreicht */
+    reason?: 'taken' | 'requires' | 'max';
+}
+
+export interface ComputedChoice {
+    id: string;
+    /** Name der Auswahl (z. B. „Kampfstil“) */
+    label: string;
+    /** Merkmal mit Beschreibung */
+    featureLabel: string;
+    featureDescription: string;
+    /** Eintrag, zu dem das Merkmal gehört (z. B. „Kämpfer“) */
+    source: string;
+    active: boolean;
+    count: number;
+    maxPer: number;
+    optional: boolean;
+    depth: number;
+    picked: (ChoiceOptionInfo & { index: number })[];
+    options: ComputedChoiceOption[];
+    /** fehlende Wahlen (nur aktive) */
+    missing: number;
+}
+
+export interface ComputedPick extends ChoiceOptionInfo {
+    id: string;
+    index: number;
+    catalog?: string;
+    source: string;
+    granted: boolean;
+    active: boolean;
+}
+
+const optionInfo = (entry: CatalogEntry, language: string): ChoiceOptionInfo => ({
+    key: entry.key,
+    label: labelText(entry.label, language) || entry.key,
+    description: labelText(entry.description, language),
+    effect: featureEffect(entry),
+    ...(typeof entry.icon === 'string' ? { icon: entry.icon } : {}),
+    ...(entry.category ? { category: entry.category } : {}),
+    ...(entry.requires ? { requires: entry.requires } : {}),
+    features: (entry.features ?? []).map(f => ({
+        key: f.key, label: labelText(f.label, language) || f.key, description: labelText(f.description, language), effect: featureEffect(f),
+    })),
+});
+
+/** Optionen einer Auswahl mit Verfügbarkeit (Voraussetzung, schon gewählt, Höchstzahl). */
+function choiceOptions(
+    idx: TemplateIndex, choose: CatalogChoice, stored: string[], pickCount: Map<string, number>, holds: (formula: string) => boolean, language: string,
+): ComputedChoiceOption[] {
+    const maxPer = choose.maxPer ?? 1;
+    return choiceOptionsOf(idx, choose).map(({ catalog, entry }) => {
+        const here = stored.filter(k => k === entry.key).length;
+        const elsewhere = catalog ? (pickCount.get(`${catalog}.${entry.key}`) ?? 0) - here : 0;
+        let reason: ComputedChoiceOption['reason'];
+        if (catalog && !entry.repeatable && elsewhere > 0) reason = 'taken';
+        else if (here >= maxPer && !(entry.repeatable && catalog)) reason = 'max';
+        else if (entry.requires && !holds(entry.requires)) reason = 'requires';
+        return { ...optionInfo(entry, language), available: !reason, ...(reason ? { reason } : {}) };
+    });
 }
 
 /** Startausrüstung, die ein Charakter noch übernehmen kann (`<katalog>:<eintrag>` noch nicht in `startItems`). */
@@ -206,13 +489,37 @@ export interface ComputedSheet {
     entries: Record<string, ComputedEntry[]>;
     pairs: Record<string, ComputedPair[]>;
     tables: Record<string, Record<string, unknown>[]>;
-    chips: Record<string, { key: string; label: string; source?: string }[]>;
+    chips: Record<string, ComputedChip[]>;
     resources: Record<string, { current: number; max: number; temp: number; error?: string }>;
     /** Ziel (Wert/Eintrag) → Variante der Probe aus Modifikatoren (z. B. Nachteil). */
     variants: Record<string, string>;
     /** Eingeschaltete Kataloge: gewählter Eintrag mit Beschreibung und Merkmalen (Schlüssel = Wert). */
     catalogs: Record<string, ComputedCatalog>;
+    /** Körpergröße (siehe `characterSize`). */
+    size: CharacterSize;
+    movement: CharacterMovement[];
+    /** Auswahlen an Merkmalen (Kampfstil, Expertise, Talente …) mit Optionen */
+    choices: ComputedChoice[];
+    /** Gewählte und vergebene Einträge (Talente, Optionen) */
+    picks: ComputedPick[];
+    /** Offene Pflicht-Auswahlen (aktive, nicht freiwillige, mit wählbaren Optionen) */
+    pendingChoices: number;
+    /** `<auswahl-katalog>.<eintrag>` → Anzahl (auch als Formel-Name) */
+    pickCounts: Record<string, number>;
+    /** Belegte Ausrüstungsplätze (Formel-Name `slot.<platz>` = 1) */
+    slots: string[];
     errors: { path: string; message: string }[];
+}
+
+export interface ComputedChip {
+    key: string;
+    label: string;
+    source?: string;
+    /** Beschreibung (Merkmal, Talent) */
+    description?: string;
+    effect?: FeatureEffect;
+    /** Auswahlen, die zu diesem Chip gehören (für die Details) */
+    choiceIds?: string[];
 }
 
 export interface ComputedCatalog {
@@ -224,8 +531,8 @@ export interface ComputedCatalog {
     icon?: string;
     description: string;
     parentMismatch: boolean;
-    /** `if` = Bedingung zur Anzeige (z. B. `stufe >= 3`) */
-    features: { key: string; label: string; description: string; active: boolean; if?: string }[];
+    /** `if` = Bedingung zur Anzeige (z. B. `stufe >= 3`), `choiceId` = Auswahl an diesem Merkmal */
+    features: { key: string; label: string; description: string; active: boolean; if?: string; effect: FeatureEffect; choiceId?: string }[];
     items: CatalogItem[];
 }
 
@@ -254,7 +561,7 @@ function chipsOf(list: TemplateList, data: CharacterData): string[] {
 }
 
 /** Aktive Modifikatoren: ausgerüstete Items, sonstige Boni, gesetzte Chips mit Modifikatoren. */
-function activeModifiers(template: GameTemplate, data: CharacterData, equipped: EquippedItem[]): ActiveModifier[] {
+function activeModifiers(template: GameTemplate, data: CharacterData, equipped: EquippedItem[], picks: ChoicePick[]): ActiveModifier[] {
     const result: ActiveModifier[] = [];
     for (const item of equipped) {
         for (const mod of item.data?.modifiers ?? []) result.push({ ...mod, source: item.name });
@@ -280,6 +587,14 @@ function activeModifiers(template: GameTemplate, data: CharacterData, equipped: 
             for (const mod of feature.modifiers ?? []) result.push({ ...mod, source: `${source}: ${labelText(feature.label) || feature.key}`, if: feature.if || undefined });
         }
     }
+    // Gewählte/vergebene Einträge (Talente, Optionen): wirken unter der Bedingung ihres Merkmals
+    for (const pick of picks) {
+        const source = labelText(pick.entry.label) || pick.entry.key;
+        for (const mod of pick.entry.modifiers ?? []) result.push({ ...mod, source, if: pick.if });
+        for (const feature of pick.entry.features ?? []) {
+            for (const mod of feature.modifiers ?? []) result.push({ ...mod, source: `${source}: ${labelText(feature.label) || feature.key}`, if: andIf(pick.if, feature.if || undefined) });
+        }
+    }
     return result;
 }
 
@@ -289,7 +604,11 @@ function activeModifiers(template: GameTemplate, data: CharacterData, equipped: 
  */
 export function computeSheet(template: GameTemplate, data: CharacterData, equipped: EquippedItem[] = [], language = 'de'): ComputedSheet {
     const idx = indexTemplate(template);
-    const mods = activeModifiers(template, data, equipped);
+    const walk = walkChoices(template, data, language);
+    const pickCount = new Map<string, number>();
+    for (const pick of walk.picks) if (pick.catalog) pickCount.set(`${pick.catalog}.${pick.entry.key}`, (pickCount.get(`${pick.catalog}.${pick.entry.key}`) ?? 0) + 1);
+    const slotSet = new Set(equipped.map(i => i.slot).filter(Boolean));
+    const mods = activeModifiers(template, data, equipped, walk.picks);
     const modsByTarget = new Map<string, ActiveModifier[]>();
     for (const mod of mods) modsByTarget.set(mod.target, [...(modsByTarget.get(mod.target) ?? []), mod]);
 
@@ -498,6 +817,9 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
                     if (tail === 'current') return resourceCurrent(head);
                     if (tail === 'temp') return num(data.resources?.[head]?.temp);
                 }
+                // Auswahl-Katalog: wie oft gewählt (z. B. `talente.wachsam`); belegter Ausrüstungsplatz `slot.<platz>`
+                if (idx.catalogs.get(head)?.pool) return pickCount.get(name) ?? 0;
+                if (head === 'slot') return slotSet.has(tail) ? 1 : 0;
             }
             return undefined;
         },
@@ -563,7 +885,9 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
             tables[list.key] = Array.isArray(rows) ? rows.filter(isRecord) : [];
         } else {
             const labels = new Map((list.entries ?? []).map(e => [e.key, labelText(e.label, language) || e.key]));
-            chips[list.key] = chipsOf(list, data).map(key => ({ key, label: labels.get(key) ?? key }));
+            // Alte Chips, die einem Talent eines Auswahl-Katalogs entsprechen, erscheinen unten als Talent
+            const poolKeys = new Set((template.catalogs ?? []).filter(c => c.pool && !c.disabled && c.featureList === list.key).flatMap(c => c.entries.map(e => e.key)));
+            chips[list.key] = chipsOf(list, data).filter(key => !poolKeys.has(key)).map(key => ({ key, label: labels.get(key) ?? key }));
         }
     }
     // Modifikatoren "append" hängen Chips an (mit Quelle)
@@ -595,17 +919,61 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         resources[def.key] = { current, max, temp: Math.max(0, num(stored.temp)), error: maxValue.error };
     }
 
+    // Auswahlen: Anzahl, Optionen, gewählte Einträge
+    const holds = (formula?: string) => !formula || applies({ target: '', op: 'add', value: '0', source: 'choice', if: formula });
+    const choices: ComputedChoice[] = walk.sites.map(site => {
+        const active = holds(site.if);
+        const count = site.choose.count
+            ? safe(`choices.${site.id}`, () => Math.max(0, Math.floor(formulaNumber(evaluateFormula(site.choose.count!, scope)))), 0)
+            : 1;
+        const stored = storedChoice(data, site.id);
+        const picked = stored.map((key, index) => {
+            const found = choiceOptionFor(idx, site.choose, key);
+            return found ? { ...optionInfo(found.entry, language), index } : null;
+        }).filter((p): p is ChoiceOptionInfo & { index: number } => !!p);
+        const options = choiceOptions(idx, site.choose, stored, pickCount, f => holds(f), language);
+        const room = Math.max(0, count - picked.length);
+        // fehlend nur, soweit noch wählbare Optionen da sind (sonst blockiert die Auswahl nichts)
+        const missing = active ? Math.min(room, options.filter(o => o.available).length > 0 ? room : 0) : 0;
+        return {
+            id: site.id,
+            label: labelText(site.choose.label, language) || labelText(site.feature.label, language) || site.feature.key,
+            featureLabel: labelText(site.feature.label, language) || site.feature.key,
+            featureDescription: labelText(site.feature.description, language),
+            source: site.source,
+            active, count, maxPer: site.choose.maxPer ?? 1, optional: !!site.choose.optional, depth: site.depth,
+            picked, options, missing,
+        };
+    });
+    const choicesAt = (prefix: string) => choices.filter(c => c.id.startsWith(prefix) && !c.id.slice(prefix.length).includes('>')).map(c => c.id);
+    const picks: ComputedPick[] = walk.picks.map(pick => ({
+        ...optionInfo(pick.entry, language),
+        id: pick.id, index: pick.index, ...(pick.catalog ? { catalog: pick.catalog } : {}),
+        source: pick.source, granted: pick.granted, active: holds(pick.if),
+    }));
+    const pickedLabels = (id: string) => choices.find(c => c.id === id)?.picked.map(p => p.label) ?? [];
+
     const catalogs: ComputedSheet['catalogs'] = {};
     for (const selected of selectedCatalogEntries(template, data)) {
         const entry = selected.entry;
-        // aktive Merkmale als Chips (z. B. „Merkmale & Talente“), Quelle = Eintrag
+        const prefix = entry ? `${selected.catalog.key}:${entry.key}:` : '';
+        // aktive Merkmale als Chips (z. B. „Merkmale & Talente“), Quelle = Eintrag; mit Auswahl: „Kampfstil: Verteidigung“
         const featureChips = selected.catalog.featureList ? chips[selected.catalog.featureList] : undefined;
         if (entry && featureChips && !selected.parentMismatch) {
             const source = labelText(entry.label, language) || entry.key;
             for (const f of entry.features ?? []) {
                 if (!applies({ target: '', op: 'add', value: '0', source: f.key, if: f.if || undefined })) continue;
-                const label = labelText(f.label, language) || f.key;
-                featureChips.push({ key: label, label, source });
+                // Vergabe (Hintergrund → Talent) und fertig gewählte Katalog-Auswahl (Kampfstil → Talent) zeigt der Chip des Talents
+                if (f.grant && !f.choose && !f.modifiers?.length) continue;
+                const site = f.choose?.catalog ? choices.find(c => c.id === prefix + f.key) : undefined;
+                if (site && site.picked.length > 0 && site.missing === 0 && !f.modifiers?.length) continue;
+                const name = labelText(f.label, language) || f.key;
+                const chosen = f.choose && !f.choose.catalog ? pickedLabels(prefix + f.key) : [];
+                const label = chosen.length ? `${name}: ${chosen.join(', ')}` : name;
+                featureChips.push({
+                    key: name, label, source, description: labelText(f.description, language), effect: featureEffect(f),
+                    ...(f.choose ? { choiceIds: [prefix + f.key] } : {}),
+                });
             }
         }
         catalogs[selected.catalog.key] = {
@@ -622,12 +990,30 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
                 description: labelText(f.description, language),
                 active: !selected.parentMismatch && applies({ target: '', op: 'add', value: '0', source: f.key, if: f.if || undefined }),
                 ...(f.if ? { if: f.if } : {}),
+                effect: featureEffect(f),
+                ...(f.choose && entry ? { choiceId: prefix + f.key } : {}),
             })),
             items: entry?.items ?? [],
         };
     }
+    // Gewählte Talente u. Ä. als Chips in der Liste ihres Auswahl-Katalogs
+    for (const pick of picks) {
+        const catalog = pick.catalog ? idx.catalogs.get(pick.catalog) : undefined;
+        const target = catalog?.pool && catalog.featureList ? chips[catalog.featureList] : undefined;
+        if (!target || !pick.active) continue;
+        const nested = choicesAt(`${pick.id}#${pick.index}>`);
+        target.push({
+            key: pick.key, label: pick.label, source: pick.source, description: pick.description, effect: pick.effect,
+            ...(nested.length ? { choiceIds: nested } : {}),
+        });
+    }
+    const pendingChoices = choices.filter(c => c.active && !c.optional && c.missing > 0).length;
 
-    return { values, entries, pairs, tables, chips, resources, variants, catalogs, errors };
+    return {
+        values, entries, pairs, tables, chips, resources, variants, catalogs,
+        size: characterSize(template, data, language), movement: characterMovement(template, data, values),
+        choices, picks, pendingChoices, pickCounts: Object.fromEntries(pickCount), slots: [...slotSet], errors,
+    };
 }
 
 /** Formel-Scope aus einem berechneten Bogen (für Proben, Aufstieg, Item-Aktionen). */
@@ -650,6 +1036,8 @@ export function scopeFromSheet(template: GameTemplate, sheet: ComputedSheet, ext
                 }
                 const res = sheet.resources[head];
                 if (res && (tail === 'max' || tail === 'current' || tail === 'temp')) return res[tail];
+                if (idx.catalogs.get(head)?.pool) return sheet.pickCounts?.[name] ?? 0;
+                if (head === 'slot') return sheet.slots?.includes(tail) ? 1 : 0;
             }
             return undefined;
         },
@@ -884,18 +1272,45 @@ export interface AdvancementCatalogChoice {
     options: { key: string; label: string; description: string; icon?: string }[];
 }
 
+export interface AdvancementFeatChoice {
+    /** Index des Punkte-Schritts */
+    step: number;
+    /** Auswahl-ID (`adv:<spur>:<stufe>:<katalog>`), unter der das Talent gespeichert wird */
+    id: string;
+    catalog: string;
+    options: ComputedChoiceOption[];
+}
+
 export interface AdvancementPreview {
     newLevel: number;
     /** Merkmale, die mit der neuen Stufe (und den Auswahlen in `picks`) neu gelten */
     features: AdvancementFeature[];
     /** fällige Auswahlen aus Katalogen (z. B. Unterklasse), noch leer */
     catalogChoices: AdvancementCatalogChoice[];
+    /**
+     * Offene oder im Dialog getroffene Auswahlen an Merkmalen (nach dem Aufstieg). `required` = so viele müssen jetzt
+     * gewählt werden (mit dieser Stufe neu fällig); ältere offene Auswahlen sind freiwillig (`required` 0).
+     * `left` = davon noch offen (mit den Wahlen im Dialog); 0 = Aufstieg möglich.
+     */
+    choices: (ComputedChoice & { required: number; left: number })[];
+    /** Talent statt Punkte: Optionen je Punkte-Schritt mit Auswahl-Katalog */
+    feats: AdvancementFeatChoice[];
+}
+
+/** Auswahl-ID für ein Talent aus einem Aufstieg. */
+export const advancementChoiceId = (trackKey: string, level: number, catalog: string) => `${CHOICE_ADV_PREFIX}${trackKey}:${level}:${catalog}`;
+/** Schlüssel einer Merkmal-Auswahl im Aufstieg: `choices['choice:<id>'] = { entries: [...] }`. */
+export const ADVANCEMENT_CHOICE_PREFIX = 'choice:';
+
+/** Offene Auswahlen je Auswahl-ID (nur geltende, nicht freiwillige). */
+function missingById(sheet: ComputedSheet): Map<string, number> {
+    return new Map(sheet.choices.filter(c => c.active && !c.optional).map(c => [c.id, c.missing]));
 }
 
 const isEmptyValue = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
 
 /** Charakterdaten mit gesetzter neuer Stufe und den Katalog-Auswahlen (ohne Prüfung). */
-function dataAtLevel(template: GameTemplate, data: CharacterData, trackKey: string, picks: Record<string, string>): { data: CharacterData; newLevel: number } {
+function dataAtLevel(template: GameTemplate, data: CharacterData, trackKey: string, picks: Record<string, string>, choicePicks: Record<string, string[]> = {}): { data: CharacterData; newLevel: number } {
     const idx = indexTemplate(template);
     const track = idx.tracks.get(trackKey);
     const next: CharacterData = JSON.parse(JSON.stringify(data ?? {}));
@@ -904,6 +1319,8 @@ function dataAtLevel(template: GameTemplate, data: CharacterData, trackKey: stri
     const newLevel = track?.level ? num(next.values[track.level], 1) + 1 : num(state.applied) + 1;
     if (track?.level) next.values[track.level] = newLevel;
     for (const [key, value] of Object.entries(picks)) if (value) next.values[key] = value;
+    const extra = Object.entries(choicePicks).filter(([, keys]) => Array.isArray(keys));
+    if (extra.length) next.choices = { ...(next.choices ?? {}), ...Object.fromEntries(extra) };
     return { data: next, newLevel };
 }
 
@@ -923,10 +1340,10 @@ function catalogOptionsFor(template: GameTemplate, catalog: TemplateCatalog, dat
  */
 export function advancementPreview(
     template: GameTemplate, data: CharacterData, trackKey: string, picks: Record<string, string> = {},
-    equipped: EquippedItem[] = [], language = 'de',
+    equipped: EquippedItem[] = [], language = 'de', choicePicks: Record<string, string[]> = {},
 ): AdvancementPreview {
     const before = computeSheet(template, data, equipped, language);
-    const { data: next, newLevel } = dataAtLevel(template, data, trackKey, picks);
+    const { data: next, newLevel } = dataAtLevel(template, data, trackKey, picks, choicePicks);
     const after = computeSheet(template, next, equipped, language);
     const idx = indexTemplate(template);
     const features: AdvancementFeature[] = [];
@@ -962,7 +1379,29 @@ export function advancementPreview(
             });
         }
     }
-    return { newLevel, features, catalogChoices };
+    // Auswahlen an Merkmalen: offene (auch ältere, z. B. nach einem Vorlagen-Update) und die im Dialog getroffenen
+    // Pflicht ist nur, was mit dieser Stufe neu fällig wird (ältere offene Auswahlen bleiben freiwillig)
+    const wasMissing = missingById(before);
+    const base = Object.keys(choicePicks).length ? computeSheet(template, dataAtLevel(template, data, trackKey, picks).data, equipped, language) : after;
+    const dueNow = missingById(base);
+    const choices = after.choices
+        .filter(c => c.active && (c.missing > 0 || choicePicks[c.id] !== undefined))
+        .map(c => {
+            const was = c.optional ? c.missing : (wasMissing.get(c.id) ?? 0);
+            return { ...c, required: Math.max(0, (dueNow.get(c.id) ?? 0) - was), left: c.optional ? 0 : Math.max(0, c.missing - was) };
+        });
+    // Talent statt Punkte: Optionen mit Voraussetzungen auf der neuen Stufe
+    const feats: AdvancementFeatChoice[] = [];
+    const scope = scopeFromSheet(template, after, { level: newLevel });
+    const counts = new Map(Object.entries(after.pickCounts));
+    for (const { index, step } of advancementStepsFor(template, trackKey, newLevel, scope)) {
+        if (step.type !== 'points' || !step.orCatalog || !idx.catalogs.get(step.orCatalog)?.pool) continue;
+        const id = advancementChoiceId(trackKey, newLevel, step.orCatalog);
+        const holds = (f: string) => { try { return formulaTruthy(evaluateFormula(f, scope)); } catch { return false; } };
+        const options = choiceOptions(idx, { catalog: step.orCatalog, categories: step.orCategories }, storedChoice(next, id), counts, holds, language);
+        feats.push({ step: index, id, catalog: step.orCatalog, options });
+    }
+    return { newLevel, features, catalogChoices, choices, feats };
 }
 
 export type AdvancementChoice =
@@ -1043,6 +1482,22 @@ export function applyAdvancement(
             }
             case 'points': {
                 const feat = typeof choice.feat === 'string' ? choice.feat.trim().slice(0, 100) : '';
+                if (feat && step.orCatalog) {
+                    // Talent statt Punkte aus dem Auswahl-Katalog: Voraussetzungen auf der neuen Stufe
+                    const id = advancementChoiceId(trackKey, newLevel, step.orCatalog);
+                    const levelData = dataAtLevel(template, next, trackKey, {}).data;
+                    if (track.level) levelData.values[track.level] = newLevel;
+                    const levelSheet = computeSheet(template, levelData, equipped, language);
+                    const levelScope = scopeFromSheet(template, levelSheet, { level: newLevel });
+                    const holds = (f: string) => { try { return formulaTruthy(evaluateFormula(f, levelScope)); } catch { return false; } };
+                    const option = choiceOptions(idx, { catalog: step.orCatalog, categories: step.orCategories }, [], new Map(Object.entries(levelSheet.pickCounts)), holds, language)
+                        .find(o => o.key === feat || o.label.toLowerCase() === feat.toLowerCase()); // Name geht auch (ältere Clients)
+                    if (!option) throw new FormulaError(`Step ${index}: unknown feat "${feat}"`);
+                    if (!option.available) throw new FormulaError(`Step ${index}: "${option.label}" cannot be chosen (${option.reason})`);
+                    next.choices = { ...(next.choices ?? {}), [id]: [option.key] };
+                    log.push(`${label}: ${option.label}`);
+                    break;
+                }
                 if (feat && step.orList) {
                     // Talent statt Punkte: Eintrag in die Liste (Schlüssel, wenn der Name einem Listeneintrag entspricht)
                     const list = idx.lists.get(step.orList);
@@ -1073,8 +1528,14 @@ export function applyAdvancement(
                     changes.push(`${labelText(idx.values.get(key)?.label, language) || key} +${n}`);
                 }
                 if (total > amount) throw new FormulaError(`Step ${index}: at most ${amount} points`);
-                if (total < amount && !choice.skip) {
-                    // nicht alle Punkte verteilt: erlaubt (z. B. Talent statt Attribute), wird protokolliert
+                if (step.orCatalog) {
+                    // Mit Talent-Alternative: entweder alle Punkte verteilen (soweit die Obergrenzen es zulassen) oder ein Talent
+                    const room = (step.targets ?? []).reduce((sum, key) => {
+                        const before = num(data.values?.[key]);
+                        const headroom = step.cap !== undefined ? Math.max(0, step.cap - before) : amount;
+                        return sum + Math.min(step.maxPer ?? amount, headroom);
+                    }, 0);
+                    if (total < Math.min(amount, room)) throw new FormulaError(`Step ${index}: distribute all ${amount} points or choose a feat`);
                 }
                 log.push(`${label}: ${changes.length ? changes.join(', ') : '—'}`);
                 break;
@@ -1136,6 +1597,37 @@ export function applyAdvancement(
     }
 
     if (track.level) next.values[track.level] = newLevel;
+
+    // Auswahlen an Merkmalen (Kampfstil, Expertise, Unterauswahlen des Talents …) und Pflicht-Prüfung
+    const choicePicks = Object.entries(choices).filter(([key]) => key.startsWith(ADVANCEMENT_CHOICE_PREFIX));
+    for (const [key, raw] of choicePicks) {
+        const id = key.slice(ADVANCEMENT_CHOICE_PREFIX.length);
+        if (!CHOICE_ID_PATTERN.test(id)) throw new FormulaError(`Invalid choice "${id}"`);
+        const entries = Array.isArray((raw as { entries?: unknown })?.entries) ? ((raw as { entries: unknown[] }).entries).map(String).filter(k => CHOICE_KEY_PATTERN.test(k)) : [];
+        next.choices = { ...(next.choices ?? {}), [id]: entries.slice(0, 30) };
+    }
+    if (next.choices || choicePicks.length || (template.catalogs ?? []).some(c => !c.disabled)) {
+        const finalSheet = computeSheet(template, next, equipped, language);
+        const before = data.choices ?? {};
+        for (const [key] of choicePicks) {
+            const id = key.slice(ADVANCEMENT_CHOICE_PREFIX.length);
+            const site = finalSheet.choices.find(c => c.id === id);
+            if (!site) throw new FormulaError(`Unknown choice "${id}"`);
+            const picked = next.choices?.[id] ?? [];
+            if (picked.length > site.count) throw new FormulaError(`${site.label}: at most ${site.count}`);
+            if (picked.some(k => picked.filter(x => x === k).length > site.maxPer)) throw new FormulaError(`${site.label}: at most ${site.maxPer}× the same option`);
+            for (const k of picked) {
+                const option = site.options.find(o => o.key === k);
+                const keptFromBefore = (before[id] ?? []).includes(k);
+                if (!option || (!option.available && option.reason !== 'max' && !keptFromBefore)) throw new FormulaError(`${site.label}: "${k}" cannot be chosen`);
+            }
+            if (picked.length) log.push(`${site.label}: ${site.picked.map(p => p.label).join(', ')}`);
+        }
+        // Mit dieser Stufe neu fällige Auswahlen müssen getroffen sein; ältere offene dürfen offen bleiben
+        const wasMissing = missingById(computeSheet(template, data, equipped, language));
+        const open = finalSheet.choices.filter(c => c.active && !c.optional && c.missing > (wasMissing.get(c.id) ?? 0));
+        if (open.length) throw new FormulaError(`Missing choice: ${open.map(c => c.label).join(', ')}`);
+    }
     state.applied = num(state.applied) + 1;
     if (settings.requireApproval && track.mode !== 'milestone') state.approved = Math.max(0, num(state.approved) - 1);
     state.requested = false;
@@ -1396,6 +1888,39 @@ export function sanitizeCharacterData(template: GameTemplate, input: unknown, pr
         if (typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(key)) result.notes[key] = value.slice(0, MAX_NOTE);
     }
     if (previous.startItems?.length) result.startItems = [...previous.startItems];
+    const size = raw.size === undefined ? previous.size : raw.size;
+    if (isBodySize(size)) result.size = size;
+    const movement = raw.movement === undefined ? previous.movement : raw.movement;
+    if (Array.isArray(movement)) {
+        const modes = [...new Set(movement.filter(isMovementMode))];
+        if (modes.length) result.movement = modes;
+    }
+    // Auswahlen: Talente aus Aufstiegen und frei vergebene ändert nur der DM (deren Unterauswahlen auch Spieler);
+    // übrig bleibt nur, was als Auswahl der Vorlage existiert und auflösbar ist
+    const rawChoices = isRecord(raw.choices) ? raw.choices : undefined;
+    const prevChoices = previous.choices ?? {};
+    const merged: Record<string, string[]> = {};
+    for (const id of new Set([...Object.keys(prevChoices), ...Object.keys(rawChoices ?? {})])) {
+        if (!CHOICE_ID_PATTERN.test(id) || Object.keys(merged).length >= 300) continue;
+        const locked = !options.isDm && !id.includes('#') && (id.startsWith(CHOICE_ADV_PREFIX) || id.startsWith(CHOICE_FREE_PREFIX));
+        const value = locked || !rawChoices ? prevChoices[id] : rawChoices[id];
+        const keys = Array.isArray(value) ? value.filter((k): k is string => typeof k === 'string' && CHOICE_KEY_PATTERN.test(k)).slice(0, 30) : [];
+        if (keys.length) merged[id] = keys;
+    }
+    if (Object.keys(merged).length) {
+        result.choices = merged;
+        const walk = walkChoices(template, result);
+        const known = new Set(walk.sites.map(site => site.id));
+        const resolved = new Map<string, string[]>();
+        for (const pick of walk.picks) if (!pick.granted) resolved.set(pick.id, [...(resolved.get(pick.id) ?? []), pick.entry.key]);
+        const kept: Record<string, string[]> = {};
+        for (const [id, keys] of Object.entries(merged)) {
+            const ok = resolved.get(id) ?? [];
+            if ((known.has(id) || id.startsWith(CHOICE_ADV_PREFIX) || id.startsWith(CHOICE_FREE_PREFIX)) && ok.length) kept[id] = keys.filter(k => ok.includes(k));
+        }
+        if (Object.keys(kept).length) result.choices = kept;
+        else delete result.choices;
+    }
     void idx;
     return result;
 }
@@ -1474,6 +1999,9 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             return false;
         }
         if (idx.resources.has(head)) return ['max', 'current', 'temp'].includes(tail);
+        const pool = idx.catalogs.get(head);
+        if (pool?.pool) return pool.entries.some(e => e.key === tail);
+        if (head === 'slot') return (template.slots ?? []).some(sl => sl.key === tail);
         return false;
     };
 
@@ -1535,6 +2063,10 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
                 }
             }
             if ((l.fields ?? []).some(f => f.type === 'spellRef') && !template.spells) warn(`lists[${i}]`, 'List uses spells, but the template has no spell list');
+            if (l.spellAccess) {
+                if (idx.lists.get(l.spellAccess.list)?.type !== 'chips') error(`lists[${i}].spellAccess`, `Spell access needs a chips list, "${l.spellAccess.list}" is none`);
+                if (!(template.spells?.fields ?? []).some(f => f.key === l.spellAccess!.field)) error(`lists[${i}].spellAccess`, `Unknown spell field "${l.spellAccess.field}"`);
+            }
         }
         if (l.type === 'pairs' && !(l.sum && l.sum > 0)) error(`lists[${i}]`, 'Pairs need a positive sum');
         if (l.type === 'table' && !l.columns?.length) error(`lists[${i}]`, 'Table needs columns');
@@ -1551,11 +2083,55 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
     const checkMods = (mods: Modifier[] | undefined, path: string) => (mods ?? []).forEach((m, j) => {
         if (m.op !== 'append' && m.op !== 'variant') checkFormula(m.value, `${path}.modifiers[${j}]`);
     });
+    const poolCatalog = (key: string | undefined, path: string) => {
+        const catalog = key ? idx.catalogs.get(key) : undefined;
+        if (!catalog?.pool) error(path, `"${key ?? ''}" must be a pool catalog`);
+        return catalog?.pool ? catalog : undefined;
+    };
+    const checkEntryFeatures = (e: CatalogEntry, ep: string, depth: number) => {
+        uniqueIn(e.features, `${ep}.features`);
+        (e.features ?? []).forEach((f, k) => {
+            const fp = `${ep}.features[${k}]`;
+            checkFormula(f.if, `${fp}.if`);
+            checkMods(f.modifiers, fp);
+            if (f.grant) {
+                const catalog = poolCatalog(f.grant.catalog, `${fp}.grant`);
+                f.grant.entries.forEach(key => { if (catalog && !catalog.entries.some(x => x.key === key)) error(`${fp}.grant`, `Unknown entry "${key}"`); });
+            }
+            if (f.choose) {
+                const c = f.choose;
+                checkFormula(c.count, `${fp}.choose.count`);
+                if (c.options?.length) {
+                    uniqueIn(c.options, `${fp}.choose.options`);
+                    c.options.forEach((o, m) => {
+                        const op = `${fp}.choose.options[${m}]`;
+                        checkIcon(o.icon, `${op}.icon`);
+                        checkMods(o.modifiers, op);
+                        checkFormula(o.requires, `${op}.requires`);
+                        if (depth < 3) checkEntryFeatures(o, op, depth + 1);
+                    });
+                } else {
+                    const catalog = poolCatalog(c.catalog, `${fp}.choose`);
+                    const known = new Set((catalog?.categories ?? []).map(x => x.key));
+                    for (const cat of c.categories ?? []) if (catalog && !known.has(cat)) error(`${fp}.choose`, `Unknown category "${cat}"`);
+                }
+            }
+        });
+    };
     uniqueIn(template.catalogs, 'catalogs');
     (template.catalogs ?? []).forEach((c, i) => {
         const path = `catalogs[${i}]`;
         const def = idx.values.get(c.key);
-        if (!def || def.kind !== 'input' || def.type !== 'choice') error(path, `Catalog "${c.key}" needs an input choice value with the same key`);
+        if (c.pool) {
+            claim(c.key, path);
+            if (c.parent) error(path, 'A pool catalog cannot have a parent catalog');
+        } else if (!def || def.kind !== 'input' || def.type !== 'choice') error(path, `Catalog "${c.key}" needs an input choice value with the same key`);
+        uniqueIn(c.categories, `${path}.categories`);
+        const categoryKeys = new Set((c.categories ?? []).map(x => x.key));
+        c.entries.forEach((e, j) => {
+            if (e.category && !categoryKeys.has(e.category)) error(`${path}.entries[${j}]`, `Unknown category "${e.category}"`);
+            checkFormula(e.requires, `${path}.entries[${j}].requires`);
+        });
         if (c.parent) {
             const parent = idx.catalogs.get(c.parent);
             if (!parent || c.parent === c.key) error(path, `Unknown parent catalog "${c.parent}"`);
@@ -1570,13 +2146,19 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             checkIcon(e.icon, `${ep}.icon`);
             checkMods(e.modifiers, ep);
             uniqueIn(e.features, `${ep}.features`);
-            (e.features ?? []).forEach((f, k) => {
-                checkFormula(f.if, `${ep}.features[${k}].if`);
-                checkMods(f.modifiers, `${ep}.features[${k}]`);
-            });
+            checkEntryFeatures(e, ep, 0);
         });
     });
     (template.layout?.columns ?? []).forEach((col, i) => col.forEach((b, j) => checkIcon(b.icon, `layout.columns[${i}][${j}].icon`)));
+    if (template.body?.sizeCatalog && !idx.catalogs.has(template.body.sizeCatalog)) error('body.sizeCatalog', `Unknown catalog "${template.body.sizeCatalog}"`);
+    const movementModes = new Set<string>();
+    (template.body?.movement ?? []).forEach((m, i) => {
+        if (!isMovementMode(m.mode)) error(`body.movement[${i}]`, `Unknown movement mode "${m.mode}"`);
+        else if (movementModes.has(m.mode)) error(`body.movement[${i}]`, `Duplicate movement mode "${m.mode}"`);
+        movementModes.add(m.mode);
+        const def = idx.values.get(m.value);
+        if (!def || (def.type ?? 'number') !== 'number') error(`body.movement[${i}]`, `"${m.value}" must be a number value`);
+    });
 
     const eventKeys = new Set((template.events ?? []).map(e => e.key));
     (template.resources ?? []).forEach((r, i) => {
@@ -1624,6 +2206,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             if (!s.targets?.length) error(path, 'Points step needs targets');
             for (const t of s.targets ?? []) if (!idx.values.has(t)) error(path, `Unknown value "${t}"`);
             if (s.orList && idx.lists.get(s.orList)?.type !== 'chips') error(path, `orList "${s.orList}" must be a chips list`);
+            if (s.orCatalog && !idx.catalogs.get(s.orCatalog)?.pool) error(path, `orCatalog "${s.orCatalog}" must be a pool catalog`);
         }
         if ((s.type === 'choose' || s.type === 'addEntry') && (!s.list || !idx.lists.has(s.list))) error(path, `Unknown list "${s.list ?? ''}"`);
         if (s.type === 'choose' && !s.field) error(path, 'Choose step needs a field');
@@ -1740,3 +2323,41 @@ export function generateDefaultLayout(template: GameTemplate): NonNullable<GameT
 
 /** Tabellenwert (für Anzeige, z. B. nächste EP-Schwelle). */
 export { lookupTable };
+
+// ============================================================================= Zauber-Zugang
+
+/** Ein Zugang zu Zaubern: Liste (z. B. Klasse) bis zu einem Grad oder ein bestimmter Zauber. */
+export interface SpellAccess { key?: string; maxLevel?: number; spell?: string; source?: string }
+
+/** Zugang aus einem Chip-Schlüssel: `magier`, `magier:1`, `#feuerball`. */
+export function parseSpellAccess(raw: string, source?: string): SpellAccess | null {
+    const text = raw.trim();
+    if (!text) return null;
+    if (text.startsWith('#')) return text.length > 1 ? { spell: text.slice(1), source } : null;
+    const m = /^(.+?):(\d+)$/.exec(text);
+    return m ? { key: m[1].trim().toLowerCase(), maxLevel: Number(m[2]), source } : { key: text.toLowerCase(), source };
+}
+
+/**
+ * Zugänge einer Zauberliste (`list.spellAccess`) aus dem berechneten Bogen; `null` = Liste ohne Einschränkung (alle Zauber).
+ */
+export function spellAccessFor(template: GameTemplate, sheet: ComputedSheet, listKey: string): SpellAccess[] | null {
+    const list = (template.lists ?? []).find(l => l.key === listKey);
+    if (!list?.spellAccess) return null;
+    return (sheet.chips[list.spellAccess.list] ?? []).map(c => parseSpellAccess(c.key, c.source)).filter((a): a is SpellAccess => !!a);
+}
+
+/** Darf ein Zauber über diese Zugänge gewählt werden? `access` null = ja. Grad = erstes Zahlenfeld der Zauberliste. */
+export function spellAllowed(template: GameTemplate, listKey: string, access: SpellAccess[] | null, spell: { key: string; data: Record<string, unknown> }): boolean {
+    if (!access) return true;
+    const list = (template.lists ?? []).find(l => l.key === listKey);
+    const field = list?.spellAccess?.field;
+    if (!field) return true;
+    const raw = spell.data[field];
+    const memberships = (Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split(/[,;]/)).map(x => x.trim().toLowerCase()).filter(Boolean);
+    const levelKey = (template.spells?.fields ?? []).find(f => f.type === 'number')?.key;
+    const level = levelKey ? Number(spell.data[levelKey] ?? 0) : 0;
+    return access.some(a => a.spell
+        ? a.spell === spell.key
+        : !!a.key && memberships.includes(a.key) && (a.maxLevel === undefined || !Number.isFinite(level) || level <= a.maxLevel));
+}

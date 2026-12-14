@@ -159,6 +159,12 @@ export interface TemplateList {
     highlightFrom?: number;
     allowCustom?: boolean;
     editableBy?: 'player' | 'dm';
+    /**
+     * Zauberliste (Feld `spellRef`): angeboten werden nur Zauber, deren Feld `field` (Text mit Kommas oder Liste, z. B. `klassen`)
+     * einen Zugang aus der Chips-Liste `list` enthält. Zugänge kommen per Modifikator `append` (Klasse, Unterklasse, Talent …):
+     * `<wert>` (z. B. `magier`), `<wert>:<höchster Grad>` (`magier:1`) oder `#<zauber>` (ein bestimmter Zauber). Ohne Angabe: alle.
+     */
+    spellAccess?: { field: string; list: string };
 }
 
 export interface ResourceMarker { at: string; label: TemplateLabel }
@@ -238,8 +244,12 @@ export interface AdvancementStep {
     amount?: number;
     maxPer?: number;
     cap?: number;
-    /** Punkte-Schritt: statt der Punkte darf ein Eintrag (z. B. Talent) in diese Chips-Liste. */
+    /** Punkte-Schritt: statt der Punkte darf ein Eintrag (z. B. Talent) in diese Chips-Liste (alt, freier Text). */
     orList?: string;
+    /** Punkte-Schritt: statt der Punkte ein Eintrag aus diesem Auswahl-Katalog (z. B. `talente`), Voraussetzungen geprüft. */
+    orCatalog?: string;
+    /** Nur Einträge dieser Kategorien des `orCatalog`. */
+    orCategories?: string[];
     list?: string;
     field?: string;
     value?: number | string;
@@ -298,6 +308,31 @@ export interface TemplateSpells {
     entries: ({ key: string; label: TemplateLabel } & Record<string, unknown>)[];
 }
 
+/**
+ * Wie weit die App ein Merkmal selbst rechnet: `auto` = vollständig (Modifikatoren), `partial` = teilweise,
+ * `manual` = Spieler wendet es selbst an (z. B. „Vorteil im Wald“). Ohne Angabe: mit Modifikatoren `auto`, sonst `manual`.
+ */
+export const FEATURE_EFFECTS = ['auto', 'partial', 'manual'] as const;
+export type FeatureEffect = typeof FEATURE_EFFECTS[number];
+
+/**
+ * Auswahl an einem Merkmal (z. B. Kampfstil, Expertise, Anrufungen): aus einem Auswahl-Katalog (`catalog`, ggf. nur
+ * `categories`) oder aus festen Optionen (`options`). Gewählte Einträge wirken wie das Merkmal selbst (gleiche Bedingung).
+ * Gespeichert in `CharacterData.choices[<Auswahl-ID>]`.
+ */
+export interface CatalogChoice {
+    label?: TemplateLabel;
+    catalog?: string;
+    categories?: string[];
+    options?: CatalogEntry[];
+    /** Anzahl (Formel, z. B. `if(stufe >= 9, 4, 2)`), Standard 1. */
+    count?: string;
+    /** Dieselbe Option bis zu so oft (z. B. +1 auf ein Attribut zweimal), Standard 1. */
+    maxPer?: number;
+    /** Freiwillig: blockiert den Aufstieg nicht. */
+    optional?: boolean;
+}
+
 /** Merkmal eines Katalog-Eintrags (z. B. Klassenmerkmal ab Stufe 3). */
 export interface CatalogFeature {
     key: string;
@@ -307,10 +342,51 @@ export interface CatalogFeature {
     if?: string;
     /** Wirkt, solange das Merkmal gilt. Ziele wie bei Items, zusätzlich `<liste>.<eintrag>.<feld>` (z. B. Übung). */
     modifiers?: Modifier[];
+    effect?: FeatureEffect;
+    choose?: CatalogChoice;
+    /** Feste Einträge eines Auswahl-Katalogs (z. B. Hintergrund → Herkunftstalent). */
+    grant?: { catalog: string; entries: string[] };
 }
 
 /** Startgegenstand eines Eintrags: Name (Grimoire-Item gleichen Namens oder freies Item) und Anzahl. */
 export interface CatalogItem { name: string; quantity?: number }
+
+/**
+ * Körpergröße (App-weit, z. B. für Figuren und Sicht auf Kampfkarten): sechs Stufen statt Metern.
+ * Reihenfolge = von klein nach groß. Ohne Angabe gilt `DEFAULT_BODY_SIZE`.
+ */
+export const BODY_SIZES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
+export type BodySize = typeof BODY_SIZES[number];
+export const DEFAULT_BODY_SIZE: BodySize = 'medium';
+export const BODY_SIZE_LABELS: Record<BodySize, { de: string; en: string }> = {
+    tiny: { de: 'Winzig', en: 'Tiny' },
+    small: { de: 'Klein', en: 'Small' },
+    medium: { de: 'Mittelgroß', en: 'Medium' },
+    large: { de: 'Groß', en: 'Large' },
+    huge: { de: 'Riesig', en: 'Huge' },
+    gargantuan: { de: 'Gigantisch', en: 'Gargantuan' },
+};
+export const isBodySize = (value: unknown): value is BodySize => typeof value === 'string' && (BODY_SIZES as readonly string[]).includes(value);
+
+/** Bewegungsarten mit Schalter am Charakter (z. B. für Sicht und Gelände auf Kampfkarten). */
+export const MOVEMENT_MODES = ['fly', 'swim'] as const;
+export type MovementMode = typeof MOVEMENT_MODES[number];
+export const MOVEMENT_MODE_LABELS: Record<MovementMode, { de: string; en: string; active: { de: string; en: string } }> = {
+    fly: { de: 'Fliegen', en: 'Fly', active: { de: 'fliegt', en: 'flying' } },
+    swim: { de: 'Schwimmen', en: 'Swim', active: { de: 'schwimmt', en: 'swimming' } },
+};
+export const isMovementMode = (value: unknown): value is MovementMode => typeof value === 'string' && (MOVEMENT_MODES as readonly string[]).includes(value);
+
+/** Körper des Charakters: woher die Größe kommt und welche Bewegungsarten einen Schalter haben. */
+export interface TemplateBody {
+    /** Katalog, dessen Einträge die Körpergröße vorgeben (z. B. `spezies`). Ohne: Standardgröße, frei wählbar. */
+    sizeCatalog?: string | null;
+    /**
+     * Bewegungsarten mit Schalter: `value` = Zahlenwert der Vorlage (z. B. `flug`). Der Schalter erscheint nur, wenn der
+     * berechnete Wert > 0 ist (also Spezies, Merkmal oder Bonus ihn gibt), Standardwert 0 = keine Fähigkeit.
+     */
+    movement?: { mode: MovementMode; value: string }[];
+}
 
 export interface CatalogEntry {
     key: string;
@@ -323,6 +399,18 @@ export interface CatalogEntry {
     modifiers?: Modifier[];
     features?: CatalogFeature[];
     items?: CatalogItem[];
+    /** Kategorie (Schlüssel aus `TemplateCatalog.categories`), z. B. Herkunft, Kampfstil. */
+    category?: string;
+    /** Voraussetzung zum Wählen (Formel), z. B. `stufe >= 4 and (str >= 13 or ges >= 13)`. */
+    requires?: string;
+    /** Darf mehrfach gewählt werden. */
+    repeatable?: boolean;
+    effect?: FeatureEffect;
+    /**
+     * Mögliche Körpergrößen. Wirkt nur im Katalog `body.sizeCatalog` der Vorlage (z. B. Spezies).
+     * Erste = Standard; mehrere = der Charakter wählt (`CharacterData.size`).
+     */
+    sizes?: BodySize[];
 }
 
 /**
@@ -334,6 +422,12 @@ export interface TemplateCatalog {
     label: TemplateLabel;
     /** Ausgeschaltet: Wert erscheint nicht im Bogen, Einträge wirken nicht. */
     disabled?: boolean;
+    /**
+     * Auswahl-Katalog ohne eigenen Bogenwert (z. B. Talente, Anrufungen): Einträge kommen nur über Auswahlen an Merkmalen,
+     * Aufstiegsschritte oder frei hinzugefügt (`CharacterData.choices`).
+     */
+    pool?: boolean;
+    categories?: { key: string; label: TemplateLabel }[];
     /** Unterkatalog von (Schlüssel eines anderen Katalogs). */
     parent?: string;
     /** Spieler dürfen eigenen Text statt eines Eintrags eintragen (auch: alte Freitexte bleiben erhalten). */
@@ -363,6 +457,7 @@ export interface GameTemplate {
     advancement?: AdvancementStep[];
     spells?: TemplateSpells | null;
     layout?: TemplateLayout | null;
+    body?: TemplateBody | null;
 }
 
 // ============================================================================= Charakterdaten
@@ -402,6 +497,16 @@ export interface CharacterData {
     progression?: Record<string, CharacterTrackState>;
     /** Schon übernommene Startausrüstung (`<katalog>:<eintrag>`), setzt nur der Server. */
     startItems?: string[];
+    /** Gewählte Körpergröße, wenn der Katalog-Eintrag mehrere erlaubt (sonst ohne Wirkung). */
+    size?: BodySize;
+    /**
+     * Auswahlen (ID → gewählte Schlüssel). IDs: `<katalog>:<eintrag>:<merkmal>` (Merkmal eines gewählten Eintrags),
+     * `adv:<spur>:<stufe>` (Talent beim Aufstieg), `free:<katalog>` (frei hinzugefügt); Unterauswahl eines gewählten Eintrags:
+     * `<id>#<nr>><merkmal>`.
+     */
+    choices?: Record<string, string[]>;
+    /** Eingeschaltete Bewegungsarten (nur wirksam, solange die Fähigkeit besteht). */
+    movement?: MovementMode[];
 }
 
 export const emptyCharacterData = (): CharacterData => ({ values: {}, lists: {}, resources: {}, bonuses: [], notes: {}, progression: {} });

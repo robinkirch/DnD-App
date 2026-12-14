@@ -2,18 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-    isCampaignDm,
+    isCampaignDm, spellAccessFor,
     type Campaign, type RollSource,
 } from '@tavern/shared';
-import { Award, Check, Loader2, Pencil, ScrollText, SlidersHorizontal, Sparkle } from 'lucide-react';
+import { Award, Check, FileUp, Loader2, Pencil, ScrollText, SlidersHorizontal, Sparkle } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import {
     advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, takeStartItems,
-    startPhase, type CharacterRecord, type SpellRecord,
+    startPhase, undoAdvance, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
 import { RollAudienceSelect, audienceFlags } from '@/components/dice/roll-audience';
@@ -27,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { designOf } from '@/components/campaign-room/campaign-room';
+import { CharacterImportDialog } from './import-dialog';
 import { CharacterSheet } from './character-sheet';
 import { CharacterConflictDialog } from './conflict-dialog';
 import { useLivePresence } from '@/lib/live/live-context';
@@ -110,9 +112,11 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
         }
     };
 
+    const { showConfirm, confirmDialog } = useConfirmDialog();
     const [editing, setEditing] = useState(false);
     const [advanceTrack, setAdvanceTrack] = useState<string | null>(null);
     const [awardOpen, setAwardOpen] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [bonusOpen, setBonusOpen] = useState(false);
     const [spellList, setSpellList] = useState<string | null>(null);
     const [spellDetail, setSpellDetail] = useState<SpellRecord | null>(null);
@@ -141,6 +145,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
 
     return (
         <div className="cr-glass" data-testid="character-tab">
+            {confirmDialog}
             <CharacterConflictDialog conflict={conflict} template={template} characters={characters} onResolve={resolveConflict} />
             <div className="cr-ban" data-tour="character-toolbar" data-testid="character-toolbar">
                 <div className="cr-name">
@@ -166,6 +171,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     </Button>
                     <Button className="cr-btn" onClick={() => setBonusOpen(true)} data-tour="character-bonuses"><SlidersHorizontal className="h-4 w-4" />{t('Bonuses')}</Button>
                     {isDm && <Button className="cr-btn" onClick={() => setAwardOpen(true)} data-testid="open-award" data-tour="character-award"><Award className="h-4 w-4" />{t('Award')}</Button>}
+                    {isDm && <Button className="cr-btn" onClick={() => setImportOpen(true)} data-testid="open-import"><FileUp className="h-4 w-4" />{t('Import')}</Button>}
                 </div>
             </div>
 
@@ -210,6 +216,22 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     onAdvance={track => setAdvanceTrack(track)}
                     onRequestApproval={track => selected && run(() => requestAdvance(campaign.id, selected, track), t('Request sent'))}
                     onApprove={(track, approve) => selected && run(() => approveAdvance(campaign.id, selected, track, approve))}
+                    lastAdvance={record?.lastAdvance}
+                    onUndoAdvance={() => {
+                        const last = record?.lastAdvance;
+                        if (!last || !selected) return;
+                        const text = [
+                            t('{{track}} goes back from {{to}} to {{from}}. Points (e.g. XP) and starting equipment you already took stay. Rolled values are reused if you advance to this level again.',
+                                { track: last.trackLabel, to: String(last.toLevel), from: String(last.fromLevel) }),
+                            last.changedSince ? t('The sheet was changed after this advancement – those changes will be lost.') : '',
+                        ].filter(Boolean).join(' ');
+                        showConfirm(t('Undo last advancement?'), text, t('Advancement undone'), async () => {
+                            await flushNow();
+                            const result = await undoAdvance(campaign.id, selected, last.id);
+                            updateRecord(result);
+                            setDraft(result.data);
+                        });
+                    }}
                     onPickSpell={list => setSpellList(list)}
                     onShowSpell={setSpellDetail}
                     renderEquipment={() => (
@@ -250,9 +272,19 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                 <AwardDialog open={awardOpen} onOpenChange={setAwardOpen} template={template} characters={characters}
                     onSubmit={input => run(() => awardProgression(campaign.id, input), t('Awarded'))} />
             )}
+            {isDm && (
+                <CharacterImportDialog open={importOpen} onOpenChange={setImportOpen} campaignId={campaign.id} characters={characters} initialUsername={selected}
+                    beforeApply={flushNow}
+                    onImported={async (username, result) => {
+                        if (username === selected) { updateRecord(result); setDraft(result.data); }
+                        // Kampagne enthält Charakternamen, Inventar und Charaktere liegen darunter
+                        await invalidate(queryKeys.campaign(campaign.id));
+                    }} />
+            )}
             {draft && <BonusDialog open={bonusOpen} onOpenChange={setBonusOpen} template={template} data={draft} isDm={isDm} onChange={onChange} />}
             {spellList && (
                 <SpellPickerDialog open={!!spellList} onOpenChange={open => !open && setSpellList(null)} template={template} spells={spells} existing={ownSpellKeys(spellList)}
+                    listKey={spellList} access={sheet ? spellAccessFor(template, sheet, spellList) : null} isDm={isDm}
                     onPick={spell => {
                         const field = (template.lists ?? []).find(l => l.key === spellList)?.fields?.find(f => f.type === 'spellRef')?.key ?? 'spell';
                         onChange(edit.entryField(spellList, newEntryKey('spell'), field, spell.key));

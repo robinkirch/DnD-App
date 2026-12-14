@@ -76,6 +76,7 @@ export const schemas = {
     TemplateVersion: named('TemplateVersion', shared.templateVersionSchema),
     CampaignTemplate: named('CampaignTemplate', shared.campaignTemplateSchema),
     Character: named('Character', shared.characterResponseSchema),
+    CharacterImport: named('CharacterImport', shared.characterImportResponseSchema),
     EquippedItem: named('EquippedItem', shared.equippedItemSchema),
     Roll: named('Roll', shared.rollResponseSchema),
     RollFeed: named('RollFeed', shared.rollFeedResponseSchema),

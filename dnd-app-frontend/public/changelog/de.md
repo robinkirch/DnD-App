@@ -5,6 +5,21 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.59.0 – 2026-12-13
+
+### Neu
+- **Charakter aus D&D Beyond importieren (Spielleiter):** Im Charakter-Reiter gibt es den Knopf „Importieren“. Du wählst die Quelle (vorerst D&D Beyond als PDF-Export), den Spieler und die Datei und siehst vorher, was übernommen wird: Klasse, Stufe, Werte, Merkmale, Talente, Zauber, Inventar und Geld, dazu Hinweise, was nicht exakt passt (z. B. eigene Spezies). Rechnet D&D Beyond einen Wert anders als die App, wird die Differenz ein sichtbarer Bonus „D&D Beyond“. Achtung: Der Import ersetzt den Charakter des Spielers vollständig, samt Aufstiegs-Historie und Hauptinventar; Gruppeninventare bleiben.
+- **Meter oder Fuß beim Import:** Beim Import aus D&D Beyond wählst du, ob die Längen im Export in Fuß oder Meter stehen; „Automatisch erkennen“ zeigt, was erkannt wurde. Die Bewegung in der Vorschau passt sich sofort an.
+- **Zauber passend zur Klasse:** Beim Hinzufügen von Zaubern siehst du nur noch Zauber deiner Klasse – oder die, die dir Unterklasse, Spezies oder Talente geben (z. B. Magie-Eingeweihter: Zaubertricks und Grad 1 der gewählten Liste). Ein Kämpfer ohne Zauberzugang bekommt einen Hinweis statt der Liste. Der Spielleiter kann bei Bedarf alle Zauber einblenden.
+- **Letzten Aufstieg rückgängig:** Im Fortschritt-Block deines Bogens gibt es nach einem Aufstieg „Aufstieg auf … rückgängig“. Der Bogen kehrt zum Stand davor zurück; EP und bereits übernommene Startausrüstung bleiben. Steigst du danach wieder auf, gelten dieselben gewürfelten Werte. Wurde der Bogen seit dem Aufstieg geändert, weist die Nachfrage darauf hin.
+- **Merkmale zum Aufklappen:** Merkmale und Talente im Bogen klappen direkt auf (Beschreibung, Wirkung, Auswahlen) statt in einem eigenen Fenster. „Alle aufklappen“ bzw. „Alle zuklappen“ schaltet alle auf einmal um und merkt sich die Einstellung.
+- **Merkmale & Talente, die mitrechnen:** Alle Talente, Kampfstile, Schauerlichen Anrufungen, Metamagie-Optionen und Waffenmeisterschaften aus den D&D-Grundregeln (SRD 5.2.1) sind jetzt mit Beschreibung in der App. Wo deine Klasse, Spezies oder dein Hintergrund eine Wahl verlangt (Kampfstil, Expertise, Herkunftstalent …), wählst du aus einer Liste – und die Wirkung landet direkt in deinen Werten, z. B. „Wachsam“ auf der Initiative oder „Verteidigung“ auf der Rüstungsklasse. Jedes Merkmal zeigt, ob die App es **berechnet**, **teilweise berechnet** oder ob du es **selbst anwenden** musst (etwa Vorteil nur in bestimmten Lagen). Ein Klick auf ein Merkmal im Bogen klappt die Details auf.
+- **Auswahlen im Überblick:** Der Knopf „Auswahlen“ im Block „Merkmale & Talente“ zeigt, was noch offen ist, mit der Zahl als Hinweis. Der Spielleiter kann dort zusätzlich Talente frei vergeben, etwa als Belohnung.
+- **Aufstieg mit Talent-Auswahl:** Statt Attributspunkte wählst du ein Talent aus der Liste; Talente, deren Voraussetzungen du nicht erfüllst, sind ausgegraut. Was mit der neuen Stufe zu wählen ist (z. B. Kampfstil des Paladins auf Stufe 2), ist hervorgehoben und Pflicht; ältere offene Auswahlen kannst du auch später treffen.
+- **Vorlagen-Builder:** Im Schritt „Kataloge“ legst du eigene Auswahl-Kataloge an (z. B. Talente) mit Kategorien, Voraussetzung, „mehrfach wählbar“ und der Wirkung. An jedem Merkmal stellst du ein, ob der Charakter etwas wählt oder feste Einträge erhält.
+- **Körpergröße:** Jede Spezies hat jetzt eine Größe von winzig bis gigantisch. Der Charakterbogen zeigt sie neben dem Bild; erlaubt eine Spezies mehrere Größen (etwa Mensch: mittelgroß oder klein), wählst du sie beim Bearbeiten. Ohne Spezies gilt „Mittelgroß“. Im Vorlagen-Builder legst du im Schritt „Kataloge“ fest, aus welchem Katalog die Größe kommt, und dort die Größen je Eintrag.
+- **Fliegen und Schwimmen:** Kann dein Charakter fliegen oder schwimmen, etwa ein Drachenblütiger ab Stufe 5 mit dem Drachenflug, erscheint im Bogen ein Schalter „Fliegen“ bzw. „Schwimmen“ mit der Geschwindigkeit. Ein Klick schaltet ihn ein und aus, auch ohne den Bogen zu bearbeiten. Wer es nicht kann, sieht keinen Schalter. Später nutzt die Karte die Größe für Sicht und Platz. Für bestehende Kampagnen nach dem Update der Spielvorlage.
+
 ## 1.53.1 – 2026-12-12
 
 ### Neu

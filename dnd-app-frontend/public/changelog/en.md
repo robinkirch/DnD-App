@@ -5,6 +5,21 @@
   Keep the same versions as de.md.
 -->
 
+## 1.59.0 – 2026-12-13
+
+### New
+- **Import characters from D&D Beyond (game master):** The character tab has an "Import" button. Choose the source (for now the D&D Beyond PDF export), the player and the file, and preview what will be taken over: class, level, scores, features, feats, spells, inventory and money, plus notes on what does not fit exactly (e.g. homebrew species). If D&D Beyond calculates a value differently from the app, the difference becomes a visible "D&D Beyond" bonus. Note: the import completely replaces the player's character, including advancement history and main inventory; group inventories stay.
+- **Meters or feet when importing:** When importing from D&D Beyond you choose whether lengths in the export are in feet or meters; "Detect automatically" shows what was detected. The speed in the preview updates right away.
+- **Spells that fit your class:** When adding spells you now only see spells of your class – or those granted by your subclass, species or feats (e.g. Magic Initiate: cantrips and level 1 of the chosen list). A fighter without spell access gets a hint instead of the list. The game master can show all spells if needed.
+- **Undo last advancement:** After an advancement, the progress block of your sheet offers “Undo advancement to …”. The sheet returns to the state before; XP and starting equipment you already took stay. If you advance again, the same rolled values apply. If the sheet was changed since the advancement, the confirmation tells you.
+- **Expandable features:** Features and feats on the sheet expand in place (description, effect, choices) instead of opening a window. “Expand all” / “Collapse all” switches all of them at once and remembers your choice.
+- **Features & feats that count:** All feats, fighting styles, Eldritch Invocations, Metamagic options and weapon masteries from the D&D core rules (SRD 5.2.1) are now in the app with descriptions. Where your class, species or background asks for a choice (fighting style, expertise, origin feat …), you pick from a list – and the effect goes straight into your values, e.g. “Alert” on initiative or “Defense” on Armor Class. Every feature shows whether the app **calculates** it, **partly calculates** it, or whether you **apply it yourself** (such as situational advantage). Click a feature on the sheet to expand its details.
+- **Choices at a glance:** The “Choices” button in the “Features & feats” block shows what is still open, with the number as a hint. The DM can also grant feats freely there, e.g. as a reward.
+- **Advancement with feat choice:** Instead of ability points you pick a feat from the list; feats whose prerequisites you don't meet are greyed out. What has to be chosen at the new level (e.g. the Paladin's fighting style at level 2) is highlighted and required; older open choices can be made later.
+- **Template builder:** In the “Catalogs” step you create your own selection catalogs (e.g. feats) with categories, prerequisite, “can be chosen more than once” and the effect. On every feature you set whether the character chooses something or receives fixed entries.
+- **Body size:** Every species now has a size from tiny to gargantuan. The character sheet shows it next to the picture; if a species allows several sizes (e.g. human: medium or small), you pick one while editing. Without a species, "Medium" applies. In the template builder's "Catalogs" step you choose which catalog the size comes from and set the sizes per entry there.
+- **Flying and swimming:** If your character can fly or swim, e.g. a dragonborn from level 5 with Draconic Flight, the sheet shows a "Fly" or "Swim" switch with the speed. One click turns it on and off, even without editing the sheet. Characters who can't don't see a switch. Later the map will use the size for vision and space. For existing campaigns after updating the game template.
+
 ## 1.53.1 – 2026-12-12
 
 ### New

@@ -125,11 +125,13 @@ test.describe('Spielvorlagen', () => {
         await page.goto('/templates/builtin-dnd5e');
         await page.getByTestId('builder-step-catalogs').click();
         const cards = page.getByTestId('catalog-card');
-        await expect(cards).toHaveCount(5);
+        // 5 Kataloge mit Werten + 4 Auswahl-Kataloge (Talente, Anrufungen, Metamagie, Waffenmeisterschaften)
+        await expect(cards).toHaveCount(9);
         await expect(cards.first()).toHaveAttribute('data-catalog', 'klasse');
         await expect(cards.first().getByTestId('catalog-entry')).toHaveCount(12);
         await expect(page.locator('[data-testid=catalog-card][data-catalog=unterklasse] [data-testid=catalog-entry]')).toHaveCount(52);
         await expect(page.locator('[data-testid=catalog-card][data-catalog=abstammung]')).toHaveCount(1);
+        await expect(page.locator('[data-testid=catalog-card][data-catalog=talente] [data-testid=catalog-pool]')).toHaveCount(1);
         await page.goto('/templates/builtin-pendragon');
         await page.getByTestId('builder-step-catalogs').click();
         await expect(page.locator('[data-testid=catalog-card]')).toHaveCount(2);

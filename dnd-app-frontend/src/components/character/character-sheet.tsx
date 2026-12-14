@@ -2,11 +2,11 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-    campaignDesign, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, valueOptions,
-    type CampaignDesign, type CharacterData, type ComputedSheet, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
+    BODY_SIZE_LABELS, campaignDesign, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, valueOptions,
+    type BodySize, type CampaignDesign, type CharacterData, type ComputedChip, type ComputedSheet, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
     type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
-import { Check, List, Minus, Plus, Sparkles, X } from 'lucide-react';
+import { Check, ChevronsDownUp, ChevronsUpDown, Feather, List, Minus, Plus, Sparkles, Undo2, Waves, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { blockIcon, D20, LevelShield, Portrait, softHyphens, valueIcon, type Por
 import { bonusOf, canEditValue, choiceIcon, derivationLines, display, edit, L, newEntryKey, sheetEmblem, signed, valueText, type Lang } from './sheet-utils';
 import { TemplateIconView } from '@/components/templates/template-icon';
 import { CatalogDetailDialog } from './catalog-detail';
+import { ChoicesButton, ChoicesDialog, EffectBadge, FeatureRow, type PickHandler } from './choice-picker';
 
 /**
  * Charakterbogen aus dem Layout der Vorlage (Spalten mit Blöcken, auf dem Handy untereinander).
@@ -43,6 +44,9 @@ export interface CharacterSheetProps {
     onAdvance?: (track: string) => void;
     onRequestApproval?: (track: string) => void;
     onApprove?: (track: string, approve: boolean) => void;
+    /** Letzter Aufstieg, der sich rückgängig machen lässt (aus `CharacterRecord.lastAdvance`). */
+    lastAdvance?: { track: string; fromLevel: number; toLevel: number } | null;
+    onUndoAdvance?: () => void;
     onPickSpell?: (list: string) => void;
     onShowSpell?: (spell: SpellRecord) => void;
     renderEquipment?: () => ReactNode;
@@ -346,12 +350,15 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                                 {editing && def.kind === 'input'
                                     ? <div className="cr-field"><ValueInput def={def} value={data.values?.[def.key]} template={template} data={data} lang={lang} disabled={!canEditValue(template, def, isDm)} onValue={v => onChange(edit.value(def.key, v))} /></div>
                                     : sheet.catalogs?.[def.key]
-                                        ? <CatalogValue template={template} def={def} sheet={sheet} data={data} lang={lang} onTakeStartItems={readOnly ? undefined : onTakeStartItems} />
+                                        ? <CatalogValue template={template} def={def} sheet={sheet} data={data} lang={lang} onTakeStartItems={readOnly ? undefined : onTakeStartItems}
+                                            isDm={isDm} onPick={readOnly ? undefined : (id, keys, removed) => onChange(edit.choice(id, keys, removed))} />
                                         : <Derived parts={computed?.parts}><ChoiceEmblem template={template} def={def} value={computed?.value} />{valueText(def, computed?.value, lang, template)}</Derived>}
                             </dd>
                         </div>
                     );
                 })}
+                {portrait && <SizeRow sheet={sheet} editing={editing && !readOnly} lang={lang} onChange={onChange} />}
+                {portrait && <MovementRow sheet={sheet} readOnly={!!readOnly} lang={lang} onChange={onChange} />}
             </dl>
     );
     return (
@@ -369,6 +376,61 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
     );
 }
 
+/** Körpergröße (für die Karte): fest aus Spezies/Volk oder wählbar, wenn mehrere erlaubt sind. */
+function SizeRow({ sheet, editing, lang, onChange }: { sheet: ComputedSheet; editing: boolean; lang: Lang; onChange: (fn: (d: CharacterData) => CharacterData) => void }) {
+    const { t } = useI18n();
+    const { size, options, source } = sheet.size;
+    const label = BODY_SIZE_LABELS[size][lang === 'en' ? 'en' : 'de'];
+    return (
+        <div className="cr-kv" data-testid="sheet-size" data-size={size}>
+            <dt>{t('Body size')}</dt>
+            <dd>
+                {editing && options.length > 1 ? (
+                    <div className="cr-field">
+                        <Select value={size} onValueChange={v => onChange(edit.size(v as BodySize))}>
+                            <SelectTrigger className="h-8" data-testid="sheet-size-select"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {options.map(o => <SelectItem key={o} value={o} data-testid={`sheet-size-${o}`}>{BODY_SIZE_LABELS[o][lang === 'en' ? 'en' : 'de']}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                ) : (
+                    <span title={source ? t('From {{source}}', { source }) : t('Default size')}>{label}</span>
+                )}
+            </dd>
+        </div>
+    );
+}
+
+/** Schalter für Bewegungsarten (Fliegen, Schwimmen): nur, wenn der Charakter es kann; umschaltbar auch ohne Bearbeiten. */
+function MovementRow({ sheet, readOnly, lang, onChange }: { sheet: ComputedSheet; readOnly: boolean; lang: Lang; onChange: (fn: (d: CharacterData) => CharacterData) => void }) {
+    const { t } = useI18n();
+    if (!sheet.movement?.length) return null;
+    const l = lang === 'en' ? 'en' : 'de';
+    return (
+        <div className="cr-kv" data-testid="sheet-movement">
+            <dt>{t('Movement')}</dt>
+            <dd className="flex flex-wrap justify-end gap-1">
+                {sheet.movement.map(m => {
+                    const Icon = m.mode === 'fly' ? Feather : Waves;
+                    return (
+                        <button key={m.mode} type="button" disabled={readOnly} aria-pressed={m.active}
+                            title={m.active ? t('Active – click to stop') : t('Click to start')}
+                            onClick={() => onChange(edit.movement(m.mode, !m.active))}
+                            className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors',
+                                m.active ? 'border-sky-700 bg-sky-700 text-white' : 'border-current/40 opacity-80 hover:opacity-100',
+                                readOnly && 'cursor-default')}
+                            data-testid={`sheet-movement-${m.mode}`} data-active={m.active || undefined}>
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            {m.active ? MOVEMENT_MODE_LABELS[m.mode].active[l] : MOVEMENT_MODE_LABELS[m.mode][l]} · {m.speed} m
+                        </button>
+                    );
+                })}
+            </dd>
+        </div>
+    );
+}
+
 /** Kleines Symbol vor einem Auswahlwert, wenn die Vorlage der Option eins gibt. */
 function ChoiceEmblem({ template, def, value }: { template: GameTemplate; def: TemplateValue; value: unknown }) {
     const icon = choiceIcon(template, def, value);
@@ -376,12 +438,15 @@ function ChoiceEmblem({ template, def, value }: { template: GameTemplate; def: T
 }
 
 /** Wert aus einem Katalog (Klasse, Spezies …): Klick öffnet die Details mit Merkmalen und Startausrüstung. */
-function CatalogValue({ template, def, sheet, data, lang, onTakeStartItems }: { template: GameTemplate; def: TemplateValue; sheet: ComputedSheet; data: CharacterData; lang: Lang; onTakeStartItems?: (id: string) => void }) {
+function CatalogValue({ template, def, sheet, data, lang, onTakeStartItems, isDm, onPick }: {
+    template: GameTemplate; def: TemplateValue; sheet: ComputedSheet; data: CharacterData; lang: Lang; onTakeStartItems?: (id: string) => void; isDm: boolean; onPick?: PickHandler;
+}) {
     const [open, setOpen] = useState(false);
     const computed = sheet.catalogs[def.key];
     const pending = useMemo(() => pendingStartItems(template, data, lang), [template, data, lang]);
     const id = computed.key ? `${def.key}:${computed.key}` : '';
     const hasPending = pending.some(p => p.id === id);
+    const openChoices = computed.features.reduce((n, f) => n + (f.choiceId && f.active ? sheet.choices.find(c => c.id === f.choiceId)?.missing ?? 0 : 0), 0);
     if (!computed.value) return <>–</>;
     return (
         <>
@@ -390,9 +455,10 @@ function CatalogValue({ template, def, sheet, data, lang, onTakeStartItems }: { 
                 <ChoiceEmblem template={template} def={def} value={computed.key ?? computed.value} />
                 {computed.label}
                 {hasPending && onTakeStartItems && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-amber-600" aria-hidden="true" />}
+                {openChoices > 0 && <span className="ml-1 rounded-full bg-amber-600 px-1.5 text-[10px] font-bold leading-4 text-white" data-testid={`catalog-open-${def.key}`}>{openChoices}</span>}
             </button>
             {open && (
-                <CatalogDetailDialog template={template} catalogKey={def.key} computed={computed} open onOpenChange={setOpen}
+                <CatalogDetailDialog template={template} catalogKey={def.key} computed={computed} open onOpenChange={setOpen} sheet={sheet} isDm={isDm} onPick={onPick}
                     pendingStartItems={hasPending} onTakeStartItems={onTakeStartItems && (itemId => { onTakeStartItems(itemId); setOpen(false); })} />
             )}
         </>
@@ -581,30 +647,89 @@ function TableBlock({ block, list, sheet, editing, isDm, readOnly, onChange, tit
     );
 }
 
+/** Merkmale standardmäßig auf- oder zugeklappt (Knopf „Alle aufklappen“ im Bogen), gilt für alle Bögen dieses Browsers. */
+const FEATURES_OPEN_KEY = 'tavern-features-open';
+
+function readFeaturesOpen(): boolean {
+    try { return localStorage.getItem(FEATURES_OPEN_KEY) === '1'; } catch { return false; }
+}
+
 function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, title, lang, design }: BlockProps) {
     const { t } = useI18n();
     const [free, setFree] = useState<Record<string, string>>({});
+    const [overview, setOverview] = useState(false);
+    // aufgeklappt = Standard (alle auf/zu) außer den einzeln umgeschalteten Zeilen
+    const [allOpen, setAllOpen] = useState(readFeaturesOpen);
+    const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
     const idx = indexTemplate(template);
     const lists = sources(block).map(key => idx.lists.get(key)).filter((l): l is TemplateList => !!l && l.type === 'chips');
+    // Merkmal-Liste (Katalog-Merkmale/Talente landen hier) → Auswahlen und Details
+    const featureBlock = lists.some(l => (template.catalogs ?? []).some(c => c.featureList === l.key && !c.disabled)) && sheet.choices.length > 0;
+    const onPick: PickHandler | undefined = readOnly ? undefined : (id, keys, removed) => onChange(edit.choice(id, keys, removed));
+    const openChips = (chip: ComputedChip) => (chip.choiceIds ?? []).reduce((n, id) => n + (sheet.choices.find(c => c.id === id && c.active)?.missing ?? 0), 0);
+    const detailedOf = (chip: ComputedChip) => !!(chip.description || chip.effect || chip.choiceIds?.length);
+    const anyDetailed = lists.some(list => (sheet.chips[list.key] ?? []).some(detailedOf));
+    const rowKey = (listKey: string, chip: ComputedChip, i: number) => `${listKey}:${chip.key}:${chip.source ?? ''}:${i}`;
+    const toggleAll = () => {
+        const next = !allOpen;
+        setAllOpen(next);
+        setFlipped(new Set());
+        try { localStorage.setItem(FEATURES_OPEN_KEY, next ? '1' : '0'); } catch { /* privater Modus */ }
+    };
+    const toggleRow = (key: string) => setFlipped(prev => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key); else next.add(key);
+        return next;
+    });
     return (
         <Card title={title} block={block}>
             {lists.length > 1 && !editing && <img className="cr-wm bottom-0 right-0 w-24" src={designImage(campaignDesign(design), 'wm2')} alt="" />}
+            {(featureBlock || anyDetailed) && (
+                <div className="mb-2 flex flex-wrap justify-end gap-2">
+                    {anyDetailed && (
+                        <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={toggleAll} data-testid="sheet-chips-toggle-all" data-open={allOpen}>
+                            {allOpen ? <ChevronsDownUp className="mr-1 h-4 w-4" /> : <ChevronsUpDown className="mr-1 h-4 w-4" />}
+                            {allOpen ? t('Collapse all') : t('Expand all')}
+                        </Button>
+                    )}
+                    {featureBlock && <ChoicesButton pending={sheet.pendingChoices} onClick={() => setOverview(true)} />}
+                </div>
+            )}
+            {overview && <ChoicesDialog template={template} sheet={sheet} isDm={isDm} readOnly={readOnly} onPick={onPick} onOpenChange={setOverview} />}
             <div className="flex flex-col gap-3">
                 {lists.map(list => {
                     const own = Array.isArray(data.lists?.[list.key]) ? (data.lists[list.key] as string[]) : [];
                     const chips = sheet.chips[list.key] ?? [];
                     const locked = readOnly || (list.editableBy === 'dm' && !isDm);
                     const available = (list.entries ?? []).filter(e => !own.includes(e.key));
+                    // eigener Chip oder alter Talent-Eintrag (zählt als gewählt): im Bearbeiten-Modus entfernbar
+                    const removableOf = (chip: ComputedChip) => editing && !locked
+                        && (!chip.source || sheet.picks.some(p => p.key === chip.key && p.id === `legacy:${list.key}`));
+                    const removeButton = (chip: ComputedChip) => (
+                        <button type="button" aria-label={t('Remove')} onClick={() => onChange(edit.listArray(list.key, own.filter(o => o !== chip.key)))}><X className="h-3 w-3" /></button>
+                    );
+                    const rows = chips.map((chip, i) => ({ chip, i })).filter(({ chip }) => detailedOf(chip));
+                    const plain = chips.map((chip, i) => ({ chip, i })).filter(({ chip }) => !detailedOf(chip));
                     return (
                         <div key={list.key} data-testid={`sheet-chips-${list.key}`}>
                             {lists.length > 1 && <p className="cr-soft mb-1">{L(list.label, lang)}</p>}
+                            {rows.length > 0 && (
+                                <div className="mb-1.5 flex flex-col gap-1">
+                                    {rows.map(({ chip, i }) => {
+                                        const key = rowKey(list.key, chip, i);
+                                        return (
+                                            <FeatureRow key={key} chip={chip} sheet={sheet} isDm={isDm} readOnly={readOnly} onPick={onPick}
+                                                open={allOpen !== flipped.has(key)} onToggle={() => toggleRow(key)} openCount={openChips(chip)}
+                                                removeButton={removableOf(chip) ? removeButton(chip) : undefined} />
+                                        );
+                                    })}
+                                </div>
+                            )}
                             <div className="flex flex-wrap gap-1.5">
-                                {chips.map((chip, i) => (
-                                    <span key={`${chip.key}-${i}`} className="cr-chip">
+                                {plain.map(({ chip, i }) => (
+                                    <span key={`${chip.key}-${i}`} className="cr-chip" data-testid="sheet-chip" data-key={chip.key}>
                                         {chip.label}{chip.source && <span className="font-normal">· {chip.source}</span>}
-                                        {!chip.source && editing && !locked && (
-                                            <button type="button" aria-label={t('Remove')} onClick={() => onChange(edit.listArray(list.key, own.filter(o => o !== chip.key)))}><X className="h-3 w-3" /></button>
-                                        )}
+                                        {removableOf(chip) && removeButton(chip)}
                                     </span>
                                 ))}
                                 {chips.length === 0 && !editing && <span className="text-sm text-muted-foreground">–</span>}
@@ -731,7 +856,7 @@ function BarBlock({ block, template, sheet, readOnly, onChange, onEvent, title, 
     );
 }
 
-function ProgressBlock({ block, template, sheet, tracks, isDm, readOnly, onAdvance, onRequestApproval, onApprove, data, title, lang }: BlockProps) {
+function ProgressBlock({ block, template, sheet, tracks, isDm, readOnly, onAdvance, onRequestApproval, onApprove, lastAdvance, onUndoAdvance, data, title, lang }: BlockProps) {
     const { t } = useI18n();
     const idx = indexTemplate(template);
     const key = sources(block)[0] ?? '';
@@ -785,6 +910,13 @@ function ProgressBlock({ block, template, sheet, tracks, isDm, readOnly, onAdvan
                             )}
                         </div>
                     ) : null}
+                    {!readOnly && onUndoAdvance && lastAdvance?.track === key && (
+                        <div className="mt-2">
+                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={onUndoAdvance} data-testid="undo-advance">
+                                <Undo2 className="mr-1 h-3.5 w-3.5" />{t('Undo advancement to {{level}}', { level: String(lastAdvance.toLevel) })}
+                            </Button>
+                        </div>
+                    )}
                 </>
             )}
         </div>

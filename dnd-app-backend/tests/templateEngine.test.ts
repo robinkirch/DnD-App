@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import {
-    advancementPreview, advancementStepsFor, applyAdvancement, applyPhaseResults, scopeFromSheet, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
+    advancementPreview, advancementStepsFor, characterSize, applyAdvancement, applyPhaseResults, scopeFromSheet, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
     optionEmblem, parseDice, parseIcon, pendingStartItems, valueOptions, resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, TEMPLATE_EMBLEMS, trackStatus, validateTemplate,
     type GameTemplate,
 } from '@tavern/shared';
@@ -194,7 +194,11 @@ describe('Mitgelieferte Vorlagen', () => {
         expect(steps('kaempfer')).toContain('points');
         expect(steps('magier')).not.toContain('points');
         const feat = applyAdvancement(dnd, at6, 'stufe_ep', { 1: { feat: 'Wachsam' } }, fixed(1));
-        expect(feat.data.lists.merkmale).toContain('wachsam');
+        expect(feat.data.choices?.['adv:stufe_ep:6:talente']).toEqual(['wachsam']);
+        // Talent wirkt: Initiative + Übungsbonus (Stufe 6 → +3), Chip mit Beschreibung und Wirkung
+        const sheet6 = computeSheet(dnd, feat.data);
+        expect(sheet6.values.ini.value).toBe(computeSheet(dnd, at6).values.ini.value + 3);
+        expect(sheet6.chips.merkmale.find(c => c.key === 'wachsam')).toMatchObject({ effect: 'partial' });
         expect(feat.data.values.str).toBe(16);
         expect(feat.log.some(l => l.includes('Wachsam'))).toBe(true);
     });
@@ -317,6 +321,48 @@ describe('Kataloge (Klassen, Unterklassen, Spezies, Hintergründe)', () => {
         const data = character({ klasse: 'kaempfer', hintergrund: 'weiser' });
         expect(pendingStartItems(dnd, data).map(p => p.id)).toEqual(['klasse:kaempfer', 'hintergrund:weiser']);
         expect(pendingStartItems(dnd, { ...data, startItems: ['klasse:kaempfer'] }).map(p => p.id)).toEqual(['hintergrund:weiser']);
+    });
+
+    it('Körpergröße kommt aus der Spezies, mehrere erlaubte sind wählbar, ohne Angabe gilt mittelgroß', () => {
+        expect(computeSheet(dnd, character({ spezies: 'gnom' })).size).toEqual({ size: 'small', options: [], source: 'Gnom' });
+        expect(computeSheet(dnd, character({ spezies: 'zwerg' })).size.size).toBe('medium');
+        // Mensch: mittelgroß oder klein, Standard = erste, Wahl bleibt beim Speichern erhalten
+        const mensch = character({ spezies: 'mensch' });
+        expect(computeSheet(dnd, mensch).size).toEqual({ size: 'medium', options: ['medium', 'small'], source: 'Mensch' });
+        const klein = sanitizeCharacterData(dnd, { ...mensch, size: 'small' }, mensch, { isDm: false });
+        expect(klein.size).toBe('small');
+        expect(computeSheet(dnd, klein).size.size).toBe('small');
+        // Gewählte Größe, die die Spezies nicht erlaubt, gilt nicht; ungültige Werte werden verworfen
+        expect(characterSize(dnd, { ...character({ spezies: 'gnom' }), size: 'huge' }).size).toBe('small');
+        expect(sanitizeCharacterData(dnd, { ...mensch, size: 'riesig' }, mensch, { isDm: true }).size).toBeUndefined();
+        // Eigener Text oder Vorlage ohne Größen: frei wählbar, Standard mittelgroß
+        expect(characterSize(dnd, character({ spezies: 'Feenwesen' }))).toEqual({ size: 'medium', options: ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'], source: null });
+        expect(characterSize(pendragon, { values: {}, lists: {}, resources: {}, bonuses: [], notes: {}, size: 'large' }).size).toBe('large');
+        // Jede mitgelieferte D&D-Spezies hat eine Größe
+        expect(dnd.catalogs!.find(c => c.key === 'spezies')!.entries.every(e => (e.sizes?.length ?? 0) > 0)).toBe(true);
+        // Größe nur aus dem Katalog der Vorlage (body.sizeCatalog): Größen an anderen Katalogen wirken nicht
+        const klassenGroesse = { ...dnd, catalogs: dnd.catalogs!.map(c => (c.key === 'klasse' ? { ...c, entries: c.entries.map(e => ({ ...e, sizes: ['huge' as const] })) } : c)) };
+        expect(characterSize(klassenGroesse, character({ klasse: 'barbar', spezies: 'gnom' })).size).toBe('small');
+        expect(characterSize({ ...dnd, body: null }, character({ spezies: 'gnom' })).source).toBeNull();
+        expect(validateTemplate({ ...dnd, body: { sizeCatalog: 'gibtsnicht' } }).some(i => i.path === 'body.sizeCatalog')).toBe(true);
+    });
+
+    it('Fliegen/Schwimmen: Schalter nur, wenn die Spezies es kann (Wert > 0)', () => {
+        // Mensch kann weder fliegen noch schwimmen → keine Schalter, auch wenn gespeichert
+        const mensch = { ...character({ spezies: 'mensch', stufe: 5 }), movement: ['fly' as const] };
+        expect(computeSheet(dnd, mensch).movement).toEqual([]);
+        // Drachenblütiger: Drachenflug ab Stufe 5, Fluggeschwindigkeit = Bewegung
+        expect(computeSheet(dnd, character({ spezies: 'drachenbluetiger', stufe: 4 })).movement).toEqual([]);
+        const drache = character({ spezies: 'drachenbluetiger', stufe: 5 });
+        expect(computeSheet(dnd, drache).movement).toEqual([{ mode: 'fly', value: 'flug', speed: 9, active: false }]);
+        const fliegt = sanitizeCharacterData(dnd, { ...drache, movement: ['fly', 'fly', 'teleport'] }, drache, { isDm: false });
+        expect(fliegt.movement).toEqual(['fly']);
+        expect(computeSheet(dnd, fliegt).movement[0].active).toBe(true);
+        // Bonus „Schwimmen“ macht den Schalter sichtbar (z. B. Zaubertrank)
+        const trank = { ...drache, bonuses: [{ id: 'b1', target: 'schwimmen', op: 'set' as const, value: '6', reason: 'Trank', by: 'dm' as const }] };
+        expect(computeSheet(dnd, trank).movement.map(m => m.mode)).toEqual(['fly', 'swim']);
+        // Prüfung: unbekannter Wert
+        expect(validateTemplate({ ...dnd, body: { movement: [{ mode: 'fly', value: 'gibtsnicht' }] } }).some(i => i.path === 'body.movement[0]')).toBe(true);
     });
 
     it('ausgeschalteter Katalog wirkt nicht, Prüfung meldet falsche Verweise', () => {

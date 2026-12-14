@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-    ADVANCEMENT_CATALOG_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
+    ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
     scopeFromSheet,
     type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
-    type InventoryItem, type ItemTemplateData, type RollSource, type TemplateDiff, type TrackStatus,
+    type InventoryItem, type ItemTemplateData, type RollSource, type SpellAccess, type TemplateDiff, type TrackStatus, spellAllowed,
 } from '@tavern/shared';
 import { Dices, Pencil, Shield, Swords, Trash2, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
@@ -26,7 +26,8 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cleanItemData, ItemDataEditor, modifierTargets } from './item-data-editor';
-import { L, signed, type Lang } from './sheet-utils';
+import { edit, L, signed, type Lang } from './sheet-utils';
+import { ChoicePicker, OptionText, useReason } from './choice-picker';
 
 // ============================================================================= Aufstieg
 
@@ -50,13 +51,35 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
     const steps = useMemo(() => advancementStepsFor(template, track, newLevel, scope), [template, track, newLevel, scope]);
     const [choices, setChoices] = useState<Record<string, Record<string, unknown>>>({});
     const [picks, setPicks] = useState<Record<string, string>>({});
+    // Auswahlen an Merkmalen (Kampfstil, Expertise, Unterauswahl eines Talents …): Kopie von data.choices, im Dialog geändert
+    const [choicePicks, setChoicePicks] = useState<Record<string, string[]>>({});
     const [busy, setBusy] = useState(false);
-    useEffect(() => { if (open) { setChoices({}); setPicks({}); } }, [open]);
+    const reason = useReason();
+    useEffect(() => { if (open) { setChoices({}); setPicks({}); setChoicePicks({ ...(data.choices ?? {}) }); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
     const setChoice = (index: number, value: Record<string, unknown>) => setChoices(prev => ({ ...prev, [String(index)]: { ...(prev[String(index)] ?? {}), ...value } }));
     const replaceChoice = (index: number, value: Record<string, unknown>) => setChoices(prev => ({ ...prev, [String(index)]: value }));
     // fällige Auswahlen aus der Vorschau ohne eigene Wahl (sonst verschwände die Auswahl, sobald gewählt)
     const due = useMemo(() => advancementPreview(template, data, track, {}, [], language).catalogChoices, [template, data, track, language]);
-    const preview = useMemo(() => advancementPreview(template, data, track, picks, [], language), [template, data, track, picks, language]);
+    // Talent statt Punkte: ID der Auswahl je Schritt (aus der Vorschau ohne Wahl)
+    const featIds = useMemo(() => new Map(advancementPreview(template, data, track, {}, [], language).feats.map(f => [f.step, f.id])), [template, data, track, language]);
+    // nur im Dialog geänderte Auswahlen (leere Liste = alle entfernt)
+    const changedPicks = useMemo(() => {
+        const before = data.choices ?? {};
+        return Object.fromEntries(Object.entries(choicePicks).filter(([id, keys]) => JSON.stringify(keys) !== JSON.stringify(before[id] ?? [])));
+    }, [choicePicks, data.choices]);
+    const effectivePicks = useMemo(() => {
+        const out = { ...changedPicks };
+        for (const [step, id] of featIds) {
+            const feat = choices[String(step)]?.feat;
+            if (typeof feat === 'string' && feat) out[id] = [feat]; else delete out[id];
+        }
+        return out;
+    }, [changedPicks, featIds, choices]);
+    const preview = useMemo(() => advancementPreview(template, data, track, picks, [], language, effectivePicks), [template, data, track, picks, language, effectivePicks]);
+    // nur oberste Auswahlen anzeigen, Unterauswahlen zeigt der ChoicePicker selbst
+    const topChoices = preview.choices.filter(c => !preview.choices.some(o => o.id !== c.id && c.id.startsWith(`${o.id}#`)));
+    const blocked = preview.choices.some(c => c.left > 0);
+    const onPick = (id: string, keys: string[], removed?: number) => setChoicePicks(prev => ({ ...(edit.choice(id, keys, removed)({ choices: prev } as CharacterData).choices ?? {}), [id]: keys }));
     const featureGroups = useMemo(() => {
         const groups = new Map<string, { title: string; features: typeof preview.features }>();
         for (const f of preview.features) {
@@ -71,7 +94,12 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
     const submit = async () => {
         setBusy(true);
         const catalogChoices = Object.fromEntries(Object.entries(picks).filter(([, v]) => v).map(([k, v]) => [`${ADVANCEMENT_CATALOG_PREFIX}${k}`, { value: v }]));
-        try { await onSubmit({ ...choices, ...catalogChoices }); onOpenChange(false); } finally { setBusy(false); }
+        // geänderte Merkmal-Auswahlen (ohne das Talent des Punkte-Schritts, das steht im Schritt selbst)
+        const feats = new Set(featIds.values());
+        const changed = Object.fromEntries(Object.entries(changedPicks)
+            .filter(([id]) => !feats.has(id))
+            .map(([id, keys]) => [`${ADVANCEMENT_CHOICE_PREFIX}${id}`, { entries: keys }]));
+        try { await onSubmit({ ...choices, ...catalogChoices, ...changed }); onOpenChange(false); } finally { setBusy(false); }
     };
 
     return (
@@ -117,6 +145,13 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                         })}
                     </section>
                 )}
+                {topChoices.length > 0 && (
+                    <section className="flex flex-col gap-2" data-testid="advance-choices">
+                        <p className="font-semibold">{t('Choices')}</p>
+                        <p className="text-xs text-muted-foreground">{t('Highlighted choices are new at this level and required. Older open choices can also be made later on the sheet.')}</p>
+                        {topChoices.map(c => <ChoicePicker key={c.id} choice={c} all={preview.choices} onPick={onPick} editable required={c.required > 0 || c.left > 0} testId="advance-choice" showSource />)}
+                    </section>
+                )}
                 <ol className="flex flex-col gap-4">
                     {steps.map(({ index, step }) => {
                         const choice = choices[String(index)] ?? {};
@@ -140,11 +175,13 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                         } else if (step.type === 'points') {
                             const alloc = (choice.alloc ?? {}) as Record<string, number>;
                             const used = Object.values(alloc).reduce((a, b) => a + (Number(b) || 0), 0);
-                            const featMode = !!step.orList && typeof choice.feat === 'string';
+                            const featMode = !!(step.orList || step.orCatalog) && typeof choice.feat === 'string';
                             const listId = `advance-feats-${index}`;
+                            const featOptions = preview.feats.find(f => f.step === index)?.options;
+                            const orName = step.orCatalog ? L(idx.catalogs.get(step.orCatalog)?.label, lang) || step.orCatalog : L(idx.lists.get(step.orList ?? '')?.label, lang) || step.orList;
                             body = (
                                 <div>
-                                    {step.orList && (
+                                    {(step.orList || step.orCatalog) && (
                                         <div className="mb-2 grid gap-2 sm:grid-cols-2">
                                             <button type="button" data-testid="advance-mode-points" onClick={() => replaceChoice(index, { alloc: {} })}
                                                 className={cn('rounded-md border p-2 text-left text-sm', !featMode ? 'border-amber-500 ring-1 ring-amber-500' : '')}>
@@ -152,11 +189,33 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                                             </button>
                                             <button type="button" data-testid="advance-mode-feat" onClick={() => replaceChoice(index, { feat: '' })}
                                                 className={cn('rounded-md border p-2 text-left text-sm', featMode ? 'border-amber-500 ring-1 ring-amber-500' : '')}>
-                                                {t('Feat instead ({{list}})', { list: L(idx.lists.get(step.orList)?.label, lang) || step.orList })}
+                                                {t('Feat instead ({{list}})', { list: orName ?? '' })}
                                             </button>
                                         </div>
                                     )}
-                                    {featMode ? (
+                                    {featMode && featOptions ? (
+                                        <>
+                                            <Select value={String(choice.feat ?? '')} onValueChange={v => replaceChoice(index, { feat: v })}>
+                                                <SelectTrigger className="h-9" data-testid="advance-feat"><SelectValue placeholder={t('Choose…')}>{featOptions.find(o => o.key === choice.feat)?.label}</SelectValue></SelectTrigger>
+                                                <SelectContent className="max-h-96">
+                                                    {featOptions.map(o => (
+                                                        <SelectItem key={o.key} value={o.key} disabled={!o.available} data-testid="advance-feat-option" data-key={o.key} data-available={o.available}>
+                                                            <OptionText option={{ ...o, description: o.available ? o.description : `${reason(o)} · ${o.description}` }} />
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            {(() => {
+                                                const picked = featOptions.find(o => o.key === choice.feat);
+                                                return picked ? (
+                                                    <div className="mt-2 rounded border p-2 text-sm" data-testid="advance-feat-detail">
+                                                        <p className="text-muted-foreground">{picked.description}</p>
+                                                        {picked.features.map(f => <p key={f.key} className="mt-1 text-xs"><b>{f.label}.</b> {f.description}</p>)}
+                                                    </div>
+                                                ) : null;
+                                            })()}
+                                        </>
+                                    ) : featMode ? (
                                         <>
                                             <Input list={listId} value={String(choice.feat ?? '')} data-testid="advance-feat"
                                                 onChange={e => replaceChoice(index, { feat: e.target.value })} placeholder={t('Name of the feat')} />
@@ -215,7 +274,8 @@ export function AdvanceDialog({ open, onOpenChange, template, data, sheet, track
                 {settings.hpMode && settings.hpMode !== 'choice' && <p className="text-xs text-muted-foreground">{settings.hpMode === 'average' ? t('This campaign always uses the average.') : t('This campaign always rolls.')}</p>}
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
-                    <Button onClick={submit} disabled={busy} data-testid="advance-submit">{t('Advance')}</Button>
+                    {blocked && <p className="mr-auto self-center text-xs text-amber-800 dark:text-amber-300" data-testid="advance-blocked">{t('Make the highlighted choices first.')}</p>}
+                    <Button onClick={submit} disabled={busy || blocked || steps.some(({ index, step }) => step.orCatalog && choices[String(index)]?.feat === '')} data-testid="advance-submit">{t('Advance')}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -348,27 +408,54 @@ export function BonusDialog({ open, onOpenChange, template, data, isDm, onChange
 
 // ============================================================================= Zauber
 
-export function SpellPickerDialog({ open, onOpenChange, template, spells, existing, onPick }: {
+export function SpellPickerDialog({ open, onOpenChange, template, spells, existing, onPick, listKey, access, isDm }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     template: GameTemplate;
     spells: SpellRecord[];
     existing: string[];
     onPick: (spell: SpellRecord) => void;
+    /** Zauberliste im Bogen und ihre Zugänge (`spellAccessFor`); `null` = alle Zauber. */
+    listKey?: string;
+    access?: SpellAccess[] | null;
+    isDm?: boolean;
 }) {
     const { t, language } = useI18n();
     const lang = language as Lang;
     const [search, setSearch] = useState('');
     const [level, setLevel] = useState('all');
+    const [showAll, setShowAll] = useState(false);
     const levelField = (template.spells?.fields ?? []).find(f => f.type === 'number');
-    const levels = levelField ? [...new Set(spells.map(s => String(s.data[levelField.key] ?? '')))].filter(Boolean).sort((a, b) => Number(a) - Number(b)) : [];
-    const filtered = spells.filter(s => !s.removedFromTemplate || existing.includes(s.key))
+    const restricted = !!access && !!listKey && !showAll;
+    const allowed = restricted ? spells.filter(s => spellAllowed(template, listKey!, access ?? null, s)) : spells;
+    const levels = levelField ? [...new Set(allowed.map(s => String(s.data[levelField.key] ?? '')))].filter(Boolean).sort((a, b) => Number(a) - Number(b)) : [];
+    // Zugänge als Text: „Magier (Klasse: Magier)“, „Magier bis Grad 1 (Magie-Eingeweihter)“
+    const accessText = (access ?? []).filter(a => a.key).map(a => {
+        const entry = (template.catalogs ?? []).flatMap(c => c.entries).find(e => e.key === a.key);
+        const name = entry ? labelText(entry.label, lang) || a.key! : a.key![0].toUpperCase() + a.key!.slice(1);
+        const grade = a.maxLevel === undefined ? '' : a.maxLevel === 0 ? ` (${t('cantrips only')})` : ` (${t('up to level {{n}}', { n: String(a.maxLevel) })})`;
+        return `${name}${grade}${a.source ? ` · ${a.source}` : ''}`;
+    });
+    const specific = (access ?? []).filter(a => a.spell).length;
+    const filtered = allowed.filter(s => !s.removedFromTemplate || existing.includes(s.key))
         .filter(s => !search.trim() || s.label.toLowerCase().includes(search.toLowerCase()) || JSON.stringify(s.data).toLowerCase().includes(search.toLowerCase()))
         .filter(s => level === 'all' || String(s.data[levelField?.key ?? ''] ?? '') === level);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-xl max-h-[85vh] flex flex-col" data-testid="spell-picker">
                 <DialogHeader><DialogTitle>{t('Add spell')}</DialogTitle></DialogHeader>
+                {access && listKey && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid="spell-access" data-restricted={restricted}>
+                        <span>{accessText.length || specific
+                            ? t('Spells available through: {{lists}}', { lists: [...accessText, ...(specific ? [t('{{n}} specific spells', { n: String(specific) })] : [])].join(', ') })
+                            : t('This character has no access to spells (class, subclass or feat).')}</span>
+                        {isDm && (
+                            <label className="ml-auto flex items-center gap-1.5">
+                                <Switch checked={showAll} onCheckedChange={setShowAll} data-testid="spell-show-all" />{t('Show all spells (DM)')}
+                            </label>
+                        )}
+                    </div>
+                )}
                 <div className="flex gap-2">
                     <Input placeholder={t('Search')} value={search} onChange={e => setSearch(e.target.value)} aria-label={t('Search')} data-testid="spell-search" />
                     {levelField && (

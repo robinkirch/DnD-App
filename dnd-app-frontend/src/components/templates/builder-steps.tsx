@@ -277,6 +277,33 @@ export function ListsStep({ template, onChange, readOnly }: StepProps) {
                             <label className="flex items-center gap-2 text-sm"><Switch checked={!!current.checkmarks} disabled={readOnly || current.type === 'table' || current.type === 'chips'} onCheckedChange={checkmarks => setList({ checkmarks: checkmarks || undefined })} />{t('Experience checks')}</label>
                             <label className="flex items-center gap-2 text-sm"><Switch checked={!!current.allowCustom} disabled={readOnly || current.type === 'pairs' || current.type === 'table'} onCheckedChange={allowCustom => setList({ allowCustom: allowCustom || undefined })} />{t('Own entries allowed')}</label>
                             <label className="flex items-center gap-2 text-sm"><Switch checked={current.editableBy === 'dm'} disabled={readOnly} onCheckedChange={dm => setList({ editableBy: dm ? 'dm' : undefined })} />{t('Only the DM edits')}</label>
+                            {current.type === 'entries' && (current.fields ?? []).some(f => f.type === 'spellRef') && (
+                                <div className="col-span-full grid gap-2 sm:grid-cols-2" data-testid="builder-spell-access">
+                                    <p className="text-xs text-muted-foreground sm:col-span-2">{t('Spell access: only offer spells whose field contains an entry of the access list (filled by class, subclass or feat modifiers with "append", e.g. "wizard", "wizard:1" up to level 1, "#fireball"). Empty = all spells.')}</p>
+                                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Spell field (lists)')}
+                                        <Select value={current.spellAccess?.field ?? '__none__'} disabled={readOnly}
+                                            onValueChange={field => setList({ spellAccess: field === '__none__' ? undefined : { field, list: current.spellAccess?.list ?? '' } })}>
+                                            <SelectTrigger className="h-8" data-testid="spell-access-field"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="__none__">{t('All spells')}</SelectItem>
+                                                {(template.spells?.fields ?? []).filter(f => f.type === 'text' || f.type === 'longText' || f.type === 'choice').map(f => <SelectItem key={f.key} value={f.key}>{labelText(f.label, language) || f.key}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </label>
+                                    {current.spellAccess && (
+                                        <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Access list (chips)')}
+                                            <Select value={current.spellAccess.list || '__none__'} disabled={readOnly}
+                                                onValueChange={list => setList({ spellAccess: { field: current.spellAccess!.field, list: list === '__none__' ? '' : list } })}>
+                                                <SelectTrigger className="h-8" data-testid="spell-access-list"><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="__none__">–</SelectItem>
+                                                    {lists.filter(l => l.type === 'chips').map(l => <SelectItem key={l.key} value={l.key}>{labelText(l.label, language) || l.key}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </label>
+                                    )}
+                                </div>
+                            )}
                         </div>
                         {current.type === 'entries' && (
                             <Section title={t('Fields per entry')} description={t('Field type "valueRef" points to a value (e.g. the attribute of a skill), "spellRef" to the spell list.')}>
@@ -510,7 +537,9 @@ export function AdvancementStep({ template, onChange, readOnly }: StepProps) {
         { key: 'amount', label: t('Points'), type: 'number', show: r => r.type === 'points' },
         { key: 'maxPer', label: t('Max per value'), type: 'number', show: r => r.type === 'points' },
         { key: 'cap', label: t('Cap'), type: 'number', show: r => r.type === 'points' },
-        { key: 'orList', label: t('Or a list entry instead'), type: 'select', options: keyed((template.lists ?? []).filter(l => l.type === 'chips'), language), show: r => r.type === 'points' },
+        { key: 'orCatalog', label: t('Or an entry of this selection catalog instead'), type: 'select', options: keyed((template.catalogs ?? []).filter(c => c.pool), language), show: r => r.type === 'points' },
+        { key: 'orCategories', label: t('Only categories'), type: 'csv', show: r => r.type === 'points' && !!r.orCatalog },
+        { key: 'orList', label: t('Or a list entry instead'), type: 'select', options: keyed((template.lists ?? []).filter(l => l.type === 'chips'), language), show: r => r.type === 'points' && !r.orCatalog },
         { key: 'list', label: t('List'), type: 'select', options: keyed(template.lists, language), show: r => r.type === 'choose' || r.type === 'addEntry' },
         { key: 'field', label: t('Field'), type: 'text', show: r => r.type === 'choose' || r.type === 'addEntry' },
         { key: 'count', label: t('Count'), type: 'number', show: r => r.type === 'choose' },

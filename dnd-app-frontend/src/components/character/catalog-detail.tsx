@@ -1,13 +1,14 @@
 'use client';
 
 import ReactMarkdown from 'react-markdown';
-import { indexTemplate, labelText, type ComputedCatalog, type GameTemplate } from '@tavern/shared';
+import { indexTemplate, labelText, type ComputedCatalog, type ComputedSheet, type GameTemplate } from '@tavern/shared';
 import { Check, Lock, PackagePlus } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TemplateIconView } from '@/components/templates/template-icon';
+import { canEditChoice, ChoicePicker, EffectBadge, type PickHandler } from './choice-picker';
 
 /** Bedingung lesbar machen: `stufe >= 3` → „Stufe 3+“, sonst die Formel. */
 export function conditionText(template: GameTemplate, condition: string | undefined, language: string): string | null {
@@ -24,7 +25,7 @@ export function conditionText(template: GameTemplate, condition: string | undefi
  * Details eines gewählten Katalog-Eintrags (Klasse, Spezies, Hintergrund …): Beschreibung, Merkmale (aktiv/noch nicht),
  * Startausrüstung mit Knopf zum Übernehmen (einmal je Eintrag, der Server prüft).
  */
-export function CatalogDetailDialog({ template, catalogKey, computed, open, onOpenChange, pendingStartItems, onTakeStartItems }: {
+export function CatalogDetailDialog({ template, catalogKey, computed, open, onOpenChange, pendingStartItems, onTakeStartItems, sheet, isDm, onPick }: {
     template: GameTemplate;
     catalogKey: string;
     computed: ComputedCatalog;
@@ -33,6 +34,10 @@ export function CatalogDetailDialog({ template, catalogKey, computed, open, onOp
     /** Startausrüstung ist für diesen Eintrag noch offen. */
     pendingStartItems: boolean;
     onTakeStartItems?: (id: string) => void;
+    /** Für Auswahlen an Merkmalen (Kampfstil, Expertise …). */
+    sheet?: ComputedSheet;
+    isDm?: boolean;
+    onPick?: PickHandler;
 }) {
     const { t, language } = useI18n();
     const catalog = (template.catalogs ?? []).find(c => c.key === catalogKey);
@@ -63,14 +68,19 @@ export function CatalogDetailDialog({ template, catalogKey, computed, open, onOp
                         <ul className="flex flex-col gap-1.5">
                             {computed.features.map(f => {
                                 const when = conditionText(template, f.if, language);
+                                const choice = f.choiceId && sheet ? sheet.choices.find(c => c.id === f.choiceId) : undefined;
                                 return (
                                     <li key={f.key} className={cn('rounded-md border p-2 text-sm', !f.active && 'opacity-60')} data-testid="catalog-feature" data-active={f.active}>
                                         <div className="flex items-center gap-1.5 font-medium">
                                             {f.active ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-label={t('Active')} /> : <Lock className="h-4 w-4" aria-label={t('Not yet')} />}
                                             <span className="flex-1">{f.label}</span>
                                             {when && <span className="text-xs font-normal text-muted-foreground">{when}</span>}
+                                            <EffectBadge effect={f.effect} />
                                         </div>
                                         {f.description && <p className="mt-0.5 text-muted-foreground">{f.description}</p>}
+                                        {choice && sheet && f.active && (
+                                            <div className="mt-2"><ChoicePicker choice={choice} all={sheet.choices} onPick={onPick} editable={!!onPick && canEditChoice(choice.id, !!isDm)} testId="catalog-choice" hideFeature /></div>
+                                        )}
                                     </li>
                                 );
                             })}

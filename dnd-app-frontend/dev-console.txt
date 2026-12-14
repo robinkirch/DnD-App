@@ -1,0 +1,29 @@
+
+> tavern-frontend@1.59.0 predev
+> npm run shared:build && npm run dice:assets
+
+
+> tavern-frontend@1.59.0 shared:build
+> npm --prefix "../dnd-app-shared" run build
+
+
+> @tavern/shared@0.55.0 build
+> tsc -p tsconfig.json
+
+
+> tavern-frontend@1.59.0 dice:assets
+> dice-box-assets public/assets/dice-box
+
+dice-box-assets: copied assets to public\assets\dice-box
+Set assetPath to the public URL of that folder, e.g. '/assets/dice-box/'.
+
+> tavern-frontend@1.59.0 dev
+> next dev -p 9002
+
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:9002
+- Network:       http://192.168.178.71:9002
+- Environments: .env
+✓ Ready in 660ms
+✓ Running next.config.ts took 85ms
+

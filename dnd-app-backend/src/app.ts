@@ -54,6 +54,8 @@ const IMAGE_UPLOAD_ROUTES = [
     /^\/api\/templates(\/[^/]+(\/draft)?)?\/?$/,
     // Item-Pakete (hochgeladenes JSON)
     /^\/api\/grimoires\/[^/]+\/item-packages\/import$/,
+    // Charakter-Import (PDF als Base64)
+    /^\/api\/campaigns\/[^/]+\/characters\/[^/]+\/import$/,
 ];
 const largeJson = express.json({ limit: config.bodyLimit });
 const smallJson = express.json({ limit: config.bodyLimitDefault });
