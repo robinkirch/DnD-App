@@ -1,0 +1,185 @@
+/* Kampf auf der Karte: Schilder am Balken (DM), Brett an der Wand (Spieler), Vorbereitung und Initiative.
+   Feste Farben wie der Kartentisch, gleich auf Kampagnenseite und Kartentisch, hell und dunkel. */
+.cb-strip, .cb-board, .cb-paper, .cb-float { font-variant-numeric: lining-nums; }
+.cb-portrait { position: relative; display: block; flex: none; }
+.cb-face { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: #f4e8cb; color: #2b1d12; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; line-height: 1;
+  -webkit-mask: url(/campaign/portrait-mask.png) center / 100% 100% no-repeat; mask: url(/campaign/portrait-mask.png) center / 100% 100% no-repeat; }
+.cb-face > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.cb-frame { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.cb-portrait.is-down .cb-face, .cb-portrait.is-down .cb-frame { filter: grayscale(1) brightness(.6); }
+.cb-cross { position: absolute; inset: 12%; width: 76%; height: 76%; stroke: #e0503c; stroke-width: 2.6; stroke-linecap: round; fill: none; }
+.cb-hp { display: block; flex: none; overflow: hidden; border-radius: 5px; background: #1d0e08; box-shadow: 0 0 0 1.5px #1d0e08; }
+.cb-hp > span { display: block; height: 100%; transition: width .4s ease; }
+.cb-chains { display: block; flex: none; border-left: 4px dotted #d9a441; border-right: 4px dotted #d9a441; }
+
+/* ---------- Schilder am Balken (Spieler) ---------- */
+.cb-strip { min-width: 0; position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 0 14px 10px; color: #fdeccb; background: #2b160d url(/combat/board.webp) 0 0 / 340px 900px; border: 2px solid #a8744a; border-radius: 12px; box-shadow: inset 0 0 60px rgb(20 8 2 / .7); }
+.cb-round { flex: none; display: flex; flex-direction: column; align-items: center; }
+.cb-round > div { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 104px; height: 104px; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #a3323f, #6d1826); border: 6px solid #d9a441; box-shadow: 0 0 0 3px #4a2a12, 0 8px 14px rgb(10 3 1 / .6); color: #fff0cf; }
+.cb-round > div > span { font-size: 14px; font-weight: 700; line-height: 1; }
+.cb-round b { font-size: 46px; line-height: 1; }
+.cb-order { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 0 14px 12px; scrollbar-width: thin; scrollbar-color: #c98f5c transparent; }
+.cb-order > :first-child { margin-left: auto; }
+.cb-order > :last-child { margin-right: auto; }
+.cb-sign { flex: none; display: flex; flex-direction: column; align-items: center; width: 90px; color: inherit; text-align: center; }
+.cb-sign.is-now { width: 150px; }
+.cb-sign.is-soon { width: 74px; filter: brightness(.8); }
+.cb-sign:hover { filter: brightness(1.1); }
+.cb-sign.is-mine .cb-plate { box-shadow: 0 0 0 3px #d9a441, 0 3px 6px rgb(10 3 1 / .55); }
+.cb-pic { position: relative; filter: drop-shadow(0 5px 6px rgb(10 3 1 / .6)); }
+.cb-sign.is-now .cb-pic { filter: drop-shadow(0 0 12px rgb(255 196 100 / .85)); }
+.cb-coin { position: absolute; left: -9px; top: -7px; display: flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 4px; border-radius: 15px; background: #f3c674; border: 2px solid #7a4a1c; color: #2f1a12; font-size: 15px; line-height: 1; box-shadow: 0 2px 4px rgb(0 0 0 / .5); }
+.cb-plate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; margin-top: -7px; padding: 3px 7px 5px; border-radius: 6px; background: #f6e3bd; color: #2a160d; box-shadow: 0 3px 6px rgb(10 3 1 / .55); font-size: 13px; line-height: 1.15; }
+.cb-plate > :not(.cb-hp) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-plate small { font-size: 12px; line-height: 1.05; font-weight: 700; color: #8a2a1c; }
+.cb-sign.is-now .cb-plate { padding: 4px 12px 7px; background: #ffcb78; }
+.cb-sign.is-now .cb-plate > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 17px; line-height: 1.1; }
+.cb-pennant { flex: none; display: flex; flex-direction: column; align-items: center; width: 58px; height: 122px; padding-top: 20px; color: #fff0cf; background: linear-gradient(90deg, #d9a441 0 4px, #8a2433 4px 54px, #d9a441 54px); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+.cb-pennant span { font-size: 13px; font-weight: 700; }
+.cb-pennant b { font-size: 32px; line-height: 1.1; }
+.cb-controls { flex: none; display: flex; flex-direction: column; align-items: center; }
+.cb-controls > div { display: flex; flex-direction: column; gap: 8px; width: 226px; padding: 10px; border-radius: 12px; border: 2px solid #a8744a; background: #4a2a18 url(/combat/plate.webp) 0 0 / 720px 48px; box-shadow: 0 0 0 3px #2b160d, 0 10px 20px rgb(12 4 2 / .55); }
+.cb-next { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 9px; background: #ffcb78; color: #2f1a12; font-size: 18px; font-weight: 700; }
+.cb-next:hover { background: #ffd995; }
+.cb-next:disabled, .cb-tool:disabled { opacity: .55; }
+.cb-tools { display: flex; gap: 8px; }
+.cb-tool { flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 9px; border: 2px solid #c98f5c; background: #2b160d; color: #fdeccb; }
+.cb-tool:hover { background: #472817; }
+.cb-strip :focus-visible, .cb-board :focus-visible { outline: 3px solid #fff3dc; outline-offset: 2px; }
+@media (min-width: 1024px) {
+  .cb-strip.is-table { position: absolute; inset: 0 0 auto; z-index: 30; height: 224px; padding: 0 26px 0 30px; pointer-events: none; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(28 12 5 / .88), rgb(28 12 5 / .74) 66%, rgb(28 12 5 / 0)); }
+  .cb-strip.is-table > * { pointer-events: auto; }
+}
+@media (max-width: 1023px) {
+  .cb-strip { flex-wrap: wrap; }
+  .cb-round > div { width: 78px; height: 78px; border-width: 4px; }
+  .cb-round b { font-size: 32px; }
+  .cb-round > div > span { font-size: 12px; }
+  .cb-order { flex-basis: calc(100% - 110px); }
+  .cb-controls { order: 3; width: 100%; }
+  .cb-controls > .cb-chains { display: none; }
+  .cb-controls > div { width: 100%; }
+}
+
+/* ---------- Brett an der Wand (DM) ---------- */
+.cb-board { min-width: 0; position: relative; display: flex; flex-direction: column; color: #fdeccb; background: #3d2214 url(/combat/board.webp) 0 0 / 100% 900px; border: 6px solid #7a4a2b; border-radius: 10px; box-shadow: 0 0 0 3px #24120a; }
+.cb-board > header { display: flex; align-items: center; gap: 12px; padding: 14px 18px 12px; }
+.cb-board h3 { flex: 1; font-size: 28px; line-height: 1.1; }
+.cb-pill { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 22px; background: #8a2433; border: 3px solid #d9a441; color: #fff0cf; font-size: 15px; font-weight: 700; }
+.cb-pill b { font-size: 24px; line-height: 1; }
+.cb-board ol { flex: 1; min-height: 0; max-height: 460px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 7px; padding: 4px 16px; margin: 0; list-style: none; scrollbar-width: thin; scrollbar-color: #c98f5c transparent; }
+.cb-row { flex: none; border-radius: 8px; background: #f6e3bd; color: #2a160d; box-shadow: 0 3px 6px rgb(10 3 1 / .45); }
+.cb-row > button, .cb-row > div { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 3px 12px 3px 8px; text-align: left; }
+.cb-row .cb-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cb-row .cb-who > :not(.cb-hp) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-row .cb-who b { font-size: 16px; line-height: 1.2; }
+.cb-row small { font-size: 13px; line-height: 1.25; color: #6b3a1e; }
+.cb-row .cb-ini { min-width: 26px; text-align: right; font-size: 18px; }
+.cb-row.is-past { background: rgb(246 227 189 / .16); color: #f3dfc0; box-shadow: none; }
+.cb-row.is-past small { color: inherit; }
+.cb-row.is-past .cb-portrait:not(.is-down) { filter: brightness(.75); }
+.cb-row.is-now { position: relative; margin: 5px 0; border-radius: 10px; background: #ffcb78; box-shadow: 0 0 0 3px #7a4a1c, 0 0 14px 4px rgb(255 190 90 / .55), 0 8px 16px rgb(10 3 1 / .55); }
+.cb-row.is-now > * { min-height: 112px; gap: 14px; padding: 8px 14px 8px 10px; }
+.cb-row.is-now .cb-who { gap: 5px; }
+.cb-row.is-now .cb-who b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 21px; line-height: 1.1; }
+.cb-row.is-now .cb-ini { font-size: 26px; }
+.cb-next-round { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; }
+.cb-next-round::before, .cb-next-round::after { content: ''; flex: 1; border-top: 5px dotted #d9a441; }
+.cb-next-round span { padding: 5px 16px; border-radius: 5px; background: #8a2433; box-shadow: inset 0 0 0 2px #d9a441; color: #fff0cf; font-size: 17px; line-height: 1.2; }
+.cb-board > footer { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 18px; }
+.cb-board > footer .cb-next { width: 100%; min-height: 56px; font-size: 20px; box-shadow: 0 4px 0 #a8692a; }
+@media (min-width: 1024px) {
+  .cb-board.is-table { position: absolute; inset: 0 auto 0 0; z-index: 30; width: 336px; border: 0; border-right: 8px solid #7a4a2b; border-radius: 0; box-shadow: 0 0 0 3px #24120a, 10px 0 24px rgb(10 3 1 / .6); }
+  .cb-board.is-table ol { max-height: none; }
+  /* Unten links sitzt der Würfel-Knopf */
+  .cb-board.is-table > footer { min-height: 88px; padding-left: 88px; }
+}
+
+/* ---------- Band „Du bist am Zug!“ und Karte „Ein Kampf beginnt!“ ---------- */
+.cb-ribbon { pointer-events: none; display: flex; align-items: flex-start; justify-content: center; filter: drop-shadow(0 8px 10px rgb(10 3 1 / .6)); animation: cb-ribbon 6s ease both; }
+.cb-ribbon b { position: relative; z-index: 1; display: flex; align-items: center; height: 58px; padding: 0 38px; background: #9c2c3c; box-shadow: inset 0 4px 0 #d9a441, inset 0 -4px 0 #d9a441; color: #fff0cf; font-size: 27px; white-space: nowrap; }
+.cb-ribbon::before, .cb-ribbon::after { content: ''; width: 52px; height: 46px; margin-top: 16px; background: #6d1826; }
+.cb-ribbon::before { margin-right: -14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 32% 50%); }
+.cb-ribbon::after { margin-left: -14px; clip-path: polygon(0 0, 100% 0, 68% 50%, 100% 100%, 0 100%); }
+@media (max-width: 640px) { .cb-ribbon b { height: 46px; padding: 0 20px; font-size: 20px; } .cb-ribbon::before, .cb-ribbon::after { width: 34px; height: 38px; margin-top: 12px; } }
+@keyframes cb-ribbon { 0% { opacity: 0; transform: translateY(-30px) scale(.9); } 7% { opacity: 1; transform: none; } 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes cb-ribbon-still { 0%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cb-ribbon { animation-name: cb-ribbon-still; } }
+.cb-float { position: absolute; z-index: 31; top: 24px; left: 0; right: 0; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.cb-float > .cb-paper { pointer-events: auto; }
+@media (min-width: 1024px) { .cb-float.is-table { top: calc(24px + var(--ct, 0px)); } }
+
+/* ---------- Leiste „Dein Zug“ unten über der Karte ---------- */
+.cb-turn { position: absolute; z-index: 30; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; font-variant-numeric: lining-nums; }
+.cb-turnbar { pointer-events: auto; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 8px 12px; border-radius: 14px; border: 2px solid #a8744a; background: #4a2a18 url(/combat/plate.webp) 0 0 / 720px 48px; box-shadow: 0 0 0 3px #2b160d, 0 10px 20px rgb(12 4 2 / .6); color: #fdeccb; }
+.cb-turnbar.is-mine { border-color: #ffcb78; box-shadow: 0 0 0 3px #2b160d, 0 0 18px 4px rgb(255 190 90 / .5), 0 10px 20px rgb(12 4 2 / .6); }
+.cb-turn-part { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.cb-turn-part.is-own { padding-left: 14px; border-left: 2px dotted #d9a441; }
+.cb-turn-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px; font-size: 20px; line-height: 1.2; }
+.cb-turn-you { font-size: 14px; font-weight: 700; }
+.cb-move, .cb-action { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: 9px; background: #f6e3bd; color: #2a160d; font-size: 14px; font-weight: 700; }
+.cb-move-text { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 2px 8px; line-height: 1.15; }
+.cb-move-text b { font-size: 15px; white-space: nowrap; }
+.cb-move-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; overflow: hidden; background: rgb(42 22 13 / .3); }
+.cb-move-bar > span { display: block; height: 100%; border-radius: 3px; background: #4f7f35; }
+.cb-move.is-over .cb-move-bar > span { background: #c23b2c; }
+.cb-move.is-over b { color: #9c1f14; }
+.cb-move > button { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: -6px; border-radius: 50%; color: #4a2614; }
+.cb-move > button:hover { background: rgb(120 74 36 / .2); }
+button.cb-action:hover { background: #fff3d8; }
+button.cb-action:disabled { opacity: .7; }
+/* Verbraucht: dunkel, durchgestrichen, mit Haken */
+.cb-action.is-used { background: #2b160d; color: #d9b98c; box-shadow: inset 0 0 0 2px #7a4a2b; }
+.cb-action.is-used > span { text-decoration: line-through; }
+button.cb-action.is-used:hover { background: #3d2214; }
+.cb-turnbar :focus-visible { outline: 3px solid #fff3dc; outline-offset: 2px; }
+@media (min-width: 1024px) { .cb-turn.is-table { left: max(var(--cl, 0px), 80px); right: 80px; } }
+/* Auf dem Handy unter der Karte statt darauf, sonst verdeckt sie zu viel */
+@media (max-width: 1023px) { .cb-turn { position: static; padding: 10px 0 0; } .cb-turnbar { width: 100%; } .cb-turn-part.is-own { padding-left: 0; border-left: 0; } }
+
+/* ---------- Pergament: Vorbereitung, Initiative, Menü an der Figur ---------- */
+.cb-paper { color-scheme: light; display: flex; flex-direction: column; gap: 12px; padding: 16px; color: #2a160d; background: #f6e3bd; border: 2px solid #a67b49; border-radius: 12px; box-shadow: 0 10px 20px rgb(12 4 2 / .5), inset 0 0 30px rgb(166 123 73 / .35); font-size: 14px; }
+.cb-paper h3 { font-size: 22px; line-height: 1.1; }
+.cb-paper .cb-soft { color: #6b4a2e; font-size: 13px; line-height: 1.4; }
+.cb-cta { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 16px; border-radius: 10px; background: #8a2433; color: #fff0cf; font-size: 15px; font-weight: 700; }
+.cb-cta:hover { background: #a3323f; }
+.cb-alt { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 9px; border: 2px solid #a67b49; color: #4a2614; font-size: 14px; font-weight: 700; }
+.cb-alt:hover { background: rgb(120 74 36 / .14); }
+.cb-cta:disabled, .cb-alt:disabled, .cb-ball:disabled { opacity: .5; }
+.cb-input { height: 36px; min-width: 0; padding: 0 8px; border-radius: 7px; border: 2px solid #a67b49; background: #fffaea; color: #2a160d; font-size: 14px; }
+.cb-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; scrollbar-width: thin; }
+.cb-item { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; padding: 7px 9px; border-radius: 9px; background: #fffaea; border: 1px solid #dcc497; }
+.cb-item.is-waiting { border-style: dashed; border-color: #a67b49; }
+.cb-item > .cb-who { flex: 1; min-width: 90px; }
+.cb-item > .cb-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 1.2; }
+.cb-sides { display: flex; overflow: hidden; border: 2px solid #a67b49; border-radius: 8px; }
+.cb-sides button { flex: 1; min-height: 32px; padding: 0 7px; font-size: 13px; font-weight: 700; color: #5a3a20; }
+.cb-sides button:hover { background: rgb(120 74 36 / .14); }
+.cb-sides button[aria-pressed='true'] { color: #fff6e0; background: #8a6414; }
+.cb-sides button[data-side='foe'][aria-pressed='true'] { background: #8a2433; }
+.cb-sides button[data-side='neutral'][aria-pressed='true'] { background: #4f6b34; }
+.cb-ball { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #a67b49; background: #fffaea; font-size: 24px; line-height: 1; }
+.cb-ball:hover { background: #fff; }
+.cb-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 10px; border-radius: 14px; background: #7a2a3a; color: #fff0cf; font-size: 13px; font-weight: 700; }
+.cb-chip.is-add { border: 2px dashed #8d6238; background: transparent; color: #4a2614; }
+.cb-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cb-acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 50px; border-radius: 8px; background: rgb(120 74 36 / .14); color: #4a2614; font-size: 12px; font-weight: 700; }
+.cb-acts button:hover, .cb-acts button[aria-expanded='true'] { background: rgb(120 74 36 / .3); }
+.cb-paper :focus-visible { outline: 3px solid #8a2433; outline-offset: 2px; }
+
+/* ---------- Zustände als Abzeichen ---------- */
+.cb-conds { display: flex; flex-wrap: wrap; gap: 3px; }
+.cb-cond { display: flex; flex: none; align-items: center; justify-content: center; border: 1.5px solid #fff3d8; border-radius: 50%; color: #fff3d8; font-family: 'PT Sans', system-ui, sans-serif; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 1px 3px rgb(0 0 0 / .5); }
+.cb-cond.is-more { background: #2b160d; }
+.cb-cond-icon { display: block; width: 84%; height: 84%; background: #fff; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.cb-plate > .cb-conds { justify-content: center; overflow: visible; }
+.cb-row .cb-who > .cb-conds { margin: 2px 0; overflow: visible; }
+
+/* ---------- Figuren auf der Karte ---------- */
+.cb-turn-ring { position: absolute; border-radius: 50%; background: rgb(255 203 120 / .35); border: 3px dashed #ffcb78; box-shadow: 0 0 26px 8px rgb(255 190 90 / .6); pointer-events: none; animation: cb-turn 14s linear infinite; }
+@keyframes cb-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cb-turn-ring { animation: none; } }
+
+/* ---------- Hinweis „Kampf läuft“ ---------- */
+.cb-notice { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px; border-radius: 23px; background: #8a2433; border: 3px solid #d9a441; color: #fff0cf; font-size: 15px; font-weight: 700; box-shadow: 0 6px 14px rgb(10 3 1 / .5); }
+.cb-notice:hover { background: #a3323f; }

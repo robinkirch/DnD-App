@@ -1170,5 +1170,17 @@
     }
    ]
   ]
+ },
+ "combat": {
+  "actions": [
+   {
+    "key": "aktion",
+    "label": {
+     "de": "Aktion",
+     "en": "Action"
+    },
+    "icon": "lucide:swords"
+   }
+  ]
  }
 }

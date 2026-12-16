@@ -13,13 +13,15 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
     const maps = (sub: 'markers' | 'strokes') => (signal.scope
         ? [{ key: sub === 'markers' ? queryKeys.mapMarkers(id, signal.scope) : queryKeys.mapStrokes(id, signal.scope) }]
         : [{ key: [...queryKeys.maps(id), sub] }]);
+    // Der Kampf hängt an Figuren, Nebel/Sicht und Bögen (Name, Bild, „Unbekannt“, Trefferpunkte) → dort mitladen
+    const combat: LiveTarget = { key: queryKeys.combat(id) };
     const table: Record<LiveTopic, LiveTarget[]> = {
         campaign: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.campaignTemplate(id) }],
-        members: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.characters(id) }, { key: queryKeys.sessions(id) }],
+        members: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.characters(id) }, { key: queryKeys.sessions(id) }, combat],
         grimoire: [{ key: queryKeys.campaignGrimoire(id) }, { key: queryKeys.itemData(id) }],
         itemOverrides: [{ key: queryKeys.itemOverrides(id) }],
         inventory: [{ key: queryKeys.inventory(id) }],
-        characters: [{ key: queryKeys.characters(id) }],
+        characters: [{ key: queryKeys.characters(id) }, combat],
         progression: [{ key: queryKeys.progression(id) }, { key: queryKeys.characters(id) }],
         rolls: [{ key: queryKeys.rolls(id) }],
         rollAnimation: [],
@@ -29,14 +31,17 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
         sessions: [{ key: queryKeys.sessions(id) }],
         log: [{ key: queryKeys.sessions(id) }],
         // Türen hängen an der Szene (Karteneditor, Tür bedient) → mit der Kartenliste neu laden
-        maps: [{ key: queryKeys.maps(id), exact: true }, { key: [...queryKeys.maps(id), 'doors'] }],
-        mapMarkers: maps('markers'),
+        maps: [{ key: queryKeys.maps(id), exact: true }, { key: [...queryKeys.maps(id), 'doors'] }, combat],
+        mapMarkers: [...maps('markers'), combat],
         mapStrokes: maps('strokes'),
         // Der Server filtert Markierungen und Zeichnungen der Spieler nach dem Nebel → mitladen
-        mapFog: [{ key: queryKeys.maps(id), exact: true }, ...maps('markers'), ...maps('strokes'), { key: [...queryKeys.maps(id), 'doors'] }],
+        mapFog: [{ key: queryKeys.maps(id), exact: true }, ...maps('markers'), ...maps('strokes'), { key: [...queryKeys.maps(id), 'doors'] }, combat],
         presence: [{ key: queryKeys.presence(id) }],
         spells: [{ key: queryKeys.spells(id) }],
         sounds: [{ key: queryKeys.sounds(id) }],
+        combat: [combat],
+        // Bilder der Figuren kommen aus der Sammlung
+        creatures: [{ key: queryKeys.creatures(id) }, ...maps('markers'), combat],
     };
     return table[signal.topic] ?? [];
 }

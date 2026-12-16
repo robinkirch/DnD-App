@@ -205,14 +205,14 @@ There is no automated decision-making and no profiling.`,
 const licenses: Record<Lang, () => string> = {
     de: () => `## Spielinhalte
 
-- **System Reference Document 5.2.1** („SRD 5.2.1“) von Wizards of the Coast LLC, [dndbeyond.com/srd](https://www.dndbeyond.com/srd), lizenziert unter [Creative Commons Namensnennung 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Verwendet in der Vorlage „D&D 5e“ und den Item-Paketen. Änderungen: ins Deutsche übersetzt, Maße in Meter umgerechnet, als Vorlagen- und Paketdaten aufbereitet.
+- **System Reference Document 5.2.1** („SRD 5.2.1“) von Wizards of the Coast LLC, [dndbeyond.com/srd](https://www.dndbeyond.com/srd), lizenziert unter [Creative Commons Namensnennung 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Verwendet in der Vorlage „D&D 5e“ sowie den Item- und Monster-Paketen. Änderungen: ins Deutsche übersetzt, Maße in Meter umgerechnet, als Vorlagen- und Paketdaten aufbereitet.
 - Weitere Unterklassen, die Spezies Aasimar und Inhalte aus späteren Büchern sind **eigene Kurzfassungen**, in der Vorlage gekennzeichnet und nicht Teil der CC-BY-Lizenz. Die Tabelle wilder Magie ist selbst geschrieben.
 - **Basic Roleplaying** ist ein Spiel und eine Marke von Chaosium Inc. Die Vorlage „Basic Roleplaying (BRP)“ folgt der Spielmechanik von „Basic Roleplaying: Universal Game Engine“, veröffentlicht unter der [ORC-Lizenz](https://www.chaosium.com/orclicense/), und enthält nur Struktur, Zahlenwerte und eigene Kurztexte. Keine Verbindung zu Chaosium.
 - **Pendragon** ist eine Marke von Chaosium Inc. (deutsche Ausgabe 1988: Fantasy Productions). Die Vorlagen enthalten nur Struktur und Begriffe, keine Regeltexte. Keine Verbindung zu Chaosium.
 
 ## Symbole und Schriften
 
-- Kartensymbole von [game-icons.net](https://game-icons.net) (Lorc, Delapouite und weitere), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unverändert, eingefärbt beim Anzeigen.
+- Kartensymbole und Symbole für Zustände von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, sbed und weitere), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unverändert, eingefärbt beim Anzeigen.
 - Oberflächen-Symbole: [Lucide](https://lucide.dev), ISC-Lizenz.
 - Schriften Playfair Display, PT Sans, PT Serif und Special Elite, [SIL Open Font License 1.1](https://openfontlicense.org). Lokal ausgeliefert.
 - Zeichnungen der Taverne, des Kartentischs und der Kampagnen-Designs sind für ${appConfig.appName} erstellt.
@@ -234,14 +234,14 @@ ${appConfig.appName} baut auf Open-Source-Software auf, unter anderem:
 Die vollständigen Lizenztexte liegen den jeweiligen Paketen bei.`,
     en: () => `## Game content
 
-- **System Reference Document 5.2.1** ("SRD 5.2.1") by Wizards of the Coast LLC, [dndbeyond.com/srd](https://www.dndbeyond.com/srd), licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Used in the "D&D 5e" template and the item packages. Changes: translated into German, measurements converted to metres, prepared as template and package data.
+- **System Reference Document 5.2.1** ("SRD 5.2.1") by Wizards of the Coast LLC, [dndbeyond.com/srd](https://www.dndbeyond.com/srd), licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Used in the "D&D 5e" template and the item and monster packages. Changes: translated into German, measurements converted to metres, prepared as template and package data.
 - Further subclasses, the Aasimar species and content from later books are **our own summaries**, marked in the template and not covered by the CC BY license. The wild magic table is our own.
 - **Basic Roleplaying** is a game and trademark of Chaosium Inc. The "Basic Roleplaying (BRP)" template follows the mechanics of "Basic Roleplaying: Universal Game Engine", published under the [ORC License](https://www.chaosium.com/orclicense/), and contains structure, numbers and our own short texts only. Not affiliated with Chaosium.
 - **Pendragon** is a trademark of Chaosium Inc. (German edition 1988: Fantasy Productions). The templates contain structure and terms only, no rules text. Not affiliated with Chaosium.
 
 ## Icons and fonts
 
-- Map icons from [game-icons.net](https://game-icons.net) (Lorc, Delapouite and others), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unchanged, coloured on display.
+- Map and condition icons from [game-icons.net](https://game-icons.net) (Lorc, Delapouite, sbed and others), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unchanged, coloured on display.
 - Interface icons: [Lucide](https://lucide.dev), ISC license.
 - Fonts Playfair Display, PT Sans, PT Serif and Special Elite, [SIL Open Font License 1.1](https://openfontlicense.org). Served locally.
 - Drawings of the tavern, the map table and the campaign designs were made for ${appConfig.appName}.

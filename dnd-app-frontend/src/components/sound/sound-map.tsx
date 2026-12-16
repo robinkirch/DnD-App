@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, GripVertical, Music, Play, Repeat, Square, Trash2, Upload, Volume2 } from 'lucide-react';
+import { GripVertical, Play, Repeat, Square, Trash2, Upload, Volume2 } from 'lucide-react';
 import { DEFAULT_SOUND_RADIUS, MAX_SOUND_BYTES, SOUND_RADIUS_MIN } from '@tavern/shared';
 import type { SoundEmitter, SoundState } from '@tavern/shared/schemas';
 import { Button } from '@/components/ui/button';
@@ -292,7 +292,6 @@ export function Soundboard({ campaignId, mapId, onPlaceStart }: {
     const sound = useSound();
     const act = useSoundAction(campaignId);
     const { showConfirm, confirmDialog } = useConfirmDialog();
-    const [open, setOpen] = useState(false);
     const [uploading, setUploading] = useState(false);
     const file = useRef<HTMLInputElement>(null);
     const state = sound?.state;
@@ -332,21 +331,14 @@ export function Soundboard({ campaignId, mapId, onPlaceStart }: {
         async () => { await deleteSound(campaignId, id); await act(async () => undefined); },
     );
 
-    const button = 'flex h-8 items-center gap-1.5 rounded-md border px-2 text-sm hover:border-primary';
     return (
-        <div className="rounded-lg border bg-card px-2 py-1.5" data-testid="soundboard" data-tour="map-sound">
-            <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className={cn(button, open && 'border-primary')} onClick={() => setOpen(!open)} aria-expanded={open} data-testid="soundboard-toggle">
-                    <Music className="h-4 w-4" />{t('Soundboard')}{open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                </button>
+        <div className="space-y-2" data-testid="soundboard">
                 {(playing.length > 0 || running > 0) && (
-                    <button type="button" className={cn(button, 'text-destructive')} onClick={() => void act(() => stopSounds(campaignId, { all: true }))} data-testid="soundboard-stop-all">
+                    <button type="button" className="tr-btn is-red w-full" onClick={() => void act(() => stopSounds(campaignId, { all: true }))} data-testid="soundboard-stop-all">
                         <Square className="h-4 w-4" />{t('Stop all')}
                     </button>
                 )}
-            </div>
-            {open && (
-                <div className="mt-2 w-72 max-w-full space-y-2">
+                <div className="space-y-2">
                     <input ref={file} type="file" accept="audio/*,.mp3,.ogg,.wav,.webm,.m4a,.flac" multiple hidden onChange={e => void upload(e.target.files)} data-testid="soundboard-file" />
                     <Button size="sm" variant="outline" className="w-full" disabled={uploading} onClick={() => file.current?.click()} data-testid="soundboard-upload">
                         <Upload className="mr-2 h-4 w-4" />{uploading ? t('Uploading…') : t('Upload sounds')}
@@ -390,7 +382,6 @@ export function Soundboard({ campaignId, mapId, onPlaceStart }: {
                         <p className="text-right text-xs text-muted-foreground" data-testid="soundboard-usage">{t('{{used}} MB of 250 MB used', { used: (state.usedBytes / 1024 / 1024).toFixed(1) })}</p>
                     )}
                 </div>
-            )}
             {confirmDialog}
         </div>
     );

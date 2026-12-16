@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { BoxSelect, CircleHelp, DraftingCompass, ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Trash2 } from 'lucide-react';
+import { BoxSelect, CircleHelp, DraftingCompass, ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Swords, Trash2, Undo2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
-import type { LivePresenceEntry, MapDoor, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
+import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, isTokenMarker, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
+import type { CombatParticipant, LivePresenceEntry, MapDoor, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
 import type { Quest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -13,9 +13,9 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { thumbnailUrl } from '@/lib/image-url';
 import { handleImageError } from '@/lib/image-expiry';
-import { queryKeys, useInvalidate, useLivePresenceList, useMapDoors, useMapMarkers, useMapStrokes, useMapVision, useMaps, useQuestboards } from '@/lib/queries';
+import { queryKeys, useCombat, useInvalidate, useLivePresenceList, useMapDoors, useMapMarkers, useMapStrokes, useMapVision, useMaps, useQuestboards } from '@/lib/queries';
 import {
-    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, eraseMapStrokes, setMapDoor, sendMarkerDrag, sendMarkerSelect, updateMap, updateMapMarker, updateMapStroke, updateMapSettings,
+    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, endCombat, eraseMapStrokes, setMapDoor, sendMarkerDrag, sendMarkerSelect, updateMap, updateMapMarker, updateMapStroke, updateMapSettings,
 } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
 import { useLive, useLivePresence } from '@/lib/live/live-context';
@@ -25,20 +25,32 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { colorOf } from '@/components/dice/dice-faces';
 import { TavernThemeToggle } from '@/components/tavern/tavern-theme';
 import { LiveStatusIcon } from '@/components/live/live-status';
-import { MapCanvas, type MapCanvasHandle, type MarkerSelector, type TableSheet, type TableSides } from './map-canvas';
+import { MapCanvas, type MapCanvasHandle, type MarkerSelector, type TableSheet, type TableSides, type TokenMark } from './map-canvas';
 import { MapFormDialog, PlayerStampsDialog } from './map-dialogs';
 import { MapEditor } from './editor/map-editor';
 import { MarkerPanel } from './marker-panel';
-import { DrawToolbar } from './draw-toolbar';
+import { DrawPanel } from './draw-panel';
+import { FiguresPanel, type FigurePlayer, type FigureTab } from './figures-panel';
+import { ToolRail, type RailPanel } from './tool-rail';
 import { FogToolbar, useMapFog } from './map-fog';
 import { usePlayerFog } from './player-fog';
-import type { MapTool, PenSettings } from './drawing';
+import { shapeOfTool, type MapTool, type PenSettings } from './drawing';
 import { MapQuestList } from './quest-list';
 import { PlayerToken, STAMP_LABELS, StampIcon } from './stamps';
 import { IconPickerDialog } from './icon-picker';
 import { gameIcon } from './game-icons';
-import { SoundControl } from '@/components/sound/sound-provider';
+import { SoundControl, useSound } from '@/components/sound/sound-provider';
 import { useTour, useTourPage } from '@/components/tour/tour-provider';
+import { useCombatActions } from '@/components/combat/use-combat-actions';
+import { CombatStrip, RollInitiativeCard, TurnRibbon } from '@/components/combat/combat-strip';
+import { CombatTurnBar } from '@/components/combat/combat-turn-bar';
+import { CombatBoard } from '@/components/combat/combat-board';
+import { CreatureLibrary } from '@/components/creatures/creature-library';
+import { CreatureWindow } from '@/components/creatures/creature-window';
+import { CombatSetupPanel, InitiativePanel } from '@/components/combat/combat-setup';
+import { CombatJoinCard } from '@/components/combat/combat-join-card';
+import { CombatTokenMenu } from '@/components/combat/combat-token-menu';
+import { CombatNoticeButton } from '@/components/combat/combat-notice';
 import { SoundEmitterLayer, SoundEmitterPanel, Soundboard, useEmitterMove } from '@/components/sound/sound-map';
 
 const storageKey = (campaignId: string) => `tavern-map:${campaignId}`;
@@ -52,7 +64,7 @@ export function initialMapId(campaignId: string, maps: { id: string }[], highlig
 }
 const writeStored = (campaignId: string, mapId: string) => { try { localStorage.setItem(storageKey(campaignId), mapId); } catch { /* egal */ } };
 
-type MarkerExtra = Pick<MapMarkerInput, 'label' | 'ref' | 'color' | 'icon'>;
+type MarkerExtra = Pick<MapMarkerInput, 'label' | 'ref' | 'color' | 'icon' | 'size' | 'hitPoints'>;
 /** Eigene, vielleicht noch nicht im Serverstand enthaltene Änderung einer Markierung (ohne Verweis). */
 interface PendingChange { seq: number; patch: Omit<MapMarkerUpdate, 'ref'>; savedAt?: number }
 const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !== undefined && marker.updatedAt >= change.savedAt;
@@ -62,7 +74,7 @@ const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !
  * (Spieler springen dorthin), Karten verbergen, Spieler-Stempel festlegen. Avatare zeigen, wer auf welcher Karte ist.
  * Mit Questbrettern verknüpfte Karten zeigen deren Aufträge zum Markieren. Live-Stand per regelmäßiger Abfrage, bis die Live-Updates kommen.
  * `standalone`: eigene Seite für einen Browser-Tab (`/campaigns/[id]/map`). Die Karte liegt auf dem Tisch und füllt das Fenster,
- * ab `lg` schweben Stempel, Werkzeuge und Aufträge darüber (ausblendbar). `lead` steht links in der Kopfzeile.
+ * ab `lg` schweben Werkzeugleiste (`ToolRail`, auch auf der Kampagnenseite) und Aufträge darüber (ausblendbar). `lead` steht links in der Kopfzeile.
  */
 export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet, sides }: {
     campaign: Campaign;
@@ -340,6 +352,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             const created = await createMapMarker(campaignId, currentId, { type: stamp, ...point, label: t(STAMP_LABELS[stamp]), color: DEFAULT_MARKER_COLOR, ...extra });
             setMarkers(list => [...list, created]);
             setSelectedMarker(created.id);
+            // Neue Figur während eines Kampfs: fragen, ob sie mitkämpft
+            if (isDm && combatHere && !setup && isTokenMarker(created.type)) setJoining(created.id);
             invalidate(queryKeys.maps(campaignId));
         } catch (error) { failed(error); }
     };
@@ -351,6 +365,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         try {
             const saved = await updateMapMarker(campaignId, currentId, markerId, patch);
             setMarkers(list => list.map(m => (m.id === markerId && m.updatedAt <= saved.updatedAt ? saved : m)));
+            if (patch.visibility !== undefined || patch.size !== undefined || patch.label !== undefined || patch.x !== undefined || patch.y !== undefined) invalidate(queryKeys.combat(campaignId));
             // Läuft schon die nächste Änderung, entscheidet deren Antwort
             setPending(prev => (prev[markerId]?.seq === seq ? { ...prev, [markerId]: { ...prev[markerId], savedAt: saved.updatedAt } } : prev));
         } catch (error) {
@@ -365,6 +380,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             setMarkers(list => list.filter(m => m.id !== target.id));
             setSelectedMarker(null);
             invalidate(queryKeys.maps(campaignId));
+            invalidate(queryKeys.combat(campaignId));
         },
     );
 
@@ -378,6 +394,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                 setMarkers(list => list.filter(m => !done.has(m.id)));
                 setSelection(prev => prev.filter(id => !done.has(id)));
                 invalidate(queryKeys.maps(campaignId));
+                invalidate(queryKeys.combat(campaignId));
             }
         },
     );
@@ -405,6 +422,11 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Eigene, noch nicht vom Server gelieferte Striche und lokal radierte IDs werden mit dem Serverstand verrechnet –
     // so kann eine regelmäßige Abfrage einen gerade gemalten Strich nie wieder verschwinden lassen.
     const [chosenTool, setTool] = useState<MapTool>('move');
+    // Offener Fächer der Werkzeugleiste
+    const [railPanel, setRailPanel] = useState<RailPanel | null>(null);
+    const [figureTab, setFigureTab] = useState<FigureTab>('monsters');
+    const sound = useSound()?.state;
+    const soundOn = !!sound && (sound.playbacks.length > 0 || sound.emitters.some(e => e.playing));
     // Nebel-Werkzeuge gibt es nur auf Karten mit Nebel
     const tool: MapTool = chosenTool.startsWith('fog') && !current?.fog ? 'move' : chosenTool;
     const [pen, setPen] = useState<PenSettings>({ color: DEFAULT_STROKE_COLOR, width: 'medium', breadth: DEFAULT_SHAPE_BREADTH });
@@ -543,6 +565,62 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         else showConfirm(t('Reveal all'), t('Really show the whole map to the players?'), t('Map revealed'), () => paintFog({ mode, all: true }));
     };
 
+    // Kampf (höchstens einer je Kampagne, gehört zu einer Karte): DM bereitet vor und steuert, Spieler springen zu Beginn dorthin
+    const combat = useCombat(campaignId).data?.combat ?? null;
+    const combatHere = combat && combat.mapId === current?.id ? combat : null;
+    const fighting = combatHere?.phase === 'running';
+    const combatActions = useCombatActions(campaignId);
+    const [setup, setSetup] = useState<'start' | 'add' | null>(null);
+    const [markerDetails, setMarkerDetails] = useState(false);
+    useEffect(() => { setMarkerDetails(false); }, [selectedMarker]);
+    useEffect(() => { setSetup(null); }, [currentId]);
+    const seenCombat = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+        if (isDm || !combat || seenCombat.current === combat.id || !maps.some(m => m.id === combat.mapId)) return;
+        // Beim Öffnen mit einem bestimmten Ziel (Auftrag auf der Karte) bleibt es bei diesem
+        const first = seenCombat.current === undefined;
+        seenCombat.current = combat.id;
+        if (!(first && focus)) choose(combat.mapId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [combat?.id, combat?.mapId, maps, isDm]);
+    // Im Kampf gesetzte Figur, die noch nicht mitkämpft: Frage direkt an der Figur
+    const [joining, setJoining] = useState<string | null>(null);
+
+    const fighters = useMemo(() => new Map((combatHere?.participants ?? []).flatMap(p => (p.markerId ? [[p.markerId, p] as const] : []))), [combatHere]);
+    const marks = useMemo(() => new Map<string, TokenMark>([...fighters].map(([id, p]) =>
+        [id, { current: fighting && p.turn === 'current', defeated: p.defeated, conditions: p.conditions, ...(isDm && p.name ? { name: p.name } : {}) }])), [fighters, fighting, isDm]);
+    const setupMarkers = useMemo(() => (setup ? selection.flatMap(id => markers.filter(m => m.id === id && !fighters.has(id))) : []), [setup, selection, markers, fighters]);
+    const freeTokens = () => markers.filter(m => isTokenMarker(m.type) && !fighters.has(m.id)).map(m => m.id);
+    const openSetup = (mode: 'start' | 'add') => {
+        setSelectedSound(null);
+        setSelectedStroke(null);
+        // Schon Ausgewähltes übernehmen, sonst zum Start alle Figuren der Karte
+        const chosen = selection.filter(id => !fighters.has(id));
+        setSelection((mode === 'add' ? [] : chosen.length > 0 ? chosen : freeTokens()).slice(0, MAX_SELECTED_MARKERS));
+        setTool('select');
+        setRailPanel(null);
+        setSetup(mode);
+    };
+    const closeSetup = () => { setSetup(null); setTool('move'); setSelection([]); };
+    const showParticipant = (p: CombatParticipant) => {
+        const target = markers.find(m => m.id === p.markerId);
+        if (!target) return;
+        if (!setup) { setTool('move'); selectMarker(target.id); }
+        canvas.current?.reveal(target);
+    };
+    const finishCombat = () => showConfirm(t('End combat'), t('Really end the combat? Order, conditions and hit points of the foes are lost.'), t('Combat ended'), async () => {
+        await endCombat(campaignId);
+        queryClient.setQueryData(queryKeys.combat(campaignId), { combat: null });
+    });
+    const menuFighter = isDm && !setup && !markerDetails && marker ? fighters.get(marker.id) : undefined;
+    const joinMarker = isDm && combatHere && !setup && marker && marker.id === joining && !fighters.has(marker.id) ? marker : null;
+    const initiativeOpen = isDm && combatHere?.phase === 'initiative';
+
+    // Monster (nur DM): Sammlung, Wertekasten als Fenster
+    const [libraryOpen, setLibraryOpen] = useState(false);
+    const [statBlock, setStatBlock] = useState<{ id: string; shownAs: string } | null>(null);
+    const openStatBlock = (id: string, shownAs: string) => setStatBlock({ id, shownAs });
+
     // Stempel aus der Leiste ziehen (Klick ohne Ziehen = in die Mitte der sichtbaren Karte)
     const [ghost, setGhost] = useState<{ icon: ReactNode; centered: boolean; x: number; y: number } | null>(null);
     const startDrag = (event: ReactPointerEvent<HTMLButtonElement>, icon: (size: number) => ReactNode, centered: boolean, onDrop: (point: { x: number; y: number }) => void) => {
@@ -562,6 +640,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             el.removeEventListener('pointerup', up);
             el.removeEventListener('pointercancel', up);
             setGhost(null);
+            // Über dem Fächer losgelassen = doch nicht setzen
+            if (moved && document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-rail-panel]')) return;
             const point = moved ? canvas.current?.pointAt(e.clientX, e.clientY) : canvas.current?.center();
             if (point && e.type === 'pointerup') onDrop(point);
         };
@@ -573,10 +653,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         startDrag(event, size => <StampIcon stamp={stamp} size={size} />, false, point => void place(stamp, point, extra));
 
     // Spielerfiguren (nur DM): jedes Ziehen setzt eine neue, ein Spieler darf mehrere haben (z. B. Begleiter).
-    const players = isDm ? (campaign.invitedUsernames ?? []).filter(p => !isCampaignDm(campaign, p.username)).map(p => ({
+    const players: FigurePlayer[] = isDm ? (campaign.invitedUsernames ?? []).filter(p => !isCampaignDm(campaign, p.username)).map(p => ({
         username: p.username, name: p.characterName || p.username, image: p.characterImage || p.avatar, color: colorOf(campaign.invitedUsernames, p.username),
     })) : [];
-    const placePlayer = (player: (typeof players)[number], point: { x: number; y: number } | undefined) => {
+    const placePlayer = (player: FigurePlayer, point: { x: number; y: number } | undefined) => {
         if (point) void place('player', point, { label: player.name.slice(0, 60), color: player.color, ref: { type: 'user', id: player.username } });
     };
 
@@ -646,10 +726,21 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             narrow
         />
     );
+    // Offen bleibt ein Fächer nur, solange er zum Werkzeug passt (das Werkzeug wechselt auch von außen)
+    const openPanel: RailPanel | null = (railPanel === 'pen' || railPanel === 'eraser') && tool !== railPanel ? null : railPanel === 'shapes' && !shapeOfTool(tool) ? null : railPanel;
+    const RAIL_TITLES: Record<RailPanel, string> = {
+        figures: isDm ? t('Add') : t('Symbols'), pen: t('Draw'), shapes: t('Areas'), eraser: t('Eraser'), fog: t('Fog of war'), sound: t('Soundboard'),
+    };
     // Platz für die schwebenden Leisten der eigenen Seite
-    const insets = !standalone ? undefined : toolsShown
-        ? { left: 180, right: questList ? 320 : 76, top: isDm ? 124 : 80, bottom: 28 }
-        : { left: 28, right: 76, top: 28, bottom: 28 };
+    const widePanel = isDm && (!!setup || initiativeOpen);
+    // Spieler: Schilder oben; DM: Brett links (auf der Kampagnenseite rechts neben der Karte)
+    const stripTop = standalone && !isDm && combatHere ? 224 : 0;
+    const boardLeft = standalone && isDm && fighting ? 344 : 0;
+    const boardBeside = !standalone && isDm && fighting;
+    const insets = !standalone ? undefined : {
+        left: boardLeft + (toolsShown ? 104 : 28), right: widePanel ? 412 : toolsShown && questList ? 320 : 76,
+        top: stripTop + 28, bottom: fighting ? 100 : 28,
+    };
 
     const mapHead = current && (
             <div className={cn('flex flex-wrap items-center justify-between gap-2', standalone && 'w-full min-w-0 lg:w-auto lg:flex-1')}>
@@ -667,6 +758,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                             {t('Here now:')} <Avatars people={presenceByMap.get(current.id) ?? []} withNames />
                         </span>
                     )}
+                    {combat && !combatHere && maps.some(m => m.id === combat.mapId) && <CombatNoticeButton combat={combat} onOpen={() => choose(combat.mapId)} />}
                 </div>
                 {!standalone && (
                     <Button size="sm" variant="outline" className="ml-auto" asChild>
@@ -677,6 +769,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                 )}
                 {isDm && (
                     <div className="flex flex-wrap gap-2" data-testid="map-dm-tools" data-tour="map-dm-tools">
+                        {!combat && !setup && <Button size="sm" onClick={() => openSetup('start')} data-testid="combat-start" data-tour="map-combat"><Swords className="mr-2 h-4 w-4" />{t('Start combat')}</Button>}
                         <Button size="sm" variant={current.id === highlightedMapId ? 'default' : 'outline'} onClick={toggleHighlight} disabled={current.hidden} data-testid="map-highlight">
                             {current.id === highlightedMapId ? <StarOff className="mr-2 h-4 w-4" /> : <Star className="mr-2 h-4 w-4" />}
                             {current.id === highlightedMapId ? t('Stop showing') : t('Show to everyone')}
@@ -751,58 +844,40 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             {current && (
                 <section className={standalone ? 'contents' : 'cr-pan block'}><div className={standalone ? 'contents' : 'cr-in space-y-3'}>
                     {!standalone && mapHead}
-                    <div className={cn('grid gap-4', standalone ? 'p-3 lg:relative lg:block lg:min-h-0 lg:flex-1 lg:p-0' : 'lg:grid-cols-[104px_minmax(0,1fr)_250px]')}>
-                        <div className={cn('grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] content-start gap-1.5', standalone
-                            ? cn('rounded-lg border bg-card p-2 lg:absolute lg:left-3 lg:top-3 lg:z-10 lg:max-h-[calc(100%-6.5rem)] lg:w-[150px] lg:grid-cols-3 lg:overflow-y-auto lg:shadow-lg', !toolsShown && 'lg:hidden')
-                            : 'lg:grid-cols-2')} data-tour="map-stamps" data-testid="map-stamp-rail">
-                            {allowedStamps.length === 0
-                                ? <p className="col-span-full text-sm text-muted-foreground">{t('The DM has not allowed players to place markers.')}</p>
-                                : allowedStamps.map(stamp => stamp === 'icon' ? (
-                                    <button key={stamp} type="button" onClick={() => setIconPickerOpen(true)}
-                                        data-testid="map-stamp-icon" title={t('Choose a symbol')}
-                                        className="flex select-none items-center gap-2 rounded-md border bg-card px-2 py-1 text-left text-sm font-semibold hover:border-primary lg:justify-center">
-                                        <StampIcon stamp="icon" size={28} /><span className="lg:sr-only">{t(STAMP_LABELS.icon)}</span>
-                                    </button>
-                                ) : (
-                                    <button key={stamp} type="button" onPointerDown={e => onStampDown(e, stamp)}
-                                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const p = canvas.current?.center(); if (p) void place(stamp, p); } }}
-                                        data-testid={`map-stamp-${stamp}`} title={t(STAMP_LABELS[stamp])}
-                                        className={cn('flex touch-none select-none items-center gap-2 rounded-md border bg-card px-2 py-1 text-left text-sm font-semibold hover:border-primary cursor-grab lg:justify-center')}>
-                                        <StampIcon stamp={stamp} size={28} /><span className="lg:sr-only">{t(STAMP_LABELS[stamp])}</span>
-                                    </button>
-                                ))}
-                            {players.length > 0 && <p className="col-span-full mt-2 text-xs font-semibold text-muted-foreground" >{t('Players')}</p>}
-                            {players.map((player, i) => (
-                                <button key={player.username} type="button" data-tour={i === 0 ? 'map-players' : undefined}
-                                    onPointerDown={e => startDrag(e, size => <PlayerToken name={player.name} image={player.image} color={player.color} size={size} />, true, point => placePlayer(player, point))}
-                                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); placePlayer(player, canvas.current?.center()); } }}
-                                    data-testid="map-player" data-username={player.username} title={player.name}
-                                    className="flex min-w-0 touch-none lg:col-span-full select-none items-center gap-2 rounded-md border bg-card px-2 py-1 text-left text-sm font-semibold hover:border-primary cursor-grab">
-                                    <PlayerToken name={player.name} image={player.image} color={player.color} size={28} /><span className="truncate">{player.name}</span>
-                                </button>
-                            ))}
-                            {!isDm && allowedStamps.length > 0 && <p className="col-span-full text-xs text-muted-foreground">{t('Drag a stamp onto the map.')}</p>}
+                    <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-4', standalone
+                        ? cn('p-3 lg:relative lg:block lg:min-h-0 lg:flex-1 lg:p-0', stripTop > 0 && 'lg:[--ct:224px]', boardLeft > 0 && 'lg:[--cl:344px]')
+                        : boardBeside ? 'lg:grid-cols-[74px_minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]'
+                        : widePanel ? 'lg:grid-cols-[74px_minmax(0,1fr)_340px]' : 'lg:grid-cols-[74px_minmax(0,1fr)_250px]')}>
+                        {combatHere && !isDm && <CombatStrip combat={combatHere} actions={combatActions} onTable={standalone} onSelect={showParticipant} />}
+                        {fighting && isDm && <CombatBoard combat={combatHere} actions={combatActions} onTable={standalone} onSelect={showParticipant} onAdd={() => openSetup('add')} onEnd={finishCombat}
+                            className={standalone ? undefined : 'lg:col-start-3 lg:row-start-1'} />}
+                        <div className={cn(boardBeside && 'lg:row-span-2', standalone ? cn('lg:contents', !toolsShown && 'lg:hidden') : 'lg:h-full')}>
+                            <ToolRail isDm={isDm} onTable={standalone} tool={tool} onTool={setTool} panel={openPanel} onPanel={setRailPanel} canPlace={allowedStamps.length > 0} fogOn={current.fog} soundOn={soundOn}
+                                title={openPanel ? RAIL_TITLES[openPanel] : ''}>
+                                {openPanel === 'figures' && (
+                                    <FiguresPanel campaignId={campaignId} isDm={isDm} tab={figureTab} onTab={setFigureTab} stamps={allowedStamps} players={players}
+                                        onStampDown={onStampDown} onStampKey={stamp => { const p = canvas.current?.center(); if (p) void place(stamp, p); }} onPickIcon={() => setIconPickerOpen(true)}
+                                        onPlayerDown={(e, player) => startDrag(e, size => <PlayerToken name={player.name} image={player.image} color={player.color} size={size} />, true, point => placePlayer(player, point))}
+                                        onPlayerKey={player => placePlayer(player, canvas.current?.center())}
+                                        onMonsterDown={(e, icon, extra) => startDrag(e, icon, true, point => void place('monster', point, extra))}
+                                        onMonsterKey={extra => { const point = canvas.current?.center(); if (point) void place('monster', point, extra); }}
+                                        onOpenLibrary={() => setLibraryOpen(true)} />
+                                )}
+                                {(openPanel === 'pen' || openPanel === 'shapes' || openPanel === 'eraser') && (
+                                    <DrawPanel mode={openPanel} tool={tool} onTool={setTool} pen={pen} onPen={setPen} canUndo={myStrokes.some(id => strokes.some(s => s.id === id))} onUndo={undo}
+                                        isDm={isDm} hasStrokes={strokes.length > 0} onClear={clearAll} scale={current.scale} />
+                                )}
+                                {openPanel === 'fog' && (
+                                    <FogToolbar enabled={current.fog} onToggle={toggleFog} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll}
+                                        vision={vision} onVision={changeVision} players={visionPlayers} showSight={showSight} onShowSight={setShowSight}
+                                        key={`fog-${current.id}`} style={current.fogStyle} image={current.image} onStyle={fogStyle => void run(() => updateMap(campaignId, current.id, { fogStyle }))} />
+                                )}
+                                {openPanel === 'sound' && <Soundboard campaignId={campaignId} mapId={current.id} onPlaceStart={(e, icon, onDrop) => startDrag(e, icon, true, onDrop)} />}
+                            </ToolRail>
                         </div>
-                        <div className={cn('min-w-0', standalone ? 'isolate flex flex-col gap-2 lg:absolute lg:inset-0 lg:block' : 'space-y-2')}>
-                            <div className={standalone ? cn('flex flex-col gap-2 lg:pointer-events-none lg:absolute lg:left-[174px] lg:top-3 lg:z-20 lg:flex-row lg:flex-wrap lg:items-start lg:[&>*]:pointer-events-auto lg:[&>*]:shadow-lg',
-                                questList || marker || selectedSound ? 'lg:right-[312px]' : 'lg:right-16', !toolsShown && 'lg:hidden') : 'flex flex-wrap items-start gap-2'}>
-                            <DrawToolbar
-                                tool={tool}
-                                onTool={setTool}
-                                pen={pen}
-                                onPen={setPen}
-                                canUndo={myStrokes.some(id => strokes.some(s => s.id === id))}
-                                onUndo={undo}
-                                isDm={isDm}
-                                hasStrokes={strokes.length > 0}
-                                onClear={clearAll}
-                                scale={current.scale}
-                            />
-                            {isDm && <FogToolbar enabled={current.fog} onToggle={toggleFog} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll}
-                                vision={vision} onVision={changeVision} players={visionPlayers} showSight={showSight} onShowSight={setShowSight}
-                                key={`fog-${current.id}`} style={current.fogStyle} image={current.image} onStyle={fogStyle => void run(() => updateMap(campaignId, current.id, { fogStyle }))} />}
-                            {isDm && <Soundboard campaignId={campaignId} mapId={current.id} onPlaceStart={(e, icon, onDrop) => startDrag(e, icon, true, onDrop)} />}
-                            </div>
+                        <div className={cn('min-w-0', boardBeside && 'lg:row-span-2', standalone ? 'isolate flex flex-col gap-2 lg:absolute lg:inset-0 lg:block' : 'space-y-2')}>
+                            <div className={cn('relative', standalone && 'lg:h-full')}>
+                            {combatHere && !isDm && <><TurnRibbon combat={combatHere} onTable={standalone} /><RollInitiativeCard combat={combatHere} actions={combatActions} onTable={standalone} /></>}
                             <MapCanvas
                                 key={current.id}
                                 ref={canvas}
@@ -816,8 +891,16 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 sides={sides}
                                 markers={markers}
                                 selectedIds={selection}
-                                onSelect={selectMarker}
-                                onSelectMany={selectMany}
+                                onSelect={setup ? id => { if (id) selectMarker(id, 'toggle'); } : selectMarker}
+                                onSelectMany={setup ? ids => { if (ids.length > 0) selectMany(ids, true); } : selectMany}
+                                marks={marks}
+                                menu={joinMarker ? {
+                                    markerId: joinMarker.id,
+                                    node: <CombatJoinCard key={joinMarker.id} marker={joinMarker} actions={combatActions} onDone={() => { setJoining(null); setSelectedMarker(null); }} />,
+                                } : menuFighter && marker && tool === 'move' ? {
+                                    markerId: marker.id,
+                                    node: <CombatTokenMenu key={menuFighter.id} p={menuFighter} marker={marker} actions={combatActions} onMarker={patch => void change(marker.id, patch)} onDelete={() => remove(marker)} onDetails={() => setMarkerDetails(true)} onStatBlock={openStatBlock} />,
+                                } : null}
                                 doors={doorsQuery.data}
                                 doorMode={isDm ? 'dm' : 'player'}
                                 onDoor={(door, state, secret) => void changeDoor(door, state, secret)}
@@ -849,12 +932,20 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                         onSelect={id => { setSelectedSound(id); if (id) setSelectedMarker(null); }} onMove={moveEmitter} />
                                 )}
                             />
+                            {fighting && <CombatTurnBar combat={combatHere} actions={combatActions} onTable={standalone} isDm={isDm} />}
+                            </div>
                         </div>
-                        <div className={cn('flex min-w-0 flex-col gap-4', standalone && 'lg:absolute lg:right-14 lg:top-3 lg:z-10 lg:max-h-[calc(100%-1.5rem)] lg:w-60 lg:overflow-y-auto')}>
+                        <div className={cn('flex min-w-0 flex-col gap-4', boardBeside && 'lg:col-start-3 lg:row-start-2', standalone && 'lg:absolute lg:right-[calc(3.5rem+min(var(--ct,0px),2.5rem))] lg:top-[calc(0.75rem+var(--ct,0px))] lg:z-10 lg:max-h-[calc(100%-1.5rem-var(--ct,0px))] lg:overflow-y-auto', standalone && (widePanel ? 'lg:w-[340px]' : 'lg:w-60'))}>
+                        {isDm && setup && <CombatSetupPanel campaignId={campaignId} mapId={current.id} mapHidden={current.hidden} markers={setupMarkers} combat={setup === 'add' ? combatHere : null} actions={combatActions}
+                            onRemove={id => setSelection(prev => prev.filter(x => x !== id))} onSelectAll={() => selectMany(freeTokens(), true)} onClose={closeSetup} />}
+                        {initiativeOpen && !setup && <InitiativePanel combat={combatHere!} actions={combatActions} onAdd={() => openSetup('add')} onEnd={finishCombat} onSelect={showParticipant} />}
+                        {markerDetails && marker && fighters.has(marker.id) && (
+                            <Button size="sm" variant="outline" onClick={() => setMarkerDetails(false)} data-testid="combat-back-to-menu"><Undo2 className="mr-2 h-4 w-4" />{t('Back to the combat menu')}</Button>
+                        )}
                         {isDm && selectedSound && (
                             <SoundEmitterPanel campaignId={campaignId} mapId={current.id} emitterId={selectedSound} onClose={() => setSelectedSound(null)} />
                         )}
-                        {multi.length > 1 && (
+                        {multi.length > 1 && !setup && (
                             <div className="space-y-2 rounded-lg border bg-card p-3 text-sm shadow-sm" data-testid="map-multi-select" data-count={multi.length}>
                                 <p className="flex items-center gap-2 font-semibold" title={t('Drag one of them to move all. Shift + click adds or removes a marker, Esc clears the selection.')}>
                                     <BoxSelect className="h-4 w-4" />{t('{{count}} markers selected', { count: multi.length })}
@@ -869,7 +960,10 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 </div>
                             </div>
                         )}
-                        <div className={cn(standalone && !marker && 'lg:hidden', (selectedSound || multi.length > 1) && !marker && 'hidden')}>
+                        <div className={cn(standalone && !marker && 'lg:hidden', (selectedSound || multi.length > 1 || initiativeOpen) && !marker && 'hidden', (setup || menuFighter || joinMarker) && 'hidden')}>
+                        {isDm && combatHere && marker && isTokenMarker(marker.type) && !fighters.has(marker.id) && (
+                            <Button size="sm" className="mb-2 w-full" onClick={() => setJoining(marker.id)} data-testid="combat-join-open"><Swords className="mr-2 h-4 w-4" />{t('Join the fight')}</Button>
+                        )}
                         <MarkerPanel
                             campaignId={campaignId}
                             marker={marker}
@@ -879,6 +973,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                             onDelete={remove}
                             onOpenQuestboard={onOpenQuestboard}
                             linkedBoards={linkedBoards}
+                            onStatBlock={openStatBlock}
                         />
                         </div>
                         {questList && <div className={cn(standalone && !toolsShown && 'lg:hidden')}>{questList}</div>}
@@ -900,6 +995,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             )}
             <PlayerStampsDialog open={stampsOpen} onOpenChange={setStampsOpen} value={playerStamps}
                 onSave={stamps => run(() => updateMapSettings(campaignId, { playerStamps: stamps }), t('Saved'))} />
+            {isDm && <CreatureLibrary campaignId={campaignId} open={libraryOpen} onOpenChange={setLibraryOpen} />}
+            {isDm && statBlock && <CreatureWindow campaignId={campaignId} creatureId={statBlock.id} shownAs={statBlock.shownAs} onClose={() => setStatBlock(null)} />}
             {confirmDialog}
             <IconPickerDialog open={iconPickerOpen} onOpenChange={setIconPickerOpen} onPick={(icon, color) => {
                 const point = canvas.current?.center();

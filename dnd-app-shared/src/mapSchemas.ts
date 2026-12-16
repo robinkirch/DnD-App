@@ -3,6 +3,8 @@ import {
     FOG_DIRECTIONS, MAX_SELECTED_MARKERS, MAP_DOOR_STATES, MAP_UNITS, MAP_WALL_KINDS, MAX_MAP_WALLS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
     MAP_SHAPES, MAP_SHAPE_BREADTH_MAX, MAP_SHAPE_BREADTH_MIN,
 } from './maps';
+import { MAX_CREATURE_HIT_POINTS } from './creatures';
+import { BODY_SIZES } from './templates/types';
 import { SOUND_NAME_MAX, SOUND_RADIUS_MAX, SOUND_RADIUS_MIN } from './sounds';
 
 /** API-Schemas der Karten (über `@tavern/shared/schemas`). Fachliche Regeln: `maps.ts`. */
@@ -65,7 +67,7 @@ export const mapSettingsSchema = z.object({
 
 /** POST /campaigns/:id/maps/:mapId/markers */
 export const mapMarkerSchema = z.object({
-    /** `player` = Spielerfigur: nur der DM, `ref` muss auf einen Spieler zeigen. */
+    /** `player` = Spielerfigur (`ref` = Spieler, Pflicht), `monster` = Monsterfigur (`ref` = `creature` aus der Sammlung, `monster` aus dem Bestiarium oder ohne `ref` mit `label`): nur der DM. */
     type: z.enum(MAP_MARKER_TYPES),
     x: coordinate,
     y: coordinate,
@@ -81,6 +83,10 @@ export const mapMarkerSchema = z.object({
     facing: z.number().min(-360).max(360).nullish(),
     /** Nur DM, nur Spielerfiguren: Sichtweite vorübergehend überschreiben (null = wieder aus der Spielvorlage). */
     sightOverride: z.object({ distance: z.number().min(0).max(100_000), unit: z.enum(MAP_UNITS) }).nullish(),
+    /** Nur DM, nur Spieler- und Monsterfiguren: Größe (null = mittel). */
+    size: z.enum(BODY_SIZES).nullish(),
+    /** Nur DM, nur Monsterfiguren: eigene Trefferpunkte (Vorrang vor Sammlung und Bestiarium, gelten ab Kampfbeginn). */
+    hitPoints: z.number().int().min(1).max(MAX_CREATURE_HIT_POINTS).nullish(),
 });
 
 /** PATCH /campaigns/:id/maps/:mapId/markers/:markerId – z. B. nur `x`/`y` (und `facing`) beim Verschieben. */
@@ -241,7 +247,7 @@ export const mapMarkerResponseSchema = z.object({
     y: z.number(),
     label: z.string().nullable(),
     color: z.string().nullable(),
-    /** Symbol bei `type: icon`, sonst null. */
+    /** Symbol bei `type: icon`; bei `type: monster` ohne Bild ein passendes aus dem Namen (`creatureIcon`), sonst null. */
     icon: z.string().nullable(),
     visibility: z.enum(MAP_MARKER_VISIBILITY),
     /** Ersteller (Charaktername, sonst Username) und ob es die eigene Markierung ist. */
@@ -257,6 +263,10 @@ export const mapMarkerResponseSchema = z.object({
     underFog: z.boolean(),
     /** Blickrichtung in Grad (nur Spielerfiguren, sonst null; null = Standard). */
     facing: z.number().nullable(),
+    /** Größe einer Spieler- oder Monsterfigur (null = mittel). */
+    size: z.enum(BODY_SIZES).nullable(),
+    /** Nur für den DM an Monsterfiguren: eigene Trefferpunkte, sonst null. */
+    hitPoints: z.number().nullable(),
     /**
      * Nur für den DM an Spielerfiguren, sonst null: aktuelle Sichtweite (`distance`/`unit`), woher sie kommt
      * (`template` = Bogen, `default` = Standard 18 m, `override` = vom DM überschrieben) und der Wert ohne Überschreibung (`base`).
@@ -267,6 +277,7 @@ export const mapMarkerResponseSchema = z.object({
         source: z.enum(['template', 'default', 'override']),
         base: z.object({ distance: z.number(), unit: z.enum(MAP_UNITS), source: z.enum(['template', 'default']) }),
     }).nullable(),
+    /** Verweis `creature` (Monstersammlung): Spieler bekommen nur das Bild, `id` ist leer und `name` die Beschriftung. */
     ref: mapMarkerRefSchema.nullable(),
     updatedAt: z.number(),
 });

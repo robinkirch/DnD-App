@@ -1,6 +1,6 @@
 import {
-    FormulaError, DiceError, applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText, pendingStartItems,
-    resolveRollSource, rollCheck, rollCheckmarkPhase, maskedFaces, rollDice, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
+    applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText, pendingStartItems,
+    rollCheckmarkPhase, maskedFaces, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
     type AdvancementChoice, type CharacterData, type DiceRng, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
@@ -15,8 +15,8 @@ import { applyCharacterImport, parseDndBeyond, planDndBeyondImport } from '../..
 import { PdfFormError, readPdfFormFields } from '../../services/pdfForm';
 import { customLogger, itemRef, loadPeople, userRef } from '../../logService';
 import { baseUrlOf } from '../../services/images';
-import { randomInt } from 'node:crypto';
-import { generateId, getUserByName, getUsersByIds, parseJson, type User } from '../../util';
+import { HIDDEN, SECRET, engine, performRoll } from '../../services/rolls';
+import { getUserByName, getUsersByIds, parseJson, type User } from '../../util';
 import { mainPool } from '../../grimoirePoolManager';
 import { campaignMemberNames } from '../../services/campaignMembers';
 import { documentedRouter } from '../../http/documentedRouter';
@@ -36,16 +36,6 @@ import {
  * Berechnet wird mit der Engine aus `@tavern/shared` – nie Werte vom Client übernehmen.
  */
 const r = documentedRouter('/campaigns/:campaignId', { tags: ['Characters'] });
-
-/** Engine-Fehler (Formel/Würfel) → 400 mit verständlicher Meldung. */
-function engine<T>(fn: () => T): T {
-    try {
-        return fn();
-    } catch (error) {
-        if (error instanceof FormulaError || error instanceof DiceError) throw badRequest(error.message);
-        throw error;
-    }
-}
 
 const userOf = (ctx: CampaignContext, username: string): Promise<User> =>
     username === ctx.username ? Promise.resolve(ctx.user) : getUserByName(ctx.pool, username, ctx.campaignId);
@@ -704,10 +694,6 @@ r.post('/progression/phase/confirm', {
 
 // ============================================================================= Würfe
 
-/** Werte der Spalte `Rolls.hidden`. `SECRET` = „?“-Wurf: alle sehen ihn, das Ergebnis nur der DM. */
-const HIDDEN = 1;
-const SECRET = 2;
-
 /**
  * Würfe der Kampagne für den Betrachter (verdeckte nur DM und Würfelnder, „?“-Würfe ohne Ergebnis außer für den DM). Standard: neueste zuerst;
  * mit `after` (laufende Nummer) die neueren in Wurfreihenfolge (Würfel-Warteschlange).
@@ -840,46 +826,8 @@ r.post('/rolls', {
     const character = await userOf(ctx, input.username ?? ctx.username);
     assertSelfOrDm(ctx, character);
 
-    const t = await loadCampaignTemplate(ctx);
-    const language = languageOf(t.template);
-    const { data } = await characterDataOf(ctx.pool, character.id, t.template);
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, character.id, t.templateId);
-    const sheet = computeSheet(t.template, data, equipped, language);
-    const resolved = engine(() => resolveRollSource(t.template, sheet, input.source, equipped, language));
-
-    let dice: string;
-    let total: number;
-    let outcome: { label: string; tone: string } | null = null;
-    let detail: unknown;
-    if (resolved.check) {
-        const result = engine(() => rollCheck(t.template, resolved.check!, { value: resolved.value ?? 0, bonus: resolved.bonus ?? 0, target: input.target ?? null },
-            serverRng, input.variant ?? resolved.variant ?? null, language, scopeFromSheet(t.template, sheet)));
-        dice = result.dice;
-        total = result.total;
-        outcome = result.outcome;
-        detail = { check: result.check, variant: result.variant, bonus: resolved.bonus ?? 0, value: resolved.value ?? 0, target: input.target ?? null, roll: result.roll };
-    } else {
-        const roll = engine(() => rollDice(resolved.dice!, serverRng));
-        dice = roll.expression;
-        total = roll.total;
-        detail = { roll };
-    }
-
-    const id = await generateId();
-    await ctx.pool.execute(
-        `INSERT INTO Rolls (id, campaignId, userId, characterUserId, label, dice, total, outcome, tone, detail, hidden, createdAt, seed)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, ctx.campaignId, ctx.user.id, character.id, resolved.label.slice(0, 255), dice.slice(0, 255), Math.round(total),
-            outcome?.label.slice(0, 255) ?? null, outcome?.tone ?? null, JSON.stringify(detail), input.secret ? SECRET : input.hidden ? HIDDEN : 0, Date.now(), randomInt(0, 2 ** 31)]);
+    const { id } = await performRoll(ctx, character, input);
     res.locals.rollId = id;
-    if (!input.hidden && !input.secret) {
-        const forOther = character.id !== ctx.user.id ? ` (${userRef(character.id)})` : '';
-        await customLogger({
-            level: 'info',
-            message: `${userRef(ctx.user.id)}${forOther} rolled ${resolved.label}: ${dice} = ${Math.round(total)}${outcome ? ` – ${outcome.label}` : ''}`,
-            user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
-        });
-    }
     res.status(201).json((await rollsFor(ctx, 1, id, { baseUrl: baseUrlOf(req) }))[0]);
 });
 

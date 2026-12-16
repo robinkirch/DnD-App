@@ -5091,7 +5091,8 @@
               "tower",
               "star",
               "icon",
-              "player"
+              "player",
+              "monster"
             ]
           },
           "x": {
@@ -5144,6 +5145,27 @@
             "type": "boolean"
           },
           "facing": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tiny",
+              "small",
+              "medium",
+              "large",
+              "huge",
+              "gargantuan",
+              null
+            ]
+          },
+          "hitPoints": {
             "type": [
               "number",
               "null"
@@ -5222,7 +5244,8 @@
                   "note",
                   "quest",
                   "user",
-                  "questboard"
+                  "questboard",
+                  "creature"
                 ]
               },
               "id": {
@@ -5273,6 +5296,8 @@
           "playersMove",
           "underFog",
           "facing",
+          "size",
+          "hitPoints",
           "sight",
           "ref",
           "updatedAt"
@@ -5861,6 +5886,1024 @@
           "usedBytes",
           "playbacks",
           "emitters"
+        ]
+      },
+      "CombatState": {
+        "type": "object",
+        "properties": {
+          "combat": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "mapId": {
+                "type": "string"
+              },
+              "mapName": {
+                "type": "string"
+              },
+              "phase": {
+                "type": "string",
+                "enum": [
+                  "initiative",
+                  "running"
+                ]
+              },
+              "round": {
+                "type": "number"
+              },
+              "currentId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dice": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "anytime": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "icon",
+                    "anytime"
+                  ]
+                }
+              },
+              "participants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "markerId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "known": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "side": {
+                      "type": "string",
+                      "enum": [
+                        "party",
+                        "foe",
+                        "neutral"
+                      ]
+                    },
+                    "username": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean"
+                    },
+                    "image": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "markerType": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "flag",
+                        "city",
+                        "castle",
+                        "camp",
+                        "danger",
+                        "battle",
+                        "treasure",
+                        "question",
+                        "cave",
+                        "ship",
+                        "tower",
+                        "star",
+                        "icon",
+                        "player",
+                        "monster",
+                        null
+                      ]
+                    },
+                    "color": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "initiative": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "bonus": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "rolled": {
+                      "type": "boolean"
+                    },
+                    "hp": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "current": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        },
+                        "temp": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "current",
+                        "max",
+                        "temp"
+                      ]
+                    },
+                    "creature": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    },
+                    "health": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "unhurt",
+                        "hurt",
+                        "bad",
+                        "down",
+                        null
+                      ]
+                    },
+                    "defeated": {
+                      "type": "boolean"
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "budget": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "moved": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "speed": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "m",
+                            "ft"
+                          ]
+                        },
+                        "used": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "moved",
+                        "speed",
+                        "unit",
+                        "used"
+                      ]
+                    },
+                    "turn": {
+                      "type": "string",
+                      "enum": [
+                        "done",
+                        "current",
+                        "waiting"
+                      ]
+                    },
+                    "hidden": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "markerId",
+                    "known",
+                    "name",
+                    "side",
+                    "username",
+                    "mine",
+                    "image",
+                    "markerType",
+                    "color",
+                    "icon",
+                    "initiative",
+                    "ready",
+                    "bonus",
+                    "rolled",
+                    "hp",
+                    "creature",
+                    "health",
+                    "defeated",
+                    "conditions",
+                    "budget",
+                    "turn",
+                    "hidden"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "mapId",
+              "mapName",
+              "phase",
+              "round",
+              "currentId",
+              "dice",
+              "startedAt",
+              "actions",
+              "participants"
+            ]
+          }
+        },
+        "required": [
+          "combat"
+        ]
+      },
+      "CreatureSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "alias": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tiny",
+              "small",
+              "medium",
+              "large",
+              "huge",
+              "gargantuan",
+              null
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hitPoints": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hitDice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiativeBonus": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "alias",
+          "kind",
+          "size",
+          "image",
+          "hitPoints",
+          "hitDice",
+          "initiativeBonus"
+        ]
+      },
+      "Creature": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "alias": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tiny",
+              "small",
+              "medium",
+              "large",
+              "huge",
+              "gargantuan",
+              null
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hitPoints": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hitDice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiativeBonus": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "speed": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "distance": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "ft"
+                ]
+              }
+            },
+            "required": [
+              "distance",
+              "unit"
+            ]
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "mod": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "save": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "score",
+                "mod",
+                "save"
+              ]
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "text"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "entries"
+              ]
+            }
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "alias",
+          "kind",
+          "size",
+          "image",
+          "hitPoints",
+          "hitDice",
+          "initiativeBonus",
+          "speed",
+          "facts",
+          "abilities",
+          "sections",
+          "notes",
+          "updatedAt"
+        ]
+      },
+      "CreatureValues": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "alias": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tiny",
+              "small",
+              "medium",
+              "large",
+              "huge",
+              "gargantuan",
+              null
+            ]
+          },
+          "hitPoints": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hitDice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initiativeBonus": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "speed": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "distance": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "ft"
+                ]
+              }
+            },
+            "required": [
+              "distance",
+              "unit"
+            ]
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "mod": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "save": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "score",
+                "mod",
+                "save"
+              ]
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "text"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "entries"
+              ]
+            }
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "alias",
+          "kind",
+          "size",
+          "hitPoints",
+          "hitDice",
+          "initiativeBonus",
+          "speed",
+          "facts",
+          "abilities",
+          "sections",
+          "notes"
+        ]
+      },
+      "CreaturePackageSummary": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ]
+          },
+          "description": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ]
+          },
+          "system": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "creatureCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "system",
+          "license",
+          "creatureCount"
+        ]
+      },
+      "CreaturePackageContent": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ]
+          },
+          "description": {
+            "type": "object",
+            "properties": {
+              "de": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "de",
+              "en"
+            ]
+          },
+          "system": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "creatureCount": {
+            "type": "number"
+          },
+          "types": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "de": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "en": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "de",
+                "en"
+              ]
+            }
+          },
+          "creatures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nameEn": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "cr": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "tiny",
+                    "small",
+                    "medium",
+                    "large",
+                    "huge",
+                    "gargantuan",
+                    null
+                  ]
+                },
+                "hitPoints": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "nameEn",
+                "type",
+                "cr",
+                "size",
+                "hitPoints"
+              ]
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "system",
+          "license",
+          "creatureCount",
+          "types",
+          "creatures"
+        ]
+      },
+      "CreatureImportResult": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "created",
+          "skipped"
+        ]
+      },
+      "CreatureRevealed": {
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "monsterId",
+          "name"
         ]
       },
       "LivePresence": {
@@ -14761,7 +15804,7 @@
           "Maps"
         ],
         "summary": "Markierung setzen",
-        "description": "DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
+        "description": "DM: alle Stempel, Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400) und Monsterfiguren (`type: monster` mit `ref: { type: creature, id }` aus der Monstersammlung, `{ type: monster, id }` aus dem Bestiarium oder als schnelle Figur ohne `ref` mit `label`, sonst 400; Bild in `ref.image`; `hitPoints` = eigene Trefferpunkte). Spieler bekommen bei `creature` nur Beschriftung und Bild. `size`: Körpergröße einer Figur. Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.",
         "security": [
           {
             "bearerAuth": []
@@ -14807,7 +15850,8 @@
                       "tower",
                       "star",
                       "icon",
-                      "player"
+                      "player",
+                      "monster"
                     ]
                   },
                   "x": {
@@ -14848,7 +15892,8 @@
                           "note",
                           "quest",
                           "user",
-                          "questboard"
+                          "questboard",
+                          "creature"
                         ]
                       },
                       "id": {
@@ -14910,6 +15955,29 @@
                       "distance",
                       "unit"
                     ]
+                  },
+                  "size": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "tiny",
+                      "small",
+                      "medium",
+                      "large",
+                      "huge",
+                      "gargantuan",
+                      null
+                    ]
+                  },
+                  "hitPoints": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
                   }
                 },
                 "required": [
@@ -15035,7 +16103,8 @@
                       "tower",
                       "star",
                       "icon",
-                      "player"
+                      "player",
+                      "monster"
                     ]
                   },
                   "x": {
@@ -15076,7 +16145,8 @@
                           "note",
                           "quest",
                           "user",
-                          "questboard"
+                          "questboard",
+                          "creature"
                         ]
                       },
                       "id": {
@@ -15138,6 +16208,29 @@
                       "distance",
                       "unit"
                     ]
+                  },
+                  "size": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "tiny",
+                      "small",
+                      "medium",
+                      "large",
+                      "huge",
+                      "gargantuan",
+                      null
+                    ]
+                  },
+                  "hitPoints": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
                   }
                 }
               }
@@ -17339,13 +18432,2145 @@
         }
       }
     },
+    "/campaigns/{campaignId}/combat": {
+      "get": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Laufender Kampf",
+        "description": "Höchstens einer je Kampagne, `combat: null` = keiner (Spieler: auch bei einer verborgenen Karte). Teilnehmer in Zugreihenfolge. Spieler sehen Trefferpunkte nur bei sich, sonst `health`; Gegner im Nebel mit `known: false` ohne Name, Bild und Werte; „nur DM“-Markierungen fehlen. In der Phase `initiative` ist der Wert der Gegner für Spieler `null`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Kampf starten (Initiative würfeln lassen)",
+        "description": "Nur der DM. Markierungen der Karte mit Seite. Spielerfiguren nutzen den Charakterbogen (Initiative, Trefferpunkte), andere `bonus` und `hpMax` (ohne Angabe von der Figur, aus der Monstersammlung oder dem Bestiarium; `rollHitPoints`: Trefferwürfel der Sammlung würfeln). `rollFoes`: Server würfelt sofort verdeckt für alle ohne Spieler, `groupFoes`: gleichnamige teilen sich einen Wurf, `playersRoll: false`: auch für die Spieler (offen). 409, wenn schon ein Kampf läuft.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mapId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "participants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "markerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "side": {
+                          "type": "string",
+                          "enum": [
+                            "party",
+                            "foe",
+                            "neutral"
+                          ]
+                        },
+                        "bonus": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "hpMax": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "markerId",
+                        "side"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 60
+                  },
+                  "dice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "playersRoll": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "rollFoes": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "groupFoes": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "rollHitPoints": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "mapId",
+                  "participants"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Kampf beenden",
+        "description": "Nur der DM. Markierungen und Charakterbögen bleiben, wie sie sind.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/combat/participants": {
+      "post": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Teilnehmer hinzufügen",
+        "description": "Nur der DM, auch während des Kampfs. Für Figuren ohne Spieler würfelt der Server sofort, Spieler würfeln selbst (bis dahin stehen sie am Ende).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "participants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "markerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "side": {
+                          "type": "string",
+                          "enum": [
+                            "party",
+                            "foe",
+                            "neutral"
+                          ]
+                        },
+                        "bonus": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "hpMax": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "markerId",
+                        "side"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 60
+                  },
+                  "rollHitPoints": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "participants"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/combat/participants/{participantId}": {
+      "patch": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Teilnehmer ändern",
+        "description": "Nur der DM. `hpDelta`: Schaden (negativ) oder Heilung; bei Spielerfiguren direkt im Charakterbogen (zuerst temporäre Punkte). Figuren ohne Spieler gelten bei 0 als besiegt, mit Heilung wieder als dabei. `initiative` von Hand ändert die Reihenfolge. `hpMax` und `name` nicht bei Spielerfiguren (400).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "party",
+                      "foe",
+                      "neutral"
+                    ]
+                  },
+                  "initiative": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "bonus": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  "hpDelta": {
+                    "type": "integer",
+                    "minimum": -100000,
+                    "maximum": 100000
+                  },
+                  "hpMax": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "maxItems": 12
+                  },
+                  "defeated": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Teilnehmer aus dem Kampf nehmen",
+        "description": "Nur der DM. Die Markierung bleibt auf der Karte. War er am Zug, ist der Nächste dran. Mit dem letzten Teilnehmer endet der Kampf.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/combat/participants/{participantId}/roll": {
+      "post": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Initiative würfeln",
+        "description": "Spieler einmal für die eigene Figur (danach 409), der DM für alle und auch neu. Spielerfiguren würfeln offen mit dem Wert „Initiative“ aus dem Bogen, andere verdeckt mit `dice` + Bonus.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/combat/participants/{participantId}/turn": {
+      "patch": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Aktion abhaken oder Bewegung zurücksetzen",
+        "description": "Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move`. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "used": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "resetMovement": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/combat/begin": {
+      "post": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Kampf beginnen (Runde 1)",
+        "description": "Nur der DM. Fehlende Initiative würfelt der Server vorher aus. 409, wenn er schon läuft.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/combat/turn": {
+      "post": {
+        "tags": [
+          "Combat"
+        ],
+        "summary": "Nächster oder vorheriger Zug",
+        "description": "Der DM immer, Spieler nur `next`, solange sie selbst am Zug sind (sonst 403). Besiegte werden übersprungen, nach dem Letzten beginnt die nächste Runde. Passt `currentId`/`round` nicht mehr zum Stand, ändert sich nichts (Schutz vor doppeltem Klick).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "next",
+                      "back"
+                    ],
+                    "default": "next"
+                  },
+                  "currentId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombatState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/creatures": {
+      "get": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monstersammlung",
+        "description": "Nur der DM. Alle Monster des Grimoires nach Namen, ohne Wertekasten (der kommt einzeln).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreatureSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster anlegen",
+        "description": "Nur der DM. Nur `name` ist Pflicht. `hitDice` nimmt auch deutsche Schreibweise („2W6+2“). D&D-Wertekästen liest das Frontend mit `parseStatBlocks` aus `@tavern/shared` aus eingefügtem Text.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "alias": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
+                  "size": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "tiny",
+                      "small",
+                      "medium",
+                      "large",
+                      "huge",
+                      "gargantuan",
+                      null
+                    ]
+                  },
+                  "hitPoints": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "hitDice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 40
+                  },
+                  "initiativeBonus": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  "speed": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distance",
+                      "unit"
+                    ]
+                  },
+                  "facts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ]
+                    },
+                    "maxItems": 40,
+                    "default": []
+                  },
+                  "abilities": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "score": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "mod": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "save": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "score",
+                        "mod",
+                        "save"
+                      ]
+                    },
+                    "maxItems": 20,
+                    "default": []
+                  },
+                  "sections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 160
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 8000
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "text"
+                            ]
+                          },
+                          "maxItems": 60
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "entries"
+                      ]
+                    },
+                    "maxItems": 12,
+                    "default": []
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 10000
+                  },
+                  "image": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creature"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/creatures/from-monster": {
+      "post": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Eintrag aus dem Bestiarium in die Sammlung übernehmen",
+        "description": "Nur der DM. Kopiert Name, Bild, Trefferpunkte und Beschreibung (als Notiz); der Eintrag im Bestiarium bleibt unverändert.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "monsterId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "monsterId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creature"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/creatures/import": {
+      "post": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster-Paket in die Sammlung übernehmen",
+        "description": "Nur der DM. Pakete siehe `GET /creature-packages`. `creatureKeys` fehlt = alle. Vorhandene Monster (schon importiert oder gleicher Name) werden übersprungen.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "packageKey": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]{0,99}$"
+                  },
+                  "creatureKeys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,99}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 2000
+                  }
+                },
+                "required": [
+                  "packageKey"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatureImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/creatures/{creatureId}": {
+      "get": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster mit Wertekasten",
+        "description": "Nur der DM.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "creatureId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creature"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster speichern",
+        "description": "Nur der DM. Ersetzt alle Werte; `image`: Data-URI = neu, null = entfernen, URL oder fehlt = unverändert. Figuren auf Karten und laufende Kämpfe behalten Beschriftung und Trefferpunkte.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "creatureId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "alias": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
+                  "size": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "tiny",
+                      "small",
+                      "medium",
+                      "large",
+                      "huge",
+                      "gargantuan",
+                      null
+                    ]
+                  },
+                  "hitPoints": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "hitDice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 40
+                  },
+                  "initiativeBonus": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": -1000,
+                    "maximum": 1000
+                  },
+                  "speed": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distance",
+                      "unit"
+                    ]
+                  },
+                  "facts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ]
+                    },
+                    "maxItems": 40,
+                    "default": []
+                  },
+                  "abilities": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "score": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "mod": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        },
+                        "save": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": -1000,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "score",
+                        "mod",
+                        "save"
+                      ]
+                    },
+                    "maxItems": 20,
+                    "default": []
+                  },
+                  "sections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 160
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 8000
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "text"
+                            ]
+                          },
+                          "maxItems": 60
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "entries"
+                      ]
+                    },
+                    "maxItems": 12,
+                    "default": []
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 10000
+                  },
+                  "image": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creature"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster löschen",
+        "description": "Nur der DM. Figuren auf Karten bleiben stehen, verlieren aber Bild und Wertekasten.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "creatureId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/creatures/{creatureId}/reveal": {
+      "post": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster den Spielern bekannt machen",
+        "description": "Nur der DM. Legt im Bestiarium der Kampagne einen Eintrag nur mit Name und Bild an (keine Werte); die Spieler ergänzen ihn selbst. `name` ohne Angabe: Name für die Spieler, sonst der echte.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "creatureId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatureRevealed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/live": {
       "get": {
         "tags": [
           "Live"
         ],
         "summary": "Live-Signale der Kampagne (text/event-stream)",
-        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapFog, presence, spells, sounds. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
+        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapFog, presence, spells, sounds, combat, creatures. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
         "security": [
           {
             "bearerAuth": []
@@ -21917,6 +25142,172 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TemplateVersion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/creature-packages": {
+      "get": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Mitgelieferte Monster-Pakete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CreaturePackageSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/creature-packages/{packageKey}": {
+      "get": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Monster eines Pakets (ohne Wertekästen)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "packageKey",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreaturePackageContent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/creature-packages/{packageKey}/creatures/{creatureKey}": {
+      "get": {
+        "tags": [
+          "Creatures"
+        ],
+        "summary": "Wertekasten eines Monsters aus dem Paket (Vorschau)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "packageKey",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "creatureKey",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatureValues"
                 }
               }
             }

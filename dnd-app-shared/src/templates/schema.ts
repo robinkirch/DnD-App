@@ -166,6 +166,10 @@ export const gameTemplateSchema = z.object({
         movement: z.array(z.object({ mode: z.enum(MOVEMENT_MODES), value: z.string().max(64) }).loose()).max(MOVEMENT_MODES.length).optional(),
         sight: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),
     }).loose().nullish(),
+    combat: z.object({
+        speed: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),
+        actions: z.array(z.object({ key, label, icon: z.string().max(TEMPLATE_ICON_MAX).optional(), anytime: z.boolean().optional() }).loose()).max(8).optional(),
+    }).loose().nullish(),
     inventory: z.object({ mode: z.enum(INVENTORY_MODES), weightField: z.string().max(64).optional(), unit: z.string().max(20).optional() }).loose().nullish(),
     progression: z.array(z.object({
         key,

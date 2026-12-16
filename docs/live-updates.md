@@ -187,6 +187,8 @@ Die Signale je Route stehen in Abschnitt 5. Zusätzlich zum `live`-Feld:
 | `maps.markers` (`scope` = mapId) | Markierungen | `mapMarkers(id, mapId)` |
 | `maps.strokes` (`scope` = mapId) | Striche, Radieren, Alles löschen | `mapStrokes(id, mapId)` |
 | `maps.fog` (`scope` = mapId) | `POST /maps/:id/fog` | `maps(id)` (Bild-Schlüssel wechselt), Nebel-Maske |
+| `combat` | `/combat*` (Kampf); Markierungen, Nebel und Bögen laden ihn zusätzlich mit | `combat(id)` |
+| `creatures` | `/creatures*` (Monstersammlung, nur DM); Figuren und Kampf laden mit | `creatures(id)`, `maps(id)` (Markierungen), `combat(id)` |
 | `template` | Vorlage veröffentlicht (nur DM) | `campaignTemplate(id)` |
 | `spells` | Zauber-Import | `spells(id)` |
 | `document` (Abschnitt 6.10) | gemeinsames Dokument | eigener Mechanismus |

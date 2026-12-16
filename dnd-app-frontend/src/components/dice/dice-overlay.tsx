@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EyeOff } from 'lucide-react';
 import { MAX_SHOWN_DICE } from '@tavern/shared';
+import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { useInvalidate, queryKeys } from '@/lib/queries';
 import { useLive } from '@/lib/live/live-context';
@@ -31,6 +32,8 @@ const FEED_RETRY_MS = 2000;
 const MAX_REPLAY_AGE_MS = 60_000;
 /** So lange warten andere auf die Aufzeichnung des Würfelnden, danach würfeln sie selbst (gleiche Werte). */
 const RECORDING_WAIT_MS = 3000;
+/** So lange gelten eigene Würfe aus dem Feed nach `claim()` als gerade selbst gewürfelt. */
+const CLAIM_MS = 8000;
 const HOLD_MS = 3000;
 const HOLD_BUSY_MS = 1300;
 const FADE_MS = 400;
@@ -39,6 +42,8 @@ const CANVAS_ID = 'tk-dice-canvas';
 interface DiceOverlayApi {
     /** Eigenen Wurf sofort zeigen (kommt sonst erst mit der nächsten Abfrage). */
     show: (roll: RollRecord) => void;
+    /** Würfe, die der Server bei der nächsten Aktion für den Nutzer würfelt (z. B. Initiative), gelten als eigene: hier simulieren und aufzeichnen. */
+    claim: () => void;
     place: DicePlace;
     /** Wer die eigenen Würfe sieht; gilt für alle Würfe der Seite, nach dem Neuladen wieder „alle“. */
     audience: RollAudience;
@@ -82,6 +87,9 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
     const [active, setActive] = useState<Active[]>([]);
     // Eigene Würfe. Die Abfrage kann einen Wurf vor der Antwort auf das Würfeln liefern, deshalb nicht in der Warteschlange gemerkt
     const ownRolls = useRef(new Set<string>());
+    const claimedUntil = useRef(0);
+    const username = useRef<string | undefined>(undefined);
+    username.current = useAuth().user?.username;
     const [engine, setEngine] = useState<Engine>({ status: 'loading' });
     const windowed = useDiceView(place) === 'window';
     const viewRef = useRef<DiceView>('window');
@@ -115,7 +123,10 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
     const enqueue = useCallback((rolls: RollRecord[], fresh: (roll: RollRecord) => boolean = () => true) => {
         const next = rolls.filter(roll => !seen.current.has(roll.id));
         if (next.length === 0) return;
-        for (const roll of next) seen.current.add(roll.id);
+        for (const roll of next) {
+            seen.current.add(roll.id);
+            if (roll.username === username.current && Date.now() < claimedUntil.current) ownRolls.current.add(roll.id);
+        }
         const shown = next.filter(fresh);
         // Wartende Würfe in Server-Reihenfolge (alle starten sie in derselben Abfolge)
         if (shown.length > 0) setWaiting(list => [...list, ...shown].sort((a, b) => a.seq - b.seq));
@@ -170,6 +181,7 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
     // Eigener Wurf: sofort zeigen und „Letzte Würfe“ neu laden (gilt für Bogen, Ausrüstung und den Würfel-Knopf)
     const api = useMemo<DiceOverlayApi>(() => ({
         show: roll => { ownRolls.current.add(roll.id); enqueue([roll]); void invalidate(queryKeys.rolls(campaignId)); },
+        claim: () => { claimedUntil.current = Date.now() + CLAIM_MS; },
         place, audience, setAudience,
     }), [enqueue, invalidate, campaignId, place, audience]);
     useEffect(() => { if (engine.status === 'ready') void engine.pool.setView(windowed ? 'window' : 'screen').catch(error => log.warn('Würfelgröße nicht geändert', { error })); }, [engine, windowed]);

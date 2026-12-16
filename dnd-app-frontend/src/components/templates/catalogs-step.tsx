@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import {
-    BODY_SIZE_LABELS, BODY_SIZES, FEATURE_EFFECTS, labelText, MODIFIER_OPS, MOVEMENT_MODE_LABELS, MOVEMENT_MODES,
-    type CatalogChoice, type CatalogEntry, type CatalogFeature, type FeatureEffect, type CatalogItem, type GameTemplate, type Modifier, type MovementMode, type TemplateBody, type TemplateCatalog, type TemplateValue,
+    BODY_SIZE_LABELS, BODY_SIZES, FEATURE_EFFECTS, labelText, MODIFIER_OPS, MOVEMENT_MODE_LABELS, MOVEMENT_MODES, turnRulesOf,
+    type CatalogChoice, type CatalogEntry, type CatalogFeature, type FeatureEffect, type CatalogItem, type GameTemplate, type Modifier, type MovementMode, type TemplateBody, type TemplateCatalog, type TemplateTurnAction, type TemplateValue,
 } from '@tavern/shared';
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
@@ -99,6 +99,7 @@ export function CatalogsStep({ template, onChange, readOnly }: StepProps) {
                 ))}
                 {catalogs.length === 0 && <p className="text-sm text-muted-foreground">{t('No catalogs yet.')}</p>}
                 <BodySettings template={template} readOnly={readOnly} onChange={onChange} />
+                <TurnSettings template={template} readOnly={readOnly} onChange={onChange} />
                 {!readOnly && (
                     <div className="flex flex-wrap items-center gap-2">
                         <Select value={pick} onValueChange={setPick}>
@@ -363,6 +364,54 @@ function BodySettings({ template, readOnly, onChange }: { template: GameTemplate
                 </label>
             </div>
             <span className="text-xs text-muted-foreground">{t('The size buttons appear at the entries of the chosen catalog. A movement switch appears on the sheet only while its value is above 0, e.g. set by a species feature (default 0 = cannot).')} {t('Sight range: how far player tokens see on maps with automatic sight (cone ahead, a third of it all around).')}</span>
+        </div>
+    );
+}
+
+/** Zug im Kampf: Strecke je Zug und was man einmal je Zug tun kann. Solange nichts gesetzt ist, gilt der Standard aus `turnRulesOf`. */
+function TurnSettings({ template, readOnly, onChange }: { template: GameTemplate; readOnly: boolean; onChange: (next: GameTemplate) => void }) {
+    const { t, language } = useI18n();
+    const { speed, actions } = turnRulesOf(template);
+    const save = (next: Partial<{ speed: typeof speed; actions: TemplateTurnAction[] }>) => onChange({ ...template, combat: { speed, actions, ...next } });
+    const set = (i: number, patch: Partial<TemplateTurnAction>) => save({ actions: actions.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
+    const numbers = (template.values ?? []).filter(v => (v.type ?? 'number') === 'number');
+    const add = () => {
+        let n = actions.length + 1;
+        while (actions.some(a => a.key === `aktion_${n}`)) n++;
+        save({ actions: [...actions, { key: `aktion_${n}`, label: setLabel(undefined, t('New action'), language) }] });
+    };
+    return (
+        <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="builder-turn">
+            <span className="text-sm font-medium">{t('Turn in combat')}</span>
+            <label className="flex max-w-sm flex-col gap-1 text-xs text-muted-foreground">{t('Distance per turn')}
+                <div className="flex gap-1">
+                    <Select value={speed?.value ?? NONE} onValueChange={v => save({ speed: v === NONE ? null : { value: v, unit: speed?.unit ?? 'm' } })} disabled={readOnly}>
+                        <SelectTrigger className="h-8" data-testid="turn-speed"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={NONE}>{t('none (distance only counted)')}</SelectItem>
+                            {numbers.map(v => <SelectItem key={v.key} value={v.key}>{labelText(v.label, language) || v.key} ({v.key})</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <Select value={speed?.unit ?? 'm'} onValueChange={v => speed && save({ speed: { ...speed, unit: v as 'm' | 'ft' } })} disabled={readOnly || !speed}>
+                        <SelectTrigger className="h-8 w-20" data-testid="turn-speed-unit"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="m">m</SelectItem>
+                            <SelectItem value="ft">ft</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </label>
+            <span className="text-xs text-muted-foreground">{t('Once per turn')}</span>
+            {actions.map((a, i) => (
+                <div key={a.key} className="flex flex-wrap items-center gap-2" data-testid="turn-action" data-action={a.key}>
+                    <IconField compact value={a.icon} readOnly={readOnly} onChange={icon => set(i, { icon: icon || undefined })} />
+                    <Input className="h-8 w-44" aria-label={t('Label')} value={labelText(a.label, language)} readOnly={readOnly} onChange={e => set(i, { label: setLabel(a.label, e.target.value, language) })} />
+                    <label className="flex items-center gap-2 text-xs"><Switch checked={!!a.anytime} disabled={readOnly} onCheckedChange={on => set(i, { anytime: on || undefined })} />{t('Also on the turns of others')}</label>
+                    {!readOnly && <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={t('Remove')} onClick={() => save({ actions: actions.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></Button>}
+                </div>
+            ))}
+            {!readOnly && actions.length < 8 && <Button type="button" size="sm" variant="outline" className="self-start" onClick={add} data-testid="turn-action-add"><Plus className="mr-1 h-4 w-4" />{t('Add action')}</Button>}
+            <span className="text-xs text-muted-foreground">{t('During a fight a bar below the map shows what is already used this turn. The distance is measured when the figure is moved (needs a map scale).')}</span>
         </div>
     );
 }

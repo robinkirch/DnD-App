@@ -21929,5 +21929,38 @@
    "value": "sichtweite",
    "unit": "m"
   }
+ },
+ "combat": {
+  "speed": {
+   "value": "bewegung",
+   "unit": "m"
+  },
+  "actions": [
+   {
+    "key": "aktion",
+    "label": {
+     "de": "Aktion",
+     "en": "Action"
+    },
+    "icon": "lucide:swords"
+   },
+   {
+    "key": "bonusaktion",
+    "label": {
+     "de": "Bonusaktion",
+     "en": "Bonus action"
+    },
+    "icon": "lucide:sparkles"
+   },
+   {
+    "key": "reaktion",
+    "label": {
+     "de": "Reaktion",
+     "en": "Reaction"
+    },
+    "icon": "lucide:shield",
+    "anytime": true
+   }
+  ]
  }
 }

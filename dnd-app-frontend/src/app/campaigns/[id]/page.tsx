@@ -33,6 +33,7 @@ import { LiveProvider } from '@/lib/live/live-provider';
 import { LivePresenceReport } from '@/components/live/presence-bar';
 import { DiceLogLayout } from '@/components/dice/dice-log';
 import { DiceButton } from '@/components/dice/dice-button';
+import { CampaignCombatNotice } from '@/components/combat/combat-notice';
 
 /** Reihenfolge der Reiter. */
 const CAMPAIGN_TAB_ORDER: CampaignTab[] = ['recipes', 'character', 'world', 'bestiary', 'notes', 'log'];
@@ -253,6 +254,8 @@ export default function CampaignPage() {
 			</DiceLogLayout>
 			{campaign.grimoireId && <DiceButton campaignId={campaign.id} username={user.username} isDm={isCreator} />}
 			<SoundControl floating />
+			<CampaignCombatNotice campaignId={campaign.id} onOpen={openMap}
+				enabled={!!campaign.grimoireId && sections.includes('maps') && !(activeTab === 'world' && (worldView === 'maps' || !sections.includes('quests')))} />
 			</DiceOverlayProvider>
 			</SoundProvider>
 			</LiveProvider>

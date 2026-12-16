@@ -9,6 +9,46 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.43.0 – 2026-12-16 (Shared 0.68.0, Frontend 1.73.0)
+
+- 🟢 **Symbol für Monster ohne Bild** (keine Migration): `icon` (Schlüssel aus `public/map-icons`) ist jetzt auch bei `monster`-Markierungen ohne Bild gesetzt, ebenso neu bei Kampfteilnehmern; sonst `null`. Abgeleitet beim Lesen mit `creatureIcon` (Shared) aus Name und Art, nicht gespeichert. Spieler bekommen das Symbol nur aus der sichtbaren Beschriftung (`creatureIconForPlayers`), ein Deckname verrät also nichts.
+
+## 3.42.0 – 2026-12-16 (Shared 0.67.0, Frontend 1.72.0)
+
+- 🟢 **Monster-Pakete** (`monster-packages/<key>.json`, mitgeliefert: `monster-dnd5e` mit 330 Monstern aus dem SRD 5.2.1, Deutsch, Meter; keine Migration):
+  - `GET /creature-packages` (Kopfdaten), `GET /creature-packages/:packageKey` (Liste mit Name, englischem Namen, Art, Herausforderungsgrad), `GET …/creatures/:creatureKey` (Wertekasten für die Vorschau)
+  - `POST /campaigns/:id/creatures/import` mit `{ packageKey, creatureKeys? }` → `{ created, skipped }` (nur DM). Übersprungen wird, was schon importiert ist (ID `<paket>--<monster>`) oder denselben Namen trägt; im Frontend dieselbe Regel über `packageCreaturePresence` (Shared).
+
+## 3.41.0 – 2026-12-15 (Shared 0.66.0, Frontend 1.71.0)
+
+- 🟢 **Monstersammlung je Grimoire** (nur DM, sonst 403; **Grimoire-Migration 035**: Tabelle `Creatures`, `MapMarkers.hitPoints`; vorher Grimoire-DB sichern). Gilt in allen Kampagnen des Grimoires:
+  - `GET|POST /campaigns/:id/creatures` (Liste ohne Wertekasten), `GET|PUT|DELETE …/creatures/:creatureId`
+  - `POST …/creatures/from-monster` mit `{ monsterId }` (Eintrag aus dem Bestiarium kopieren)
+  - `POST …/creatures/:creatureId/reveal` → `{ monsterId, name }`: legt einen Bestiariumseintrag nur mit Name und Bild an
+  - Wertekästen als Text liest das Frontend mit `parseStatBlocks` (Shared), der Server bekommt fertige Felder.
+- 🟢 **Figuren:** Verweistyp `creature` für `monster`-Markierungen. Der DM bekommt echten Namen und ID, Spieler nur Beschriftung und Bild (`id: ''`). Neu `hitPoints` je Figur (nur DM, für Spieler `null`). Eine Monsterfigur ohne Verweis geht jetzt auch, braucht dann aber eine Beschriftung („schnelle Figur“). Echte Namen aus der Sammlung stehen nie im Protokoll.
+- 🟢 **Kampf:** `rollHitPoints` beim Starten und Hinzufügen würfelt die Trefferpunkte aus den Trefferwürfeln. Reihenfolge der Trefferpunkte: Angabe → Figur → Sammlung → Bestiarium. Initiative-Bonus und Bewegung je Zug kommen aus der Sammlung. Teilnehmer tragen `creature: { id, name } | null` (nur DM).
+- 🟢 Live-Bereich `creatures`.
+
+## 3.40.0 – 2026-12-15 (Shared 0.65.0, Frontend 1.69.0)
+
+- 🟢 **Was im Zug verbraucht ist** (**Grimoire-Migration 034**: `CombatParticipants.moved`/`spent`): `CombatState.combat.actions` = Aktionen aus der Spielvorlage (`key`, `label`, `icon`, `anytime`), je Teilnehmer `budget` `{ moved, speed, unit, used }` (Spieler: nur Gruppe und eigene Figur, sonst `null`).
+  - Den Weg zählt der Server beim Verschieben (`PATCH …/markers/:markerId` mit `x`/`y`), wenn die Figur gerade am Zug ist und die Karte einen Maßstab hat – gerade Strecke je Loslassen. Ohne Maßstab ist `moved` `null`, dann lässt sich `move` abhaken.
+  - `PATCH /campaigns/:id/combat/participants/:pid/turn` mit `{ action, used }` oder `{ resetMovement: true }` (Spieler nur für sich, auch außerhalb ihres Zugs; DM für alle). Mit Beginn des eigenen Zugs wird alles zurückgesetzt, „einen Zug zurück“ lässt den Stand stehen.
+- 🟢 **Spielvorlagen:** neuer optionaler Teil `combat` `{ speed: { value, unit }, actions }`. Vorlagen ohne ihn (auch ältere Versionen in Kampagnen) nutzen Aktion, Bonusaktion, Reaktion und einen Wert `bewegung`/`speed` mit „(m)“/„(ft)“ in der Beschriftung (`turnRulesOf`).
+
+## 3.39.0 – 2026-12-15 (Shared 0.64.0, Frontend 1.68.0)
+
+- 🟢 **Kampf mit Initiative und Runden** (höchstens einer je Kampagne, gehört zu einer Karte; **Grimoire-Migration 033**, vorher Grimoire-DB sichern). Jede Antwort ist der ganze Stand für den Betrachter (`CombatState` = `{ combat | null }`):
+  - `GET /campaigns/:id/combat` · `POST …/combat` (DM: Markierungen, Seiten, Würfel-Optionen) · `DELETE …/combat` (DM, 204)
+  - `POST …/combat/participants`, `PATCH|DELETE …/combat/participants/:pid` (DM: Seite, Initiative, Bonus, Trefferpunkte, Zustände, besiegt)
+  - `POST …/combat/participants/:pid/roll` (Spieler einmal für sich, DM für jeden) · `POST …/combat/begin` (DM, würfelt Fehlende aus)
+  - `POST …/combat/turn` (DM; Spieler nur „weiter“ in ihrem eigenen Zug). `currentId`/`round` schützen vor doppeltem Weiterschalten.
+  - Spieler sehen bei anderen keine Zahlen (nur `health`), Initiative der Gegner erst nach Beginn, Gegner im Nebel als `known: false`, „nur DM“-Figuren gar nicht.
+  - Initiative und Trefferpunkte kommen aus der Spielvorlage (Wert `ini`/`initiative` oder Beschriftung „Initiative“; erste Balken-Ressource), Schaden an Spielerfiguren geht auf den Charakterbogen. Protokolliert werden nur Beginn und Ende.
+- 🟢 **Monsterfiguren:** Markierungsart `monster` (nur DM, Verweis `monster` Pflicht, Bild aus dem Bestiarium) und **Größe** `size` je Spieler-/Monsterfigur (`MapMarkers.size`).
+- 🟢 Live-Bereich `combat`.
+
 ## 3.38.0 – 2026-12-14 (Shared 0.63.2, Frontend 1.67.5)
 
 - 🟡 **DM verschiebt Spielerfiguren (ersetzt 3.37.2):** Beim Ziehen keine Live-Sicht; beim Loslassen entscheidet die Zielstelle (aus Sicht des Spielers der Figur): **im Nebel** → die Figur verliert ihre Sicht (`MapMarkers.sightOff`, kein Sichtkegel, bis der DM sie auf Erkundetes/Sichtbares stellt oder der Spieler sie normal zieht); **auf Erkundetem oder Sichtbarem** → Sicht von der neuen Stelle. **Grimoire-Migration 032.**

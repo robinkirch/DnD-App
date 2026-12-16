@@ -8,7 +8,7 @@ import {
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
-    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getSounds,
+    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getCombat, getCreature, getCreaturePackage, getCreaturePackages, getCreatures, getPackageCreature, getSounds,
 } from './data-service';
 
 /**
@@ -54,6 +54,9 @@ export const queryKeys = {
 
     grimoires: ['grimoires'] as const,
     grimoire: (grimoireId: string) => ['grimoire', grimoireId] as const,
+    creaturePackages: ['creature-packages'] as const,
+    creaturePackage: (key: string) => ['creature-packages', key] as const,
+    packageCreature: (key: string, creatureKey: string) => ['creature-packages', key, creatureKey] as const,
     itemPackages: ['item-packages'] as const,
     itemPackage: (key: string) => ['item-packages', key] as const,
 
@@ -65,6 +68,9 @@ export const queryKeys = {
     mapScene: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'scene', mapId] as const,
     mapDoors: (campaignId: string, mapId: string) => ['campaign', campaignId, 'maps', 'doors', mapId] as const,
     sounds: (campaignId: string) => ['campaign', campaignId, 'sounds'] as const,
+    combat: (campaignId: string) => ['campaign', campaignId, 'combat'] as const,
+    creatures: (campaignId: string) => ['campaign', campaignId, 'creatures'] as const,
+    creature: (campaignId: string, creatureId: string) => ['campaign', campaignId, 'creatures', creatureId] as const,
 };
 
 /** Invalidiert einen oder mehrere Schlüssel (inkl. aller Unterschlüssel). */
@@ -250,6 +256,27 @@ export const useMapScene = (campaignId: string, mapId: string | null, enabled = 
 export const useSoundState = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.sounds(campaignId), queryFn: () => getSounds(campaignId), enabled, refetchInterval: useLiveInterval(15_000), staleTime: 2_000 });
 
+/** Laufender Kampf (höchstens einer je Kampagne), vom Server für den Betrachter gefiltert. Neu geladen per Signal `combat`. */
+export const useCombat = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.combat(campaignId), queryFn: () => getCombat(campaignId), enabled, refetchInterval: useLiveInterval(5_000), staleTime: 1_000 });
+
+/** Monstersammlung des Grimoires (nur DM), ohne Wertekästen. */
+export const useCreatures = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.creatures(campaignId), queryFn: () => getCreatures(campaignId), enabled });
+
+/** Ein Monster mit Wertekasten (nur DM). */
+export const useCreature = (campaignId: string, creatureId: string | null, enabled = true) =>
+    useQuery({ queryKey: queryKeys.creature(campaignId, creatureId ?? ''), queryFn: () => getCreature(campaignId, creatureId!), enabled: enabled && !!creatureId });
+
 /** Wer online ist und wo (Live-Präsenz). Neu geladen per Signal `presence`; ohne Live-Verbindung gibt es keine Präsenz. */
 export const useLivePresenceList = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.presence(campaignId), queryFn: () => getLivePresence(campaignId), enabled, refetchInterval: useLiveInterval(60_000), staleTime: 5_000 });
+/** Monster-Pakete (mitgeliefert, ändern sich nur mit einer neuen Backend-Version). */
+export const useCreaturePackages = () =>
+    useQuery({ queryKey: queryKeys.creaturePackages, queryFn: getCreaturePackages, staleTime: Infinity });
+
+export const useCreaturePackage = (key: string | null) =>
+    useQuery({ queryKey: queryKeys.creaturePackage(key ?? ''), queryFn: () => getCreaturePackage(key!), enabled: !!key, staleTime: Infinity });
+
+export const usePackageCreature = (key: string, creatureKey: string) =>
+    useQuery({ queryKey: queryKeys.packageCreature(key, creatureKey), queryFn: () => getPackageCreature(key, creatureKey), staleTime: Infinity });

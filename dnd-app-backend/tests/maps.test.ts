@@ -71,7 +71,7 @@ beforeEach(() => {
         [/UPDATE Campaigns SET mapSettings/, (p: unknown[]) => { settings = String(p[0]); return { affectedRows: 1 }; }],
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.campaignId = \?/, () => MAPS.map(m => ({ ...m, fog: fog && m.id === 'm1' ? 1 : 0, fogVersion: fog?.version ?? null }))],
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0]).map(m => ({ ...m, fog: fog && m.id === 'm1' ? 1 : 0, fogVersion: fog?.version ?? null }))],
-        [/SELECT mapId, type, x, y, refType, refId, creatorId FROM MapMarkers/, () => MARKERS.filter(k => k.mapId === 'm1' && k.visibility === 'all')],
+        [/SELECT mapId, type, x, y, refType, refId, creatorId, size FROM MapMarkers/, () => MARKERS.filter(k => k.mapId === 'm1' && k.visibility === 'all')],
         [/FROM MapFog WHERE mapId = \?/, () => (fog ? [fog] : [])],
         [/UPDATE MapFog SET mask = \?, version = \?/, (p: unknown[]) => { fog = { ...fog!, mask: String(p[0]), version: Number(p[1]), explored: p[2] as string | null, locked: p[3] as string | null }; return { affectedRows: 1 }; }],
         [/UPDATE MapFog SET renderedKey = \?/, (p: unknown[]) => { fog = { ...fog!, renderedKey: String(p[0]), renderedFor: String(p[1]) }; return { affectedRows: 1 }; }],
@@ -110,6 +110,22 @@ describe('Karten-Einstellungen', () => {
     it('Standard: keine Hervorhebung, Spieler dürfen Fahne und Fragezeichen', () => {
         expect(normalizeMapSettings(null)).toEqual({ highlightedMapId: null, playerStamps: ['flag', 'question'] });
         expect(normalizeMapSettings({ playerStamps: ['flag', 'gibtsnicht', 'flag'] }).playerStamps).toEqual(['flag']);
+    });
+});
+
+describe('Monsterfiguren', () => {
+    const url = '/api/campaigns/c1/maps/m1/markers';
+    const body = { type: 'monster', x: 0.5, y: 0.5, ref: { type: 'monster', id: 'mon1' }, size: 'large' };
+
+    it('nur der DM, nur mit Eintrag aus dem Bestiarium, mit Größe', async () => {
+        grimoire.on(/SELECT id FROM Monsters WHERE id = \? AND campaignId = \?/, (p: unknown[]) => (p[0] === 'mon1' ? [{ id: 'mon1' }] : []));
+        expect((await request(app).post(url).set('Authorization', tokenFor('player')).send(body)).status).toBe(403);
+        expect((await request(app).post(url).set('Authorization', tokenFor('dm', 'dm')).send({ ...body, ref: null })).status).toBe(400);
+        expect((await request(app).post(url).set('Authorization', tokenFor('dm', 'dm')).send({ ...body, ref: { type: 'monster', id: 'weg' } })).status).toBe(400);
+        await request(app).post(url).set('Authorization', tokenFor('dm', 'dm')).send(body);
+        const insert = grimoire.callsMatching(/INSERT INTO MapMarkers/).at(-1)!;
+        expect(insert.params).toContain('large');
+        expect(insert.sql.match(/\?/g)!.length).toBe(insert.params.length);
     });
 });
 

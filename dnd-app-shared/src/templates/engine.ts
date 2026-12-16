@@ -12,7 +12,7 @@ import {
     BLOCK_TYPES, BODY_SIZES, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, parseIcon, TEMPLATE_ICON_MAX,
     type AdvancementStep, type BodySize, type MovementMode, type CatalogChoice, type CatalogEntry, type FeatureEffect, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
     type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
-    type TemplateList, type TemplateValue,
+    type TemplateList, type TemplateTurnAction, type TemplateValue,
 } from './types';
 
 // ============================================================================= Hilfen
@@ -177,6 +177,42 @@ export function characterMovement(template: GameTemplate, data: CharacterData, v
         if (speed > 0) result.push({ mode: m.mode, value: m.value, speed, active: on.has(m.mode) });
     }
     return result;
+}
+
+/** Schlüssel für „hat sich bewegt“, wenn die Karte keinen Maßstab hat (sonst misst die App den Weg). */
+export const TURN_MOVE = 'move';
+
+const DEFAULT_TURN_ACTIONS: TemplateTurnAction[] = [
+    { key: 'aktion', label: { de: 'Aktion', en: 'Action' }, icon: 'lucide:swords' },
+    { key: 'bonusaktion', label: { de: 'Bonusaktion', en: 'Bonus action' }, icon: 'lucide:sparkles' },
+    { key: 'reaktion', label: { de: 'Reaktion', en: 'Reaction' }, icon: 'lucide:shield', anytime: true },
+];
+const SPEED_KEYS = ['bewegung', 'geschwindigkeit', 'speed', 'movement'];
+
+/**
+ * Zug im Kampf laut Vorlage. Vorlagen ohne `combat` (ältere Versionen, eigene): Standard-Aktionen und als Strecke ein Wert namens
+ * `bewegung`/`speed`, aber nur, wenn seine Beschriftung die Einheit nennt („(m)“ oder „(ft)“).
+ */
+export function turnRulesOf(template: GameTemplate): { speed: { value: string; unit: 'm' | 'ft' } | null; actions: TemplateTurnAction[] } {
+    const { combat } = template;
+    if (combat) {
+        return { speed: combat.speed?.value ? { value: combat.speed.value, unit: combat.speed.unit === 'ft' ? 'ft' : 'm' } : null, actions: combat.actions ?? DEFAULT_TURN_ACTIONS };
+    }
+    let speed: { value: string; unit: 'm' | 'ft' } | null = null;
+    for (const v of template.values) {
+        if (!SPEED_KEYS.includes(v.key) || (v.type ?? 'number') !== 'number') continue;
+        const unit = /\((m|ft)\)/.exec(typeof v.label === 'string' ? v.label : Object.values(v.label ?? {}).join(' '))?.[1];
+        if (unit) { speed = { value: v.key, unit: unit as 'm' | 'ft' }; break; }
+    }
+    return { speed, actions: DEFAULT_TURN_ACTIONS };
+}
+
+/** Strecke je Zug: Wert der Vorlage, mit eingeschaltetem Fliegen/Schwimmen der höhere Wert. null = die Vorlage kennt keine. */
+export function characterSpeed(template: GameTemplate, data: CharacterData, values: Record<string, ComputedValue>): { distance: number; unit: 'm' | 'ft' } | null {
+    const { speed } = turnRulesOf(template);
+    if (!speed || !values[speed.value]) return null;
+    const active = characterMovement(template, data, values).filter(m => m.active).map(m => m.speed);
+    return { distance: Math.max(0, num(values[speed.value].value), ...active), unit: speed.unit };
 }
 
 /** Sichtweite des Charakters laut Vorlage (`body.sight`); null = die Vorlage legt keine fest. */
@@ -2171,6 +2207,15 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
         const def = idx.values.get(template.body.sight.value);
         if (!def || (def.type ?? 'number') !== 'number') error('body.sight', `"${template.body.sight.value}" must be a number value`);
     }
+    if (template.combat?.speed?.value) {
+        const def = idx.values.get(template.combat.speed.value);
+        if (!def || (def.type ?? 'number') !== 'number') error('combat.speed', `"${template.combat.speed.value}" must be a number value`);
+    }
+    uniqueIn(template.combat?.actions, 'combat.actions');
+    (template.combat?.actions ?? []).forEach((a, i) => {
+        if (a.key === TURN_MOVE) error(`combat.actions[${i}]`, `The key "${TURN_MOVE}" is reserved`);
+        checkIcon(a.icon, `combat.actions[${i}].icon`);
+    });
 
     const eventKeys = new Set((template.events ?? []).map(e => e.key));
     (template.resources ?? []).forEach((r, i) => {

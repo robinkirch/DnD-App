@@ -97,6 +97,14 @@ export const schemas = {
     MapDoor: named('MapDoor', shared.mapDoorResponseSchema),
     MapScene: named('MapScene', shared.mapSceneSchema),
     SoundState: named('SoundState', shared.soundStateSchema),
+    CombatState: named('CombatState', shared.combatStateSchema),
+    CreatureSummary: named('CreatureSummary', shared.creatureSummarySchema),
+    Creature: named('Creature', shared.creatureResponseSchema),
+    CreatureValues: named('CreatureValues', shared.creatureValuesSchema),
+    CreaturePackageSummary: named('CreaturePackageSummary', shared.creaturePackageSummarySchema),
+    CreaturePackageContent: named('CreaturePackageContent', shared.creaturePackageContentSchema),
+    CreatureImportResult: named('CreatureImportResult', shared.creatureImportResultSchema),
+    CreatureRevealed: named('CreatureRevealed', shared.creatureRevealResponseSchema),
     LivePresence: named('LivePresence', shared.livePresenceResponseSchema),
 };
 

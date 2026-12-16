@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
 import { Armchair, DoorClosed, DoorOpen, EyeOff, Lock, LockOpen, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { DEFAULT_FACING, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, gridCell, mapDistance, pointInPolygon, type MapFogMode, type MapDoorState, type MapGrid, type MapScale, type MapShape } from '@tavern/shared';
+import { DEFAULT_FACING, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, gridCell, isTokenMarker, mapDistance, tokenScale, pointInPolygon, type MapFogMode, type MapDoorState, type MapGrid, type MapScale, type MapShape } from '@tavern/shared';
 import type { MapDoor, MapMarker, MapStroke } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
 import { cn } from '@/lib/utils';
+import { TokenConditions, useConditionName } from '@/components/combat/condition-badges';
 import { MarkerIcon, PlayerToken } from './stamps';
 import { FogLayer, type FogState } from './map-fog';
 import { PlayerDimLayer, PlayerFogLayer, type PlayerFog } from './player-fog';
@@ -24,7 +25,12 @@ export interface MapCanvasHandle {
     center: () => { x: number; y: number };
     /** Aktuelle Stempelgröße in Bildschirm-Pixeln. */
     stampPx: () => number;
+    /** Punkt (0–1) in die Mitte holen, falls er gerade nicht im freien Bereich zu sehen ist. */
+    reveal: (point: { x: number; y: number }) => void;
 }
+
+/** Kampf: wer dran ist (leuchtender Ring), wer besiegt ist (grau mit Kreuz), Zustände (Abzeichen am Rand), abweichender Name („Goblin 2“). */
+export interface TokenMark { current: boolean; defeated: boolean; conditions: string[]; name?: string }
 
 /** Muster-Figur zum Einstellen der Stempelgröße: linke obere Ecke (0–1) und Größe als Anteil der Kartenbreite. */
 export interface StampSample { x: number; y: number; size: number }
@@ -84,7 +90,7 @@ export interface MarkerSelector { username: string; name: string; image?: string
  * bewegt nur über die eine Transformation der Karte, damit nichts ruckelt; hell/dunkel über `data-tavern`.
  * Für eine andere Karte einen neuen `key` setzen. Ein neues Bild allein (Nebel geändert) lässt Zoom und Ausschnitt stehen.
  */
-export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSelectMany, doors, doorMode, onDoor, onMove, onRotate, onDragging, movingIds, selectedBy, strokes = [], tool = 'move', pen, onDraw, onShape, onErase,
+export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSelectMany, doors, doorMode, onDoor, onMove, onRotate, onDragging, movingIds, selectedBy, marks, menu, strokes = [], tool = 'move', pen, onDraw, onShape, onErase,
     selectedStrokeId = null, onSelectStroke, onStrokeMove, onStrokeLock, canLockStroke, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, dim, vision = false, sight, fogBrush = 0.08, onFog, scale = null, grid = null, overlay, table: tableInsets, sheet, sides, className, ref }: {
     imageUrl: string | null;
     markers: MapMarker[];
@@ -108,6 +114,9 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
     movingIds?: ReadonlySet<string>;
     /** Wer welche Markierung gerade ausgewählt hat (ohne den Betrachter). */
     selectedBy?: ReadonlyMap<string, MarkerSelector[]>;
+    marks?: ReadonlyMap<string, TokenMark>;
+    /** Menü an einer Markierung (z. B. Kampf: Schaden, Zustände); verschwindet, solange gezogen wird. */
+    menu?: { markerId: string; node: ReactNode } | null;
     strokes?: MapStroke[];
     tool?: MapTool;
     pen?: PenSettings;
@@ -148,6 +157,7 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
     ref?: Ref<MapCanvasHandle>;
 }) {
     const { t } = useI18n();
+    const conditionName = useConditionName();
     const viewport = useRef<HTMLDivElement>(null);
     const [aspect, setAspect] = useState(10 / 7);
     // Zuerst die Karte: das große Tischbild lädt erst, wenn das Kartenbild da ist (spätestens nach ein paar Sekunden)
@@ -260,7 +270,14 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
             return { x: clamp01(p.x), y: clamp01(p.y) };
         },
         stampPx: () => iconPx,
-    }), [toMap, iconPx, midX, midY]);
+        reveal: point => {
+            const x = view.x + point.x * world.w * view.z;
+            const y = view.y + point.y * world.h * view.z;
+            if (!world.w || (x >= pad.left && x <= size.w - pad.right && y >= pad.top && y <= size.h - pad.bottom)) return;
+            touched.current = true;
+            setView(v => clampView({ z: v.z, x: midX - point.x * world.w * v.z, y: midY - point.y * world.h * v.z }));
+        },
+    }), [toMap, iconPx, midX, midY, view, world.w, world.h, size.w, size.h, pad.left, pad.right, pad.top, pad.bottom, clampView]);
 
     const zoomAt = useCallback((factor: number, px?: number, py?: number) => {
         touched.current = true;
@@ -277,6 +294,8 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
         const el = viewport.current;
         if (!el) return;
         const onWheel = (event: WheelEvent) => {
+            // Im Menü an der Markierung scrollt das Rad das Menü
+            if ((event.target as HTMLElement).closest('[data-map-menu]')) return;
             event.preventDefault();
             const rect = el.getBoundingClientRect();
             zoomAt(Math.exp(-event.deltaY * 0.0015), event.clientX - rect.left, event.clientY - rect.top);
@@ -763,27 +782,38 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
                 {markers.map(marker => {
                     const pos = dragPos?.[marker.id] ?? marker;
                     // Spielerfiguren stehen mittig auf dem Punkt, Stempel stecken mit der Spitze darin
-                    const centered = marker.type === 'player' || marker.type === 'icon';
+                    const centered = isTokenMarker(marker.type) || marker.type === 'icon';
+                    const px = iconPx * tokenScale(marker.size);
+                    const mark = marks?.get(marker.id);
+                    const label = mark?.name ?? marker.label;
+                    const conditions = (mark?.conditions ?? []).map(conditionName).join(', ');
+                    // Ausgewählt (auch per Antippen) stehen die Zustände als Text unter dem Namen; im Menü des DM stehen sie ohnehin
+                    const conditionText = selected.has(marker.id) && menu?.markerId !== marker.id ? conditions : '';
                     const active = selected.has(marker.id) || !!dragPos?.[marker.id];
                     const fontSize = active ? Math.max(12, labelPx) : labelPx;
                     const remote = !!movingIds?.has(marker.id) && !dragPos?.[marker.id];
                     const facing = turning?.id === marker.id ? turning.facing : marker.facing ?? DEFAULT_FACING;
                     const looks = vision && marker.type === 'player';
                     const selectors = selectedBy?.get(marker.id) ?? [];
-                    const half = centered ? iconPx / 2 : 0;
-                    const badge = Math.max(14, Math.min(26, iconPx * 0.42));
+                    const half = centered ? px / 2 : 0;
+                    const badge = Math.max(14, Math.min(26, px * 0.42));
                     return (
                         <div key={marker.id} className="absolute h-0 w-0 origin-top-left" data-remote-drag={remote ? 'true' : undefined}
                             style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: playerFog ? (marker.underFog ? 2 : 5) : active || remote ? 5 : 2, transition: remote ? 'left 120ms linear, top 120ms linear' : undefined }}>
+                            {mark?.current && (
+                                <span aria-hidden className="cb-turn-ring" data-testid="map-turn-ring" style={{ width: px * 1.55, height: px * 1.55, left: -px * 0.775, top: -px * 0.775 - (centered ? 0 : px / 2) }} />
+                            )}
                             <button
                                 type="button"
                                 data-marker
+                                data-turn={mark?.current ? 'current' : undefined}
+                                data-defeated={mark?.defeated || undefined}
                                 data-testid="map-marker"
                                 data-marker-type={marker.type}
                                 data-marker-label={marker.label ?? ''}
                                 data-visibility={marker.visibility}
-                                title={marker.label ?? undefined}
-                                aria-label={marker.label || t(`stamp_${marker.type}` as 'stamp_flag')}
+                                title={[label, conditions].filter(Boolean).join(' · ') || undefined}
+                                aria-label={[label || t(`stamp_${marker.type}` as 'stamp_flag'), conditions].filter(Boolean).join(', ')}
                                 onPointerDown={e => onMarkerDown(e, marker)}
                                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onSelect(marker.id); }}
                                 className={cn(
@@ -796,15 +826,21 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
                                     marker.visibility === 'dm' && 'opacity-80',
                                 )}
                             >
-                                <MarkerIcon marker={marker} size={iconPx} />
+                                <span className={cn('block', mark?.defeated && 'opacity-80 brightness-75 grayscale')}><MarkerIcon marker={marker} size={px} /></span>
+                                {mark?.defeated && <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute inset-0 h-full w-full" fill="none" stroke="#e0503c" strokeWidth={2.8} strokeLinecap="round"><path d="M5 5l14 14M19 5 5 19" /></svg>}
+                                {!!mark?.conditions.length && (
+                                    <span className="absolute" style={{ left: stampSize ? 0 : 2, top: stampSize ? 0 : 2, width: px, height: px }} data-testid="map-conditions">
+                                        <TokenConditions conditions={mark.conditions} size={px} />
+                                    </span>
+                                )}
                             </button>
                             {looks && (
                                 <div aria-hidden className="pointer-events-none absolute left-0 top-0 h-0 w-0" data-testid="map-facing" data-facing={Math.round(facing)}
                                     style={{ transform: `rotate(${facing}deg)` }}>
                                     <span className="absolute block" style={{
-                                        left: iconPx / 2 + 1, top: -Math.max(5, iconPx * 0.16), width: 0, height: 0,
-                                        borderTop: `${Math.max(5, iconPx * 0.16)}px solid transparent`, borderBottom: `${Math.max(5, iconPx * 0.16)}px solid transparent`,
-                                        borderLeft: `${Math.max(7, iconPx * 0.24)}px solid #ffd34d`, filter: 'drop-shadow(0 0 1px rgba(0,0,0,.8))',
+                                        left: px / 2 + 1, top: -Math.max(5, px * 0.16), width: 0, height: 0,
+                                        borderTop: `${Math.max(5, px * 0.16)}px solid transparent`, borderBottom: `${Math.max(5, px * 0.16)}px solid transparent`,
+                                        borderLeft: `${Math.max(7, px * 0.24)}px solid #ffd34d`, filter: 'drop-shadow(0 0 1px rgba(0,0,0,.8))',
                                     }} />
                                 </div>
                             )}
@@ -813,21 +849,21 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
                                     <span role="slider" aria-label={t('Turn view direction')} aria-valuenow={Math.round(facing)} tabIndex={-1} data-marker data-testid="map-rotate-handle"
                                         onPointerDown={e => onRotateDown(e, marker)}
                                         className="absolute h-4 w-4 cursor-grab rounded-full border-2 border-white bg-[#d89b1d] shadow"
-                                        style={{ left: iconPx / 2 + Math.max(10, iconPx * 0.3) - 8, top: -8 }} />
+                                        style={{ left: px / 2 + Math.max(10, px * 0.3) - 8, top: -8 }} />
                                 </div>
                             )}
                             {selectors.length > 0 && (
                                 <div className="pointer-events-none absolute flex -space-x-1.5" data-testid="map-selected-by" data-usernames={selectors.map(p => p.username).join(',')}
-                                    style={{ left: (centered ? iconPx / 2 : iconPx / 2) - badge * 0.55, top: (centered ? -half : -iconPx) - badge * 0.45 }}
+                                    style={{ left: (centered ? px / 2 : px / 2) - badge * 0.55, top: (centered ? -half : -px) - badge * 0.45 }}
                                     title={selectors.map(p => p.name).join(', ')}>
                                     {selectors.slice(0, 3).map(p => <PlayerToken key={p.username} name={p.name} image={p.image} color={p.color} size={badge} />)}
                                 </div>
                             )}
-                            {marker.label && fontSize >= 7 && (
-                                <span style={{ top: (centered ? iconPx / 2 : 0) + Math.min(4, fontSize * 0.3), fontSize }} className={cn(
-                                    'pointer-events-none absolute left-0 -translate-x-1/2 whitespace-nowrap rounded px-[.45em] font-semibold italic leading-[1.5] shadow-sm',
+                            {(label || conditionText) && fontSize >= 7 && (
+                                <span style={{ top: (centered ? px / 2 : 0) + Math.min(4, fontSize * 0.3), fontSize }} className={cn(
+                                    'pointer-events-none absolute left-0 -translate-x-1/2 whitespace-nowrap rounded px-[.45em] text-center font-semibold italic leading-[1.5] shadow-sm',
                                     marker.visibility === 'dm' ? 'bg-[#3a0b14]/90 text-[#f3d9a8]' : 'bg-[#f4e8cb]/90 text-[#2b1d12]',
-                                )}>{marker.label}</span>
+                                )}>{label}{conditionText && <span className="block text-[.86em] not-italic" data-testid="map-condition-names">{conditionText}</span>}</span>
                             )}
                         </div>
                     );
@@ -904,6 +940,36 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
                 );
             })()}
 
+            {menu && !dragPos && world.w > 0 && (() => {
+                const marker = markers.find(m => m.id === menu.markerId);
+                if (!marker) return null;
+                const x = view.x + marker.x * world.w * view.z;
+                const y = view.y + marker.y * world.h * view.z;
+                if (x < 0 || x > size.w || y < 0 || y > size.h) return null;
+                const px = iconPx * tokenScale(marker.size);
+                const centered = isTokenMarker(marker.type) || marker.type === 'icon';
+                // Dorthin, wo mehr Platz ist: unter die Beschriftung oder über die Figur
+                const under = y + (centered ? px / 2 : 0) + labelPx * 1.8 + 8;
+                const over = y - (centered ? px / 2 : px) - 12;
+                const below = size.h - under >= Math.min(420, over - pad.top);
+                const width = Math.min(312, size.w - 16);
+                // Breit genug: neben die Figur, damit sie zu sehen bleibt (rechts, sonst links)
+                if (size.w >= 700) {
+                    const gap = Math.max(px / 2, 24) + 18;
+                    const left = x + gap + width + 56 <= size.w ? x + gap : x - gap - width;
+                    const top = Math.max(Math.min(pad.top, y) + 8, Math.min(y - 90, size.h - 430));
+                    return <div className="absolute z-30 overflow-y-auto" data-map-control data-map-menu onPointerDown={e => e.stopPropagation()}
+                        style={{ width, left: Math.max(8, left), top, maxHeight: size.h - top - 8 }}>{menu.node}</div>;
+                }
+                return (
+                    <div className="absolute z-30 overflow-y-auto" data-map-control data-map-menu onPointerDown={e => e.stopPropagation()}
+                        style={{
+                            width, left: Math.min(size.w - width - 8, Math.max(8, x - width / 2)), maxHeight: Math.max(140, below ? size.h - under - 8 : over - pad.top - 8),
+                            ...(below ? { top: under } : { bottom: size.h - over }),
+                        }}>{menu.node}</div>
+                );
+            })()}
+
             {shapeDraft && pen && world.w > 0 && (() => {
                 const size = shapeSize(shapeDraft.shape, shapeDraft.points, pen.breadth, scale);
                 if (!size || !scale) return null;
@@ -922,7 +988,8 @@ export function MapCanvas({ imageUrl, markers, selectedIds = [], onSelect, onSel
                     style={{ width: fogBrush * world.w * view.z, height: fogBrush * world.w * view.z }} />
             )}
 
-            <div className="absolute right-2 top-2 z-10 flex flex-col gap-1" data-map-control>
+            {/* Unter dem Balken (--ct) läge die Leiste hinter der Lasche „Würfelprotokoll“ → dort weiter nach innen */}
+            <div className="absolute right-2 top-2 z-10 flex flex-col gap-1" style={{ top: 'calc(.5rem + var(--ct, 0px))', right: 'calc(.5rem + min(var(--ct, 0px), 2.5rem))' }} data-map-control>
                 <ZoomButton label={t('Zoom in')} onClick={() => zoomAt(1.4)}><Plus className="h-4 w-4" /></ZoomButton>
                 <ZoomButton label={t('Zoom out')} onClick={() => zoomAt(1 / 1.4)}><Minus className="h-4 w-4" /></ZoomButton>
                 <ZoomButton label={t('Show whole map')} onClick={() => { touched.current = false; setView(home()); }}><RotateCcw className="h-4 w-4" /></ZoomButton>

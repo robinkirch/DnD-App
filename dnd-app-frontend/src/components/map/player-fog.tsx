@@ -143,13 +143,13 @@ export function FogStylePanel({ style, image, onSave }: { style: FogStyle; image
             <input type="range" min={min} max={max} value={key === 'softness' ? Math.round(draft.softness * 100) : draft[key]} style={{ background }}
                 // Farbton soll auch wirken, wenn der Nebel noch grau ist
                 onChange={e => { const value = Number(e.target.value); change(key === 'softness' ? { softness: value / 100 } : key === 'hue' && s < 15 ? { hue: value, saturation: 45 } : { [key]: value }); }}
-                className={background ? 'h-3 w-40 appearance-none rounded-full border accent-white [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:bg-white' : 'w-40 accent-primary'}
+                className={background ? 'h-3 w-40 shrink-0 appearance-none rounded-full border accent-white [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:bg-white' : 'w-40 shrink-0 accent-primary'}
                 data-testid={`fog-style-${key}`} />
         </label>
     );
 
     return (
-        <div className="grid w-full gap-4 border-t pt-3 text-sm sm:grid-cols-2" data-testid="fog-style-panel">
+        <div className="grid w-full gap-3 border-t pt-3 text-sm" data-testid="fog-style-panel">
             <div className="space-y-2">
                 {slider('hue', t('Hue'), 0, 360, `linear-gradient(90deg, ${[0, 60, 120, 180, 240, 300, 360].map(h => `hsl(${h}, 70%, 50%)`).join(', ')})`)}
                 {slider('saturation', t('Saturation'), 0, 100, `linear-gradient(90deg, hsl(${hue}, 0%, ${l}%), hsl(${hue}, 100%, ${l}%))`)}
@@ -157,11 +157,11 @@ export function FogStylePanel({ style, image, onSave }: { style: FogStyle; image
                 {slider('softness', t('Soft edge'), 20, 100)}
                 <label className="flex items-center justify-between gap-3">
                     {t('Drifts')}
-                    <select value={draft.direction} onChange={e => change({ direction: Number(e.target.value) as FogStyle['direction'] })} className="h-8 w-40 rounded-md border bg-background px-2" data-testid="fog-style-direction">
+                    <select value={draft.direction} onChange={e => change({ direction: Number(e.target.value) as FogStyle['direction'] })} className="h-8 w-40 shrink-0 rounded-md border bg-background px-2" data-testid="fog-style-direction">
                         {FOG_DIRECTIONS.map(d => <option key={d} value={d}>{t(`fog_direction_${d}`)}</option>)}
                     </select>
                 </label>
-                <button type="button" onClick={() => change(DEFAULT_FOG_STYLE)} className="h-8 rounded-md border px-2 hover:border-primary" data-testid="fog-style-reset">{t('Reset to default grey')}</button>
+                <button type="button" onClick={() => change(DEFAULT_FOG_STYLE)} className="min-h-8 w-full rounded-md border px-2 py-1 hover:border-primary" data-testid="fog-style-reset">{t('Reset to default grey')}</button>
             </div>
             <figure className="space-y-1">
                 <div className="relative aspect-[2/1] w-full overflow-hidden rounded-md bg-[#b9a983] bg-cover bg-center" style={image ? { backgroundImage: `url("${image}")` } : undefined}>

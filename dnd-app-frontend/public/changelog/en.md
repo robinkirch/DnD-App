@@ -5,6 +5,32 @@
   Keep the same versions as de.md.
 -->
 
+## 1.73.0 – 2026-12-16
+
+### New
+- **New tool bar at the map:** All tools now sit in a narrow bar on the left. A click opens only what you need right now: figures and symbols, pen, areas, eraser, fog or sound. On phones the bar sits above the map.
+- **Everything at hand during combat:** Players can keep drawing and placing areas. The game master adds monsters, players or symbols at any time and decides for each new figure whether it joins the fight or just stands there. Click a figure to take it out of the fight or off the map.
+- **Symbols for monsters without a picture:** Instead of the first letter, the figure shows a matching symbol, such as a dragon head, a spider or a wolf. Your own picture in the entry still comes first, and an alias gives nothing away through the symbol either.
+- **Monster package for D&D 5e (game master):** The monster collection now has "Import monster package" with 330 ready-made monsters and animals, from the wolf to the tarrasque. The texts are in German, distances in meters. Attacks, damage and saving throws are rolled with one click as usual.
+- **Pick what you need:** Search by German or English name, filter by type and challenge rating, and look at the stat block first. Monsters you already have are marked and stay as they are.
+- Images are not included. Tokens show a symbol until you upload an image in the entry.
+
+## 1.71.0 – 2026-12-15
+
+### New
+- **Combat on the map:** The game master clicks "Start combat", selects the figures on the map and gives each one a side (party, foes, others). Then everyone rolls **initiative**: players roll themselves with the bonus from their character sheet, foes can be rolled right away and hidden.
+- **Order and rounds (game master):** A board next to the map lists everyone with initiative, hit points and conditions. "Next turn" moves on, one step back works too, and new figures can join at any time.
+- **Order for players:** Signs above the map show everyone's picture and initiative. Whoever's turn it is appears larger, a pennant marks the next round. Foes in the fog are called "Unknown", and instead of numbers you only see how badly someone is hurt. On your turn, "It's your turn!" appears together with the "End turn" button.
+- **"Your turn" bar:** At the bottom of the map you see whose turn it is, how far the figure has moved this turn (for example "6 / 9 m") and whether action, bonus action and reaction are still free. The app measures the distance by itself when the figure is moved during its turn (the map needs a scale for that); tick off actions with a click. A reaction can also be used on the turns of others. On your next turn everything is free again. The game template defines which actions there are.
+- **Conditions at a glance:** If a figure is poisoned, prone or stunned during a fight, it wears a small round symbol on its edge. The same symbol appears in the turn order. Point at it with the mouse or click the figure to see the name.
+- **Menu at the figure (game master):** Click a figure during combat for damage and healing, conditions, hiding, side, size, changing initiative or taking it out of the fight. Damage to players goes straight to their character sheet.
+- **Monster collection (game master):** Monsters with picture, size, hit points, attacks and your own notes, visible only to the game master and usable in every campaign with the same grimoire. Open it from the bestiary or next to the map. Existing bestiary entries can be copied into it.
+- **Paste stat blocks:** Copy a D&D 5e stat block and paste it; the app sorts in hit points, abilities, actions and everything else (2014 and 2024 editions, English and German, several at once too). Afterwards you roll attacks, damage and saving throws with one click, hidden if you like.
+- **Monster tokens:** The game master drags monsters from the collection beside the map straight onto it, as often as needed. In combat a click opens the stat block in a window, and hit points can be fixed or rolled. Sizes from tiny to gargantuan also work for player tokens.
+- **What players see of monsters:** only picture and name, or an alias such as "Hooded figure" if you like. "Make known to the players" adds a monster to the bestiary, without its values.
+- **Quick figure:** For guards or wolves on the fly, a name and hit points are enough.
+- **Notice while a fight is on:** If you are elsewhere in the campaign, a button at the bottom takes you to the map.
+
 ## 1.67.5 – 2026-12-14
 
 ### New

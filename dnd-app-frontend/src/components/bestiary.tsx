@@ -10,7 +10,8 @@ import { deleteMonster, saveMonster } from '@/lib/data-service';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
 import { PageHead } from './character/sheet-art';
-import { Swords, PlusCircle, Trash2, Pencil } from 'lucide-react';
+import { Swords, PlusCircle, Trash2, Pencil, Skull } from 'lucide-react';
+import { CreatureLibrary } from '@/components/creatures/creature-library';
 import { MonsterFormDialog } from './dialogs/monster-form-dialog';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import Image from 'next/image';
@@ -34,10 +35,12 @@ export function Bestiary({ campaign }: BestiaryProps) {
     const { t } = useI18n();
     const { toast } = useToast();
     // DM oder Spieler mit „Bestiarium bearbeiten“: auch fremde Einträge ändern/löschen
-    const canEditAll = isCampaignDm(campaign, user?.username)
+    const isDm = isCampaignDm(campaign, user?.username);
+    const canEditAll = isDm
         || (!!user && campaign.userPermissions?.[user.username]?.canEditBestiary === true);
 
     const [isFormOpen, setFormOpen] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
     const [editingMonster, setEditingMonster] = useState<Monster | null>(null);
     const [detailId, setDetailId] = useState<string | null>(null);
 
@@ -207,6 +210,7 @@ export function Bestiary({ campaign }: BestiaryProps) {
     return (
         <>
             {confirmDialog}
+            {isDm && <CreatureLibrary campaignId={campaign.id} open={libraryOpen} onOpenChange={setLibraryOpen} />}
             <MonsterFormDialog
                 isOpen={isFormOpen}
                 onOpenChange={setFormOpen}
@@ -216,7 +220,7 @@ export function Bestiary({ campaign }: BestiaryProps) {
             />
 
             <div>
-                <PageHead icon={Swords} title={t('Bestiary')}><Button className="cr-btn" onClick={() => handleOpenForm()}><PlusCircle className="h-4 w-4"/>{t('Add Creature')}</Button></PageHead>
+                <PageHead icon={Swords} title={t('Bestiary')}>{isDm && hasGrimoire && <Button className="cr-btn" onClick={() => setLibraryOpen(true)} data-testid="open-creature-library"><Skull className="h-4 w-4" />{t('Monster collection')}</Button>}<Button className="cr-btn" onClick={() => handleOpenForm()}><PlusCircle className="h-4 w-4"/>{t('Add Creature')}</Button></PageHead>
                 <ListToolbar
                     list={list}
                     placeholder={t('Search by name, description or location...')}

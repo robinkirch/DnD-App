@@ -19,6 +19,7 @@ import imagesRouter from './routes/images';
 import soundsRouter from './routes/sounds';
 import invitesRouter from './routes/invites';
 import templatesRouter from './routes/templates';
+import creaturePackagesRouter from './routes/creaturePackages';
 import itemPackagesRouter from './routes/itemPackages';
 import { healthStream } from './routes/healthStream';
 
@@ -49,7 +50,7 @@ const IMAGE_UPLOAD_ROUTES = [
     /^\/api\/me\/?$/,
     /^\/api\/auth\/register$/,
     /^\/api\/campaigns(\/[^/]+)?\/?$/,
-    /^\/api\/campaigns\/[^/]+\/(notes|monsters|maps)(\/[^/]+)?\/?$/,
+    /^\/api\/campaigns\/[^/]+\/(notes|monsters|maps|creatures)(\/[^/]+)?\/?$/,
     /^\/api\/grimoires\/[^/]+\/recipes(\/[^/]+)?\/?$/,
     // Spielvorlagen (JSON-Import mit Zauberlisten)
     /^\/api\/templates(\/[^/]+(\/draft)?)?\/?$/,
@@ -110,6 +111,7 @@ app.use('/api/invites', authenticateToken, invitesRouter);
 app.use('/api/grimoires', authenticateToken, grimoiresRouter);
 app.use('/api/templates', authenticateToken, templatesRouter);
 app.use('/api/item-packages', authenticateToken, itemPackagesRouter);
+app.use('/api/creature-packages', authenticateToken, creaturePackagesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

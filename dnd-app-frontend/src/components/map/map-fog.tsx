@@ -238,8 +238,7 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
 }) {
     const { t } = useI18n();
     const [styling, setStyling] = useState(false);
-    const button = 'flex h-8 items-center gap-1.5 rounded-md border px-2 text-sm hover:border-primary';
-    const active = 'border-primary bg-primary text-primary-foreground';
+    const button = 'tr-btn !px-2 !text-[13px]';
     const brushes: { key: MapTool; label: string; hint: string; icon: React.ReactNode; testId: string }[] = [
         { key: 'fogReveal', label: t('Visible'), hint: t('Players see everything here, even without a token looking'), icon: <Sun className="h-4 w-4" />, testId: 'map-fog-reveal' },
         { key: 'fogExplore', label: t('Explored'), hint: t('Players see the map here, but no markers'), icon: <Footprints className="h-4 w-4" />, testId: 'map-fog-explore' },
@@ -247,37 +246,36 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
         { key: 'fogLock', label: t('Locked area'), hint: t('Stays fog, even when a token looks at it'), icon: <Lock className="h-4 w-4" />, testId: 'map-fog-lock' },
     ];
     return (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-2 py-1.5" role="toolbar" aria-label={t('Fog of war')} data-testid="map-fog-toolbar" data-tour="map-fog">
-            <button type="button" onClick={onToggle} aria-pressed={enabled} className={cn(button, enabled && active)} data-testid="map-fog-toggle">
-                <CloudFog className="h-4 w-4" />{t('Fog of war')}
+        <div className="flex flex-col gap-2.5" data-testid="map-fog-toolbar">
+            <button type="button" onClick={onToggle} aria-pressed={enabled} className={button} data-testid="map-fog-toggle">
+                <CloudFog className="h-4 w-4" />{enabled ? t('Fog is on') : t('Turn on fog')}
             </button>
             {enabled && (
                 <>
+                    <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('Brush')}>
                     {brushes.filter(b => b.key !== 'fogLock' || vision?.enabled || tool === 'fogLock').map(b => (
-                        <button key={b.key} type="button" onClick={() => onTool(b.key)} aria-pressed={tool === b.key} className={cn(button, tool === b.key && active)} data-testid={b.testId} title={b.hint}>
+                        <button key={b.key} type="button" onClick={() => onTool(b.key)} aria-pressed={tool === b.key} className={button} data-testid={b.testId} title={b.hint}>
                             {b.icon}{b.label}
                         </button>
                     ))}
-                    <label className="flex items-center gap-2 text-sm">
-                        {t('Brush')}
-                        <input type="range" min={1} max={40} step={1} value={Math.round(brush * 100)} onChange={e => onBrush(Number(e.target.value) / 100)} className="w-24 accent-primary" data-testid="map-fog-brush" />
+                    </div>
+                    <label className="flex items-center gap-2 font-semibold">
+                        {t('Brush size')}
+                        <input type="range" min={1} max={40} step={1} value={Math.round(brush * 100)} onChange={e => onBrush(Number(e.target.value) / 100)} className="min-w-0 flex-1 accent-primary" data-testid="map-fog-brush" />
                     </label>
-                    <button type="button" onClick={() => setStyling(open => !open)} aria-expanded={styling} className={cn(button, styling && 'border-primary')} data-testid="map-fog-style">
-                        <Palette className="h-4 w-4" />{t('Appearance')}
-                    </button>
-                    <div className="ml-auto flex gap-1">
+                    <div className="grid grid-cols-2 gap-1.5">
                         <button type="button" onClick={() => onAll('reveal')} className={button} data-testid="map-fog-reveal-all"><SquareDashed className="h-4 w-4" />{t('Reveal all')}</button>
                         <button type="button" onClick={() => onAll('cover')} className={button} data-testid="map-fog-cover-all"><Square className="h-4 w-4 fill-current" />{t('Cover all')}</button>
                     </div>
                     {onVision && vision && (
-                        <div className="flex w-full flex-wrap items-center gap-2 border-t pt-1.5" data-testid="map-vision" data-tour="map-vision">
-                            <button type="button" onClick={() => onVision({ ...vision, enabled: !vision.enabled })} aria-pressed={vision.enabled} className={cn(button, vision.enabled && active)}
+                        <div className="flex w-full flex-wrap items-center gap-1.5 border-t pt-2.5" data-testid="map-vision">
+                            <button type="button" onClick={() => onVision({ ...vision, enabled: !vision.enabled })} aria-pressed={vision.enabled} className={cn(button, 'flex-1')}
                                 data-testid="map-vision-toggle" title={t('Player tokens reveal what they see: a cone ahead, a smaller circle around them. Walls from the map editor block the view.')}>
                                 <Eye className="h-4 w-4" />{t('Automatic sight')}
                             </button>
                             {vision.enabled && (
                                 <>
-                                    <button type="button" onClick={() => onShowSight?.(!showSight)} aria-pressed={showSight} className={cn(button, showSight && 'border-primary')} data-testid="map-vision-show">
+                                    <button type="button" onClick={() => onShowSight?.(!showSight)} aria-pressed={showSight} className={cn(button, 'flex-1')} data-testid="map-vision-show">
                                         <ScanEye className="h-4 w-4" />{t('Show sight')}
                                     </button>
                                     {players.length > 0 && <span className="text-xs text-muted-foreground">{t('Separate:')}</span>}
@@ -296,6 +294,9 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
                             )}
                         </div>
                     )}
+                    <button type="button" onClick={() => setStyling(open => !open)} aria-expanded={styling} className={button} data-testid="map-fog-style">
+                        <Palette className="h-4 w-4" />{t('Appearance')}
+                    </button>
                     {styling && <FogStylePanel style={style} image={image} onSave={onStyle} />}
                 </>
             )}

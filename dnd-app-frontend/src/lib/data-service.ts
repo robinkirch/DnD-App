@@ -3,9 +3,9 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { SoundState } from '@tavern/shared/schemas';
+import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState } from '@tavern/shared/schemas';
 import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterImportResponseSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
@@ -724,6 +724,101 @@ export async function updateSoundEmitter(campaignId: string, mapId: string, emit
 
 export async function deleteSoundEmitter(campaignId: string, mapId: string, emitterId: string): Promise<void> {
     await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}/sound-emitters/${enc(emitterId)}`));
+}
+
+// ----------------------------------------------------------------------------- Monstersammlung (nur DM)
+
+export async function getCreatures(campaignId: string): Promise<CreatureSummary[]> {
+    return (await api.get(campaignPath(campaignId, '/creatures'))).data;
+}
+
+export async function getCreature(campaignId: string, creatureId: string): Promise<Creature> {
+    return (await api.get(campaignPath(campaignId, `/creatures/${enc(creatureId)}`))).data;
+}
+
+export async function createCreature(campaignId: string, input: CreatureInput): Promise<Creature> {
+    return (await api.post(campaignPath(campaignId, '/creatures'), input)).data;
+}
+
+export async function updateCreature(campaignId: string, creatureId: string, input: CreatureInput): Promise<Creature> {
+    return (await api.put(campaignPath(campaignId, `/creatures/${enc(creatureId)}`), input)).data;
+}
+
+export async function deleteCreature(campaignId: string, creatureId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/creatures/${enc(creatureId)}`));
+}
+
+/** Eintrag des Bestiariums in die Sammlung kopieren. */
+export async function createCreatureFromMonster(campaignId: string, monsterId: string): Promise<Creature> {
+    return (await api.post(campaignPath(campaignId, '/creatures/from-monster'), { monsterId })).data;
+}
+
+/** Mitgelieferte Monster-Pakete (Kopfdaten). */
+export async function getCreaturePackages(): Promise<CreaturePackageSummary[]> {
+    return (await api.get('/creature-packages')).data;
+}
+
+/** Monster eines Pakets, ohne Wertekästen. */
+export async function getCreaturePackage(key: string): Promise<CreaturePackageContent> {
+    return (await api.get(`/creature-packages/${enc(key)}`)).data;
+}
+
+/** Wertekasten eines Monsters aus einem Paket (Vorschau). */
+export async function getPackageCreature(key: string, creatureKey: string): Promise<CreatureValues> {
+    return (await api.get(`/creature-packages/${enc(key)}/creatures/${enc(creatureKey)}`)).data;
+}
+
+export async function importCreaturePackage(campaignId: string, packageKey: string, creatureKeys: string[]): Promise<CreatureImportResult> {
+    return (await api.post(campaignPath(campaignId, '/creatures/import'), { packageKey, creatureKeys })).data;
+}
+
+/** Den Spielern bekannt machen: Eintrag im Bestiarium nur mit Name und Bild. */
+export async function revealCreature(campaignId: string, creatureId: string): Promise<{ monsterId: string; name: string }> {
+    return (await api.post(campaignPath(campaignId, `/creatures/${enc(creatureId)}/reveal`), {})).data;
+}
+
+// ----------------------------------------------------------------------------- Kampf (Antwort immer der ganze Stand für den Betrachter)
+
+export async function getCombat(campaignId: string): Promise<CombatState> {
+    return (await api.get(campaignPath(campaignId, '/combat'))).data;
+}
+
+export async function startCombat(campaignId: string, input: CombatStartInput): Promise<CombatState> {
+    return (await api.post(campaignPath(campaignId, '/combat'), input)).data;
+}
+
+export async function addCombatParticipants(campaignId: string, participants: CombatParticipantInput[], rollHitPoints = false): Promise<CombatState> {
+    return (await api.post(campaignPath(campaignId, '/combat/participants'), { participants, rollHitPoints })).data;
+}
+
+export async function updateCombatParticipant(campaignId: string, participantId: string, input: CombatParticipantUpdate): Promise<CombatState> {
+    return (await api.patch(campaignPath(campaignId, `/combat/participants/${enc(participantId)}`), input)).data;
+}
+
+export async function removeCombatParticipant(campaignId: string, participantId: string): Promise<CombatState> {
+    return (await api.delete(campaignPath(campaignId, `/combat/participants/${enc(participantId)}`))).data;
+}
+
+/** Initiative würfeln: Spieler einmal für sich, der DM für jeden (auch neu). */
+export async function rollCombatInitiative(campaignId: string, participantId: string): Promise<CombatState> {
+    return (await api.post(campaignPath(campaignId, `/combat/participants/${enc(participantId)}/roll`))).data;
+}
+
+export async function beginCombat(campaignId: string): Promise<CombatState> {
+    return (await api.post(campaignPath(campaignId, '/combat/begin'))).data;
+}
+
+/** Aktion abhaken oder den gemessenen Weg zurücksetzen. */
+export async function spendCombatAction(campaignId: string, participantId: string, input: CombatSpendInput): Promise<CombatState> {
+    return (await api.patch(campaignPath(campaignId, `/combat/participants/${enc(participantId)}/turn`), input)).data;
+}
+
+export async function moveCombatTurn(campaignId: string, input: CombatTurnInput): Promise<CombatState> {
+    return (await api.post(campaignPath(campaignId, '/combat/turn'), input)).data;
+}
+
+export async function endCombat(campaignId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, '/combat'));
 }
 
 export async function deleteMap(campaignId: string, mapId: string): Promise<void> {

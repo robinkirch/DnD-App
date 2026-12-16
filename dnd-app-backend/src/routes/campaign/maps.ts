@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import {
-    DEFAULT_FOG_STYLE, DOOR_REACH_FALLBACK, DOOR_REACH_M, FEET_PER_METER, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, ICON_STAMP, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, normalizeMapVision, refKey, segmentDistance, doorSamples, SIGHT_DRAG_INTERVAL_MS, SIGHT_DRAG_MAX_SPEED_FALLBACK, SIGHT_DRAG_MAX_SPEED_M,
-    type FogStyle, type MapScene, type MapSettings, type RefTarget, type RefType,
+creatureIcon, creatureIconForPlayers,     DEFAULT_FOG_STYLE, DOOR_REACH_FALLBACK, DOOR_REACH_M, FEET_PER_METER, MAX_MAPS_PER_CAMPAIGN, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, MONSTER_MARKER, ICON_STAMP, isTokenMarker, tokenScale, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, normalizeMapVision, refKey, segmentDistance, doorSamples, SIGHT_DRAG_INTERVAL_MS, SIGHT_DRAG_MAX_SPEED_FALLBACK, SIGHT_DRAG_MAX_SPEED_M,
+    type BodySize, type FogStyle, type MapScene, type MapSettings, type RefTarget, type RefType,
 } from '@tavern/shared';
 import {
     mapCreateSchema, mapDoorUpdateSchema, mapFogSchema, mapMarkerDragSchema, mapSelectSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapSceneSchema, mapSettingsSchema, mapStrokeEraseSchema, mapStrokeSchema, mapStrokeUpdateSchema, mapUpdateSchema, type z,
@@ -11,12 +11,14 @@ import { placeholders, withTransaction } from '../../db';
 import { customLogger, loadPeople, userRef } from '../../logService';
 import { HttpError, badRequest, forbidden, notFound } from '../../httpError';
 import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
+import { loadCreature, loadCreatures } from '../../services/creatures';
 import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFactory, processImageField, removeImage } from '../../services/images';
 import {
     applyFogLayers, changeFog, dimPng, ensureFog, exploreFog, fillFogLayers, fogAlpha, fogView, foggedImageKey, loadFog, playerFogPng, type FogState,
 } from '../../services/mapFog';
 import { clearDragPositions, dragPosition, mapSight, parseScene, setDragPosition, sightDistances, tokenSight, viewerPolygons } from '../../services/mapVision';
 import { resolveRefs } from '../../services/refs';
+import { countCombatMove, removeMarkerFromCombat } from '../../services/combat';
 import { documentedRouter } from '../../http/documentedRouter';
 import { publish, sendTransient } from '../../services/liveBus';
 import logger from '../../logger';
@@ -28,6 +30,7 @@ import { schemas } from '../../docs/openapi';
  * - Karten anlegen, ändern, verbergen, löschen, hervorheben und Spieler-Stempel festlegen: nur der DM.
  * - Markierungen: DM immer; Spieler mit erlaubtem Stempel, ändern nur eigene, nie „nur DM“-Sichtbarkeit.
  * - Spielerfiguren (`player`): nur der DM, mit Verweis auf einen Spieler der Kampagne (sonst 400).
+ * - Monsterfiguren (`monster`): nur der DM, mit Verweis auf einen Eintrag im Bestiarium der Kampagne (sonst 400).
  * - Verborgene Karten und „nur DM“-Markierungen gibt es für Spieler nicht (404 bzw. nicht in der Liste).
  * - Kriegsnebel (`services/mapFog.ts`): Spieler bekommen das Bild mit eingerechnetem Nebel. Darunter liegende Markierungen und
  *   Zeichnungen des DM fehlen für sie (Markierungen und Zeichnungen von Spielern bleiben sichtbar), ebenso ganz verdeckte Spielerfiguren, und stehen nicht im Protokoll.
@@ -51,10 +54,10 @@ async function saveSettings(ctx: CampaignContext, settings: MapSettings) {
     await ctx.pool.execute('UPDATE Campaigns SET mapSettings = ? WHERE id = ?', [JSON.stringify(settings), ctx.campaignId]);
 }
 
-interface MapRow { id: string; name: string; imageKey: string | null; hidden: number; sortOrder: number; fog: number; fogVersion: number | null; stampSize: number | null; vision?: unknown }
+export interface MapRow { id: string; name: string; imageKey: string | null; hidden: number; sortOrder: number; fog: number; fogVersion: number | null; stampSize: number | null; vision?: unknown }
 
 /** Karte dieser Kampagne; verborgene nur für den DM (sonst 404). */
-async function getMap(ctx: CampaignContext, mapId: string): Promise<MapRow> {
+export async function getMap(ctx: CampaignContext, mapId: string): Promise<MapRow> {
     const [rows]: any = await ctx.pool.execute(
         `SELECT m.id, m.name, m.imageKey, m.hidden, m.sortOrder, m.stampSize, m.fog, m.vision, f.version AS fogVersion
          FROM Maps m LEFT JOIN MapFog f ON f.mapId = m.id WHERE m.id = ? AND m.campaignId = ?`, [mapId, ctx.campaignId]);
@@ -71,7 +74,7 @@ const DEFAULT_TOKEN_RADIUS = 0.025;
  * die des DM nur im Sichtbaren (vom DM aufgedeckt oder in Sicht einer Figur; nicht im nur Erkundeten), Spielerfiguren nur,
  * solange ein Teil der Figur im Sichtbaren steht. `viewer: 'group'` = gemeinsame Sicht (für das Protokoll, das alle sehen).
  */
-async function fogRules(ctx: CampaignContext, map: Pick<MapRow, 'id' | 'imageKey' | 'fog' | 'fogVersion' | 'stampSize' | 'vision'>, viewer: 'self' | 'group' = 'self') {
+export async function fogRules(ctx: CampaignContext, map: Pick<MapRow, 'id' | 'imageKey' | 'fog' | 'fogVersion' | 'stampSize' | 'vision'>, viewer: 'self' | 'group' = 'self') {
     const alpha = map.fog ? await fogAlpha(ctx.pool, map) : null;
     const sight = alpha ? await mapSight(ctx, map, alpha.width / alpha.height) : null;
     const polygons = sight ? viewerPolygons(sight, viewer === 'group' ? 'group' : { username: ctx.username, isDm: ctx.isDm }) : [];
@@ -81,8 +84,8 @@ async function fogRules(ctx: CampaignContext, map: Pick<MapRow, 'id' | 'imageKey
     const radius = map.stampSize ? Number(map.stampSize) / 2 : DEFAULT_TOKEN_RADIUS;
     const playerMade = (marker: { type: string; creatorId?: string | null }) =>
         marker.type !== PLAYER_MARKER && !!dmId && !!marker.creatorId && marker.creatorId !== dmId;
-    const sees = (marker: { type: string; x: number; y: number; creatorId?: string | null }) =>
-        !map.fog || playerMade(marker) || view.visible(Number(marker.x), Number(marker.y), marker.type === PLAYER_MARKER ? radius : 0);
+    const sees = (marker: { type: string; x: number; y: number; creatorId?: string | null; size?: string | null }) =>
+        !map.fog || playerMade(marker) || view.visible(Number(marker.x), Number(marker.y), isTokenMarker(marker.type) ? radius * tokenScale(marker.size as BodySize | null) : 0);
     return { sees, playerMade, view, sight, polygons };
 }
 
@@ -146,7 +149,7 @@ async function listMaps(req: Request, ctx: CampaignContext) {
     if (fogged.length > 0) {
         const ids = fogged.map(row => row.id);
         const [markerRows]: any = await ctx.pool.execute(
-            `SELECT mapId, type, x, y, refType, refId, creatorId FROM MapMarkers WHERE visibility = 'all' AND mapId IN (${placeholders(ids)})`, ids);
+            `SELECT mapId, type, x, y, refType, refId, creatorId, size FROM MapMarkers WHERE visibility = 'all' AND mapId IN (${placeholders(ids)})`, ids);
         for (const row of fogged) {
             const { sees, sight } = await fogRules(ctx, row);
             if (sight?.key) sightKeys.set(row.id, sight.key);
@@ -211,7 +214,8 @@ const markerName = (marker: { label?: string | null; type: string }) => `"${mark
 
 /** Verweis einer Markierung als Protokoll-Platzhalter (Rechte prüft der Abruf je Betrachter); Questbretter als Name. */
 async function refLogText(ctx: CampaignContext, refType: string | null | undefined, refId: string | null | undefined): Promise<string | null> {
-    if (!refType || !refId) return null;
+    // Monstersammlung: Das Protokoll sehen alle, der echte Name bleibt beim DM
+    if (!refType || !refId || refType === 'creature') return null;
     if (refType === 'questboard') {
         const [rows]: any = await ctx.pool.execute('SELECT cityName FROM QuestBoards WHERE id = ? AND campaignId = ?', [refId, ctx.campaignId]);
         return rows[0] ? `questboard "${rows[0].cityName}"` : null;
@@ -245,7 +249,7 @@ function freeToMove(marker: { type: string; playersMove?: number | boolean | nul
 async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, markerId?: string) {
     const mapId = map.id;
     const [rows]: any = await ctx.pool.execute(
-        `SELECT id, mapId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightOverride, updatedAt
+        `SELECT id, mapId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, size, hitPoints, sightOverride, updatedAt
          FROM MapMarkers WHERE mapId = ? AND campaignId = ? ${markerId ? 'AND id = ?' : ''} ${ctx.isDm ? '' : "AND visibility = 'all'"}
          ORDER BY updatedAt`,
         markerId ? [mapId, ctx.campaignId, markerId] : [mapId, ctx.campaignId],
@@ -256,7 +260,7 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
     const people = await loadPeople(ctx.pool, list.map(row => row.creatorId).filter(Boolean), baseUrl);
 
     // Verweise: Kampagnen-Inhalte wie im Protokoll (Rechte je Betrachter), Questbretter separat
-    const targets: RefTarget[] = list.filter(row => row.refType && row.refType !== 'questboard').map(row => ({ type: row.refType as RefType, id: row.refId }));
+    const targets: RefTarget[] = list.filter(row => row.refType && row.refType !== 'questboard' && row.refType !== 'creature').map(row => ({ type: row.refType as RefType, id: row.refId }));
     const resolved = await resolveRefs({ pool: ctx.pool, grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, baseUrl }, targets, 'username');
     const boardIds = [...new Set(list.filter(row => row.refType === 'questboard').map(row => String(row.refId)))];
     const boards = new Map<string, string>();
@@ -276,16 +280,43 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         const unit = parseScene(sceneRows[0]?.scene).scale?.unit ?? 'm';
         sightOf = row => tokenSight(ranges, String(row.refId), row.sightOverride == null ? null : Number(row.sightOverride), unit);
     }
+    // Monsterfiguren zeigen das Bild aus der Sammlung bzw. dem Bestiarium
+    const creatures = await loadCreatures(ctx.pool, list.filter(row => row.refType === 'creature' && row.refId).map(row => String(row.refId)));
+    const monsterIds = [...new Set(list.filter(row => row.type === MONSTER_MARKER && row.refType === 'monster' && row.refId).map(row => String(row.refId)))];
+    const monsterImages = new Map<string, string | null>();
+    if (monsterIds.length > 0) {
+        const toUrl = imageUrlFactory(baseUrl);
+        const [monsterRows]: any = await ctx.pool.execute(
+            `SELECT id, imageKey FROM Monsters WHERE campaignId = ? AND id IN (${placeholders(monsterIds)})`, [ctx.campaignId, ...monsterIds]);
+        for (const row of monsterRows as any[]) monsterImages.set(String(row.id), toUrl(row.imageKey) ?? null);
+    }
     const refOf = (row: any) => {
         if (!row.refType || !row.refId) return null;
         if (row.refType === 'questboard') {
             const name = boards.get(String(row.refId));
             return { type: 'questboard' as const, id: String(row.refId), name: name ?? '', exists: name !== undefined, access: name !== undefined };
         }
-        return resolved.get(refKey({ type: row.refType, id: row.refId })) ?? null;
+        if (row.refType === 'creature') {
+            // Spieler bekommen nur das Bild: weder ID noch echten Namen
+            const creature = creatures.get(String(row.refId));
+            const image = imageUrlFactory(baseUrl)(creature?.imageKey);
+            return ctx.isDm
+                ? { type: 'creature' as const, id: String(row.refId), name: creature?.name ?? '', exists: !!creature, access: !!creature, image }
+                : { type: 'creature' as const, id: '', name: row.label ?? '', exists: true, access: false, image };
+        }
+        const ref = resolved.get(refKey({ type: row.refType, id: row.refId })) ?? null;
+        return ref && row.type === MONSTER_MARKER ? { ...ref, image: monsterImages.get(String(row.refId)) ?? null } : ref;
     };
 
-    return list.map(row => ({
+    // Monster ohne Bild: Symbol aus dem Namen. Spieler bekommen eins, das zur Beschriftung passt (nicht zum echten Monster)
+    const iconOf = (row: any, ref: { image?: string | null; name?: string } | null): string | null => {
+        if (row.type === ICON_STAMP) return row.icon ?? null;
+        if (row.type !== MONSTER_MARKER || ref?.image) return null;
+        const creature = row.refType === 'creature' ? creatures.get(String(row.refId)) : undefined;
+        return ctx.isDm ? creatureIcon(creature?.name || ref?.name || row.label, creature?.kind) : creatureIconForPlayers(row.label || (creature ? null : ref?.name), creature);
+    };
+
+    return list.map(row => { const ref = refOf(row); return {
         id: row.id,
         mapId: row.mapId,
         type: row.type,
@@ -293,7 +324,7 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         y: Number(row.y),
         label: row.label ?? null,
         color: row.color ?? null,
-        icon: row.type === ICON_STAMP ? row.icon ?? null : null,
+        icon: iconOf(row, ref),
         visibility: row.visibility,
         creatorName: people.get(row.creatorId)?.name ?? '',
         mine: row.creatorId === ctx.user.id,
@@ -302,10 +333,12 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         playersMove: freeToMove(row),
         underFog: !!rules && !rules.playerMade(row),
         facing: row.type === PLAYER_MARKER && row.facing != null ? Number(row.facing) : null,
+        size: isTokenMarker(row.type) ? row.size ?? null : null,
+        hitPoints: ctx.isDm && row.type === MONSTER_MARKER && row.hitPoints != null ? Number(row.hitPoints) : null,
         sight: tokens.includes(row) ? sightOf(row) : null,
-        ref: refOf(row),
+        ref,
         updatedAt: Number(row.updatedAt),
-    }));
+    }; });
 }
 
 async function findMarker(ctx: CampaignContext, mapId: string, markerId: string) {
@@ -330,8 +363,27 @@ async function findMarkers(ctx: CampaignContext, mapId: string, ids: string[]) {
     return (rows as Awaited<ReturnType<typeof findMarker>>[]).filter(row => ctx.isDm || row.visibility !== 'dm');
 }
 
-/** Spielerfigur: Verweis auf einen Spieler dieser Kampagne ist Pflicht. */
-async function assertPlayerMarker(ctx: CampaignContext, type: string, refType: string | null | undefined, refId: string | null | undefined) {
+/**
+ * Figuren: Spielerfigur braucht einen Spieler dieser Kampagne. Monsterfigur: Eintrag der Monstersammlung, des Bestiariums
+ * oder (schnelle Figur) nur eine Beschriftung. Auf die Sammlung verweisen nur Monsterfiguren.
+ */
+async function assertTokenRef(ctx: CampaignContext, type: string, refType: string | null | undefined, refId: string | null | undefined, label: string | null | undefined) {
+    if (refType === 'creature' && type !== MONSTER_MARKER) throw badRequest('Only monster markers can link to the creature collection.');
+    if (type === MONSTER_MARKER) {
+        if (!refType) {
+            if (!label) throw badRequest('A monster marker without a link needs a label.');
+            return;
+        }
+        if (refType === 'creature') {
+            if (!refId || !(await loadCreature(ctx.pool, refId))) throw badRequest('Unknown creature.');
+            return;
+        }
+        const [rows]: any = refType === 'monster' && refId
+            ? await ctx.pool.execute('SELECT id FROM Monsters WHERE id = ? AND campaignId = ?', [refId, ctx.campaignId])
+            : [[]];
+        if (!rows[0]) throw badRequest('A monster marker needs a bestiary entry of this campaign.');
+        return;
+    }
     if (type !== PLAYER_MARKER) return;
     const [rows]: any = refType === 'user' && refId
         ? await ctx.pool.execute('SELECT id FROM Users WHERE username = ? AND campaignId = ?', [refId, ctx.campaignId])
@@ -386,7 +438,7 @@ async function logMarkerChange(
     if (after.type !== before.type) changes.push(`stamp ${before.type} → ${after.type}`);
     if (input.color !== undefined && (input.color || null) !== before.color) changes.push(`color ${input.color || 'default'}`);
     if (after.type === ICON_STAMP && input.icon !== undefined && (input.icon || null) !== before.icon) changes.push(`symbol ${input.icon}`);
-    if (input.ref !== undefined && (input.ref?.type ?? null) + ':' + (input.ref?.id ?? null) !== before.refType + ':' + before.refId) {
+    if (input.ref !== undefined && input.ref?.type !== 'creature' && before.refType !== 'creature' && (input.ref?.type ?? null) + ':' + (input.ref?.id ?? null) !== before.refType + ':' + before.refId) {
         const ref = await refLogText(ctx, input.ref?.type, input.ref?.id);
         changes.push(ref ? `linked to ${ref}` : 'link removed');
     }
@@ -541,6 +593,7 @@ r.delete('/maps/:mapId', {
     const map = await getMap(ctx, mapId);
     const imageKey = await imageKeyOf(ctx.pool, 'Maps', mapId);
     const [fogRows]: any = await ctx.pool.execute('SELECT renderedKey FROM MapFog WHERE mapId = ?', [mapId]);
+    await ctx.pool.execute('DELETE FROM Combats WHERE mapId = ? AND campaignId = ?', [mapId, ctx.campaignId]);
     await ctx.pool.execute('DELETE FROM MapFog WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE mapId = ?', [mapId]);
     await ctx.pool.execute('DELETE FROM MapStrokes WHERE mapId = ?', [mapId]);
@@ -552,7 +605,7 @@ r.delete('/maps/:mapId', {
     const settings = await loadSettings(ctx);
     if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
     res.locals.liveDmOnly = !!map.hidden;
-    res.locals.live = [{ topic: 'sounds' }];
+    res.locals.live = [{ topic: 'sounds' }, { topic: 'combat' }];
     if (!map.hidden) await mapLog(ctx, 'warn', `Map "${map.name}" deleted by ${userRef(ctx.user.id)}`);
     res.status(204).end();
 });
@@ -621,7 +674,7 @@ r.get('/maps/:mapId/markers', {
 r.post('/maps/:mapId/markers', {
     live: mapScope('mapMarkers'),
     summary: 'Markierung setzen',
-    description: 'DM: alle Stempel und Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400). Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.',
+    description: 'DM: alle Stempel, Spielerfiguren (`type: player` mit `ref: { type: user, id: <username> }`, sonst 400) und Monsterfiguren (`type: monster` mit `ref: { type: creature, id }` aus der Monstersammlung, `{ type: monster, id }` aus dem Bestiarium oder als schnelle Figur ohne `ref` mit `label`, sonst 400; Bild in `ref.image`; `hitPoints` = eigene Trefferpunkte). Spieler bekommen bei `creature` nur Beschriftung und Bild. `size`: Körpergröße einer Figur. Eigenes Symbol: `type: icon` mit `icon` (Schlüssel aus dem Katalog des Frontends, sonst 400). Spieler: nur erlaubte Stempel (`playerStamps`, sonst 403), Sichtbarkeit immer „alle“.',
     body: mapMarkerSchema,
     response: { status: 201, schema: schemas.MapMarker },
     errors: [400, 403, 404],
@@ -631,17 +684,18 @@ r.post('/maps/:mapId/markers', {
     const map = await getMap(ctx, mapId);
     const input = req.body as z.output<typeof mapMarkerSchema>;
     if (!canPlaceStamp(await loadSettings(ctx), input.type, ctx.isDm)) throw forbidden('You may not place this stamp.');
-    await assertPlayerMarker(ctx, input.type, input.ref?.type, input.ref?.id);
+    await assertTokenRef(ctx, input.type, input.ref?.type, input.ref?.id, input.label);
     assertIconMarker(input.type, input.icon);
     const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n FROM MapMarkers WHERE mapId = ?', [mapId]);
     if (Number(countRows[0]?.n ?? 0) >= MAX_MARKERS_PER_MAP) throw badRequest(`A map can have at most ${MAX_MARKERS_PER_MAP} markers.`);
     const id = await generateId();
     await ctx.pool.execute(
-        `INSERT INTO MapMarkers (id, mapId, campaignId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, updatedAt, playersMove)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO MapMarkers (id, mapId, campaignId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, updatedAt, playersMove, size, hitPoints)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [id, mapId, ctx.campaignId, input.type, input.x, input.y, input.label || null, input.color || null, input.type === ICON_STAMP ? input.icon ?? null : null,
             input.ref?.type ?? null, input.ref?.id ?? null, ctx.isDm ? input.visibility ?? 'all' : 'all', ctx.user.id, Date.now(),
-            ctx.isDm && input.playersMove ? 1 : 0],
+            ctx.isDm && input.playersMove ? 1 : 0, ctx.isDm && isTokenMarker(input.type) ? input.size ?? null : null,
+            ctx.isDm && input.type === MONSTER_MARKER ? input.hitPoints ?? null : null],
     );
     res.locals.liveDmOnly = !!map.hidden || (ctx.isDm && (input.visibility ?? 'all') !== 'all');
     if ((!ctx.isDm || (input.visibility ?? 'all') === 'all') && await isLoggable(ctx, map, { ...input, creatorId: ctx.user.id })) {
@@ -672,9 +726,9 @@ r.patch('/maps/:mapId/markers/:markerId', {
     }
     if (moveOnly) assertMayMoveMarker(ctx, marker); else assertMayEditMarker(ctx, marker);
     if (input.type && input.type !== marker.type && !canPlaceStamp(await loadSettings(ctx), input.type, ctx.isDm)) throw forbidden('You may not place this stamp.');
-    if (input.type !== undefined || input.ref !== undefined) {
+    if (input.type !== undefined || input.ref !== undefined || (marker.type === MONSTER_MARKER && input.label !== undefined)) {
         const ref = input.ref !== undefined ? input.ref : { type: marker.refType, id: marker.refId };
-        await assertPlayerMarker(ctx, input.type ?? marker.type, ref?.type, ref?.id);
+        await assertTokenRef(ctx, input.type ?? marker.type, ref?.type, ref?.id, input.label !== undefined ? input.label : marker.label);
     }
     assertIconMarker(input.type ?? marker.type, input.icon !== undefined ? input.icon : marker.icon);
     const sets: string[] = [];
@@ -689,6 +743,8 @@ r.patch('/maps/:mapId/markers/:markerId', {
     if (input.ref !== undefined) { set('refType', input.ref?.type ?? null); set('refId', input.ref?.id ?? null); }
     if (input.visibility !== undefined && ctx.isDm) set('visibility', input.visibility);
     if (input.playersMove !== undefined && ctx.isDm) set('playersMove', input.playersMove ? 1 : 0);
+    if (input.size !== undefined && ctx.isDm) set('size', input.size);
+    if (input.hitPoints !== undefined && ctx.isDm) set('hitPoints', input.hitPoints);
     if (input.sightOverride !== undefined) {
         const o = input.sightOverride;
         set('sightOverride', o == null ? null : Math.round((o.unit === 'ft' ? o.distance / FEET_PER_METER : o.distance) * 1000) / 1000);
@@ -708,7 +764,10 @@ r.patch('/maps/:mapId/markers/:markerId', {
     await ctx.pool.execute(`UPDATE MapMarkers SET ${sets.join(', ')} WHERE id = ? AND mapId = ?`, [...params, markerId, mapId]);
     res.locals.liveDmOnly = !!map.hidden || (marker.visibility !== 'all' && (ctx.isDm ? input.visibility ?? marker.visibility : marker.visibility) !== 'all');
     await logMarkerChange(ctx, map, marker, input);
-    if (input.x !== undefined || input.y !== undefined) clearDragPositions(mapId, [markerId]);
+    if (moved) {
+        clearDragPositions(mapId, [markerId]);
+        await countCombatMove(ctx, mapId, markerId, [Number(marker.x), Number(marker.y)], [input.x ?? Number(marker.x), input.y ?? Number(marker.y)]);
+    }
     if (marker.type === PLAYER_MARKER || input.type === PLAYER_MARKER) await updateSight(ctx, mapId, res.locals);
     res.json((await loadMarkers(req, ctx, map, markerId))[0]);
 });
@@ -913,6 +972,7 @@ r.delete('/maps/:mapId/markers/:markerId', {
     const map = await getMap(ctx, mapId);
     const marker = await findMarker(ctx, mapId, markerId);
     assertMayEditMarker(ctx, marker);
+    if (await removeMarkerFromCombat(ctx, markerId)) res.locals.live = [{ topic: 'combat' }];
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE id = ? AND mapId = ?', [markerId, mapId]);
     res.locals.liveDmOnly = !!map.hidden || marker.visibility !== 'all';
     if (marker.type === PLAYER_MARKER) await updateSight(ctx, mapId, res.locals);

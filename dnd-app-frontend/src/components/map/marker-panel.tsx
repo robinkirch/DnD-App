@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Eye, Link2, Link2Off, RotateCcw, ScrollText, Trash2 } from 'lucide-react';
-import { MAP_MARKER_COLORS, MAP_STAMPS, type MapStamp } from '@tavern/shared';
+import { BODY_SIZES, BODY_SIZE_LABELS, MAP_MARKER_COLORS, MAP_STAMPS, isTokenMarker, type BodySize, type MapStamp } from '@tavern/shared';
 import type { MapMarker, MapMarkerSight, MapMarkerUpdate } from '@tavern/shared/schemas';
 import type { ResolvedRef } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
@@ -23,7 +23,7 @@ import { gameIcon } from './game-icons';
  * Details der ausgewählten Markierung: Text, Stempel, Farbe, Verweis (Kampagnen-Inhalt oder Questbrett), Sichtbarkeit.
  * Wer nicht ändern darf, sieht nur die Angaben. Änderungen gehen sofort an den Server (Text beim Verlassen des Feldes).
  */
-export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange, onDelete, onOpenQuestboard, linkedBoards = [] }: {
+export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange, onDelete, onOpenQuestboard, linkedBoards = [], onStatBlock }: {
     campaignId: string;
     marker: MapMarker | null;
     isDm: boolean;
@@ -34,6 +34,8 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
     onOpenQuestboard?: (boardId: string, questId?: string) => void;
     /** Mit der Karte verknüpfte Questbretter (ihre Aufträge lassen sich direkt verknüpfen). */
     linkedBoards?: Questboard[];
+    /** Wertekasten einer Monsterfigur öffnen (nur DM). */
+    onStatBlock?: (creatureId: string, shownAs: string) => void;
 }) {
     const { t, language } = useI18n();
     const [label, setLabel] = useState(marker?.label ?? '');
@@ -46,17 +48,23 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
         return (
             <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground" data-testid="marker-panel">
                 <p className="font-headline text-lg text-foreground">{t('Marker')}</p>
-                <p className="mt-1">{t('Drag a stamp onto the map or click a marker.')}</p>
+                <p className="mt-1">{t('Click a figure or symbol on the map, or add one from the tool bar.')}</p>
             </div>
         );
     }
     const edit = marker.editable;
-    // Spielerfigur: Art und Spieler stehen fest
-    const isPlayer = marker.type === 'player';
+    // Spieler- und Monsterfigur: Art und Verweis stehen fest
+    const isToken = isTokenMarker(marker.type);
     const stamps = MAP_STAMPS.filter(s => allowedStamps.includes(s) || s === marker.type);
     const questBoard = marker.ref?.type === 'quest' ? (boards.data ?? []).find(b => b.quests.some(q => q.id === marker.ref!.id)) : undefined;
     const linkedQuests = linkedBoards.flatMap(b => b.quests.map(q => ({ id: q.id, name: q.name, board: b.cityName })));
-    const saveLabel = () => { if ((marker.label ?? '') !== label.trim()) onChange(marker.id, { label: label.trim() || null }); };
+    // Monstersammlung: Spieler bekommen nur das Bild, der DM den Wertekasten
+    const creature = marker.ref?.type === 'creature' ? marker.ref : null;
+    const saveLabel = () => {
+        // Eine Monsterfigur ohne Eintrag hat nur ihren Namen
+        if (marker.type === 'monster' && !marker.ref && !label.trim()) { setLabel(marker.label ?? ''); return; }
+        if ((marker.label ?? '') !== label.trim()) onChange(marker.id, { label: label.trim() || null });
+    };
 
     return (
         <div className="space-y-3 rounded-lg border bg-card p-4" data-testid="marker-panel">
@@ -74,7 +82,22 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                     onChange={e => setLabel(e.target.value)} onBlur={saveLabel} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             </div>
 
-            {edit && !isPlayer && (
+            {isDm && isToken && (
+                <div className="space-y-1">
+                    <Label htmlFor="marker-size">{t('combat_size')}</Label>
+                    <Select value={marker.size ?? 'medium'} onValueChange={v => onChange(marker.id, { size: v as BodySize })}>
+                        <SelectTrigger id="marker-size" data-testid="marker-size"><SelectValue /></SelectTrigger>
+                        <SelectContent>{BODY_SIZES.map(size => <SelectItem key={size} value={size}>{BODY_SIZE_LABELS[size][language === 'de' ? 'de' : 'en']}</SelectItem>)}</SelectContent>
+                    </Select>
+                </div>
+            )}
+
+            {isDm && marker.type === 'monster' && <TokenHitPoints marker={marker} onChange={onChange} />}
+            {isDm && creature && (creature.exists
+                ? <Button size="sm" variant="secondary" className="w-full" onClick={() => onStatBlock?.(creature.id, marker.label || t('Monster'))} data-testid="marker-stat-block"><ScrollText className="mr-2 h-4 w-4 shrink-0" /><span className="truncate">{t('Stat block')}: {creature.name}</span></Button>
+                : <p className="text-sm text-muted-foreground">{t('This entry no longer exists.')}</p>)}
+
+            {edit && !isToken && (
                 <div className="space-y-1">
                     <Label>{t('Stamp')}</Label>
                     <div className="flex flex-wrap gap-1">
@@ -104,7 +127,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                 </div>
             )}
 
-            <div className="space-y-1">
+            {!creature && !(marker.type === 'monster' && !marker.ref) && <div className="space-y-1">
                 <Label>{t('Link')}</Label>
                 {marker.ref ? (
                     <div className="flex items-center gap-2">
@@ -113,7 +136,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                                 ? !onOpenQuestboard ? <span className="text-sm">{t('Questboard')}: {marker.ref.name}</span> : <Button size="sm" variant="secondary" onClick={() => onOpenQuestboard(marker.ref!.id)} data-testid="marker-open-questboard">{t('Questboard')}: {marker.ref.name}</Button>
                                 : <span className="text-sm text-muted-foreground">{t('This entry no longer exists.')}</span>
                         ) : <RefChip refData={marker.ref as ResolvedRef} />}
-                        {edit && !isPlayer && <Button size="icon" variant="ghost" aria-label={t('Remove link')} onClick={() => onChange(marker.id, { ref: null })}><Link2Off className="h-4 w-4" /></Button>}
+                        {edit && !isToken && <Button size="icon" variant="ghost" aria-label={t('Remove link')} onClick={() => onChange(marker.id, { ref: null })}><Link2Off className="h-4 w-4" /></Button>}
                     </div>
                 ) : null}
                 {marker.ref && questBoard && onOpenQuestboard ? (
@@ -121,7 +144,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                         <ScrollText className="mr-2 h-4 w-4" />{t('Open in questboard')}
                     </Button>
                 ) : !marker.ref && !edit && <p className="text-sm text-muted-foreground">{t('No link')}</p>}
-                {edit && !isPlayer && (
+                {edit && !isToken && (
                     <div className="flex flex-col gap-2">
                         {linkedQuests.length > 0 && (
                             <Select value="" onValueChange={id => {
@@ -141,7 +164,7 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                         )}
                     </div>
                 )}
-            </div>
+            </div>}
 
             {isDm && (
                 <div className="space-y-1">
@@ -172,6 +195,26 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                 : <p className="text-xs text-muted-foreground">{marker.movable ? t('You may move this marker. Only the DM or the creator can change it.') : t('Only the DM or the creator can change this marker.')}</p>}
 
             <RefPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} onPick={entry => { onChange(marker.id, { ref: { type: entry.type, id: entry.id } }); setPickerOpen(false); }} />
+        </div>
+    );
+}
+
+/** Eigene Trefferpunkte einer Monsterfigur (nur DM): gelten, wenn sie in einen Kampf kommt; leer = aus der Sammlung. */
+function TokenHitPoints({ marker, onChange }: { marker: MapMarker; onChange: (markerId: string, patch: MapMarkerUpdate) => void }) {
+    const { t } = useI18n();
+    const shown = marker.hitPoints === null ? '' : String(marker.hitPoints);
+    const [draft, setDraft] = useState(shown);
+    useEffect(() => { setDraft(shown); }, [shown, marker.id]);
+    const save = () => {
+        const value = draft.trim() === '' ? null : Math.round(Number(draft));
+        if (value !== null && !(value > 0 && value <= 100_000)) setDraft(shown);
+        else if (value !== marker.hitPoints) onChange(marker.id, { hitPoints: value });
+    };
+    return (
+        <div className="space-y-1">
+            <Label htmlFor="marker-hp">{t('Hit points at the start of a combat')}</Label>
+            <Input id="marker-hp" inputMode="numeric" value={draft} placeholder={marker.ref ? t('from the monster') : '–'} onChange={e => setDraft(e.target.value)} onBlur={save}
+                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} data-testid="marker-hp" />
         </div>
     );
 }

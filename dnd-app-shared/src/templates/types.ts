@@ -393,6 +393,22 @@ export interface TemplateBody {
     sight?: { value: string; unit?: 'm' | 'ft' } | null;
 }
 
+/** Etwas, das man je Zug einmal tun kann (Aktion, Bonusaktion, Reaktion …). */
+export interface TemplateTurnAction {
+    key: string;
+    label: TemplateLabel;
+    icon?: TemplateIcon;
+    /** Geht auch, wenn andere am Zug sind (z. B. Reaktion). */
+    anytime?: boolean;
+}
+
+/** Zug im Kampf. Ohne Angaben gilt der Standard aus `turnRulesOf` (Aktion, Bonusaktion, Reaktion). */
+export interface TemplateCombat {
+    /** Zahlenwert mit der Strecke je Zug (z. B. `bewegung`) und seine Einheit. Ohne: die App zählt den Weg ohne Obergrenze. */
+    speed?: { value: string; unit?: 'm' | 'ft' } | null;
+    actions?: TemplateTurnAction[];
+}
+
 export interface CatalogEntry {
     key: string;
     label: TemplateLabel;
@@ -463,6 +479,7 @@ export interface GameTemplate {
     spells?: TemplateSpells | null;
     layout?: TemplateLayout | null;
     body?: TemplateBody | null;
+    combat?: TemplateCombat | null;
 }
 
 // ============================================================================= Charakterdaten

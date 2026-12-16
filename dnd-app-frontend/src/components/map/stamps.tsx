@@ -15,6 +15,7 @@ const PAPER = '#f1e6c8';
 
 export const STAMP_LABELS: Record<MapMarkerType, TranslationKey> = {
     player: 'stamp_player',
+    monster: 'stamp_monster',
     flag: 'stamp_flag',
     city: 'stamp_city',
     castle: 'stamp_castle',
@@ -135,22 +136,23 @@ export function StampIcon({ stamp, color = '#8a1c2b', size = 38, className, icon
     );
 }
 
-/** Spielerfigur: rundes Charakterbild (sonst Initiale) mit farbigem Rand. */
-export function PlayerToken({ name, image, color, size = 38 }: { name: string; image?: string | null; color?: string | null; size?: number }) {
+/** Figur: rundes Bild, sonst Symbol (Monster ohne Bild, `creatureIcon`), sonst Initiale, mit farbigem Rand. */
+export function PlayerToken({ name, image, icon, color, size = 38 }: { name: string; image?: string | null; icon?: string | null; color?: string | null; size?: number }) {
     return (
         <span className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f4e8cb] font-bold leading-none text-[#2b1d12]"
             style={{ width: size, height: size, border: `${Math.max(1, size * 0.07)}px solid ${color || '#8a1c2b'}`, fontSize: size * 0.45 }} aria-hidden="true">
             {image
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={thumbnailUrl(image)} alt="" draggable={false} className="h-full w-full object-cover" onError={handleImageError} />
+                : gameIcon(icon) ? <GameIconGlyph icon={icon!} color={INK} size={size * 0.7} />
                 : (name || '?').slice(0, 1).toUpperCase()}
         </span>
     );
 }
 
-/** Grafik einer Markierung: Stempel oder Spielerfigur. */
+/** Grafik einer Markierung: Stempel, Spieler- oder Monsterfigur. */
 export function MarkerIcon({ marker, size }: { marker: Pick<MapMarker, 'type' | 'color' | 'label' | 'ref' | 'icon'>; size?: number }) {
-    return marker.type === 'player'
-        ? <PlayerToken name={marker.ref?.name || marker.label || ''} image={marker.ref?.image} color={marker.color} size={size} />
+    return marker.type === 'player' || marker.type === 'monster'
+        ? <PlayerToken name={marker.ref?.name || marker.label || ''} image={marker.ref?.image} icon={marker.type === 'monster' ? marker.icon : null} color={marker.color} size={size} />
         : <StampIcon stamp={marker.type} color={marker.color} size={size} icon={marker.icon} />;
 }

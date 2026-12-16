@@ -15,6 +15,8 @@
  * - Präsenz (wer auf welcher Karte ist): über die Live-Verbindung, siehe `live.ts` (`LivePresenceWhere`).
  */
 
+import type { BodySize } from './templates/types';
+
 export const MAP_STAMPS = ['flag', 'city', 'castle', 'camp', 'danger', 'battle', 'treasure', 'question', 'cave', 'ship', 'tower', 'star', 'icon'] as const;
 export type MapStamp = (typeof MAP_STAMPS)[number];
 
@@ -28,7 +30,15 @@ export const MAP_ICON_KEY_PATTERN = /^[a-z0-9-]{1,64}$/;
 
 /** Markierungsart „Spielerfigur“: kein wählbarer Stempel, Verweis `user` (Username) ist Pflicht. */
 export const PLAYER_MARKER = 'player';
-export const MAP_MARKER_TYPES = [...MAP_STAMPS, PLAYER_MARKER] as const;
+/** Markierungsart „Monsterfigur“: rundes Bild eines Eintrags aus dem Bestiarium (Verweis `monster` Pflicht), setzt nur der DM. */
+export const MONSTER_MARKER = 'monster';
+export const DEFAULT_MONSTER_COLOR = '#c23b2c';
+export const MAP_MARKER_TYPES = [...MAP_STAMPS, PLAYER_MARKER, MONSTER_MARKER] as const;
+/** Runde Figuren stehen mittig auf ihrem Punkt und können eine Größe haben. */
+export const isTokenMarker = (type: string): boolean => type === PLAYER_MARKER || type === MONSTER_MARKER;
+/** Größe einer Figur (Körpergröße) als Vielfaches der Stempelgröße der Karte. */
+export const TOKEN_SIZE_SCALE: Record<BodySize, number> = { tiny: 0.5, small: 0.8, medium: 1, large: 2, huge: 3, gargantuan: 4 };
+export const tokenScale = (size: BodySize | null | undefined): number => (size ? TOKEN_SIZE_SCALE[size] : 1);
 export type MapMarkerType = (typeof MAP_MARKER_TYPES)[number];
 
 /** Stempelgröße einer Karte: Anteil der Kartenbreite (2 bis 200 Stempel nebeneinander). */
@@ -61,7 +71,7 @@ export const MAP_MARKER_VISIBILITY = ['all', 'dm'] as const;
 export type MapMarkerVisibility = (typeof MAP_MARKER_VISIBILITY)[number];
 
 /** Verweis einer Markierung: Kampagnen-Inhalte (wie im Protokoll) und zusätzlich Questbretter. */
-export const MAP_REF_TYPES = ['recipe', 'monster', 'note', 'quest', 'user', 'questboard'] as const;
+export const MAP_REF_TYPES = ['recipe', 'monster', 'note', 'quest', 'user', 'questboard', 'creature'] as const;
 export type MapRefType = (typeof MAP_REF_TYPES)[number];
 
 export const MAX_MAPS_PER_CAMPAIGN = 50;

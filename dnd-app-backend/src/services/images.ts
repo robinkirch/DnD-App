@@ -35,6 +35,7 @@ export const IMAGE_PRESETS: Record<ImageKind, { full: number; thumb: number }> =
 export const imageKeyPrefix = {
     recipe: (grimoireId: string, recipeId: string) => `grimoires/${keySegment(grimoireId)}/recipes/${keySegment(recipeId)}`,
     monster: (grimoireId: string, monsterId: string) => `grimoires/${keySegment(grimoireId)}/monsters/${keySegment(monsterId)}`,
+    creature: (grimoireId: string, creatureId: string) => `grimoires/${keySegment(grimoireId)}/creatures/${keySegment(creatureId)}`,
     note: (grimoireId: string, noteId: string) => `grimoires/${keySegment(grimoireId)}/notes/${keySegment(noteId)}`,
     character: (grimoireId: string, userId: string) => `grimoires/${keySegment(grimoireId)}/characters/${keySegment(userId)}`,
     campaign: (campaignId: string) => `campaigns/${keySegment(campaignId)}/cover`,

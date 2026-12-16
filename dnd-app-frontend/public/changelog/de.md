@@ -5,6 +5,32 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.73.0 – 2026-12-16
+
+### Neu
+- **Neue Werkzeugleiste an der Karte:** Alle Werkzeuge stehen jetzt in einer schmalen Leiste links. Ein Klick öffnet daneben nur das, was du gerade brauchst: Figuren und Symbole, Stift, Flächen, Radierer, Nebel oder Sound. Auf dem Handy liegt die Leiste über der Karte.
+- **Im Kampf alles zur Hand:** Spieler können weiter malen und Flächen zeichnen. Der Spielleiter holt jederzeit Monster, Spieler oder Symbole dazu und entscheidet bei jeder neuen Figur, ob sie mitkämpft oder nur dasteht. Ein Klick auf eine Figur nimmt sie aus dem Kampf oder ganz von der Karte.
+- **Symbole für Monster ohne Bild:** Statt des Anfangsbuchstabens zeigt die Figur ein passendes Symbol, zum Beispiel einen Drachenkopf, eine Spinne oder einen Wolf. Ein eigenes Bild im Eintrag hat weiter Vorrang, und ein Deckname verrät auch über das Symbol nichts.
+- **Monsterpaket für D&D 5e (Spielleiter):** In der Monstersammlung gibt es jetzt „Monsterpaket importieren“ mit 330 fertigen Monstern und Tieren, vom Wolf bis zur Tarraske. Alles ist auf Deutsch und in Metern. Angriffe, Schaden und Rettungswürfe würfelst du wie gewohnt mit einem Klick.
+- **Aussuchen statt alles nehmen:** Du suchst nach dem deutschen oder englischen Namen, filterst nach Art und Herausforderungsgrad und siehst dir den Wertekasten vorher an. Was du schon in der Sammlung hast, ist markiert und bleibt, wie es ist.
+- Bilder sind nicht dabei. Figuren zeigen ein Symbol, bis du im Eintrag ein Bild hochlädst.
+
+## 1.71.0 – 2026-12-15
+
+### Neu
+- **Kämpfe auf der Karte:** Der Spielleiter klickt auf „Kampf starten“, wählt die Figuren auf der Karte aus und ordnet jede einer Seite zu (Gruppe, Gegner, Dritte). Dann würfeln alle **Initiative**: die Spieler selbst mit dem Bonus aus ihrem Charakterbogen, für die Gegner auf Wunsch sofort und verdeckt.
+- **Reihenfolge und Runden (Spielleiter):** Neben der Karte hängt ein Brett mit allen Beteiligten, ihrer Initiative, ihren Trefferpunkten und Zuständen. „Nächster Zug“ schaltet weiter, ein Schritt zurück geht auch, und neue Figuren kommen jederzeit dazu.
+- **Reihenfolge für Spieler:** Über der Karte hängen Schilder mit Bild und Initiative aller Beteiligten. Wer dran ist, ist größer, ein Wimpel trennt die nächste Runde ab. Gegner im Nebel heißen „Unbekannt“, statt Zahlen steht dort nur, wie angeschlagen jemand ist. Bist du dran, erscheint „Du bist am Zug!“ und der Knopf „Zug beenden“.
+- **Leiste „Dein Zug“:** Unten an der Karte steht, wer dran ist, wie weit die Figur in diesem Zug schon gelaufen ist (zum Beispiel „6 / 9 m“) und ob Aktion, Bonusaktion und Reaktion noch frei sind. Den Weg misst die App von selbst, wenn die Figur im eigenen Zug verschoben wird (die Karte braucht dafür einen Maßstab); Aktionen hakst du mit einem Klick ab. Eine Reaktion geht auch im Zug der anderen. Im nächsten eigenen Zug ist alles wieder frei. Welche Aktionen es gibt, steht in der Spielvorlage.
+- **Zustände auf einen Blick:** Ist eine Figur im Kampf vergiftet, liegend oder betäubt, trägt sie ein kleines rundes Symbol am Rand. Dasselbe Symbol steht in der Reihenfolge. Den Namen siehst du, wenn du mit der Maus darauf zeigst oder die Figur anklickst.
+- **Menü an der Figur (Spielleiter):** Klick im Kampf auf eine Figur: Schaden und Heilung, Zustände, ausblenden, Seite, Größe, Initiative ändern oder aus dem Kampf nehmen. Schaden an Spielern landet direkt auf ihrem Charakterbogen.
+- **Monstersammlung (Spielleiter):** Monster mit Bild, Größe, Trefferpunkten, Angriffen und eigenen Notizen, sichtbar nur für den Spielleiter und in allen Kampagnen mit demselben Grimoire nutzbar. Öffnen lässt sie sich im Bestiarium und neben der Karte. Vorhandene Einträge aus dem Bestiarium lassen sich hineinkopieren.
+- **Wertekästen einfügen:** D&D-5e-Wertekasten kopieren und einfügen, die App sortiert Trefferpunkte, Attribute, Aktionen und alles andere ein (Ausgabe 2014 und 2024, Deutsch und Englisch, auch mehrere auf einmal). Angriffe, Schaden und Rettungswürfe würfelst du danach mit einem Klick, auf Wunsch verdeckt.
+- **Monsterfiguren:** Der Spielleiter zieht Monster aus der Sammlung neben der Karte direkt auf die Karte, gern mehrmals. Im Kampf öffnet ein Klick den Wertekasten in einem Fenster, und die Trefferpunkte lassen sich fest übernehmen oder auswürfeln. Die Größe, von winzig bis gigantisch, gibt es auch für Spielerfiguren.
+- **Was Spieler von Monstern sehen:** nur Bild und Name, auf Wunsch einen Decknamen wie „Vermummte Gestalt“. Mit „Den Spielern bekannt machen“ kommt ein Monster ins Bestiarium, ohne Werte.
+- **Schnelle Figur:** Für Wachen oder Wölfe zwischendurch reichen ein Name und Trefferpunkte.
+- **Hinweis, wenn ein Kampf läuft:** Bist du gerade woanders in der Kampagne, bringt dich ein Knopf unten in der Mitte zur Karte.
+
 ## 1.67.5 – 2026-12-14
 
 ### Neu

@@ -28,6 +28,8 @@ export const LIVE_TOPICS = [
     'presence',      // wer online ist und wo (Karte; für den DM auch Reiter, Bogen, Buch)
     'spells',
     'sounds',        // Soundboard, laufende Wiedergaben, Geräuschquellen
+    'combat',        // Kampf: Teilnehmer, Initiative, Zug und Runde
+    'creatures',     // Monstersammlung des DMs (Spieler laden nur Markierungen und Kampf neu, z. B. für ein neues Bild)
 ] as const;
 export type LiveTopic = (typeof LIVE_TOPICS)[number];
 

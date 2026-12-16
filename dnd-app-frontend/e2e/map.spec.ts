@@ -19,15 +19,31 @@ async function openMapTab(page: Page, campaignId: string) {
     await page.getByTestId('tab-map').click();
 }
 
+const RAIL_BUTTON = { figures: 'map-rail-figures', pen: 'map-tool-pen', eraser: 'map-tool-eraser', fog: 'map-rail-fog' } as const;
+
+/** Fächer der Werkzeugleiste öffnen (ein Klick auf einen offenen würde ihn schließen). */
+async function openRail(page: Page, panel: keyof typeof RAIL_BUTTON, tab?: 'monsters' | 'players' | 'symbols') {
+    const flyout = page.locator(`[data-testid="map-rail-panel"][data-rail-panel="${panel}"]`);
+    if (!(await flyout.isVisible())) await page.getByTestId(RAIL_BUTTON[panel]).click();
+    await expect(flyout).toBeVisible();
+    if (tab) await page.getByTestId(`map-figures-${tab}`).click();
+}
+
+/** Fächer schließen, das Werkzeug bleibt gewählt (der Fächer verdeckt den linken Teil der Karte). */
+async function closeRail(page: Page) {
+    await page.getByTestId('map-rail-close').click();
+    await expect(page.getByTestId('map-rail-panel')).toHaveCount(0);
+}
+
 async function dragStampToCanvas(page: Page, stamp: string) {
-    // Maus-Koordinaten gelten nur im sichtbaren Bereich: Karte (und damit die Stempelleiste daneben) mittig ins Bild holen
+    // Maus-Koordinaten gelten nur im sichtbaren Bereich: Karte (und damit die Werkzeugleiste daneben) mittig ins Bild holen
     await page.getByTestId('map-canvas').evaluate(el => el.scrollIntoView({ block: 'center' }));
     const source = await page.getByTestId(`map-stamp-${stamp}`).boundingBox();
     const target = await page.getByTestId('map-canvas').boundingBox();
     if (!source || !target) throw new Error('Stempel oder Karte nicht sichtbar');
     await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
     await page.mouse.down();
-    await page.mouse.move(target.x + target.width * 0.3, target.y + target.height * 0.4, { steps: 12 });
+    await page.mouse.move(target.x + target.width * 0.75, target.y + target.height * 0.4, { steps: 12 });
     await page.mouse.up();
 }
 
@@ -90,6 +106,7 @@ test.describe('Karte (DM)', () => {
         await expect(page.getByTestId('map-highlighted')).toBeVisible();
 
         // Stempel per Tastatur (Mitte) und per Ziehen
+        await openRail(page, 'figures', 'symbols');
         await page.getByTestId('map-stamp-city').press('Enter');
         const panel = page.getByTestId('marker-panel');
         await panel.getByTestId('marker-label').fill('Velmar');
@@ -158,6 +175,7 @@ test.describe('Karte (DM)', () => {
         await openMapTab(page, seed.campaignId);
         await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
         await page.getByTestId('map-canvas').evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await openRail(page, 'figures', 'players');
         const anna = page.locator('[data-testid="map-player"][data-username="e2e-anna"]');
         const target = (await page.getByTestId('map-canvas').boundingBox())!;
         const dragAnna = async (x: number, y: number) => {
@@ -167,7 +185,7 @@ test.describe('Karte (DM)', () => {
             await page.mouse.move(target.x + target.width * x, target.y + target.height * y, { steps: 10 });
             await page.mouse.up();
         };
-        await dragAnna(0.35, 0.7);
+        await dragAnna(0.55, 0.7);
         const token = page.locator('[data-testid="map-marker"][data-marker-type="player"]');
         await expect(token).toHaveCount(1);
 
@@ -193,7 +211,7 @@ test.describe('Karte (DM)', () => {
         await page.unroute('**/markers/*');
 
         // Erneut aus der Leiste ziehen setzt eine zweite Figur desselben Spielers
-        await dragAnna(0.6, 0.75);
+        await dragAnna(0.85, 0.75);
         await expect(token).toHaveCount(2);
     });
 
@@ -205,8 +223,7 @@ test.describe('Karte (DM)', () => {
         const popup = await popupPromise;
         await expect(popup.getByTestId('map-page')).toBeVisible();
         await expect(popup.getByTestId('map-title')).toHaveText(MAP_NAME);
-        await expect(popup.getByTestId('map-stamp-flag')).toBeVisible();
-        await expect(popup.getByTestId('map-draw-toolbar')).toBeVisible();
+        await expect(popup.getByTestId('map-tool-rail')).toBeVisible();
         await expect(popup.locator('[data-testid="map-marker"][data-marker-type="player"]')).toHaveCount(2);
         await expect(popup.getByTestId('app-footer')).toHaveCount(0);
 
@@ -259,6 +276,7 @@ test.describe('Karte (DM)', () => {
 
         // Eigenes Symbol: suchen, Farbe wählen, landet als Siegel in der Kartenmitte
         await popup.getByRole('button', { name: T('Show whole map') }).click();
+        await openRail(popup, 'figures', 'symbols');
         await popup.getByTestId('map-stamp-icon').click();
         await popup.getByTestId('icon-search').fill('Drache');
         await popup.locator('[data-testid="icon-option"][data-icon="dragon-head"]').click();
@@ -277,7 +295,7 @@ test.describe('Karte (DM)', () => {
         await popup.getByTestId('theme-toggle').click();
         await expect(popup.locator('html')).toHaveAttribute('data-tavern', mode === 'dark' ? 'light' : 'dark');
         await popup.getByTestId('map-toggle-tools').click();
-        await expect(popup.getByTestId('map-stamp-flag')).toBeHidden();
+        await expect(popup.getByTestId('map-tool-rail')).toBeHidden();
         await popup.getByTestId('map-toggle-tools').click();
         const boardPromise = context.waitForEvent('page');
         await popup.getByTestId('map-quests-board').filter({ hasText: BOARD_NAME }).click();
@@ -290,13 +308,15 @@ test.describe('Karte (DM)', () => {
     test('DM malt auf der Karte und nimmt den letzten Strich zurück', async ({ page, seed }) => {
         await openMapTab(page, seed.campaignId);
         await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
-        await page.getByTestId('map-tool-pen').click();
+        await openRail(page, 'pen');
         await page.getByTestId('map-pen-color-2f6fb8').click();
         await page.getByTestId('map-pen-width-thick').click();
+        await closeRail(page);
         await dragOnCanvas(page, [0.15, 0.2], [0.85, 0.22]);
         await expect(page.getByTestId('map-stroke')).toHaveCount(1);
         await dragOnCanvas(page, [0.2, 0.85], [0.4, 0.9]);
         await expect(page.getByTestId('map-stroke')).toHaveCount(2);
+        await openRail(page, 'pen');
         await expect(page.getByTestId('map-draw-undo')).toBeEnabled();
         await page.getByTestId('map-draw-undo').click();
         await expect(page.getByTestId('map-stroke')).toHaveCount(1);
@@ -319,7 +339,9 @@ test.describe('Karte (Spielerin)', () => {
         await expect(page.getByTestId('map-dm-tools')).toHaveCount(0);
         // Spielerfiguren sieht sie, setzen darf sie nur der DM
         await expect(page.locator('[data-testid="map-marker"][data-marker-type="player"]')).toHaveCount(2);
+        await openRail(page, 'figures');
         await expect(page.getByTestId('map-player')).toHaveCount(0);
+        await expect(page.getByTestId('map-figures-monsters')).toHaveCount(0);
 
         // Spieler dürfen anfangs nur Fahne und Rätsel
         await expect(page.getByTestId('map-stamp-battle')).toHaveCount(0);
@@ -328,6 +350,8 @@ test.describe('Karte (Spielerin)', () => {
         const flag = page.locator('[data-testid="map-marker"][data-marker-type="flag"]');
         await expect(flag).toBeVisible();
 
+        await closeRail(page);
+
         // Fremde Markierung: nur ansehen
         await page.locator('[data-testid="map-marker"][data-marker-label="Velmar"]').click();
         await expect(page.getByTestId('marker-panel').getByTestId('marker-label')).toBeDisabled();
@@ -335,11 +359,13 @@ test.describe('Karte (Spielerin)', () => {
 
         // Zeichnungen: Anna sieht den Strich des DM, malt selbst und radiert den fremden Strich weg
         await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="false"]')).toHaveCount(1);
-        await page.getByTestId('map-tool-pen').click();
+        await openRail(page, 'pen');
+        await expect(page.getByTestId('map-draw-clear')).toHaveCount(0);
+        await closeRail(page);
         await dragOnCanvas(page, [0.15, 0.85], [0.45, 0.8]);
         await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="true"]')).toHaveCount(1);
-        await expect(page.getByTestId('map-draw-clear')).toHaveCount(0);
-        await page.getByTestId('map-tool-eraser').click();
+        await openRail(page, 'eraser');
+        await closeRail(page);
         await dragOnCanvas(page, [0.5, 0.08], [0.5, 0.35]);
         await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="false"]')).toHaveCount(0);
         await expect(page.locator('[data-testid="map-stroke"][data-stroke-mine="true"]')).toHaveCount(1);
@@ -355,6 +381,7 @@ test.describe('Karte (Spielerin)', () => {
         const dmPage = await context.newPage();
         await openMapTab(dmPage, seed.campaignId);
         await dmPage.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await openRail(dmPage, 'fog');
         await dmPage.getByTestId('map-fog-toggle').click();
         await expect(dmPage.getByTestId('map-fog')).toHaveAttribute('data-ready', 'true');
 
@@ -379,12 +406,15 @@ test.describe('Karte (Spielerin)', () => {
         // Mitte freiwischen (dort steht „Velmar“) → Spielerin sieht die Markierung und ein neues Bild
         await dmPage.getByTestId('map-fog-reveal').click();
         await dmPage.getByTestId('map-fog-brush').fill('20');
+        await closeRail(dmPage);
         await dragOnCanvas(dmPage, [0.45, 0.5], [0.55, 0.5]);
         await expect(velmar).toBeVisible({ timeout: 15_000 });
         await expect.poll(() => image.getAttribute('src'), { timeout: 15_000 }).not.toBe(before);
 
         // Wieder verdecken
+        await openRail(dmPage, 'fog');
         await dmPage.getByTestId('map-fog-cover').click();
+        await closeRail(dmPage);
         await dragOnCanvas(dmPage, [0.4, 0.5], [0.6, 0.5]);
         await expect(velmar).toHaveCount(0, { timeout: 15_000 });
         await context.close();
@@ -616,7 +646,7 @@ test.describe('Soundboard', () => {
         const dropY = Math.min(target.y + target.height * 0.6, viewport.height - 40);
         await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
         await page.mouse.down();
-        await page.mouse.move(target.x + target.width * 0.6, dropY, { steps: 12 });
+        await page.mouse.move(target.x + target.width * 0.75, dropY, { steps: 12 });
         await page.mouse.up();
         const sound = page.getByTestId('map-sound');
         await expect(sound).toHaveAttribute('data-playing', 'true');
