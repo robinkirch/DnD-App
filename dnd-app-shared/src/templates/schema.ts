@@ -450,8 +450,28 @@ export const spellSchema = z.object({
     label: z.string(),
     source: z.enum(['template', 'custom']),
     removedFromTemplate: z.boolean(),
+    /** Felder der Zauberliste; `incomplete: true` = eigener Zauber ohne Beschreibung. */
     data: z.record(z.string(), z.unknown()),
 });
+
+/** Format einer Zauber-Datei (`{ format, formatVersion, name, spells }`). */
+export const SPELL_FILE_FORMAT = 'tavern-spells';
+/** POST /campaigns/:id/spells, PUT …/spells/:key – eigener Zauber (nur DM). */
+export const saveSpellSchema = z.object({ label, data: z.record(z.string(), z.unknown()) });
+/** POST /campaigns/:id/spells/import – Zauber im Format der Vorlage (`key`, `label`, Felder); `key` darf fehlen. */
+export const importSpellsSchema = z.object({ spells: z.array(z.object({ key: key.optional(), label }).loose()).min(1).max(3000) });
+/** POST /campaigns/:id/spells/import-pdf – alle Zauber aus dem PDF-Export eines Charakters von D&D Beyond (Werte ohne Beschreibung). */
+export const importSpellsPdfSchema = z.object({ file: z.string().min(1).max(14_000_000) });
+export const spellImportResultSchema = z.object({
+    created: z.number(),
+    /** Aufgefüllte eigene Zauber, denen noch etwas fehlte. */
+    updated: z.number(),
+    /** Schon vorhanden, unverändert. */
+    skipped: z.number(),
+    /** Neu oder geändert, aber weiter ohne Beschreibung. */
+    incomplete: z.number(),
+});
+export type SpellImportResult = z.output<typeof spellImportResultSchema>;
 
 export const itemTemplateDataMapSchema = z.record(z.string(), itemTemplateDataSchema).describe('recipeId → Systemwerte');
 
@@ -475,7 +495,7 @@ export type CharacterImportSource = typeof CHARACTER_IMPORT_SOURCES[number];
 
 /**
  * Charakter importieren (nur DM): `file` = Datei als Base64 oder Data-URI. `apply: false` = nur Vorschau,
- * `apply: true` ersetzt Charakter, Aufstiegs-Historie und Hauptinventar des Spielers vollständig.
+ * `apply: true` ersetzt Charakter und Aufstiegs-Historie, mit `inventory` auch das Hauptinventar des Spielers.
  */
 export const characterImportSchema = z.object({
     source: z.enum(CHARACTER_IMPORT_SOURCES),
@@ -483,16 +503,42 @@ export const characterImportSchema = z.object({
     apply: z.boolean().default(false),
     /** Längeneinheit im Export (Bewegung): `auto` = erkennen, sonst Fuß oder Meter. */
     units: z.enum(['auto', 'ft', 'm']).default('auto'),
+    /** Hauptinventar (inkl. Geld, Ausrüstung, Köcher) ersetzen; `false` = das vorhandene bleibt unverändert. */
+    inventory: z.boolean().default(true),
 });
 
 /** Hinweis der Vorschau: `code` für die Übersetzung, `params` als Text. */
 export const importNoticeSchema = z.object({ code: z.string(), params: z.record(z.string(), z.string()).default({}) });
 
+/** Bereiche des Abgleichs mit der Spielvorlage (Reihenfolge = Anzeige). */
+export const IMPORT_CHECK_KEYS = ['class', 'abilities', 'skills', 'background', 'species', 'feats', 'spells', 'languages', 'resistances'] as const;
+export type ImportCheckKey = typeof IMPORT_CHECK_KEYS[number];
+
+/**
+ * Was beim Import nicht sauber ankommt. `missing` = in der Vorlage nicht vorhanden, fehlt danach im Bogen (steht in den Notizen) ·
+ * `text` = nur als Text übernommen, ohne Werte und Merkmale · `approx` = dem ähnlichen Eintrag `match` zugeordnet ·
+ * `created` = Zauber, der beim Übernehmen als eigener Zauber ohne Beschreibung angelegt wird ·
+ * `notInExport` = der Export nennt keinen Wert, es gilt der Standard der Vorlage.
+ */
+export const importCheckSchema = z.object({
+    key: z.enum(IMPORT_CHECK_KEYS),
+    total: z.number(),
+    /** Vollständig zugeordnet. */
+    ok: z.number(),
+    issues: z.array(z.object({ name: z.string(), result: z.enum(['missing', 'created', 'text', 'approx', 'notInExport']), match: z.string().optional() })),
+});
+
 export const characterImportPreviewSchema = z.object({
     source: z.enum(CHARACTER_IMPORT_SOURCES),
     /** Verwendete Längeneinheit (bei `auto` die erkannte). */
     units: z.enum(['ft', 'm']),
+    /** Wird das Hauptinventar ersetzt? */
+    inventory: z.boolean(),
     characterName: z.string(),
+    /** Abgleich mit der Spielvorlage: was fehlt nach dem Import? */
+    checks: z.array(importCheckSchema),
+    /** Auswahlen, die der Export nicht beantwortet (danach im Bogen zu treffen). */
+    openChoices: z.array(z.object({ label: z.string(), source: z.string(), missing: z.number() })),
     /** Übernommene Grundangaben (Bezeichnung aus der Vorlage, Wert, Original aus der Quelle). */
     fields: z.array(z.object({ key: z.string(), label: z.string(), value: z.string(), original: z.string().optional(), status: z.enum(['ok', 'approx', 'custom', 'missing']) })),
     items: z.array(z.object({ name: z.string(), quantity: z.number(), recipeName: z.string().nullable(), equipped: z.string().nullable() })),

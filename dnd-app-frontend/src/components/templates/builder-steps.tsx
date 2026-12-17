@@ -354,7 +354,7 @@ function SpellsSection({ template, onChange, readOnly }: StepProps) {
         }
     };
     return (
-        <Section title={t('Spells')} description={t('Separate table: the entries of this block are imported into the campaign when it uses the template. Own spells come later.')}>
+        <Section title={t('Spells')} description={t('Separate table: the entries of this block are imported into the campaign when it uses the template. The game master adds own spells in the campaign, with "Spells" on the character sheet.')}>
             <label className="flex items-center gap-2 text-sm"><Switch checked={!!spells} disabled={readOnly} onCheckedChange={enable} />{t('Template has a spell list')}</label>
             {spells && (
                 <>

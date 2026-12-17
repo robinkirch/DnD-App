@@ -21,7 +21,7 @@ vi.mock('../src/grimoirePoolManager', () => ({
 const { app } = await import('../src/app');
 const { signToken } = await import('../src/middleware/auth');
 const { readPdfFormFields, decodePdfText, PdfFormError } = await import('../src/services/pdfForm');
-const { parseDndBeyond, resolveUnits } = await import('../src/services/characterImport');
+const { baseItemNames, dropRepeatedTail, parseDndBeyond, resolveUnits, spellVariants } = await import('../src/services/characterImport');
 
 const tokenFor = (username: string, role: 'dm' | 'player' = 'player') => `Bearer ${signToken({ username, role })}`;
 const DND_JSON = fs.readFileSync(path.join(__dirname, '../templates/dnd5e.json'), 'utf8');
@@ -72,7 +72,8 @@ const FIELDS: Record<string, string> = {
     'Wpn Name': 'Quarterstaff',
     FeaturesTraits1: '=== WIZARD FEATURES ===\n* Arcane Recovery • PHB 2024\n\n=== FEATS ===\n* Alert • PHB 2024',
     ProficienciesLang: '=== LANGUAGES ===\nCommon, Draconic',
-    SpellName0: 'Fire Bolt', SpellName1: 'Magic Missile', Prepared1: 'O',
+    spellHeader0: '=== CANTRIPS ===', spellName0: 'Fire Bolt', spellPrepared0: 'O',
+    spellHeader1: '=== 1st LEVEL ===', spellName1: 'Magic Missile', spellPrepared1: 'O', spellName2: 'Alarm [R]', spellPrepared2: 'O',
     Backstory: 'Wuchs in einer Bibliothek auf.',
 };
 
@@ -108,7 +109,7 @@ beforeEach(() => {
     state.grimoire = grimoire;
 });
 
-const pdfBody = (apply: boolean, fields = FIELDS, units?: 'auto' | 'ft' | 'm') => ({ source: 'dndbeyond-pdf', file: `data:application/pdf;base64,${buildPdf(fields).toString('base64')}`, apply, ...(units ? { units } : {}) });
+const pdfBody = (apply: boolean, fields = FIELDS, units?: 'auto' | 'ft' | 'm', extra: object = {}) => ({ source: 'dndbeyond-pdf', file: `data:application/pdf;base64,${buildPdf(fields).toString('base64')}`, apply, ...(units ? { units } : {}), ...extra });
 const importAs = (who: string, role: 'dm' | 'player', body: object) => request(app).post('/api/campaigns/c1/characters/player/import')
     .set('Authorization', tokenFor(who, role)).send(body);
 
@@ -135,7 +136,7 @@ describe('PDF-Formularfelder lesen', () => {
         expect(ddb.skills.Arcana.prof).toBe(1);
         expect(ddb.money).toEqual({ cp: 7, sp: 3, ep: 2, gp: 12, pp: 1 });
         expect(ddb.equipment.map(e => e.name)).toEqual(['Quarterstaff', 'Torch', 'Glühender Kiesel']);
-        expect(ddb.spells).toEqual([{ name: 'Fire Bolt', prepared: false }, { name: 'Magic Missile', prepared: true }]);
+        expect(ddb.spells).toEqual([{ name: 'Fire Bolt', prepared: true }, { name: 'Magic Missile', prepared: true }, { name: 'Alarm [R]', prepared: false }]);
         expect(() => parseDndBeyond({ Foo: 'bar' })).toThrow();
     });
 
@@ -148,6 +149,43 @@ describe('PDF-Formularfelder lesen', () => {
         expect(resolveUnits(speed('7,5 m (Walking)'), 'auto')).toBe('m');
         expect(resolveUnits(speed('7 ft. (Walking)'), 'ft')).toBe('ft');
         expect(resolveUnits(speed('30 ft. (Walking)'), 'm')).toBe('m');
+        // Erhöhte Bewegung in Metern: 10 m, nicht 10 Fuß
+        expect(resolveUnits(speed('10 ft. (Walking), 12 ft. (Climbing)'), 'auto')).toBe('m');
+        expect(resolveUnits(speed('15 ft. (Walking), 30 ft. (Flying)'), 'auto')).toBe('ft');
+        expect(speed('6 ft. (Walking), 9 ft. (Flying)')).toMatchObject({ speed: 6, speedFly: 9, speedSwim: null });
+    });
+
+    it('Zauber: Klassenliste nur mit Vorbereitetem, Wiederholungen zusammengefasst', () => {
+        const list = ['Moonbeam', 'Barkskin', 'Aid', 'Beast Sense', 'Darkvision', 'Find Traps', 'Heat Metal', 'Moonbeam', 'Web'];
+        const spells = (className: string, names: string[], marks: Record<number, string> = {}) => parseDndBeyond({
+            'CLASS LEVEL': className, spellHeader0: '=== 2nd LEVEL ===',
+            ...Object.fromEntries(names.flatMap((n, i) => [[`spellPrepared${i}`, marks[i] ?? 'O'], [`spellName${i}`, n]])),
+        });
+        const druid = spells('Druid 4', list);
+        expect(druid.spells.map(s => s.name)).toEqual(['Moonbeam', 'Barkskin']);
+        expect(druid.unpreparedSpells).toBe(6);
+        // Immer vorbereitete stehen zwischen Vorbereitetem und Rest
+        expect(spells('Cleric 4', ['Bless', 'Charm Person', 'Aid', 'Bane'], { 1: 'P' }).spells.map(s => s.name)).toEqual(['Bless', 'Charm Person']);
+        // Wer Zauber kennt statt vorbereitet, behält alle
+        expect(spells('Bard 4', ['Sleep', 'Charm Person', 'Sleep']).spells).toEqual([{ name: 'Sleep', prepared: true }, { name: 'Charm Person', prepared: true }]);
+    });
+
+    it('halber Übungsbonus ist keine Übung, Menge 0 fällt weg, doppeltes Listenende zählt einmal', () => {
+        const ddb = parseDndBeyond({ CharacterName: 'x', ArcanaProf: 'H', Arcana: '+1', StealthProf: 'E', 'Eq Name0': 'Kiesel', 'Eq Qty0': '0', 'Eq Name1': 'Torch', 'Eq Qty1': '2' });
+        expect(ddb.skills.Arcana).toEqual({ prof: 0, total: 1 });
+        expect(ddb.skills.Stealth.prof).toBe(2);
+        expect(ddb.equipment.map(e => e.name)).toEqual(['Torch']);
+        const items = (names: string) => names.split('').map(name => ({ name, quantity: 1, weight: '--' }));
+        expect(dropRepeatedTail(items('abcdbc')).map(i => i.name).join('')).toBe('abcd');
+        expect(dropRepeatedTail(items('aab')).length).toBe(3);
+    });
+
+    it('Grundform besonderer Gegenstände', () => {
+        expect(baseItemNames('Longsword, +1')).toEqual(['Longsword']);
+        expect(baseItemNames('Armor of Gleaming, Hide')).toEqual(['Hide']);
+        expect(baseItemNames('Adamantine Breastplate')).toEqual(['Breastplate']);
+        expect(baseItemNames('Ring of Lightning Resistance')).toEqual(['Ring of Resistance']);
+        expect(baseItemNames('Crossbow, Light')).toEqual([]);
     });
 });
 
@@ -194,6 +232,59 @@ describe('POST /characters/:username/import', () => {
         const feet = (await importAs('dm', 'dm', pdfBody(false, metric, 'ft'))).body.preview;
         expect(feet.units).toBe('ft');
         expect(feet.fields.find((f: { key: string }) => f.key === 'bewegung').value).toBe('2,1 m');
+    });
+
+    it('Abgleich: zeigt fehlende Zauber, Attribute, Fertigkeiten und Hintergrund vor dem Übernehmen', async () => {
+        const complete = (await importAs('dm', 'dm', pdfBody(false))).body.preview;
+        const checkOf = (preview: any, key: string) => preview.checks.find((c: any) => c.key === key);
+        expect(checkOf(complete, 'abilities')).toMatchObject({ total: 6, ok: 6, issues: [] });
+        expect(checkOf(complete, 'background')).toMatchObject({ total: 1, ok: 1, issues: [] });
+        expect(checkOf(complete, 'spells')).toMatchObject({ total: 3, ok: 3, issues: [] });
+        expect(checkOf(complete, 'feats')).toMatchObject({ total: 1, ok: 1, issues: [] });
+
+        const { CHA: _cha, ...rest } = FIELDS;
+        const fields = { ...rest, BACKGROUND: 'Leuchtturmwärter', spellName2: "Melf's Acid Arrow", spellName3: 'Testas Funkenregen', Arcana: '+5', FeaturesTraits1: '=== FEATS ===\n* Alert • PHB 2024\n* Kieselmeister • HB' };
+        const preview = (await importAs('dm', 'dm', pdfBody(false, fields))).body.preview;
+        expect(checkOf(preview, 'abilities').issues).toEqual([{ name: 'Charisma', result: 'notInExport' }]);
+        expect(checkOf(preview, 'background').issues).toEqual([{ name: 'Leuchtturmwärter', result: 'text' }]);
+        expect(checkOf(preview, 'spells')).toMatchObject({ total: 4, ok: 3, issues: [{ name: 'Testas Funkenregen', result: 'created' }] });
+        // Vorschau schreibt nichts, Übernehmen legt den fehlenden Zauber an
+        expect(grimoire.callsMatching(/INSERT INTO Spells/)).toHaveLength(0);
+        await importAs('dm', 'dm', pdfBody(true, fields));
+        const inserts = grimoire.callsMatching(/INSERT INTO Spells/);
+        expect(inserts).toHaveLength(1);
+        expect(inserts[0].params.slice(0, 3)).toEqual(['builtin-dnd5e', 'testas_funkenregen', 'Testas Funkenregen']);
+        expect(Object.values(JSON.parse(stored['u-player']).lists.zauber ?? {}).map((e: any) => Object.values(e)).flat()).toContain('testas_funkenregen');
+        expect(checkOf(preview, 'feats').issues).toEqual([{ name: 'Kieselmeister', result: 'missing' }]);
+        const skills = checkOf(preview, 'skills');
+        expect(skills.total).toBe(18);
+        expect(skills.ok + skills.issues.length).toBe(18);
+        expect(skills.issues.map((i: any) => i.name)).not.toContain('Arkane Kunde');
+        expect(checkOf(preview, 'class').issues).toEqual([{ name: expect.any(String), result: 'notInExport' }]);
+        expect(preview.openChoices.length).toBeGreaterThan(0);
+    });
+
+    it('Zaubernamen: Erfindername und Ritual-Zusatz stören nicht', () => {
+        expect(spellVariants("Melf’s Acid Arrow")).toContain('acid arrow');
+        expect(spellVariants("Bigby's Hand")).toContain('arcane hand');
+        expect(spellVariants('Detect Magic [R]')).toEqual(['detect magic']);
+        expect(spellVariants('Fire Bolt')).toEqual(['fire bolt']);
+    });
+
+    it('ohne Inventar: Bogen ersetzt, Items, Geld und übernommene Startausrüstung bleiben, kein RK-Bonus', async () => {
+        stored['u-player'] = JSON.stringify({ ...JSON.parse(stored['u-player']), startItems: ['klasse:kaempfer'] });
+        const armored = { ...FIELDS, AC: '18' };
+        const withItems = (await importAs('dm', 'dm', pdfBody(false, armored))).body.preview;
+        expect(withItems.inventory).toBe(true);
+        const res = await importAs('dm', 'dm', pdfBody(true, armored, undefined, { inventory: false }));
+        expect(res.status).toBe(200);
+        expect(res.body.preview.inventory).toBe(false);
+        expect(res.body.preview.bonuses.length).toBe(withItems.bonuses.length - 1);
+        expect(res.body.preview.notices).toEqual(expect.arrayContaining([{ code: 'acFromGear', params: { ac: '18' } }]));
+        expect(res.body.character.data.values).toMatchObject({ klasse: 'magier', stufe: 3, int: 17 });
+        expect(JSON.parse(stored['u-player']).startItems).toEqual(['klasse:kaempfer']);
+        expect(grimoire.callsMatching(/(DELETE FROM|INSERT INTO|UPDATE) InventoryItems/)).toHaveLength(0);
+        expect(grimoire.callsMatching(/DELETE FROM CharacterAdvancements/)).toHaveLength(1);
     });
 
     it('Übernehmen ersetzt Charakter, Historie und Hauptinventar und protokolliert', async () => {

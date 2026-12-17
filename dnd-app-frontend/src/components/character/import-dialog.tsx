@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertTriangle, FileUp, Loader2 } from 'lucide-react';
+import { AlertTriangle, Check, FileUp, Loader2 } from 'lucide-react';
 import { BODY_SIZE_LABELS } from '@tavern/shared';
 import { useI18n, type TranslationKey } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
 import { importCharacter, type CharacterImportResult, type CharacterRecord, type ImportUnits } from '@/lib/data-service';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,22 +30,65 @@ const readFile = (file: File) => new Promise<string>((resolve, reject) => {
 /** Übersetzte Texte der Hinweise (`code` aus dem Backend). */
 const NOTICE_TEXT: Record<string, TranslationKey> = {
     multiclass: 'Multiclassing is not supported: {{classes}} → only {{main}} is imported.',
-    unknownClass: 'Class "{{name}}" was not found in the template.',
-    approxSpecies: 'Species "{{name}}" was mapped to "{{match}}".',
-    customSpecies: 'Species "{{name}}" is not in the template and is kept as text.',
-    customLanguage: 'Language "{{name}}" is not in the template and is kept as text.',
-    customResistance: 'Resistance "{{name}}" is kept as text.',
-    unknownFeat: 'Feat "{{name}}" was not found in the template (see notes).',
     speedSkipped: 'Speed "{{speed}}" could not be taken over, the template value applies.',
     sizeMismatch: 'Size in D&D Beyond: {{size}}, in the template: {{current}}.',
     moneyConverted: 'Electrum and platinum were converted into silver and gold.',
     freeItems: '{{n}} items are not in the grimoire and become free items (without system values).',
-    unmatchedSpells: '{{n}} spells were not found in the spell list.',
+    unpreparedSpells: 'Only the cantrips and prepared spells were taken over. {{n}} unprepared spells of the class list are left out, you can add them on the sheet.',
+    repeatedItems: '{{n}} items are listed twice in the export and are taken over once.',
+    acFromGear: 'Armor class in D&D Beyond: {{ac}}. Without the inventory it is not adjusted, it follows from the equipment in the game.',
 };
+
+type ImportCheck = Preview['checks'][number];
+
+const CHECK_LABEL: Record<ImportCheck['key'], TranslationKey> = {
+    class: 'import_check_class', abilities: 'import_check_abilities', skills: 'import_check_skills', background: 'import_check_background', species: 'import_check_species',
+    feats: 'import_check_feats', spells: 'import_check_spells', languages: 'import_check_languages', resistances: 'import_check_resistances',
+};
+/** Reihenfolge = wie sehr es fehlt. */
+const CHECK_RESULTS: { key: ImportCheck['issues'][number]['result']; text: TranslationKey }[] = [
+    { key: 'missing', text: 'import_result_missing' }, { key: 'created', text: 'import_result_created' }, { key: 'notInExport', text: 'import_result_notInExport' },
+    { key: 'text', text: 'import_result_text' }, { key: 'approx', text: 'import_result_approx' },
+];
+
+/** Abgleich mit der Spielvorlage: je Bereich, was ankommt und was danach fehlt. */
+function ImportChecks({ preview }: { preview: Preview }) {
+    const { t } = useI18n();
+    const open = preview.checks.reduce((sum, c) => sum + c.issues.length, 0);
+    return (
+        <section className="flex flex-col gap-2" data-testid="import-checks" data-issues={open}>
+            <h4 className="font-semibold">{open ? t('Check before importing: {{n}} entries do not fit completely', { n: String(open) }) : t('Everything from the export fits the game template')}</h4>
+            <ul className="divide-y rounded-md border">
+                {preview.checks.map(c => (
+                    <li key={c.key} className="flex gap-2 px-3 py-2" data-testid={`import-check-${c.key}`} data-ok={c.ok} data-total={c.total}>
+                        {c.issues.length ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden /> : <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-700" aria-hidden />}
+                        <div className="min-w-0 flex-1">
+                            <p className="flex justify-between gap-2 font-medium"><span>{t(CHECK_LABEL[c.key])}</span><span className="shrink-0 font-normal text-muted-foreground">{t('{{ok}} of {{total}}', { ok: String(c.ok), total: String(c.total) })}</span></p>
+                            {CHECK_RESULTS.map(result => {
+                                const issues = c.issues.filter(i => i.result === result.key);
+                                return issues.length > 0 && (
+                                    <p key={result.key} className="break-words" data-result={result.key}>
+                                        <span className="text-muted-foreground">{t(result.text)}</span> {issues.map(i => (i.match ? `${i.name} → ${i.match}` : i.name)).join(', ')}
+                                    </p>
+                                );
+                            })}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            {preview.openChoices.length > 0 && (
+                <div data-testid="import-open-choices">
+                    <p className="font-medium">{t('Still to be chosen in the sheet afterwards')}</p>
+                    <ul className="list-disc pl-5">{preview.openChoices.map((c, i) => <li key={i}>{c.label} ({c.source}){c.missing > 1 && ` · ${c.missing}×`}</li>)}</ul>
+                </div>
+            )}
+        </section>
+    );
+}
 
 /**
  * Charakter-Import für den DM: Quelle wählen (vorerst D&D Beyond als PDF), Spieler wählen, Datei hochladen,
- * Vorschau prüfen, dann übernehmen. Übernehmen ersetzt Charakter, Aufstiegs-Historie und Hauptinventar vollständig.
+ * Abgleich und Vorschau prüfen, dann übernehmen. Übernehmen ersetzt Charakter und Aufstiegs-Historie, das Hauptinventar nur auf Wunsch.
  */
 export function CharacterImportDialog({ open, onOpenChange, campaignId, characters, initialUsername, beforeApply, onImported }: {
     open: boolean;
@@ -59,6 +103,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
     const { t, language } = useI18n();
     const [source, setSource] = useState('dndbeyond-pdf');
     const [units, setUnits] = useState<ImportUnits>('auto');
+    const [inventory, setInventory] = useState(true);
     const [username, setUsername] = useState('');
     const [file, setFile] = useState<{ name: string; data: string } | null>(null);
     const [preview, setPreview] = useState<Preview | null>(null);
@@ -69,17 +114,18 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
     useEffect(() => {
         if (!open) return;
         setUsername(initialUsername && characters.some(c => c.username === initialUsername) ? initialUsername : characters[0]?.username ?? '');
-        setFile(null); setPreview(null); setConfirmed(false); setError(null); setUnits('auto');
+        setFile(null); setPreview(null); setConfirmed(false); setError(null); setUnits('auto'); setInventory(true);
     }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const target = characters.find(c => c.username === username);
 
-    const loadPreview = async (data: string, user = username, unit = units) => {
+    const loadPreview = async (data: string, user = username, unit = units, items = inventory) => {
         if (!user) return;
-        setBusy(true); setError(null); setPreview(null); setConfirmed(false);
+        setBusy(true); setError(null); setConfirmed(false);
         try {
-            setPreview((await importCharacter(campaignId, user, data, false, unit)).preview);
+            setPreview((await importCharacter(campaignId, user, data, false, unit, items)).preview);
         } catch (err) {
+            setPreview(null);
             setError(errorText(err) ?? t('Something went wrong'));
         } finally { setBusy(false); }
     };
@@ -89,6 +135,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
         if (input.size > MAX_FILE_BYTES) { setError(t('The file is too large (max. {{n}} MB).', { n: '10' })); return; }
         const data = await readFile(input);
         setFile({ name: input.name, data });
+        setPreview(null);
         await loadPreview(data);
     };
 
@@ -97,7 +144,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
         setBusy(true); setError(null);
         try {
             await beforeApply?.();
-            const result = await importCharacter(campaignId, username, file.data, true, units);
+            const result = await importCharacter(campaignId, username, file.data, true, units, inventory);
             if (result.character) await onImported(username, result.character);
             toast({ title: t('Character imported') });
             onOpenChange(false);
@@ -131,7 +178,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                         </div>
                         <div className="flex flex-col gap-1">
                             <Label>{t('Player')}</Label>
-                            <Select value={username} onValueChange={value => { setUsername(value); if (file) void loadPreview(file.data, value); }}>
+                            <Select value={username} disabled={busy} onValueChange={value => { setUsername(value); if (file) void loadPreview(file.data, value); }}>
                                 <SelectTrigger data-testid="import-player"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {characters.map(c => (
@@ -144,7 +191,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                         </div>
                         <div className="flex flex-col gap-1">
                             <Label>{t('Lengths in the export')}</Label>
-                            <Select value={units} onValueChange={value => { const unit = value as ImportUnits; setUnits(unit); if (file) void loadPreview(file.data, username, unit); }}>
+                            <Select value={units} disabled={busy} onValueChange={value => { const unit = value as ImportUnits; setUnits(unit); if (file) void loadPreview(file.data, username, unit); }}>
                                 <SelectTrigger data-testid="import-units"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="auto">
@@ -159,6 +206,21 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                     <p className="-mt-1 text-xs text-muted-foreground">
                         {t('D&D Beyond writes lengths in feet or – with metric settings – in meters, sometimes still labelled "ft.". Check the speed in the preview.')}
                     </p>
+                    <fieldset className="flex flex-col gap-1" disabled={busy}>
+                        <legend className="mb-1 text-sm font-medium">{t('Inventory')}</legend>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {([
+                                [true, t('Take over from the export'), t('Replaces items, money, equipment and quiver.')],
+                                [false, t('Keep the current one'), t('Only the sheet is replaced, items and money stay.')],
+                            ] as const).map(([value, title, hint]) => (
+                                <label key={String(value)} className={cn('flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm', inventory === value && 'border-primary bg-primary/5')}>
+                                    <input type="radio" name="import-inventory" className="mt-1 accent-primary" checked={inventory === value} data-testid={value ? 'import-inventory-replace' : 'import-inventory-keep'}
+                                        onChange={() => { setInventory(value); if (file) void loadPreview(file.data, username, units, value); }} />
+                                    <span><span className="block font-medium">{title}</span><span className="text-xs text-muted-foreground">{hint}</span></span>
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
                     <div className="flex flex-col gap-1">
                         <Label htmlFor="import-file">{t('File')}</Label>
                         <Input id="import-file" type="file" accept="application/pdf,.pdf" disabled={busy || !username}
@@ -172,8 +234,10 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                     {error && <p className="text-sm text-destructive" role="alert" data-testid="import-error">{error}</p>}
 
                     {preview && (
-                        <div className="flex flex-col gap-3 rounded-md border p-3 text-sm" data-testid="import-preview">
+                        <div className={cn('flex flex-col gap-3 rounded-md border p-3 text-sm', busy && 'opacity-60')} data-testid="import-preview" data-inventory={preview.inventory}>
                             <h3 className="text-base font-semibold" data-testid="import-preview-name">{preview.characterName || t('(no name)')}</h3>
+                            <ImportChecks preview={preview} />
+                            <h4 className="font-semibold">{t('Taken over')}</h4>
                             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                                 {preview.fields.map(f => (
                                     <div key={f.key} className="contents">
@@ -185,8 +249,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                                         </dd>
                                     </div>
                                 ))}
-                                <dt className="text-muted-foreground">{t('Money')}</dt>
-                                <dd>{preview.money}</dd>
+                                {preview.inventory && <><dt className="text-muted-foreground">{t('Money')}</dt><dd>{preview.money}</dd></>}
                             </dl>
                             {preview.choices.length > 0 && (
                                 <section>
@@ -201,7 +264,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                                     <ul className="list-disc pl-5">{preview.bonuses.map((b, i) => <li key={i}>{b.label}: {b.value > 0 ? `+${b.value}` : b.value}</li>)}</ul>
                                 </section>
                             )}
-                            <section>
+                            {preview.inventory && <section>
                                 <h4 className="font-semibold">{t('Inventory ({{n}})', { n: String(preview.items.length) })}</h4>
                                 <ul className="grid gap-x-4 sm:grid-cols-2" data-testid="import-items">
                                     {preview.items.map((item, i) => (
@@ -212,11 +275,11 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                                         </li>
                                     ))}
                                 </ul>
-                            </section>
-                            {preview.spells.length > 0 && (
+                            </section>}
+                            {preview.spells.some(s => s.matched) && (
                                 <section>
-                                    <h4 className="font-semibold">{t('Spells ({{n}})', { n: String(preview.spells.length) })}</h4>
-                                    <p>{preview.spells.map(s => s.matched ?? `${s.name} ✗`).join(', ')}</p>
+                                    <h4 className="font-semibold">{t('Spells ({{n}})', { n: String(preview.spells.filter(s => s.matched).length) })}</h4>
+                                    <p>{preview.spells.flatMap(s => s.matched ?? []).join(', ')}</p>
                                 </section>
                             )}
                             {preview.notices.length > 0 && (
@@ -225,13 +288,15 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                                     <ul className="list-disc pl-5">
                                         {preview.notices.map((n, i) => <li key={i}>{NOTICE_TEXT[n.code] ? t(NOTICE_TEXT[n.code], noticeParams(n.params)) : n.code}</li>)}
                                     </ul>
-                                    <p className="text-xs text-muted-foreground">{t('All texts from the export (features, traits, story) are kept in the notes of the sheet.')}</p>
                                 </section>
                             )}
+                            <p className="text-xs text-muted-foreground">{t('All texts from the export (features, traits, story) and spells that were not found are kept in the notes of the sheet.')}</p>
                             <div className="flex gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-2" data-testid="import-warning">
                                 <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
                                 <div className="flex flex-col gap-2">
-                                    <p>{t('This completely replaces the character of {{player}}: sheet, advancement history and the whole main inventory (including money, equipment and quiver). Group inventories stay.', { player: target?.characterName || username })}</p>
+                                    <p>{inventory
+                                        ? t('This completely replaces the character of {{player}}: sheet, advancement history and the whole main inventory (including money, equipment and quiver). Group inventories stay.', { player: target?.characterName || username })
+                                        : t('This completely replaces the sheet and the advancement history of {{player}}. Inventory, money and equipment stay as they are.', { player: target?.characterName || username })}</p>
                                     <label className="flex items-center gap-2">
                                         <Checkbox checked={confirmed} onCheckedChange={on => setConfirmed(!!on)} data-testid="import-confirm" />
                                         {t('I understand, replace the character')}

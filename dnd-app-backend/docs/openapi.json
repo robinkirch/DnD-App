@@ -3036,8 +3036,95 @@
                   "m"
                 ]
               },
+              "inventory": {
+                "type": "boolean"
+              },
               "characterName": {
                 "type": "string"
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "class",
+                        "abilities",
+                        "skills",
+                        "background",
+                        "species",
+                        "feats",
+                        "spells",
+                        "languages",
+                        "resistances"
+                      ]
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "ok": {
+                      "type": "number"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "missing",
+                              "created",
+                              "text",
+                              "approx",
+                              "notInExport"
+                            ]
+                          },
+                          "match": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "result"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "total",
+                    "ok",
+                    "issues"
+                  ]
+                }
+              },
+              "openChoices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "source",
+                    "missing"
+                  ]
+                }
               },
               "fields": {
                 "type": "array",
@@ -3195,7 +3282,10 @@
             "required": [
               "source",
               "units",
+              "inventory",
               "characterName",
+              "checks",
+              "openChoices",
               "fields",
               "items",
               "money",
@@ -3952,6 +4042,29 @@
           "source",
           "removedFromTemplate",
           "data"
+        ]
+      },
+      "SpellImportResult": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number"
+          },
+          "updated": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number"
+          },
+          "incomplete": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "created",
+          "updated",
+          "skipped",
+          "incomplete"
         ]
       },
       "ItemTemplateData": {
@@ -12222,6 +12335,546 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Eigenen Zauber anlegen (nur DM)",
+        "description": "Der Server vergibt den Schlüssel. 409, wenn es einen Zauber mit diesem Namen schon gibt.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      }
+                    ]
+                  },
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "label",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spell"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/spells/import": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Eigene Zauber aus einer Datei übernehmen (nur DM)",
+        "description": "Zauber im Format der Vorlage (`key` optional, `label`, Felder der Zauberliste). Felder, die die Vorlage nicht kennt, fallen weg. Vorhandene (gleicher Schlüssel oder Name in einer Sprache) bleiben unverändert; nur eigene mit `data.incomplete` werden aufgefüllt und behalten ihren Schlüssel. Eigene Zauber gelten für alle Kampagnen dieses Grimoires mit derselben Vorlage.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spells": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "label": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 300
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "minItems": 1,
+                    "maxItems": 3000
+                  }
+                },
+                "required": [
+                  "spells"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpellImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/spells/import-pdf": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Zauber aus einem Charakter-PDF von D&D Beyond übernehmen (nur DM)",
+        "description": "Liest alle Zauber des Bogens, auch die nicht vorbereiteten der Klassenliste. Der Charakter selbst wird nicht importiert. Der Export enthält Werte (Grad, Zeitaufwand, Reichweite …), aber keine Beschreibung: neue Zauber bekommen `data.incomplete`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 14000000
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpellImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/spells/{key}": {
+      "put": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Eigenen Zauber ändern (nur DM)",
+        "description": "Zauber der Vorlage lassen sich nicht ändern (409).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      }
+                    ]
+                  },
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "label",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spell"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Eigenen Zauber löschen (nur DM)",
+        "description": "Charaktere, die ihn kennen, behalten nur den Schlüssel im Bogen.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/campaigns/{campaignId}/item-data": {
@@ -13585,7 +14238,7 @@
           "Characters"
         ],
         "summary": "Charakter importieren (nur DM)",
-        "description": "Importiert einen Charakter aus einer externen Quelle, vorerst `dndbeyond-pdf` (PDF-Export eines Charakters von D&D Beyond, Base64 oder Data-URI). `apply: false` liefert nur die Vorschau (`character: null`). `units` = Längeneinheit des Exports (`auto` erkennt sie, Ergebnis in `preview.units`). `apply: true` **ersetzt** Charakterbogen, Aufstiegs-Historie und das Hauptinventar (inkl. Geld, Köcher, Ausrüstung) des Spielers vollständig; Gruppeninventare und Würfelprotokoll bleiben. Werte, die die Vorlage anders berechnet, werden als sichtbare Boni mit dem Grund „D&D Beyond“ angeglichen. Nur für Vorlagen im Stil von D&D 5e (Werte `klasse`, `stufe`, Attribute), sonst 400.",
+        "description": "Importiert einen Charakter aus einer externen Quelle, vorerst `dndbeyond-pdf` (PDF-Export eines Charakters von D&D Beyond, Base64 oder Data-URI). `apply: false` liefert nur die Vorschau (`character: null`). `units` = Längeneinheit des Exports (`auto` erkennt sie, Ergebnis in `preview.units`). `preview.checks` = Abgleich mit der Vorlage (was fehlt danach?), `preview.openChoices` = danach noch offene Auswahlen. `apply: true` **ersetzt** Charakterbogen und Aufstiegs-Historie, mit `inventory: true` (Standard) auch das Hauptinventar (inkl. Geld, Köcher, Ausrüstung); mit `inventory: false` bleibt es unverändert, die Rüstungsklasse wird dann nicht angeglichen.  Gruppeninventare und Würfelprotokoll bleiben. Zauber, die es noch nicht gibt, werden als eigene Zauber ohne Beschreibung angelegt (`checks` mit `created`). Werte, die die Vorlage anders berechnet, werden als sichtbare Boni mit dem Grund „D&D Beyond“ angeglichen. Nur für Vorlagen im Stil von D&D 5e (Werte `klasse`, `stufe`, Attribute), sonst 400.",
         "security": [
           {
             "bearerAuth": []
@@ -13638,6 +14291,10 @@
                       "m"
                     ],
                     "default": "auto"
+                  },
+                  "inventory": {
+                    "type": "boolean",
+                    "default": true
                   }
                 },
                 "required": [

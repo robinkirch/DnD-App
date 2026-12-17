@@ -5,15 +5,44 @@
   Keep the same versions as de.md.
 -->
 
-## 1.73.0 – 2026-12-16
+## 1.77.0 – 2026-12-17
 
 ### New
+- **Artificer as the 13th class in D&D 5e** with four subclasses (Alchemist, Armorer, Artillerist, Battle Smith), its own spell list and 16 infusions to choose from.
+- **48 more subclasses** from "Tasha's Cauldron of Everything", "Xanathar's Guide to Everything" and the 2014 "Player's Handbook", such as Samurai, Arcane Archer, Grave Domain and Shadow Magic. Every class gets at least one.
+- **67 more feats** from the same books and the 2024 "Player's Handbook", such as Lucky, Sharpshooter, War Caster and Crusher. Some require a certain species. You can choose them when you level up.
+- **Seven more fighting styles**, including Dueling, Protection and Unarmed Fighting.
+- All texts are our own short summaries in German, with distances in metres. As before, each feature says whether the sheet calculates it or you apply it yourself.
+- **For existing campaigns:** The game master takes over the changes with the update in the settings under "Game template".
+
+### Improved
+- Lists and highlights in the features of a class or subclass are now displayed properly in the detail window.
+
+## 1.75.0 – 2026-12-16
+
+### New
+- **Own spells (game master):** The character sheet has a new "Spells" button. Search and filter all spells, create your own, and change or delete them. They can be chosen in every campaign of the grimoire that uses the same game template.
+- **Take over spells from files:** Upload a spell file or character PDFs from D&D Beyond, several at once if you like. A PDF brings all values but no descriptions. Such spells are marked "Description missing".
+- **Character import with a check (game master):** Before importing you see what does not fully fit in the D&D Beyond export: class, abilities, skills, background, species, feats, spells and languages. You also see what is still to be chosen in the sheet afterwards.
+- **Import without the inventory:** You decide whether items, money and equipment come from the export or the current inventory stays.
+- **More spells are recognised on import:** including names such as "Melf's Acid Arrow" or "Bigby's Hand". Spells that are not in the list yet are created as own spells when you import.
 - **New tool bar at the map:** All tools now sit in a narrow bar on the left. A click opens only what you need right now: figures and symbols, pen, areas, eraser, fog or sound. On phones the bar sits above the map.
 - **Everything at hand during combat:** Players can keep drawing and placing areas. The game master adds monsters, players or symbols at any time and decides for each new figure whether it joins the fight or just stands there. Click a figure to take it out of the fight or off the map.
 - **Symbols for monsters without a picture:** Instead of the first letter, the figure shows a matching symbol, such as a dragon head, a spider or a wolf. Your own picture in the entry still comes first, and an alias gives nothing away through the symbol either.
 - **Monster package for D&D 5e (game master):** The monster collection now has "Import monster package" with 330 ready-made monsters and animals, from the wolf to the tarrasque. The texts are in German, distances in meters. Attacks, damage and saving throws are rolled with one click as usual.
 - **Pick what you need:** Search by German or English name, filter by type and challenge rating, and look at the stat block first. Monsters you already have are marked and stay as they are.
 - Images are not included. Tokens show a symbol until you upload an image in the entry.
+
+### Improved
+- **Logo in the top bar:** The logo now sits next to the name.
+- **The import recognises more items:** "Longsword, +1" becomes a longsword with its values and keeps its name. The sheet does not add the +1 bonus. "Rations (1 day)" and "Rope, Hempen" are matched too.
+- **The import recognises more species, backgrounds and subclasses,** for example "Criminal / Spy" or "School of Divination". The flying speed is taken over as well.
+
+### Fixed
+- **Spells were missing when importing from D&D Beyond.** They are now taken over. For clerics, druids and paladins these are the cantrips and the prepared spells.
+- Custom items arrived twice, and used-up items (quantity 0) as one piece.
+- After the import, bards counted as proficient in every skill.
+- A speed of 10 meters was read as 10 feet.
 
 ## 1.71.0 – 2026-12-15
 

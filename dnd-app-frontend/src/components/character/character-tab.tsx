@@ -5,7 +5,7 @@ import {
     isCampaignDm, spellAccessFor,
     type Campaign, type RollSource,
 } from '@tavern/shared';
-import { Award, Check, FileUp, Loader2, Pencil, ScrollText, SlidersHorizontal, Sparkle } from 'lucide-react';
+import { Award, BookOpen, Check, FileUp, Loader2, Pencil, ScrollText, SlidersHorizontal, Sparkle } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
@@ -29,6 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { designOf } from '@/components/campaign-room/campaign-room';
 import { CharacterImportDialog } from './import-dialog';
+import { SpellLibraryDialog } from './spell-library';
 import { CharacterSheet } from './character-sheet';
 import { CharacterConflictDialog } from './conflict-dialog';
 import { useLivePresence } from '@/lib/live/live-context';
@@ -117,6 +118,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     const [advanceTrack, setAdvanceTrack] = useState<string | null>(null);
     const [awardOpen, setAwardOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
     const [bonusOpen, setBonusOpen] = useState(false);
     const [spellList, setSpellList] = useState<string | null>(null);
     const [spellDetail, setSpellDetail] = useState<SpellRecord | null>(null);
@@ -172,6 +174,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     <Button className="cr-btn" onClick={() => setBonusOpen(true)} data-tour="character-bonuses"><SlidersHorizontal className="h-4 w-4" />{t('Bonuses')}</Button>
                     {isDm && <Button className="cr-btn" onClick={() => setAwardOpen(true)} data-testid="open-award" data-tour="character-award"><Award className="h-4 w-4" />{t('Award')}</Button>}
                     {isDm && <Button className="cr-btn" onClick={() => setImportOpen(true)} data-testid="open-import"><FileUp className="h-4 w-4" />{t('Import')}</Button>}
+                    {isDm && template.spells && <Button className="cr-btn" onClick={() => setLibraryOpen(true)} data-testid="open-spell-library"><BookOpen className="h-4 w-4" />{t('Spells')}</Button>}
                 </div>
             </div>
 
@@ -281,6 +284,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                         await invalidate(queryKeys.campaign(campaign.id));
                     }} />
             )}
+            {isDm && template.spells && <SpellLibraryDialog open={libraryOpen} onOpenChange={setLibraryOpen} campaignId={campaign.id} template={template} spells={spells} />}
             {draft && <BonusDialog open={bonusOpen} onOpenChange={setBonusOpen} template={template} data={draft} isDm={isDm} onChange={onChange} />}
             {spellList && (
                 <SpellPickerDialog open={!!spellList} onOpenChange={open => !open && setSpellList(null)} template={template} spells={spells} existing={ownSpellKeys(spellList)}

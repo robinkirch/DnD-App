@@ -24,7 +24,7 @@ describe('Merkmale & Talente (D&D 5e)', () => {
         expect(gameTemplateSchema.safeParse(dnd).success).toBe(true);
         expect(validateTemplate(dnd).filter(e => e.level === 'error')).toEqual([]);
         const pools = Object.fromEntries((dnd.catalogs ?? []).filter(c => c.pool).map(c => [c.key, c.entries.length]));
-        expect(pools).toMatchObject({ talente: 21, anrufungen: 28, metamagie: 10, waffenmeisterschaften: 38 });
+        expect(pools).toMatchObject({ talente: 95, infusionen: 16, runen: 6, anrufungen: 28, metamagie: 10, waffenmeisterschaften: 38 });
         // Jeder Eintrag hat eine Beschreibung (kein „leerer Tag“)
         for (const c of (dnd.catalogs ?? []).filter(c => c.pool)) for (const e of c.entries) expect(e.description?.de, `${c.key}.${e.key}`).toBeTruthy();
     });

@@ -87,8 +87,10 @@ describe('Mitgelieferte Vorlagen', () => {
     it('D&D: jede Klasse hat ein Symbol (Katalog), Symbole bleiben beim Prüfen erhalten', () => {
         const klassen = dnd.catalogs!.find(c => c.key === 'klasse')!;
         const emblems = klassen.entries.map(e => optionEmblem(e));
-        expect(emblems).toHaveLength(12);
-        expect(new Set(emblems)).toEqual(new Set(TEMPLATE_EMBLEMS));
+        expect(emblems).toHaveLength(13);
+        // Der Magieschmied hat kein gemaltes Medaillon, sondern ein Lucide-Symbol
+        expect(new Set(emblems.filter(Boolean))).toEqual(new Set(TEMPLATE_EMBLEMS));
+        expect(klassen.entries.every(e => parseIcon(e.icon!))).toBe(true);
         const parsed = gameTemplateSchema.parse(dnd) as GameTemplate;
         expect(valueOptions(parsed, parsed.values!.find(v => v.key === 'klasse')!).map(o => optionEmblem(o))[0]).toBe('barbarian');
         expect(optionEmblem({ key: 'x', icon: 'unbekannt' })).toBeNull();
@@ -108,7 +110,7 @@ describe('Mitgelieferte Vorlagen', () => {
         expect(spells).toHaveLength(339);
         expect(new Set(spells.map(s => s.key)).size).toBe(339);
         const classes = new Set(spells.flatMap(s => String((s as any).klassen).split(', ')));
-        expect([...classes].sort()).toEqual(['barde', 'druide', 'hexenmeister', 'kleriker', 'magier', 'paladin', 'waldlaeufer', 'zauberer']);
+        expect([...classes].sort()).toEqual(['barde', 'druide', 'hexenmeister', 'kleriker', 'magier', 'magieschmied', 'paladin', 'waldlaeufer', 'zauberer']);
     });
 
     it('Pendragon 1988: Ritterwürde ist die Summe der ritterlichen Merkmale', () => {
@@ -312,7 +314,7 @@ describe('Kataloge (Klassen, Unterklassen, Spezies, Hintergründe)', () => {
         expect(fremd.catalogs.abstammung.parentMismatch).toBe(true);
         expect(fremd.values.bewegung.value).toBe(9);
         const subclasses = dnd.catalogs!.find(c => c.key === 'unterklasse')!.entries;
-        expect(new Set(subclasses.map(e => e.parent)).size).toBe(12);
+        expect(new Set(subclasses.map(e => e.parent)).size).toBe(13);
         expect(subclasses.every(e => subclasses.filter(s => s.parent === e.parent).length >= 4)).toBe(true);
         expect(subclasses.find(e => e.key === 'hexklinge')?.parent).toBe('hexenmeister');
     });

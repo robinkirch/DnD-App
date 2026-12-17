@@ -3,9 +3,9 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState } from '@tavern/shared/schemas';
+import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState, SpellImportResult } from '@tavern/shared/schemas';
 import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo } from '@tavern/shared/schemas';
-import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData } from '@tavern/shared';
+import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData, type TemplateLabel } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterImportResponseSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
     spellSchema, templateDetailSchema, templateIssueSchema, templateSummarySchema, updateCampaignTemplateSchema, z,
@@ -535,12 +535,12 @@ export type CharacterImportResult = Omit<z.output<typeof characterImportResponse
 
 /**
  * Charakter importieren (nur DM), vorerst PDF-Export von D&D Beyond. `apply: false` = nur Vorschau;
- * `apply: true` ersetzt Charakter, Aufstiegs-Historie und Hauptinventar des Spielers vollständig.
+ * `apply: true` ersetzt Charakter und Aufstiegs-Historie, mit `inventory` auch das Hauptinventar des Spielers.
  */
 export type ImportUnits = 'auto' | 'ft' | 'm';
 
-export async function importCharacter(campaignId: string, username: string, file: string, apply: boolean, units: ImportUnits = 'auto'): Promise<CharacterImportResult> {
-    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/import`), { source: 'dndbeyond-pdf', file, apply, units })).data;
+export async function importCharacter(campaignId: string, username: string, file: string, apply: boolean, units: ImportUnits = 'auto', inventory = true): Promise<CharacterImportResult> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/import`), { source: 'dndbeyond-pdf', file, apply, units, inventory })).data;
 }
 
 export async function requestAdvance(campaignId: string, username: string, track: string): Promise<CharacterRecord> {
@@ -602,6 +602,30 @@ export async function rollDice(campaignId: string, request: RollRequest): Promis
 
 export async function getSpells(campaignId: string): Promise<SpellRecord[]> {
     return (await api.get(campaignPath(campaignId, '/spells'))).data;
+}
+
+export type { SpellImportResult };
+
+/** Eigene Zauber aus einer Datei (nur DM); Einträge wie in der Zauberliste der Vorlage. Vorhandene bleiben unverändert. */
+export async function importSpells(campaignId: string, spells: { label: TemplateLabel }[]): Promise<SpellImportResult> {
+    return (await api.post(campaignPath(campaignId, '/spells/import'), { spells })).data;
+}
+
+/** Alle Zauber aus dem Charakter-PDF von D&D Beyond (nur DM): Werte ohne Beschreibung, `file` = Data-URI. */
+export async function importSpellsPdf(campaignId: string, file: string): Promise<SpellImportResult> {
+    return (await api.post(campaignPath(campaignId, '/spells/import-pdf'), { file })).data;
+}
+
+export async function createSpell(campaignId: string, label: TemplateLabel, data: Record<string, unknown>): Promise<SpellRecord> {
+    return (await api.post(campaignPath(campaignId, '/spells'), { label, data })).data;
+}
+
+export async function updateSpell(campaignId: string, key: string, label: TemplateLabel, data: Record<string, unknown>): Promise<SpellRecord> {
+    return (await api.put(campaignPath(campaignId, `/spells/${enc(key)}`), { label, data })).data;
+}
+
+export async function deleteSpell(campaignId: string, key: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/spells/${enc(key)}`));
 }
 
 export async function getItemData(campaignId: string): Promise<Record<string, ItemTemplateData>> {

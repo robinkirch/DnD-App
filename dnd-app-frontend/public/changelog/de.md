@@ -5,15 +5,44 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.73.0 – 2026-12-16
+## 1.77.0 – 2026-12-17
 
 ### Neu
+- **Magieschmied als 13. Klasse in D&D 5e** mit vier Unterklassen (Alchemist, Artillerist, Kampfschmied, Rüstungsmeister), eigener Zauberliste und 16 Infusionen zur Auswahl.
+- **48 weitere Unterklassen** aus „Tasha's Cauldron of Everything“, „Xanathar's Guide to Everything“ und dem „Player's Handbook“ von 2014, zum Beispiel Samurai, Arkaner Bogenschütze, Domäne des Grabes und Schattenmagie. Für jede Klasse ist mindestens eine dabei.
+- **67 weitere Talente** aus denselben Büchern und dem „Player's Handbook“ von 2024, zum Beispiel Glückspilz, Scharfschütze, Kriegszauberer und Zermalmer. Einige setzen eine bestimmte Spezies voraus. Sie stehen beim Aufstieg zur Auswahl.
+- **Sieben weitere Kampfstile**, darunter Duellieren, Beschützen und Waffenloser Kampf.
+- Alle Texte sind eigene Kurzfassungen auf Deutsch, Entfernungen in Metern. Wie bisher steht an jedem Merkmal, ob der Bogen es berechnet oder ob du es selbst anwendest.
+- **Für bestehende Kampagnen:** Die Spielleitung übernimmt die Neuerungen in den Einstellungen unter „Spielvorlage“ mit dem Update.
+
+### Verbessert
+- Listen und Hervorhebungen in den Merkmalen einer Klasse oder Unterklasse werden im Detailfenster richtig dargestellt.
+
+## 1.75.0 – 2026-12-16
+
+### Neu
+- **Eigene Zauber (Spielleiter):** Am Charakterbogen gibt es den neuen Knopf „Zauber“. Dort suchst und filterst du alle Zauber, legst eigene an und änderst oder löschst sie. Sie stehen in jeder Kampagne des Grimoires mit derselben Spielvorlage zur Auswahl.
+- **Zauber aus Dateien übernehmen:** Du lädst eine Zauber-Datei oder Charakter-PDFs von D&D Beyond hoch, auch mehrere auf einmal. Aus einem PDF kommen alle Werte, aber keine Beschreibungen. Solche Zauber sind mit „Beschreibung fehlt“ markiert.
+- **Charakter-Import mit Abgleich (Spielleiter):** Vor dem Übernehmen siehst du, was aus dem D&D-Beyond-Export nicht ganz passt: Klasse, Attribute, Fertigkeiten, Hintergrund, Spezies, Talente, Zauber und Sprachen. Dazu steht da, was danach im Bogen noch zu wählen ist.
+- **Import ohne Inventar:** Du entscheidest, ob Items, Geld und Ausrüstung aus dem Export kommen oder ob das vorhandene Inventar bleibt.
+- **Mehr Zauber werden beim Import erkannt:** auch solche mit Namen wie „Melf's Acid Arrow“ oder „Bigby's Hand“. Zauber, die es noch nicht in der Liste gibt, werden beim Übernehmen als eigene Zauber angelegt.
 - **Neue Werkzeugleiste an der Karte:** Alle Werkzeuge stehen jetzt in einer schmalen Leiste links. Ein Klick öffnet daneben nur das, was du gerade brauchst: Figuren und Symbole, Stift, Flächen, Radierer, Nebel oder Sound. Auf dem Handy liegt die Leiste über der Karte.
 - **Im Kampf alles zur Hand:** Spieler können weiter malen und Flächen zeichnen. Der Spielleiter holt jederzeit Monster, Spieler oder Symbole dazu und entscheidet bei jeder neuen Figur, ob sie mitkämpft oder nur dasteht. Ein Klick auf eine Figur nimmt sie aus dem Kampf oder ganz von der Karte.
 - **Symbole für Monster ohne Bild:** Statt des Anfangsbuchstabens zeigt die Figur ein passendes Symbol, zum Beispiel einen Drachenkopf, eine Spinne oder einen Wolf. Ein eigenes Bild im Eintrag hat weiter Vorrang, und ein Deckname verrät auch über das Symbol nichts.
 - **Monsterpaket für D&D 5e (Spielleiter):** In der Monstersammlung gibt es jetzt „Monsterpaket importieren“ mit 330 fertigen Monstern und Tieren, vom Wolf bis zur Tarraske. Alles ist auf Deutsch und in Metern. Angriffe, Schaden und Rettungswürfe würfelst du wie gewohnt mit einem Klick.
 - **Aussuchen statt alles nehmen:** Du suchst nach dem deutschen oder englischen Namen, filterst nach Art und Herausforderungsgrad und siehst dir den Wertekasten vorher an. Was du schon in der Sammlung hast, ist markiert und bleibt, wie es ist.
 - Bilder sind nicht dabei. Figuren zeigen ein Symbol, bis du im Eintrag ein Bild hochlädst.
+
+### Verbessert
+- **Logo in der Kopfzeile:** Neben dem Namen steht jetzt das Logo.
+- **Import erkennt mehr Gegenstände:** Aus „Longsword, +1“ wird ein Langschwert mit seinen Werten, der Name bleibt. Den Bonus +1 rechnet der Bogen nicht mit ein. Auch „Rations (1 day)“ oder „Rope, Hempen“ werden zugeordnet.
+- **Import erkennt mehr Völker, Hintergründe und Unterklassen,** zum Beispiel „Waldelfen“, „Criminal / Spy“ oder „School of Divination“. Auch die Fluggeschwindigkeit kommt mit.
+
+### Behoben
+- **Zauber fehlten beim Import aus D&D Beyond.** Sie werden jetzt übernommen. Bei Klerikern, Druiden und Paladinen sind es die Zaubertricks und die vorbereiteten Zauber.
+- Eigene Gegenstände kamen beim Import doppelt an, und aufgebrauchte (Menge 0) als ein Stück.
+- Barden galten nach dem Import in allen Fertigkeiten als geübt.
+- Eine Bewegung von 10 Metern wurde als 10 Fuß gelesen.
 
 ## 1.71.0 – 2026-12-15
 

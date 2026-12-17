@@ -9,6 +9,39 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.47.0 – 2026-12-17 (Shared 0.70.0, Frontend 1.77.0)
+
+- 🟢 **Vorlage D&D 5e erweitert** (neue Vorlagenversion beim Start, keine Migration, keine neuen Endpunkte): 31 weitere Unterklassen (24 Xanathar, 7 Spielerhandbuch 2014; jetzt 104), 52 Talente (jetzt 95 Einträge in `talente`) und 7 Kampfstile, alles eigene Kurzfassungen. Talente mit Spezies-Voraussetzung prüfen `spezies` bzw. `abstammung`.
+- 🟡 `kollegium_schwerter`: Der Kampfstil ist jetzt eine Auswahl (bisher nur Text). Bestehende Kampagnen bekommen alles erst mit dem Vorlagen-Update.
+
+## 3.46.0 – 2026-12-17 (Shared 0.70.0, Frontend 1.76.0)
+
+- 🟢 **Vorlage D&D 5e erweitert** (neue Vorlagenversion beim Start, keine Migration, keine neuen Endpunkte): Klasse `magieschmied` mit vier Unterklassen, 17 weitere Unterklassen und 15 Talente (Tasha, eigene Kurzfassungen). Neue Auswahl-Kataloge `infusionen` (16) und `runen` (6).
+- 🟡 Die Zauber der Vorlage führen bei `klassen` jetzt auch `magieschmied`. Bestehende Kampagnen bekommen alles erst mit dem Vorlagen-Update.
+
+## 3.45.0 – 2026-12-16 (Shared 0.70.0, Frontend 1.75.0)
+
+- 🟢 **Eigene Zauber** (nur DM, Live-Bereich `spells`, keine Migration): `POST /campaigns/:id/spells` und `PUT …/spells/:key` mit `{ label, data }`, `DELETE …/spells/:key`. Zauber der Vorlage sind geschützt (409), doppelte Namen ebenso. Eigene Zauber gelten in allen Kampagnen des Grimoires mit derselben Vorlage.
+- 🟢 **Zauber übernehmen:** `POST …/spells/import` `{ spells: [{ key?, label, …Felder }] }` (höchstens 3000) und `POST …/spells/import-pdf` `{ file }` (Charakter-PDF von D&D Beyond, auch nicht vorbereitete Zauber der Klassenliste). Antwort `{ created, updated, skipped, incomplete }`. Vorhandene (Schlüssel oder Name in einer Sprache) bleiben unverändert.
+- 🟢 `data.incomplete: true` = eigener Zauber ohne Beschreibung (PDF). Nur solche füllt ein späterer Import auf: Der Schlüssel bleibt, die Klassen werden vereint.
+- 🟡 **Charakter-Import:** Zauber, die es noch nicht gibt, werden beim Übernehmen als eigene Zauber angelegt. In `preview.checks` steht dafür das neue Ergebnis `created` statt `missing`; `preview.spells[].matched` ist dann gesetzt. Eigene Zauber werden beim Abgleich erkannt.
+
+## 3.44.1 – 2026-12-16 (Shared 0.69.0, Frontend 1.74.1)
+
+- 🟡 **Charakter-Import (D&D Beyond), Fehler aus dem Test mit echten Exporten behoben:**
+  - Zauber wurden nie gelesen (Felder heißen `spellName<n>`/`spellPrepared<n>`). Vorbereitet ergibt sich aus der Markierung `P` und der Reihenfolge je Grad; bei Kleriker, Druide und Paladin kommen nur Zaubertricks und Vorbereitetes mit (neuer Hinweis `unpreparedSpells` mit `n`).
+  - Doppelt ausgegebene eigene Gegenstände zählen einmal (neuer Hinweis `repeatedItems` mit `n`), Menge 0 fällt weg.
+  - Übung `H` (Hansdampf) ist keine Übung mehr, sondern ein Bonus.
+  - Einheit automatisch: Meter, wenn keine Bewegungsart 20 erreicht. Fliegen/Schwimmen gehen in die Werte aus `body.movement`.
+- 🟢 Mehr Treffer: Mehrzahl und Teile bei Spezies/Hintergrund („Waldelfen“, „Criminal / Spy“), Unterklasse über ihre Merkmale, Expertise aus den Fertigkeiten, Items über die Grundform („Longsword, +1“). Dann bleibt der Name des Exports, `preview.items[].recipeName` nennt das Rezept.
+
+## 3.44.0 – 2026-12-16 (Shared 0.69.0, Frontend 1.74.0)
+
+- 🟢 **Charakter-Import ohne Inventar:** `POST /campaigns/:id/characters/:username/import` nimmt `inventory` (Standard `true` wie bisher). Mit `false` bleiben Hauptinventar, Geld, Ausrüstung und der Vermerk über übernommene Startausrüstung unverändert; die Rüstungsklasse wird dann nicht per Bonus angeglichen (Hinweis `acFromGear`).
+- 🟢 **Abgleich in der Vorschau:** `preview.checks` je Bereich (`class`, `abilities`, `skills`, `background`, `species`, `feats`, `spells`, `languages`, `resistances`) mit `total`, `ok` und `issues` (`missing` | `text` | `approx` | `notInExport`), `preview.openChoices` = danach noch offene Auswahlen, `preview.inventory`.
+- 🟡 Die Hinweise `unknownClass`, `approxSpecies`, `customSpecies`, `customLanguage`, `customResistance`, `unknownFeat` und `unmatchedSpells` entfallen, sie stehen in `checks`. Fehlende Attribute im Export gelten nicht mehr still als 10, sondern werden gemeldet.
+- 🟢 Zauber mit Erfindernamen („Melf's Acid Arrow“) und Zusatz „[R]“ werden erkannt, nicht gefundene stehen in den Notizen.
+
 ## 3.43.0 – 2026-12-16 (Shared 0.68.0, Frontend 1.73.0)
 
 - 🟢 **Symbol für Monster ohne Bild** (keine Migration): `icon` (Schlüssel aus `public/map-icons`) ist jetzt auch bei `monster`-Markierungen ohne Bild gesetzt, ebenso neu bei Kampfteilnehmern; sonst `null`. Abgeleitet beim Lesen mit `creatureIcon` (Shared) aus Name und Art, nicht gespeichert. Spieler bekommen das Symbol nur aus der sichtbaren Beschriftung (`creatureIconForPlayers`), ein Deckname verrät also nichts.

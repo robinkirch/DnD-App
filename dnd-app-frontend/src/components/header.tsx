@@ -86,14 +86,6 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
     router.push('/login');
   };
   
-  const TankardIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-        <path d="M3 11h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8c0-1.1.9-2 2-2h2" />
-        <path d="M14 9V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v4" />
-        <path d="M18 11v10" />
-    </svg>
-  );
-
   const hasEmptyCharacterName = user?.characterData ? Object.values(user.characterData).some(data => isNameMissing(data.characterName)) : false;
   // „Tarif & Preise“ nur für DMs (Spieler zahlen nie); sonst öffnet der Klick direkt das Profil
   const showPlan = pricingVisible && user?.role === 'dm';
@@ -124,7 +116,8 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
      <TooltipProvider>
       <div className={tavern ? 'tv-wrap flex h-16 items-center' : 'container flex h-16 max-w-screen-2xl items-center'}>
         <Link href="/" className="mr-6 flex items-center space-x-3">
-            <TankardIcon className="h-7 w-7 text-primary" />
+            {/* Logo ohne Schriftzug: der Name daneben kommt aus der Konfiguration */}
+            <img src="/brand/logo-mark.webp" alt={appConfig.appName} width={34} height={40} className="h-10 w-auto" data-testid="header-logo" />
             <span className="font-headline text-xl font-bold text-primary hidden sm:inline-block">{appConfig.appName}</span>
         </Link>
         <div className="flex flex-1 items-center justify-end space-x-2 sm:space-x-4">

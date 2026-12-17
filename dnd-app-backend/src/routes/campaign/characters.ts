@@ -5,13 +5,14 @@ import {
 } from '@tavern/shared';
 import {
     advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
-    characterImportSchema, requestAdvanceSchema, rollAnimationSchema, undoAdvanceSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
+    characterImportSchema, importSpellsPdfSchema, importSpellsSchema, saveSpellSchema, requestAdvanceSchema, rollAnimationSchema, undoAdvanceSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, requireCampaignDm, type CampaignContext } from '../../campaignAccess';
 import { badRequest, forbidden, HttpError, notFound } from '../../httpError';
 import { lastAdvanceOf, recordAdvance, replayRollsFor, undoLastAdvance } from '../../services/advancements';
 import { applyCharacterImport, parseDndBeyond, planDndBeyondImport } from '../../services/characterImport';
+import { deleteSpell, importSpells, saveSpell, spellDraftFromDdb } from '../../services/spells';
 import { PdfFormError, readPdfFormFields } from '../../services/pdfForm';
 import { customLogger, itemRef, loadPeople, userRef } from '../../logService';
 import { baseUrlOf } from '../../services/images';
@@ -126,6 +127,97 @@ r.get('/spells', {
     const t = await loadCampaignTemplate(ctx);
     await ensureSpellsImported(ctx.pool, t.templateId, t.version, t.template);
     res.json(await listSpells(ctx.pool, t.templateId));
+});
+
+/** Formularfelder eines hochgeladenen PDF (Base64 oder Data-URI). */
+function pdfFields(file: string): Record<string, string> {
+    const buffer = Buffer.from(file.replace(/^data:[^,]*,/, '').replace(/\s+/g, ''), 'base64');
+    if (buffer.length < 16) throw badRequest('The file is empty.');
+    try {
+        return readPdfFormFields(buffer);
+    } catch (err) {
+        if (err instanceof PdfFormError) throw badRequest(err.message);
+        throw err;
+    }
+}
+
+r.post('/spells/import', {
+    live: 'spells',
+    summary: 'Eigene Zauber aus einer Datei übernehmen (nur DM)',
+    description: [
+        'Zauber im Format der Vorlage (`key` optional, `label`, Felder der Zauberliste). Felder, die die Vorlage nicht kennt, fallen weg.',
+        'Vorhandene (gleicher Schlüssel oder Name in einer Sprache) bleiben unverändert; nur eigene mit `data.incomplete` werden aufgefüllt und behalten ihren Schlüssel.',
+        'Eigene Zauber gelten für alle Kampagnen dieses Grimoires mit derselben Vorlage.',
+    ].join(' '),
+    body: importSpellsSchema,
+    response: { schema: schemas.SpellImportResult },
+    errors: [400, 403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const t = await loadCampaignTemplate(ctx);
+    const drafts = (req.body as z.output<typeof importSpellsSchema>).spells.map(({ key, label, ...data }) => ({ key, label, data }));
+    res.json(await withTransaction(ctx.pool, conn => importSpells(conn, t, drafts)));
+});
+
+r.post('/spells/import-pdf', {
+    live: 'spells',
+    summary: 'Zauber aus einem Charakter-PDF von D&D Beyond übernehmen (nur DM)',
+    description: [
+        'Liest alle Zauber des Bogens, auch die nicht vorbereiteten der Klassenliste. Der Charakter selbst wird nicht importiert.',
+        'Der Export enthält Werte (Grad, Zeitaufwand, Reichweite …), aber keine Beschreibung: neue Zauber bekommen `data.incomplete`.',
+    ].join(' '),
+    body: importSpellsPdfSchema,
+    response: { schema: schemas.SpellImportResult },
+    errors: [400, 403],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const t = await loadCampaignTemplate(ctx);
+    const { file } = req.body as z.output<typeof importSpellsPdfSchema>;
+    const ddb = parseDndBeyond(pdfFields(file));
+    if (!ddb.allSpells.length) throw badRequest('This character sheet contains no spells.');
+    const mainClass = [...ddb.classes].sort((a, b) => b.level - a.level)[0]?.name ?? '';
+    res.json(await withTransaction(ctx.pool, conn => importSpells(conn, t, ddb.allSpells.map(s => spellDraftFromDdb(t.template, s, mainClass)))));
+});
+
+r.post('/spells', {
+    live: 'spells',
+    summary: 'Eigenen Zauber anlegen (nur DM)',
+    description: 'Der Server vergibt den Schlüssel. 409, wenn es einen Zauber mit diesem Namen schon gibt.',
+    body: saveSpellSchema,
+    response: { schema: schemas.Spell, status: 201 },
+    errors: [400, 403, 409],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    res.status(201).json(await saveSpell(ctx.pool, await loadCampaignTemplate(ctx), null, req.body as z.output<typeof saveSpellSchema>));
+});
+
+r.put('/spells/:key', {
+    live: 'spells',
+    summary: 'Eigenen Zauber ändern (nur DM)',
+    description: 'Zauber der Vorlage lassen sich nicht ändern (409).',
+    body: saveSpellSchema,
+    response: { schema: schemas.Spell },
+    errors: [400, 403, 404, 409],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    res.json(await saveSpell(ctx.pool, await loadCampaignTemplate(ctx), (req.params as { key: string }).key, req.body as z.output<typeof saveSpellSchema>));
+});
+
+r.delete('/spells/:key', {
+    live: 'spells',
+    summary: 'Eigenen Zauber löschen (nur DM)',
+    description: 'Charaktere, die ihn kennen, behalten nur den Schlüssel im Bogen.',
+    response: { status: 204 },
+    errors: [403, 404, 409],
+    middleware: [requireCampaignDm],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    await deleteSpell(ctx.pool, (await loadCampaignTemplate(ctx)).templateId, (req.params as { key: string }).key);
+    res.status(204).end();
 });
 
 // ============================================================================= Systemwerte von Items
@@ -480,13 +572,20 @@ r.post('/characters/:username/undo-advance', {
 
 r.post('/characters/:username/import', {
     live: req => ((req.body as { apply?: boolean } | undefined)?.apply
-        ? [{ topic: 'characters', id: (req.params as { username: string }).username }, { topic: 'inventory' }]
+        ? [
+            { topic: 'characters' as const, id: (req.params as { username: string }).username },
+            { topic: 'spells' as const },
+            ...((req.body as { inventory?: boolean }).inventory === false ? [] : [{ topic: 'inventory' as const }]),
+        ]
         : []),
     summary: 'Charakter importieren (nur DM)',
     description: [
         'Importiert einen Charakter aus einer externen Quelle, vorerst `dndbeyond-pdf` (PDF-Export eines Charakters von D&D Beyond, Base64 oder Data-URI).',
-        '`apply: false` liefert nur die Vorschau (`character: null`). `units` = Längeneinheit des Exports (`auto` erkennt sie, Ergebnis in `preview.units`). `apply: true` **ersetzt** Charakterbogen, Aufstiegs-Historie und das Hauptinventar',
-        '(inkl. Geld, Köcher, Ausrüstung) des Spielers vollständig; Gruppeninventare und Würfelprotokoll bleiben.',
+        '`apply: false` liefert nur die Vorschau (`character: null`). `units` = Längeneinheit des Exports (`auto` erkennt sie, Ergebnis in `preview.units`). `preview.checks` = Abgleich mit der Vorlage (was fehlt danach?), `preview.openChoices` = danach noch offene Auswahlen.',
+        '`apply: true` **ersetzt** Charakterbogen und Aufstiegs-Historie, mit `inventory: true` (Standard) auch das Hauptinventar (inkl. Geld, Köcher, Ausrüstung);',
+        'mit `inventory: false` bleibt es unverändert, die Rüstungsklasse wird dann nicht angeglichen.',
+        ' Gruppeninventare und Würfelprotokoll bleiben.',
+        'Zauber, die es noch nicht gibt, werden als eigene Zauber ohne Beschreibung angelegt (`checks` mit `created`).',
         'Werte, die die Vorlage anders berechnet, werden als sichtbare Boni mit dem Grund „D&D Beyond“ angeglichen.',
         'Nur für Vorlagen im Stil von D&D 5e (Werte `klasse`, `stufe`, Attribute), sonst 400.',
     ].join(' '),
@@ -497,19 +596,10 @@ r.post('/characters/:username/import', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const user = await userOf(ctx, (req.params as { username: string }).username);
-    const { file, apply, units } = req.body as z.output<typeof characterImportSchema>;
-    const base64 = file.replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
-    const buffer = Buffer.from(base64, 'base64');
-    if (buffer.length < 16) throw badRequest('The file is empty.');
-    let fields: Record<string, string>;
-    try {
-        fields = readPdfFormFields(buffer);
-    } catch (err) {
-        if (err instanceof PdfFormError) throw badRequest(err.message);
-        throw err;
-    }
+    const { file, apply, units, inventory } = req.body as z.output<typeof characterImportSchema>;
+    const fields = pdfFields(file);
     const t = await loadCampaignTemplate(ctx);
-    const plan = await planDndBeyondImport(ctx.pool, ctx.campaignId, t.templateId, t.template, parseDndBeyond(fields), { units });
+    const plan = await planDndBeyondImport(ctx.pool, ctx.campaignId, t.templateId, t.template, parseDndBeyond(fields), { units, inventory });
     if (!apply) {
         res.json({ preview: plan.preview, character: null });
         return;

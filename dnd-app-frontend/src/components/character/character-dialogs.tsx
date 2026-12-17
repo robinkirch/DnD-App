@@ -473,6 +473,7 @@ export function SpellPickerDialog({ open, onOpenChange, template, spells, existi
                         <button key={s.key} type="button" disabled={existing.includes(s.key)} onClick={() => { onPick(s); onOpenChange(false); }}
                             className="text-left rounded border p-2 hover:bg-muted disabled:opacity-50 text-sm">
                             <span className="font-medium">{s.label}</span>
+                            {s.data.incomplete === true && <span className="ml-2"><IncompleteBadge spell={s} /></span>}
                             {levelField && <span className="ml-2 text-xs text-muted-foreground">{L(levelField.label, lang)} {String(s.data[levelField.key] ?? '')}</span>}
                             {typeof s.data.klassen === 'string' && <span className="block text-xs text-muted-foreground truncate">{s.data.klassen}</span>}
                         </button>
@@ -484,26 +485,43 @@ export function SpellPickerDialog({ open, onOpenChange, template, spells, existi
     );
 }
 
-export function SpellDetailDialog({ spell, template, onOpenChange }: { spell: SpellRecord | null; template: GameTemplate; onOpenChange: (open: boolean) => void }) {
+/** Eigener Zauber aus einem Export, dem noch die Beschreibung fehlt. */
+export function IncompleteBadge({ spell }: { spell: SpellRecord }) {
+    const { t } = useI18n();
+    return spell.data.incomplete === true
+        ? <span className="w-fit rounded bg-amber-200 px-1 text-xs text-amber-950" data-testid="spell-incomplete">{t('Description missing')}</span>
+        : null;
+}
+
+/** Werte und Beschreibung eines Zaubers laut Zauberliste der Vorlage. */
+export function SpellFacts({ spell, template }: { spell: SpellRecord; template: GameTemplate }) {
     const { t, language } = useI18n();
     const lang = language as Lang;
     const fields = template.spells?.fields ?? [];
     return (
+        <div className="flex flex-col gap-3">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                {fields.filter(f => f.type !== 'longText').map(f => {
+                    const raw = spell.data[f.key];
+                    if (raw === undefined || raw === null || raw === '' || raw === false) return null;
+                    const option = f.type === 'choice' ? (f.options ?? []).find(o => (typeof o === 'object' ? o.key : String(o)) === String(raw)) : undefined;
+                    const text = raw === true ? t('Yes') : option && typeof option === 'object' ? labelText(option.label, lang) : String(raw);
+                    return <div key={f.key} className="contents"><dt className="text-muted-foreground">{L(f.label, lang) || f.key}</dt><dd>{text}</dd></div>;
+                })}
+            </dl>
+            {fields.filter(f => f.type === 'longText').map(f => spell.data[f.key] ? <p key={f.key} className="text-sm whitespace-pre-wrap border-t pt-2">{String(spell.data[f.key])}</p> : null)}
+        </div>
+    );
+}
+
+export function SpellDetailDialog({ spell, template, onOpenChange }: { spell: SpellRecord | null; template: GameTemplate; onOpenChange: (open: boolean) => void }) {
+    const { t } = useI18n();
+    return (
         <Dialog open={!!spell} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg" data-testid="spell-detail">
                 <DialogHeader><DialogTitle>{spell?.label}</DialogTitle></DialogHeader>
-                {spell && (
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                        {fields.filter(f => f.type !== 'longText').map(f => {
-                            const raw = spell.data[f.key];
-                            if (raw === undefined || raw === null || raw === '' || raw === false) return null;
-                            const option = f.type === 'choice' ? (f.options ?? []).find(o => (typeof o === 'object' ? o.key : String(o)) === String(raw)) : undefined;
-                            const text = raw === true ? t('Yes') : option && typeof option === 'object' ? labelText(option.label, lang) : String(raw);
-                            return <div key={f.key} className="contents"><dt className="text-muted-foreground">{L(f.label, lang) || f.key}</dt><dd>{text}</dd></div>;
-                        })}
-                    </dl>
-                )}
-                {spell && fields.filter(f => f.type === 'longText').map(f => spell.data[f.key] ? <p key={f.key} className="text-sm whitespace-pre-wrap border-t pt-2">{String(spell.data[f.key])}</p> : null)}
+                {spell && <IncompleteBadge spell={spell} />}
+                {spell && <SpellFacts spell={spell} template={template} />}
                 {spell?.removedFromTemplate && <p className="text-xs text-amber-700 dark:text-amber-400">{t('This spell is no longer part of the template.')}</p>}
             </DialogContent>
         </Dialog>

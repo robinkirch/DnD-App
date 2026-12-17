@@ -62,6 +62,8 @@ const IMAGE_UPLOAD_ROUTES = [
     /^\/api\/campaigns\/[^/]+\/sounds\/?$/,
     // Charakter-Import (PDF als Base64)
     /^\/api\/campaigns\/[^/]+\/characters\/[^/]+\/import$/,
+    // Zauber aus Datei oder PDF
+    /^\/api\/campaigns\/[^/]+\/spells\/import(-pdf)?$/,
 ];
 const largeJson = express.json({ limit: config.bodyLimit });
 const smallJson = express.json({ limit: config.bodyLimitDefault });

@@ -12,7 +12,7 @@ const FIELDS: Record<string, string> = {
     CharacterName: 'Testa Funkelbach',
     'CLASS  LEVEL': 'Wizard 3',
     RACE: 'Human',
-    BACKGROUND: 'Sage',
+    BACKGROUND: 'Leuchtturmwärter',
     'EXPERIENCE POINTS': '1.200',
     STR: '8', DEX: '14', CON: '13', INT: '17', WIS: '12', CHA: '10',
     IntProf: '•', WisProf: '•', ArcanaProf: 'P', HistoryProf: 'P',
@@ -20,7 +20,7 @@ const FIELDS: Record<string, string> = {
     GP: '12', SP: '3', CP: '7',
     'Eq Name0': 'Glühender Kiesel', 'Eq Qty0': '2',
     FeaturesTraits1: '=== WIZARD FEATURES ===\n* Arcane Recovery • PHB 2024\n\n=== FEATS ===\n* Alert • PHB 2024',
-    SpellName0: 'Fire Bolt',
+    spellName0: 'Fire Bolt', spellName1: 'Testas Funkenregen',
     Backstory: 'Wuchs in einer Bibliothek auf.',
 };
 
@@ -46,6 +46,16 @@ test.describe('Charakter-Import (DM)', () => {
             await expect(page.getByTestId('import-preview-name')).toHaveText('Testa Funkelbach', { timeout: 20_000 });
             await expect(page.getByTestId('import-field-stufe')).toContainText('3');
             await expect(page.getByTestId('import-items')).toContainText('Glühender Kiesel');
+            // Abgleich: was fehlt, steht vor dem Übernehmen da
+            await expect(page.getByTestId('import-check-abilities')).toHaveAttribute('data-ok', '6');
+            await expect(page.getByTestId('import-check-background').locator('[data-result="text"]')).toContainText('Leuchtturmwärter');
+            await expect(page.getByTestId('import-check-spells').locator('[data-result="created"]')).toContainText('Testas Funkenregen');
+            // Inventar behalten: Items verschwinden aus der Vorschau, zurück auf „übernehmen“
+            await page.getByTestId('import-inventory-keep').check();
+            await expect(page.getByTestId('import-preview')).toHaveAttribute('data-inventory', 'false');
+            await expect(page.getByTestId('import-items')).toHaveCount(0);
+            await page.getByTestId('import-inventory-replace').check();
+            await expect(page.getByTestId('import-items')).toBeVisible();
             // 30 ft → 9 m; als Meter vorgegeben → 30 m, zurück auf automatisch
             await expect(page.getByTestId('import-field-bewegung')).toContainText('9 m');
             await page.getByTestId('import-units').click();

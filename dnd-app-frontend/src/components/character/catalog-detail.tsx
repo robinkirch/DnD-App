@@ -77,7 +77,7 @@ export function CatalogDetailDialog({ template, catalogKey, computed, open, onOp
                                             {when && <span className="text-xs font-normal text-muted-foreground">{when}</span>}
                                             <EffectBadge effect={f.effect} />
                                         </div>
-                                        {f.description && <p className="mt-0.5 text-muted-foreground">{f.description}</p>}
+                                        {f.description && <div className="prose prose-sm mt-0.5 max-w-none text-sm text-muted-foreground dark:prose-invert [&_p]:my-1"><ReactMarkdown>{f.description}</ReactMarkdown></div>}
                                         {choice && sheet && f.active && (
                                             <div className="mt-2"><ChoicePicker choice={choice} all={sheet.choices} onPick={onPick} editable={!!onPick && canEditChoice(choice.id, !!isDm)} testId="catalog-choice" hideFeature /></div>
                                         )}

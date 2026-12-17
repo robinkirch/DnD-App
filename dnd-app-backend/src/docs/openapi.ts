@@ -83,6 +83,7 @@ export const schemas = {
     RollAnimation: named('RollAnimation', shared.rollAnimationResponseSchema),
     ProgressionState: named('ProgressionState', shared.progressionStateSchema),
     Spell: named('Spell', shared.spellSchema),
+    SpellImportResult: named('SpellImportResult', shared.spellImportResultSchema),
     ItemTemplateData: named('ItemTemplateData', shared.itemTemplateDataSchema),
     ItemTemplateDataMap: named('ItemTemplateDataMap', shared.itemTemplateDataMapSchema),
     ItemPackageSummary: named('ItemPackageSummary', shared.itemPackageSummarySchema),
