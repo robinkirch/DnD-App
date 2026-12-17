@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, PictureInPicture2, ScrollText 
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
-import { applyCharacterEvent, equipItem, rollDice, takeStartItems, type CharacterRecord, type SpellRecord } from '@/lib/data-service';
+import { applyCharacterEvent, castSpell, equipItem, rollDice, takeStartItems, type CharacterRecord, type SpellRecord } from '@/lib/data-service';
 import { queryKeys, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories, useSpells } from '@/lib/queries';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
 import { audienceFlags } from '@/components/dice/roll-audience';
@@ -20,7 +20,11 @@ import { BAR_BUTTON, DEFAULT_ZOOM, FloatingWindow, fitBox, isBox, isZoom, type B
 import { CharacterConflictDialog } from './conflict-dialog';
 import { useLivePresence } from '@/lib/live/live-context';
 import { useCharacterEditor } from './use-character-editor';
+import { useTurnControl } from '@/components/combat/use-turn-control';
 import type { Lang } from './sheet-utils';
+
+/** Feste Referenz, damit die Liste „Im Kampf“ nicht bei jedem Rendern neu gerechnet wird. */
+const NO_ITEMS: CharacterRecord['equipped'] = [];
 
 const MAIN_MIN = { w: 260, h: 260 };
 const PART_MIN = { w: 220, h: 120 };
@@ -34,6 +38,8 @@ interface Detached {
     fixed?: boolean;
     /** Zoom des Inhalts. */
     zoom?: number;
+    /** Höchste automatische Höhe (Kampfleiste bleibt frei). */
+    maxHeight?: number;
 }
 /** Was je Kampagne und Betrachter in diesem Browser gemerkt wird. */
 interface Stored {
@@ -49,6 +55,8 @@ interface Stored {
 }
 
 const storageKey = (campaignId: string, viewer: string) => `tavern-sheet-windows:${campaignId}:${viewer}`;
+/** Bereich „Im Kampf“ (siehe `sheetSections`); fehlt er im Bogen der Vorlage, wird er hier ergänzt. */
+const COMBAT_SECTION = 'actions:';
 const partId = (d: { username: string; section: string }) => `${d.username}|${d.section}`;
 
 function defaults(): Stored {
@@ -93,13 +101,18 @@ function nextSpot(s: Stored, w: number): Box {
  * dessen Höhe dem Inhalt folgt, bis sie von Hand geändert wird (dann scrollt es; Doppelklick auf die Leiste = wieder automatisch).
  * Alle Fenster sind an den Ecken skalierbar. Welche Fenster offen sind, wo sie liegen und welcher Bereich gezeigt wird, merkt sich der
  * Browser je Kampagne (`localStorage` `tavern-sheet-windows:<kampagne>:<betrachter>`). Der DM wählt den Charakter im Fenster.
+ * `combatPage` (Symbol an der Kampfleiste): öffnet den Bereich „Im Kampf“ dieses Charakters als eigenes Fenster bzw. schließt ihn wieder.
+ * `remember={false}`: nichts merken oder wiederherstellen (Karten-Reiter der Kampagne).
  */
-export function SheetWindows({ campaign, viewer, isDm, open, onOpenChange }: {
+export function SheetWindows({ campaign, viewer, isDm, open, onOpenChange, combatPage, remember = true }: {
     campaign: Campaign;
     viewer: string;
     isDm: boolean;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** `n` zählt die Klicks. */
+    combatPage?: { username: string; n: number } | null;
+    remember?: boolean;
 }) {
     const key = storageKey(campaign.id, viewer);
     const [state, setState] = useState<Stored | null>(null);
@@ -108,7 +121,7 @@ export function SheetWindows({ campaign, viewer, isDm, open, onOpenChange }: {
 
     // Gemerkten Stand laden; war das Hauptfenster offen, wieder öffnen
     useEffect(() => {
-        const stored = load(key);
+        const stored = remember ? load(key) : defaults();
         setState(stored);
         if (stored.open) onOpenChange(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,11 +129,28 @@ export function SheetWindows({ campaign, viewer, isDm, open, onOpenChange }: {
     // Öffnen/Schließen von außen (Blatt auf dem Tisch) übernehmen
     useEffect(() => { setState(s => (s && s.open !== open ? { ...s, open } : s)); }, [open]);
     useEffect(() => {
-        if (!state) return;
+        if (!state || !remember) return;
         try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* egal */ }
-    }, [key, state]);
+    }, [key, state, remember]);
 
     const focus = useCallback((id: string) => setOrder(o => (o[o.length - 1] === id ? o : [...o.filter(x => x !== id), id])), []);
+    const loaded = !!state;
+    const handled = useRef(0);
+    useEffect(() => {
+        if (!loaded || !combatPage || handled.current === combatPage.n) return;
+        handled.current = combatPage.n;
+        const { username } = combatPage;
+        const id = partId({ username, section: COMBAT_SECTION });
+        setState(s => {
+            if (!s) return s;
+            if (s.detached.some(d => partId(d) === id)) return { ...s, detached: s.detached.filter(d => partId(d) !== id) };
+            // Rechts neben der Karte, bei Spielern unter der Initiative-Reihenfolge, immer über der Kampfleiste
+            const top = !isDm && window.innerHeight > 700 ? 240 : 96;
+            const box = fitBox({ x: window.innerWidth - 420 - 76, y: top, w: 420, h: 200 }, PART_MIN);
+            return { ...s, detached: [...s.detached, { username, section: COMBAT_SECTION, box, maxHeight: Math.max(240, Math.min(640, window.innerHeight - top - 100)) }] };
+        });
+        focus(id);
+    }, [loaded, combatPage, isDm, focus]);
     const z = (id: string) => Math.min(49, 40 + Math.max(0, order.indexOf(id)));
 
     if (!state) return null;
@@ -154,6 +184,7 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
     const { state, setState, focus, z, isDm } = api;
     const editor = useCharacterEditor(campaign.id, username);
     const { template, record, draft, sheet, tracks, onChange, flush, updateRecord, setDraft, conflict, resolveConflict } = editor;
+    const turn = useTurnControl(campaign.id, username, isDm);
     useLivePresence(`sheet-window:${username}`, { sheet: username });
     const spells = useSpells(campaign.id, !!template?.spells).data ?? [];
     const hasSlots = !!template?.slots?.length;
@@ -173,9 +204,24 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
             const result = await rollDice(campaign.id, { source, username, ...audienceFlags(diceOverlay?.audience) });
             if (diceOverlay) diceOverlay.show(result);
             else toast({ title: `${result.label}: ${result.total ?? '?'}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
-            await invalidate(queryKeys.rolls(campaign.id));
+            await invalidate(queryKeys.rolls(campaign.id), queryKeys.combat(campaign.id));
         } catch (error) {
             toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });
+        }
+    };
+    /** Zauber wirken: Platz verbrauchen, im Kampf hakt der Server die Aktion ab. */
+    const onCast = async (spell: string, slot: string | null): Promise<boolean> => {
+        try {
+            await flush();
+            const result = await castSpell(campaign.id, username, spell, slot);
+            updateRecord(result);
+            setDraft(result.data);
+            toast({ title: t('{{name}} cast', { name: spells.find(s => s.key === spell)?.label ?? '' }) });
+            await invalidate(queryKeys.combat(campaign.id));
+            return true;
+        } catch (error) {
+            toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
+            return false;
         }
     };
     const run = async (action: () => Promise<unknown>, success?: string) => {
@@ -191,9 +237,9 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
 
     const renderSection = (section: SheetSection) => template && draft && sheet && (
         <SheetSectionView
-            block={section.block} template={template} data={draft} sheet={sheet} tracks={tracks} editing={false} isDm={isDm} spells={spells}
+            block={section.block} template={template} data={draft} sheet={sheet} tracks={tracks} editing={false} isDm={isDm} spells={spells} equipped={record?.equipped ?? NO_ITEMS}
             design={designOf(campaign, viewer)} portrait={{ image: member?.characterImage || member?.avatar, name }}
-            onChange={onChange} onRoll={onRoll}
+            onChange={onChange} onRoll={onRoll} onCast={onCast} turn={turn} outdated={(editor.info?.latestVersion ?? 0) > (editor.info?.version ?? 0)}
             onEvent={event => run(() => applyCharacterEvent(campaign.id, username, event))}
             onTakeStartItems={id => run(async () => {
                 const result = await takeStartItems(campaign.id, username, id);
@@ -285,10 +331,11 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
             {/* Abgetrennte Bereiche */}
             {state.detached.filter(d => d.username === username).map(d => {
                 const id = partId(d);
-                const section = sections.find(s => s.key === d.section);
+                const section: SheetSection | undefined = sections.find(s => s.key === d.section)
+                    ?? (d.section === COMBAT_SECTION ? { key: COMBAT_SECTION, block: { block: 'actions' }, title: t('In combat') } : undefined);
                 if (!loading && !section) return null;
                 return (
-                    <FloatingWindow key={id} box={d.box} onBox={box => setPartBox(id, box)} min={PART_MIN} autoHeight={!d.fixed} zoom={isZoom(d.zoom) ? d.zoom : DEFAULT_ZOOM} onZoom={zoom => setPartZoom(id, zoom)}
+                    <FloatingWindow key={id} box={d.box} onBox={box => setPartBox(id, box)} min={PART_MIN} autoHeight={!d.fixed} maxAutoHeight={typeof d.maxHeight === 'number' ? d.maxHeight : undefined} zoom={isZoom(d.zoom) ? d.zoom : DEFAULT_ZOOM} onZoom={zoom => setPartZoom(id, zoom)}
                         onManualHeight={() => { if (!d.fixed) setPartFixed(id, true); }} onBarDoubleClick={() => setPartFixed(id, false)}
                         label={section?.title ?? t('Character sheet')} testId="sheet-part" z={z(id)} onFocus={() => focus(id)} onClose={() => closePart(id)}
                         title={<><span data-testid="sheet-part-title">{section?.title ?? '…'}</span>{isDm && <span className="font-normal opacity-80"> · {name}</span>}</>}>

@@ -64,7 +64,7 @@ function resized(start: Box, handle: Handle, dx: number, dy: number, min: { w: n
  * `zoom`/`onZoom`: Größe des Inhalts (CSS `zoom`), Knöpfe − / + in der Leiste oder Strg + Mausrad über dem Fenster.
  */
 export function FloatingWindow({
-    box, onBox, min, title, icon, actions, onClose, onFocus, autoHeight, onManualHeight, onBarDoubleClick, header, zoom = 1, onZoom, z = 40, label, testId, children, bodyClassName,
+    box, onBox, min, title, icon, actions, onClose, onFocus, autoHeight, maxAutoHeight = Infinity, onManualHeight, onBarDoubleClick, header, zoom = 1, onZoom, z = 40, label, testId, children, bodyClassName,
 }: {
     box: Box;
     onBox: (box: Box, done: boolean) => void;
@@ -76,6 +76,8 @@ export function FloatingWindow({
     onClose: () => void;
     onFocus?: () => void;
     autoHeight?: boolean;
+    /** Obergrenze der automatischen Höhe, darüber wird gescrollt. */
+    maxAutoHeight?: number;
     onManualHeight?: () => void;
     onBarDoubleClick?: () => void;
     /** Fester Kopf über dem Inhalt (bleibt beim Scrollen oben, zoomt nicht mit). */
@@ -123,14 +125,14 @@ export function FloatingWindow({
         if (!autoHeight || !content.current) return;
         const el = content.current;
         const measure = () => {
-            const h = Math.ceil(el.scrollHeight) + CHROME;
+            const h = Math.min(maxAutoHeight, Math.ceil(el.scrollHeight) + CHROME);
             if (Math.abs(h - latest.current.h) > 1) report.current(fitBox({ ...latest.current, h }, min), false);
         };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(el);
         return () => observer.disconnect();
-    }, [autoHeight, min]);
+    }, [autoHeight, maxAutoHeight, min]);
 
     const drag = (event: ReactPointerEvent<HTMLElement>, apply: (start: Box, dx: number, dy: number) => Box) => {
         if (event.button !== 0) return;
@@ -180,7 +182,7 @@ export function FloatingWindow({
                 <button type="button" onClick={onClose} aria-label={t('Close')} title={t('Close')} data-testid={`${testId}-close`}
                     className={BAR_BUTTON}><X className="h-4 w-4" /></button>
             </div>
-            <div className={cn('min-h-0 flex-1 overflow-y-auto rounded-md bg-[#f6e3bd] text-[#3b2414] shadow-[0_0_0_2px_#d9a441] dark:shadow-[0_0_0_2px_#c08a45]', bodyClassName)}>
+            <div className={cn('cr-paper min-h-0 flex-1 overflow-y-auto rounded-md bg-[#f6e3bd] text-[#3b2414] shadow-[0_0_0_2px_#d9a441] dark:shadow-[0_0_0_2px_#c08a45]', bodyClassName)}>
                 <div ref={content}>
                     {header && <div className="sticky top-0 z-10">{header}</div>}
                     <div style={{ zoom }}>{children}</div>

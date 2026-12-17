@@ -21,7 +21,7 @@ html[data-room='sorcerer'] { --cr-a: #6e1a58; --cr-b: #942c79; --cr-c: #421035; 
 :root { --cr-ink: #2a160d; --cr-soft: #5a3a25; --cr-line: #b98f5b80; --cr-edge: #a67b49; --cr-box: #fffaea99; --cr-gold: #f3c674; --cr-cream: #fdeccb; --cr-paper: url('/campaign/paper-l.webp'); }
 html[data-tavern='dark'] { --cr-box: #fff6dd66; --cr-paper: url('/campaign/paper-d.webp'); }
 
-html[data-room][data-tavern][data-paper], .cr-sheet.cr-sheet, .cr-pan.cr-pan {
+html[data-room][data-tavern][data-paper], .cr-sheet.cr-sheet, .cr-pan.cr-pan, .cr-paper.cr-paper {
   color-scheme: light;
   --background: 42 75% 90%; --foreground: 18.6 52.7% 10.8%;
   --card: 43 80% 93%; --card-foreground: 18.6 52.7% 10.8%;

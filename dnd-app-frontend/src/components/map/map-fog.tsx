@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Brush, CloudFog, Eye, Footprints, Lock, Palette, ScanEye, Square, SquareDashed, Sun, Unlink } from 'lucide-react';
+import { Brush, CloudFog, Eye, Footprints, Lock, Map as MapIcon, Palette, ScanEye, Square, SquareDashed, Sun, Unlink } from 'lucide-react';
 import { MAX_STROKE_POINTS, type FogStyle, type MapFogMode, type MapVision } from '@tavern/shared';
 import type { MapFog, MapFogInput, MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
@@ -213,13 +213,16 @@ export function FogLayer({ fog, live, width, height }: { fog: FogState; live: Ma
 /** Spieler für das Abtrennen der Sicht (Username, Anzeige). */
 export interface VisionPlayer { username: string; name: string }
 
+/** Wer deckt die Karte auf: niemand (kein Nebel), der DM mit dem Pinsel oder die Spieler mit ihren Figuren (automatische Sicht). */
+export type FogMode = 'off' | 'dm' | 'players';
+
 /**
- * Werkzeuge für den Kriegsnebel (nur DM): Pinsel „Sichtbar“, „Erkundet“, „Nebel“, „Gesperrt“ (nur mit automatischer Sicht nötig),
- * ganze Karte aufdecken/verdecken, Aussehen; automatische Sicht an/aus, Sichtflächen zeigen, Spieler abtrennen.
+ * Werkzeuge für den Kriegsnebel (nur DM): oben die Wahl, wer aufdeckt; darunter Pinsel „Sichtbar“, „Erkundet“, „Nebel“, „Gesperrt“ (nur mit automatischer Sicht nötig),
+ * ganze Karte aufdecken/verdecken, Aussehen; erkunden die Spieler selbst, Sichtflächen zeigen, Spieler abtrennen.
  */
-export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, onAll, style, image, onStyle, vision, onVision, players = [], showSight = false, onShowSight }: {
-    enabled: boolean;
-    onToggle: () => void;
+export function FogToolbar({ mode, onMode, tool, onTool, brush, onBrush, onAll, style, image, onStyle, vision, onVision, players = [], showSight = false, onShowSight }: {
+    mode: FogMode;
+    onMode: (mode: FogMode) => void;
     tool: MapTool;
     onTool: (tool: MapTool) => void;
     /** Pinselbreite als Anteil der Kartenbreite. */
@@ -230,8 +233,8 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
     style: FogStyle;
     image: string | null;
     onStyle: (style: FogStyle) => void;
-    vision?: MapVision;
-    onVision?: (vision: MapVision) => void;
+    vision: MapVision;
+    onVision: (vision: MapVision) => void;
     players?: VisionPlayer[];
     showSight?: boolean;
     onShowSight?: (show: boolean) => void;
@@ -239,21 +242,30 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
     const { t } = useI18n();
     const [styling, setStyling] = useState(false);
     const button = 'tr-btn !px-2 !text-[13px]';
+    const modes: { key: FogMode; label: string; hint: string; icon: React.ReactNode }[] = [
+        { key: 'off', label: t('No fog'), hint: t('Players see the whole map'), icon: <MapIcon className="h-4 w-4 shrink-0" /> },
+        { key: 'dm', label: t('I reveal the map'), hint: t('Tokens see nothing on their own, you paint'), icon: <Brush className="h-4 w-4 shrink-0" /> },
+        { key: 'players', label: t('Players explore'), hint: t('Tokens reveal what they see'), icon: <Eye className="h-4 w-4 shrink-0" /> },
+    ];
     const brushes: { key: MapTool; label: string; hint: string; icon: React.ReactNode; testId: string }[] = [
         { key: 'fogReveal', label: t('Visible'), hint: t('Players see everything here, even without a token looking'), icon: <Sun className="h-4 w-4" />, testId: 'map-fog-reveal' },
+        { key: 'fogCover', label: t('Fog'), hint: mode === 'players' ? t('Hidden again until a token sees it') : t('Hidden from the players again'), icon: <CloudFog className="h-4 w-4" />, testId: 'map-fog-cover' },
         { key: 'fogExplore', label: t('Explored'), hint: t('Players see the map here, but no markers'), icon: <Footprints className="h-4 w-4" />, testId: 'map-fog-explore' },
-        { key: 'fogCover', label: t('Fog'), hint: t('Hidden again; with automatic sight tokens can reveal it'), icon: <Brush className="h-4 w-4" />, testId: 'map-fog-cover' },
         { key: 'fogLock', label: t('Locked area'), hint: t('Stays fog, even when a token looks at it'), icon: <Lock className="h-4 w-4" />, testId: 'map-fog-lock' },
     ];
     return (
         <div className="flex flex-col gap-2.5" data-testid="map-fog-toolbar">
-            <button type="button" onClick={onToggle} aria-pressed={enabled} className={button} data-testid="map-fog-toggle">
-                <CloudFog className="h-4 w-4" />{enabled ? t('Fog is on') : t('Turn on fog')}
-            </button>
-            {enabled && (
+            <div className="flex flex-col gap-1.5" role="radiogroup" aria-label={t('Who reveals the map?')}>
+                {modes.map(m => (
+                    <button key={m.key} type="button" role="radio" aria-checked={mode === m.key} onClick={() => { if (mode !== m.key) onMode(m.key); }} className="tr-btn !justify-start !px-2 !py-1.5 text-left" data-testid={`map-fog-mode-${m.key}`}>
+                        {m.icon}<span className="min-w-0"><span className="block text-[13px] leading-tight">{m.label}</span><span className="block text-xs font-normal leading-tight">{m.hint}</span></span>
+                    </button>
+                ))}
+            </div>
+            {mode !== 'off' && (
                 <>
                     <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('Brush')}>
-                    {brushes.filter(b => b.key !== 'fogLock' || vision?.enabled || tool === 'fogLock').map(b => (
+                    {brushes.filter(b => mode === 'players' || b.key !== 'fogLock' || tool === 'fogLock').map(b => (
                         <button key={b.key} type="button" onClick={() => onTool(b.key)} aria-pressed={tool === b.key} className={button} data-testid={b.testId} title={b.hint}>
                             {b.icon}{b.label}
                         </button>
@@ -267,31 +279,23 @@ export function FogToolbar({ enabled, onToggle, tool, onTool, brush, onBrush, on
                         <button type="button" onClick={() => onAll('reveal')} className={button} data-testid="map-fog-reveal-all"><SquareDashed className="h-4 w-4" />{t('Reveal all')}</button>
                         <button type="button" onClick={() => onAll('cover')} className={button} data-testid="map-fog-cover-all"><Square className="h-4 w-4 fill-current" />{t('Cover all')}</button>
                     </div>
-                    {onVision && vision && (
+                    {mode === 'players' && (
                         <div className="flex w-full flex-wrap items-center gap-1.5 border-t pt-2.5" data-testid="map-vision">
-                            <button type="button" onClick={() => onVision({ ...vision, enabled: !vision.enabled })} aria-pressed={vision.enabled} className={cn(button, 'flex-1')}
-                                data-testid="map-vision-toggle" title={t('Player tokens reveal what they see: a cone ahead, a smaller circle around them. Walls from the map editor block the view.')}>
-                                <Eye className="h-4 w-4" />{t('Automatic sight')}
+                            <button type="button" onClick={() => onShowSight?.(!showSight)} aria-pressed={showSight} className={cn(button, 'flex-1')} data-testid="map-vision-show">
+                                <ScanEye className="h-4 w-4" />{t('Show sight')}
                             </button>
-                            {vision.enabled && (
-                                <>
-                                    <button type="button" onClick={() => onShowSight?.(!showSight)} aria-pressed={showSight} className={cn(button, 'flex-1')} data-testid="map-vision-show">
-                                        <ScanEye className="h-4 w-4" />{t('Show sight')}
+                            {players.length > 0 && <span className="text-xs text-muted-foreground">{t('Separate:')}</span>}
+                            {players.map(player => {
+                                const separated = vision.separated.includes(player.username);
+                                return (
+                                    <button key={player.username} type="button" aria-pressed={separated} data-testid="map-vision-separate" data-username={player.username}
+                                        title={separated ? t('{{name}} only sees their own sight. Click to share the view again.', { name: player.name }) : t('{{name}} shares the view with the group. Click to separate.', { name: player.name })}
+                                        onClick={() => onVision({ ...vision, separated: separated ? vision.separated.filter(u => u !== player.username) : [...vision.separated, player.username] })}
+                                        className={cn('flex h-7 items-center gap-1 rounded-full border px-2 text-xs', separated ? 'border-amber-600 bg-amber-500/20' : 'hover:border-primary')}>
+                                        {separated && <Unlink className="h-3 w-3" />}{player.name}
                                     </button>
-                                    {players.length > 0 && <span className="text-xs text-muted-foreground">{t('Separate:')}</span>}
-                                    {players.map(player => {
-                                        const separated = vision.separated.includes(player.username);
-                                        return (
-                                            <button key={player.username} type="button" aria-pressed={separated} data-testid="map-vision-separate" data-username={player.username}
-                                                title={separated ? t('{{name}} only sees their own sight. Click to share the view again.', { name: player.name }) : t('{{name}} shares the view with the group. Click to separate.', { name: player.name })}
-                                                onClick={() => onVision({ ...vision, separated: separated ? vision.separated.filter(u => u !== player.username) : [...vision.separated, player.username] })}
-                                                className={cn('flex h-7 items-center gap-1 rounded-full border px-2 text-xs', separated ? 'border-amber-600 bg-amber-500/20' : 'hover:border-primary')}>
-                                                {separated && <Unlink className="h-3 w-3" />}{player.name}
-                                            </button>
-                                        );
-                                    })}
-                                </>
-                            )}
+                                );
+                            })}
                         </div>
                     )}
                     <button type="button" onClick={() => setStyling(open => !open)} aria-expanded={styling} className={button} data-testid="map-fog-style">

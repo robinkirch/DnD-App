@@ -241,7 +241,7 @@ describe('Laufender Kampf', () => {
         const reaction = await spend(player, 'k-player', { action: 'reaktion' });
         expect(reaction.status).toBe(200);
         expect(reaction.body.combat.actions.map((a: any) => [a.key, a.anytime])).toEqual([['aktion', false], ['bonusaktion', false], ['reaktion', true]]);
-        expect(find(reaction.body, 'k-player').budget).toEqual({ moved: 0, speed: 9, unit: 'm', used: ['reaktion'] });
+        expect(find(reaction.body, 'k-player').budget).toMatchObject({ moved: 0, speed: 9, unit: 'm', used: ['reaktion'] });
         expect(find(reaction.body, 'k-gob1').budget).toBeNull();
         expect((await spend(player, 'k-gob1', { action: 'aktion' })).status).toBe(403);
         expect((await spend(player, 'k-player', { action: 'quatsch' })).status).toBe(400);
@@ -253,6 +253,13 @@ describe('Laufender Kampf', () => {
         await spend(player, 'k-player', { action: 'aktion' });
         expect(find((await call('get', '/combat', player)).body, 'k-player').budget).toMatchObject({ moved: 4, used: ['aktion'] });
         expect(find((await spend(player, 'k-player', { action: 'aktion', used: false })).body, 'k-player').budget.used).toEqual([]);
+        // Zusätzliche Aktion (z. B. Hast): erst nach zwei Nutzungen verbraucht
+        await spend(player, 'k-player', { action: 'aktion', extra: 1 });
+        const once = find((await spend(player, 'k-player', { action: 'aktion' })).body, 'k-player').budget;
+        expect(once.used).toEqual([]);
+        expect(once.uses[0]).toEqual({ key: 'aktion', used: 1, max: 2, attacks: 0, attacksMax: 1 });
+        expect(find((await spend(player, 'k-player', { action: 'aktion', extra: -1 })).body, 'k-player').budget.used).toEqual(['aktion']);
+        await spend(player, 'k-player', { action: 'aktion', used: false });
         expect(find((await spend(player, 'k-player', { resetMovement: true })).body, 'k-player').budget.moved).toBe(0);
         // Weiter und zurück: der Stand bleibt stehen
         await spend(player, 'k-player', { action: 'bonusaktion' });

@@ -127,6 +127,18 @@
 .cb-move > button { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-right: -6px; border-radius: 50%; color: #4a2614; }
 .cb-move > button:hover { background: rgb(120 74 36 / .2); }
 button.cb-action:hover { background: #fff3d8; }
+.cb-action.is-icon { width: 44px; padding: 0; justify-content: center; background: #8a2433; color: #fff0cf; }
+button.cb-action.is-icon:hover { background: #a3323f; }
+.cb-count, .cb-left { font-size: 13px; white-space: nowrap; }
+.cb-action.is-used > .cb-left { color: #ffcb78; }
+/* Zusätzliche Aktion in diesem Zug (z. B. Hast): schmale Knöpfe an der Aktion */
+.cb-group { display: flex; }
+.cb-group > .cb-action { border-radius: 9px 0 0 9px; }
+.cb-extras { display: flex; flex-direction: column; width: 24px; overflow: hidden; border-radius: 0 9px 9px 0; background: #d9b98c; color: #2a160d; }
+.cb-extras > button { flex: 1; display: flex; align-items: center; justify-content: center; }
+.cb-extras > button:hover { background: #fff3d8; }
+.cb-extras > button + button { border-top: 1px solid rgb(42 22 13 / .35); }
+.cb-extras svg { width: 14px; height: 14px; }
 button.cb-action:disabled { opacity: .7; }
 /* Verbraucht: dunkel, durchgestrichen, mit Haken */
 .cb-action.is-used { background: #2b160d; color: #d9b98c; box-shadow: inset 0 0 0 2px #7a4a2b; }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
     Award, Backpack, BicepsFlexed, BookOpen, Dumbbell, Eye, Feather, Heart, ListChecks, MessageCircle, Scale, ScrollText, Shield, ShieldCheck, ShieldHalf, Shirt,
-    Sparkle, Star, Target, Tent, User, WandSparkles, type LucideIcon,
+    Sparkle, Star, Target, Swords, Tent, User, WandSparkles, type LucideIcon,
 } from 'lucide-react';
 import { parseIcon, type CampaignDesign, type LayoutBlock, type TemplateIcon } from '@tavern/shared';
 import { TemplateIconView } from '@/components/templates/template-icon';
@@ -31,7 +31,7 @@ const SOURCE_ICONS: [RegExp, LucideIcon][] = [
     [/^rettung/, ShieldCheck], [/^zauber_?(stufe|mod|sg)/, Sparkle], [/^zauber/, WandSparkles], [/^resist/, ShieldHalf], [/^sprach/, MessageCircle], [/^leidenschaft/, Heart],
 ];
 const BLOCK_ICONS: Record<string, LucideIcon | typeof D20> = {
-    grid: Dumbbell, valueList: ScrollText, list: D20, pairs: Scale, table: ListChecks, chips: Award, counters: Tent, bar: Heart, progress: Star, equipment: Shirt, text: Feather,
+    grid: Dumbbell, valueList: ScrollText, list: D20, pairs: Scale, table: ListChecks, chips: Award, counters: Tent, bar: Heart, progress: Star, actions: Swords, equipment: Shirt, text: Feather,
 };
 export function blockIcon(block: LayoutBlock) {
     const source = Array.isArray(block.source) ? block.source[0] : block.source;

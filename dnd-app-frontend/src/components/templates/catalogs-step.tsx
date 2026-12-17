@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
     BODY_SIZE_LABELS, BODY_SIZES, FEATURE_EFFECTS, labelText, MODIFIER_OPS, MOVEMENT_MODE_LABELS, MOVEMENT_MODES, turnRulesOf,
-    type CatalogChoice, type CatalogEntry, type CatalogFeature, type FeatureEffect, type CatalogItem, type GameTemplate, type Modifier, type MovementMode, type TemplateBody, type TemplateCatalog, type TemplateTurnAction, type TemplateValue,
+    type CatalogChoice, type CatalogEntry, type CatalogFeature, type FeatureEffect, type CatalogItem, type GameTemplate, type Modifier, type MovementMode, type TemplateBody, type TemplateCatalog, type TemplateTurnAction, type TemplateTurnOption, type TemplateTurnSpells, type TemplateValue,
 } from '@tavern/shared';
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
@@ -287,6 +287,7 @@ function EntryEditor({ template, catalog, parentCatalog, entry, readOnly, lang, 
                         onChange={e => set({ requires: e.target.value || undefined })} />
                 </label>
                 <EffectSelect value={entry.effect} readOnly={readOnly} onChange={effect => set({ effect })} testId="catalog-entry-effect" />
+                <TurnToggles template={template} lang={lang} label={t('Costs in combat')} value={entry.turn} readOnly={readOnly} onChange={turn => set({ turn })} testId="catalog-entry-turn" />
                 <label className="flex items-center gap-1.5 self-end pb-1 text-sm">
                     <Switch checked={!!entry.repeatable} disabled={readOnly} onCheckedChange={on => set({ repeatable: on || undefined })} data-testid="catalog-entry-repeatable" />
                     {t('Can be chosen more than once')}
@@ -372,9 +373,31 @@ function BodySettings({ template, readOnly, onChange }: { template: GameTemplate
 function TurnSettings({ template, readOnly, onChange }: { template: GameTemplate; readOnly: boolean; onChange: (next: GameTemplate) => void }) {
     const { t, language } = useI18n();
     const { speed, actions } = turnRulesOf(template);
-    const save = (next: Partial<{ speed: typeof speed; actions: TemplateTurnAction[] }>) => onChange({ ...template, combat: { speed, actions, ...next } });
+    const save = (next: Partial<{ speed: typeof speed; actions: TemplateTurnAction[]; spells: TemplateTurnSpells | undefined; attacks: string | undefined }>) => onChange({ ...template, combat: { ...template.combat, speed, actions, ...next } });
     const set = (i: number, patch: Partial<TemplateTurnAction>) => save({ actions: actions.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
     const numbers = (template.values ?? []).filter(v => (v.type ?? 'number') === 'number');
+    // Zauber im Bereich „Im Kampf“: Felder der Zauberliste und Ja/Nein-Feld „vorbereitet“ am Charakter
+    const turnSpells = template.combat?.spells ?? undefined;
+    const spellFields = template.spells?.fields ?? [];
+    const preparedFields = (template.lists ?? []).filter(l => (l.fields ?? []).some(f => f.type === 'spellRef')).flatMap(l => (l.fields ?? []).filter(f => f.type === 'flag'));
+    const spellSelect = (label: string, key: Exclude<keyof TemplateTurnSpells, 'noteFields' | 'slots'>, options: { key: string; label?: CatalogEntry['label'] }[]) => (
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
+            <Select value={turnSpells?.[key] ?? NONE} disabled={readOnly || (key !== 'time' && !turnSpells)}
+                onValueChange={v => save({ spells: key === 'time' ? (v === NONE ? undefined : { ...turnSpells, time: v }) : { ...turnSpells!, [key]: v === NONE ? undefined : v } })}>
+                <SelectTrigger className="h-8" data-testid={`turn-spells-${key}`}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={NONE}>–</SelectItem>
+                    {options.map(f => <SelectItem key={f.key} value={f.key}>{labelText(f.label, language) || f.key}</SelectItem>)}
+                </SelectContent>
+            </Select>
+        </label>
+    );
+    const spellText = (label: string, value: string, save: (text: string) => void, placeholder: string, testId: string) => (
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">{label}
+            <Input className="h-8 font-mono" key={value} defaultValue={value} placeholder={placeholder} readOnly={readOnly || !turnSpells} onBlur={e => e.target.value.trim() !== value && save(e.target.value.trim())} data-testid={testId} />
+        </label>
+    );
+    const words = (text: string) => text.split(',').map(x => x.trim()).filter(Boolean);
     const add = () => {
         let n = actions.length + 1;
         while (actions.some(a => a.key === `aktion_${n}`)) n++;
@@ -401,6 +424,15 @@ function TurnSettings({ template, readOnly, onChange }: { template: GameTemplate
                     </Select>
                 </div>
             </label>
+            <label className="flex max-w-sm flex-col gap-1 text-xs text-muted-foreground">{t('Attacks per action (value)')}
+                <Select value={template.combat?.attacks ?? NONE} onValueChange={v => save({ attacks: v === NONE ? undefined : v })} disabled={readOnly}>
+                    <SelectTrigger className="h-8" data-testid="turn-attacks"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value={NONE}>{t('always one')}</SelectItem>
+                        {numbers.map(v => <SelectItem key={v.key} value={v.key}>{labelText(v.label, language) || v.key} ({v.key})</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </label>
             <span className="text-xs text-muted-foreground">{t('Once per turn')}</span>
             {actions.map((a, i) => (
                 <div key={a.key} className="flex flex-wrap items-center gap-2" data-testid="turn-action" data-action={a.key}>
@@ -408,9 +440,33 @@ function TurnSettings({ template, readOnly, onChange }: { template: GameTemplate
                     <Input className="h-8 w-44" aria-label={t('Label')} value={labelText(a.label, language)} readOnly={readOnly} onChange={e => set(i, { label: setLabel(a.label, e.target.value, language) })} />
                     <label className="flex items-center gap-2 text-xs"><Switch checked={!!a.anytime} disabled={readOnly} onCheckedChange={on => set(i, { anytime: on || undefined })} />{t('Also on the turns of others')}</label>
                     {!readOnly && <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={t('Remove')} onClick={() => save({ actions: actions.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></Button>}
+                    <TurnOptionRows value={a.options ?? []} readOnly={readOnly} onChange={options => set(i, { options })} />
                 </div>
             ))}
             {!readOnly && actions.length < 8 && <Button type="button" size="sm" variant="outline" className="self-start" onClick={add} data-testid="turn-action-add"><Plus className="mr-1 h-4 w-4" />{t('Add action')}</Button>}
+            {template.spells && (
+                <div className="grid gap-2 sm:grid-cols-3">
+                    {spellSelect(t('Spell field: casting time'), 'time', spellFields.filter(f => f.type === 'text' || f.type === 'choice'))}
+                    {spellSelect(t('Field: prepared'), 'prepared', preparedFields)}
+                    {spellSelect(t('Spell field: level (0 = always ready)'), 'level', spellFields.filter(f => f.type === 'number'))}
+                    {spellSelect(t('Spell field: spell attack (filled = attack)'), 'attackField', spellFields)}
+                    {spellSelect(t('Value: spell attack bonus'), 'attackValue', numbers)}
+                    {spellSelect(t('Check for spell attacks'), 'attackCheck', template.checks ?? [])}
+                    {spellSelect(t('Spell field: saving throw'), 'saveField', spellFields)}
+                    {spellSelect(t('Value: difficulty of the save'), 'saveValue', numbers)}
+                    {spellSelect(t('Spell field: range'), 'rangeField', spellFields)}
+                    {spellSelect(t('Spell field: dice (damage, healing)'), 'effectField', spellFields.filter(f => f.type === 'text'))}
+                    {spellSelect(t('Spell field: kind of effect'), 'effectTypeField', spellFields)}
+                    {spellSelect(t('Spell field: more dice per level'), 'scaleField', spellFields.filter(f => f.type === 'text'))}
+                    {spellText(t('Level 0: steps of more dice (formula)'), turnSpells?.freeScale ?? '', v => save({ spells: { ...turnSpells!, freeScale: v || undefined } }), 'if(stufe >= 5, 1, 0)', 'turn-spells-freeScale')}
+                    {spellText(t('Further columns (spell fields)'), (turnSpells?.noteFields ?? []).join(', '), v => save({ spells: { ...turnSpells!, noteFields: words(v).length ? words(v) : undefined } }), spellFields.slice(0, 2).map(f => f.key).join(', '), 'turn-spells-notes')}
+                    {spellText(t('Spell slots (resource=level)'), (turnSpells?.slots ?? []).map(s => `${s.resource}=${s.level}`).join('; '), v => {
+                        const slots = v.split(';').flatMap(part => { const [resource, ...level] = part.split('='); return resource.trim() && level.length ? [{ resource: resource.trim(), level: level.join('=').trim() }] : []; });
+                        save({ spells: { ...turnSpells!, slots: slots.length ? slots : undefined } });
+                    }, 'plaetze_1=1; plaetze_2=2', 'turn-spells-slots')}
+                </div>
+            )}
+            <span className="text-xs text-muted-foreground">{t('The sheet block "In combat" sorts attacks, features and spells by these actions. A spell belongs to the action whose name its casting time starts with.')}</span>
             <span className="text-xs text-muted-foreground">{t('During a fight a bar below the map shows what is already used this turn. The distance is measured when the figure is moved (needs a map scale).')}</span>
         </div>
     );
@@ -499,6 +555,8 @@ function FeatureRows({ template, lang, readOnly, value, onChange }: { template: 
                         onChange={e => set(i, { description: e.target.value ? setLabel(f.description, e.target.value, lang) : undefined })} />
                     <ModifierRows template={template} lang={lang} readOnly={readOnly} title={t('Modifiers (while active)')}
                         value={f.modifiers ?? []} onChange={modifiers => set(i, { modifiers })} />
+                    <TurnToggles template={template} lang={lang} label={t('Costs in combat')} value={f.turn} readOnly={readOnly} onChange={turn => set(i, { turn })} testId="catalog-feature-turn" />
+                    <TurnToggles template={template} lang={lang} label={t('Gives one more this turn')} value={f.extraTurn} readOnly={readOnly} onChange={extraTurn => set(i, { extraTurn })} testId="catalog-feature-extra-turn" />
                     <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)]">
                         <EffectSelect value={f.effect} readOnly={readOnly} onChange={effect => set(i, { effect })} testId="catalog-feature-effect" />
                         <ChoiceEditor template={template} lang={lang} readOnly={readOnly} feature={f} onChange={changes => set(i, changes)} />
@@ -529,6 +587,55 @@ function ItemRows({ readOnly, value, onChange }: { readOnly: boolean; value: Cat
             ))}
             {value.length > 0 && <p className="text-xs text-muted-foreground">{t('Items with the same name from the grimoire are used, everything else becomes a free item.')}</p>}
         </div>
+    );
+}
+
+/** Kosten im Zug (Aktion, Bonusaktion …): Merkmal erscheint damit im Bogen-Bereich „Im Kampf“. */
+function TurnToggles({ template, lang, label, value, readOnly, onChange, testId }: {
+    template: GameTemplate; lang: Lang; label: string; value?: string[]; readOnly: boolean; onChange: (next?: string[]) => void; testId: string;
+}) {
+    const { actions } = turnRulesOf(template);
+    const current = value ?? [];
+    if (!actions.length) return null;
+    const toggle = (key: string) => {
+        const next = current.includes(key) ? current.filter(k => k !== key) : [...current, key];
+        onChange(next.length ? next : undefined);
+    };
+    return (
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground" role="group" aria-label={label} data-testid={testId}>{label}
+            <div className="flex flex-wrap gap-1">
+                {actions.map(a => (
+                    <Button key={a.key} type="button" size="sm" variant={current.includes(a.key) ? 'default' : 'outline'} className="h-7 px-2 text-xs" disabled={readOnly}
+                        aria-pressed={current.includes(a.key)} onClick={() => toggle(a.key)}>{labelText(a.label, lang) || a.key}</Button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** Was jeder Charakter mit einer Aktion tun kann (z. B. Ausweichen), unabhängig von Merkmalen. */
+function TurnOptionRows({ value, readOnly, onChange }: { value: TemplateTurnOption[]; readOnly: boolean; onChange: (next?: TemplateTurnOption[]) => void }) {
+    const { t, language } = useI18n();
+    const save = (next: TemplateTurnOption[]) => onChange(next.length ? next : undefined);
+    const set = (i: number, changes: Partial<TemplateTurnOption>) => save(value.map((o, j) => (j === i ? { ...o, ...changes } : o)));
+    return (
+        <Collapsible className="w-full pl-2">
+            <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:underline" data-testid="turn-action-options">
+                <ChevronDown className="h-3.5 w-3.5" />{t('Anyone can do this ({{count}})', { count: String(value.length) })}
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-1 flex flex-col gap-1.5">
+                {value.map((o, i) => (
+                    <div key={o.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-1.5">
+                        <Input className="h-8" aria-label={t('Label')} value={labelText(o.label, language)} readOnly={readOnly} onChange={e => set(i, { label: setLabel(o.label, e.target.value, language) })} />
+                        <Input className="h-8" aria-label={t('Description')} placeholder={t('Description')} value={labelText(o.description, language)} readOnly={readOnly}
+                            onChange={e => set(i, { description: e.target.value ? setLabel(o.description, e.target.value, language) : undefined })} />
+                        {!readOnly && <Button type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Remove')} onClick={() => save(value.filter((_, j) => j !== i))}><X className="h-3.5 w-3.5" /></Button>}
+                    </div>
+                ))}
+                {!readOnly && value.length < 40 && <Button type="button" size="sm" variant="ghost" className="h-7 self-start"
+                    onClick={() => save([...value, { key: freshKey('option', value.map(o => o.key)), label: setLabel(undefined, t('New entry'), language) }])}><Plus className="mr-1 h-3.5 w-3.5" />{t('Add')}</Button>}
+            </CollapsibleContent>
+        </Collapsible>
     );
 }
 

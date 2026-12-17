@@ -2,8 +2,8 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-    BODY_SIZE_LABELS, campaignDesign, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, valueOptions,
-    type BodySize, type CampaignDesign, type CharacterData, type ComputedChip, type ComputedSheet, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
+    BODY_SIZE_LABELS, campaignDesign, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, turnGroups, valueOptions,
+    type BodySize, type CampaignDesign, type CharacterData, type ComputedChip, type ComputedSheet, type EquippedItem, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
     type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
 import { Check, ChevronsDownUp, ChevronsUpDown, Feather, List, Minus, Plus, Sparkles, Undo2, Waves, X } from 'lucide-react';
@@ -21,6 +21,9 @@ import { blockIcon, D20, LevelShield, Portrait, softHyphens, valueIcon, type Por
 import { bonusOf, canEditValue, choiceIcon, derivationLines, display, edit, L, newEntryKey, sheetEmblem, signed, valueText, type Lang } from './sheet-utils';
 import { TemplateIconView } from '@/components/templates/template-icon';
 import { CatalogDetailDialog } from './catalog-detail';
+import type { TurnControl } from '@/components/combat/use-turn-control';
+import { SpellRows, type CastHandler } from './spell-rows';
+import { TurnOptions } from './turn-options';
 import { ChoicesButton, ChoicesDialog, EffectBadge, FeatureRow, type PickHandler } from './choice-picker';
 
 /**
@@ -38,8 +41,15 @@ export interface CharacterSheetProps {
     /** Nur Anzeige (Vorschau im Builder). */
     readOnly?: boolean;
     spells?: SpellRecord[];
+    /** Ausgerüstete Items (Angriffe im Bereich „Im Kampf“). */
+    equipped?: EquippedItem[];
     onChange: (update: (d: CharacterData) => CharacterData) => void;
     onRoll?: (source: RollSource) => void;
+    onCast?: CastHandler;
+    /** Zug des Charakters im laufenden Kampf. */
+    turn?: TurnControl | null;
+    /** Für die Kampagne gibt es eine neuere Version der Vorlage. */
+    outdated?: boolean;
     onEvent?: (event: string) => void;
     onAdvance?: (track: string) => void;
     onRequestApproval?: (track: string) => void;
@@ -189,6 +199,7 @@ function Block(props: CharacterSheetProps & { block: LayoutBlock }) {
         case 'counters': return <CountersBlock {...props} title={title} lang={lang} />;
         case 'bar': return <BarBlock {...props} title={title} lang={lang} />;
         case 'progress': return <ProgressBlock {...props} title={title} lang={lang} />;
+        case 'actions': return <ActionsBlock {...props} title={title} lang={lang} />;
         case 'equipment': return <Card title={title} block={block} testId="sheet-equipment" tour="sheet-equipment">{props.renderEquipment?.() ?? null}</Card>;
         case 'text': return <TextBlock {...props} title={title} lang={lang} />;
         default: return null;
@@ -196,6 +207,18 @@ function Block(props: CharacterSheetProps & { block: LayoutBlock }) {
 }
 
 type BlockProps = CharacterSheetProps & { block: LayoutBlock; title: string; lang: Lang };
+
+/** „Im Kampf“: Angriffe, Merkmale und Zauber nach Aktion, Bonusaktion, Reaktion … (Regeln der Vorlage). */
+function ActionsBlock({ block, template, sheet, equipped, spells, readOnly, turn, outdated, onRoll, onCast, onShowSpell, title, lang }: BlockProps) {
+    const { t } = useI18n();
+    const groups = useMemo(() => turnGroups(template, sheet, equipped ?? [], spells ?? [], lang), [template, sheet, equipped, spells, lang]);
+    return (
+        <Card title={title || t('In combat')} block={block} testId="sheet-actions">
+            <TurnOptions template={template} sheet={sheet} groups={groups} spells={spells ?? []} turn={readOnly ? null : turn} outdated={outdated}
+                onRoll={readOnly ? undefined : onRoll} onCast={readOnly ? undefined : onCast} onShowSpell={onShowSpell} />
+        </Card>
+    );
+}
 
 /** Eingabefeld für einen Eingabewert. */
 interface ValueInputProps { def: TemplateValue; value: unknown; onValue: (v: unknown) => void; lang: Lang; disabled?: boolean; template: GameTemplate; data: CharacterData }
@@ -479,7 +502,7 @@ function Dots({ field, value, onValue, disabled }: { field: ListField; value: un
     );
 }
 
-function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spells, onChange, onRoll, onPickSpell, onShowSpell, title, lang }: BlockProps & { list: TemplateList }) {
+function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spells, turn, outdated, onChange, onRoll, onCast, onPickSpell, onShowSpell, title, lang }: BlockProps & { list: TemplateList }) {
     const { t } = useI18n();
     const [newLabel, setNewLabel] = useState('');
     const entries = sheet.entries[list.key] ?? [];
@@ -501,15 +524,51 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
         setNewLabel('');
     };
 
+    // Zauber als eigene Zeilen (wirken, würfeln); was die Zauberliste nicht kennt, bleibt ein normaler Eintrag
+    const spellOf = (entry: typeof entries[number]) => (spellField ? spellMap.get(String(entry.fields[spellField.key] ?? '')) : undefined);
+    const spellRule = template.combat?.spells;
+    const spellItems = entries.flatMap(entry => {
+        const spell = spellOf(entry);
+        if (!spell) return [];
+        // Grad 0 ist immer bereit: kein Haken „vorbereitet“
+        const free = !!spellRule?.level && Number(spell.data[spellRule.level] ?? NaN) === 0;
+        const shownFlags = flagFields.filter(f => !(free && f.key === spellRule?.prepared));
+        const removable = entry.custom && !locked;
+        const inputs = editing && !locked ? [...textFields, ...numberFields] : [];
+        const controls = shownFlags.length > 0 || removable || inputs.length > 0 ? (
+            <>
+                {shownFlags.map(f => (
+                    <label key={f.key} className="flex items-center gap-1 text-xs text-muted-foreground" title={L(f.label, lang)}>
+                        <Checkbox checked={entry.fields[f.key] === true} disabled={locked} aria-label={`${L(f.label, lang)}: ${spell.label}`}
+                            onCheckedChange={v => onChange(edit.entryField(list.key, entry.key, f.key, v === true))} />
+                        <span className="sp-wide-hide">{L(f.label, lang)}</span>
+                    </label>
+                ))}
+                {inputs.map(f => (
+                    <Input key={f.key} type={f.type === 'number' ? 'number' : 'text'} className="h-7 w-16" aria-label={L(f.label, lang)} value={String(entry.fields[f.key] ?? '')}
+                        onChange={e => onChange(edit.entryField(list.key, entry.key, f.key, f.type !== 'number' ? e.target.value : e.target.value === '' ? null : Number(e.target.value)))} />
+                ))}
+                {removable && (
+                    <button type="button" onClick={() => onChange(edit.removeEntry(list.key, entry.key))} aria-label={`${t('Remove')}: ${spell.label}`} title={t('Remove')} className="text-muted-foreground hover:text-destructive">
+                        <X className="h-4 w-4" />
+                    </button>
+                )}
+            </>
+        ) : undefined;
+        return [{ spell, entry: entry.key, controls }];
+    }).sort((a, b) => a.spell.label.localeCompare(b.spell.label, lang));
+
     return (
         <Card title={title} block={block} testId={`sheet-list-${list.key}`}>
+            {spellItems.length > 0 && (
+                <SpellRows template={template} sheet={sheet} items={spellItems} sections turnKey={turn?.key} outdated={outdated} onRoll={readOnly ? undefined : onRoll} onCast={readOnly ? undefined : onCast} onShowSpell={onShowSpell} />
+            )}
             <div>
-                {entries.map(entry => {
-                    const spell = spellField ? spellMap.get(String(entry.fields[spellField.key] ?? '')) : undefined;
-                    const label = spell ? spell.label : entry.label;
+                {entries.filter(entry => !spellOf(entry)).map(entry => {
+                    const label = entry.label;
                     const highlight = list.highlightFrom !== undefined && typeof entry.value === 'number' && entry.value >= list.highlightFrom;
                     return (
-                        <div key={entry.key} className="cr-entry" data-roll={rollable && !spell} data-testid="sheet-entry" data-entry={entry.key}>
+                        <div key={entry.key} className="cr-entry" data-roll={rollable} data-testid="sheet-entry" data-entry={entry.key}>
                             {list.checkmarks && (
                                 <button type="button" disabled={readOnly} onClick={() => onChange(edit.entryField(list.key, entry.key, 'check', entry.check ? undefined : true))}
                                     className="cr-check"
@@ -522,11 +581,7 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                             ))}
                             {refField && <span className="cr-ab">{idx.values.get(String(entry.fields[refField.key] ?? ''))?.short}</span>}
                             <span className="cr-n">
-                                {spell && onShowSpell ? (
-                                    <button type="button" className="hover:underline text-left" onClick={() => onShowSpell(spell)}>
-                                        {label}{spell.data.grad !== undefined && <span className="ml-1 text-xs text-muted-foreground">({String(spell.data.grad)})</span>}
-                                    </button>
-                                ) : rollable ? (
+                                {rollable ? (
                                     <button type="button" className={cn(highlight && 'cr-hot')} onClick={() => onRoll!({ type: 'entry', list: list.key, entry: entry.key })}>
                                         {label}
                                     </button>
@@ -550,7 +605,7 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                                     <Derived parts={entry.parts}>{showSigned ? signed(entry.value) : display(entry.value)}</Derived>
                                 </span>
                             )}
-                            {rollable && !spell && (
+                            {rollable && (
                                 <button type="button" className="cr-die" tabIndex={-1} aria-hidden="true" onClick={() => onRoll!({ type: 'entry', list: list.key, entry: entry.key })}><D20 /></button>
                             )}
                             {(entry.custom && (editing || spellField) && !locked) && (

@@ -1,7 +1,8 @@
 import type {Config} from 'tailwindcss';
 
 export default {
-  darkMode: ['class'],
+  // <html> trägt immer `dark`; auf hellem Pergament (Bogen, Fenster) gelten die `dark:`-Farben nicht
+  darkMode: ['variant', '&:is(.dark *):not(.cr-sheet *, .cr-pan *, .cr-paper *)'],
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',

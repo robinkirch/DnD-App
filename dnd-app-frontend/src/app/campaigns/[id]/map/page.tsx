@@ -68,6 +68,7 @@ export default function MapPage() {
     // Tageszeit/Wetter am Tisch aktuell halten
     useCampaign(campaignId, !!user, true);
     const [sheetOpen, setSheetOpen] = useState(false);
+    const [combatPage, setCombatPage] = useState<{ username: string; n: number } | null>(null);
     const isMember = !!campaign && !!user && !isCampaignDm(campaign, user.username);
     const preview = useSheetPreview(campaignId, isMember && mapFirst ? user!.username : undefined);
     const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
@@ -113,6 +114,7 @@ export default function MapPage() {
                 <LivePresenceReport part="page" where={TABLE_PRESENCE} />
                 <RefProvider campaign={campaign} grimoire={grimoire}>
                     <MapTab campaign={campaign} onOpenQuestboard={sees('quests') ? openQuestboard : undefined} focus={focus} standalone
+                        onOpenCombatPage={username => setCombatPage(prev => ({ username, n: (prev?.n ?? 0) + 1 }))}
                         sheet={<TableSheetCard name={sheetName} image={sheetImage} preview={preview} open={sheetOpen} onOpen={() => setSheetOpen(true)} />}
                         sides={{ left: book('notes'), right: book('bestiary') }}
                         lead={<>
@@ -133,7 +135,7 @@ export default function MapPage() {
             </main>
             </DiceLogLayout>
             <DiceButton campaignId={campaignId} username={user.username} isDm={isDm} />
-            <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={sheetOpen} onOpenChange={setSheetOpen} />
+            <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={sheetOpen} onOpenChange={setSheetOpen} combatPage={combatPage} />
         </DiceOverlayProvider>
         </SoundProvider>
         </LiveProvider>

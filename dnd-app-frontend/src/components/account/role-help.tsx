@@ -23,7 +23,7 @@ export function RoleHelp() {
                 >
                     <CircleHelp className="h-4 w-4" aria-hidden="true" />
                 </TooltipTrigger>
-                <TooltipContent side="top" align="start" alignOffset={-40} collisionPadding={12} className="max-w-[300px] space-y-2 p-3 text-sm leading-snug">
+                <TooltipContent portal={false} side="top" align="start" alignOffset={-40} collisionPadding={12} className="max-w-[300px] space-y-2 p-3 text-sm leading-snug">
                     <p>{t('An account is either a player or a Dungeon Master, not both. If you want to do both, create two accounts with different usernames.')}</p>
                     <p>{t('You can use the same email address for both.')}</p>
                 </TooltipContent>

@@ -13,7 +13,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import {
-    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, confirmPhase, equipItem, requestAdvance, rollDice, takeStartItems,
+    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, castSpell, confirmPhase, equipItem, requestAdvance, rollDice, takeStartItems,
     startPhase, undoAdvance, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
@@ -33,6 +33,7 @@ import { SpellLibraryDialog } from './spell-library';
 import { CharacterSheet } from './character-sheet';
 import { CharacterConflictDialog } from './conflict-dialog';
 import { useLivePresence } from '@/lib/live/live-context';
+import { useTurnControl } from '@/components/combat/use-turn-control';
 import { useCharacterEditor } from './use-character-editor';
 import { D20, NameRibbon } from './sheet-art';
 import { useTourPage } from '@/components/tour/tour-provider';
@@ -40,6 +41,9 @@ import {
     AdvanceDialog, AwardDialog, BonusDialog, EquipmentSlots, PhasePanel, SpellDetailDialog, SpellPickerDialog,
 } from './character-dialogs';
 import { edit, L, newEntryKey, toneClass, type Lang } from './sheet-utils';
+
+/** Feste Referenz, damit die Liste „Im Kampf“ nicht bei jedem Rendern neu gerechnet wird. */
+const NO_ITEMS: CharacterRecord['equipped'] = [];
 
 
 /**
@@ -94,13 +98,30 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
             });
             if (diceOverlay) diceOverlay.show(result);
             else toast({ title: `${result.label}: ${result.total ?? '?'}`, description: [result.outcome?.label, result.dice].filter(Boolean).join(' · ') });
-            await invalidate(queryKeys.rolls(campaign.id));
+            await invalidate(queryKeys.rolls(campaign.id), queryKeys.combat(campaign.id));
         } catch (error) {
             toast({ title: t('Could not roll'), description: errorText(error), variant: 'destructive' });
         }
     };
 
     // ---------------------------------------------------------------- Aktionen
+    const turn = useTurnControl(campaign.id, campaign.grimoireId ? selected : undefined, isDm);
+    /** Zauber wirken: Platz verbrauchen, im Kampf hakt der Server die Aktion ab. */
+    const onCast = async (spell: string, slot: string | null): Promise<boolean> => {
+        if (!selected) return false;
+        try {
+            await flushNow();
+            const result = await castSpell(campaign.id, selected, spell, slot);
+            updateRecord(result);
+            setDraft(result.data);
+            toast({ title: t('{{name}} cast', { name: (spellsQuery.data ?? []).find(s => s.key === spell)?.label ?? '' }) });
+            await invalidate(queryKeys.combat(campaign.id));
+            return true;
+        } catch (error) {
+            toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
+            return false;
+        }
+    };
     const run = async (action: () => Promise<CharacterRecord | CharacterRecord[] | unknown>, success?: string) => {
         try {
             await flushNow();
@@ -205,9 +226,9 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
 
             {draft && sheet && (
                 <CharacterSheet
-                    template={template} data={draft} sheet={sheet} tracks={tracks} editing={editing} isDm={isDm} spells={spells}
+                    template={template} data={draft} sheet={sheet} tracks={tracks} editing={editing} isDm={isDm} spells={spells} equipped={record?.equipped ?? NO_ITEMS}
                     design={designOf(campaign, user?.username)} portrait={{ image: member?.characterImage || member?.avatar, name: record?.characterName || record?.username }}
-                    onChange={onChange} onRoll={onRoll}
+                    onChange={onChange} onRoll={onRoll} onCast={onCast} turn={turn} outdated={updateAvailable}
                     onEvent={event => selected && run(() => applyCharacterEvent(campaign.id, selected, event))}
                     onTakeStartItems={id => selected && run(async () => {
                         // erst den Entwurf speichern (z. B. gerade gewählte Klasse), dann übernehmen

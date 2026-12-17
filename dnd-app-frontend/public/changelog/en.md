@@ -5,9 +5,15 @@
   Keep the same versions as de.md.
 -->
 
-## 1.77.0 – 2026-12-17
+## 1.81.0 – 2026-12-17
 
 ### New
+- **"In combat" on the character sheet:** A new section shows what you can do with your action, bonus action and reaction: attacks with your equipped weapons, your features and feats, and your spells. Roll attack and damage with one click; spells you have not prepared are folded away below. "Anyone can do this" lists what is open to everyone, such as Dodge or Hide.
+- **Open the page during combat:** The book symbol in the bar below the map opens "In combat" as its own window. You can move and resize it; a second click closes it.
+- **Roll for your spells:** In the spell list and under "In combat", range, casting time and duration are shown right at the spell. If it needs an attack, roll "Hit" and then "Damage"; for a saving throw you see what the target has to roll. The first roll uses up the spell slot; on the right you pick the level beforehand, or "no slot". The more room there is, the more details you see.
+- **Who reveals the map?** As DM you choose under "Fog" with one click: no fog, you reveal the map with the brush, or the players explore with their tokens. You can switch at any time.
+- **Actions cross themselves off:** When you roll a weapon attack or cast a spell in combat, the matching action is used. For everything else there is the "Use" button. The bar keeps track of several attacks per action. Use "+" to give yourself an extra action, for example from Haste; for "Action Surge" you can do it right at the feature.
+- **Game templates:** In the builder you set which action a feature costs and what anyone can do.
 - **Artificer as the 13th class in D&D 5e** with four subclasses (Alchemist, Armorer, Artillerist, Battle Smith), its own spell list and 16 infusions to choose from.
 - **48 more subclasses** from "Tasha's Cauldron of Everything", "Xanathar's Guide to Everything" and the 2014 "Player's Handbook", such as Samurai, Arcane Archer, Grave Domain and Shadow Magic. Every class gets at least one.
 - **67 more feats** from the same books and the 2024 "Player's Handbook", such as Lucky, Sharpshooter, War Caster and Crusher. Some require a certain species. You can choose them when you level up.
@@ -17,6 +23,7 @@
 
 ### Improved
 - Lists and highlights in the features of a class or subclass are now displayed properly in the detail window.
+- On the character sheet, the explanation of how a value is made up, for example at "Movement", now appears above the text instead of behind it.
 
 ## 1.75.0 – 2026-12-16
 

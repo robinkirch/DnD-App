@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import {
-creatureIcon, creatureIconForPlayers,     MAX_COMBAT_PARTICIPANTS, PLAYER_MARKER, creatureHitPoints, applyHpDelta, combatHealth, currentTurn, initiativeDiceOf, initiativeValueOf, moveTurn, rollDice, turnRulesOf, TURN_MOVE,
+    changeExtraAction, creatureIcon, creatureIconForPlayers, freeTurnAction, spendTurnAction, turnUse, MAX_COMBAT_PARTICIPANTS, PLAYER_MARKER, creatureHitPoints, applyHpDelta, combatHealth, currentTurn, initiativeDiceOf, initiativeValueOf, moveTurn, rollDice, turnRulesOf, TURN_MOVE,
 } from '@tavern/shared';
 import { combatAddSchema, combatParticipantUpdateSchema, combatSpendSchema, combatStartSchema, combatTurnSchema, type z } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
@@ -10,7 +10,7 @@ import { documentedRouter } from '../../http/documentedRouter';
 import { HttpError, badRequest, forbidden, notFound } from '../../httpError';
 import { customLogger, loadPeople, userRef } from '../../logService';
 import {
-    changeCharacterHp, convertLength, loadCombat, loadParticipants, loadSheetCombat, removeParticipants, resetTurn, sceneScale, type CombatRow, type ParticipantRow,
+    changeCharacterHp, changeSpent, convertLength, loadCombat, loadParticipants, loadSheetCombat, removeParticipants, resetTurn, sceneScale, type CombatRow, type ParticipantRow,
 } from '../../services/combat';
 import { loadCreatures } from '../../services/creatures';
 import { baseUrlOf, imageUrlFactory } from '../../services/images';
@@ -92,12 +92,14 @@ async function combatState(req: Request, ctx: CampaignContext) {
     const toUrl = imageUrlFactory(baseUrlOf(req));
     const { actions } = turnRulesOf((await loadCampaignTemplate(ctx)).template);
     const scale = sceneScale(map.scene);
-    const budgetOf = (p: ParticipantRow, speed: { distance: number; unit: 'm' | 'ft' } | null) => {
+    const budgetOf = (p: ParticipantRow, speed: { distance: number; unit: 'm' | 'ft' } | null, attacks: number) => {
+        const uses = actions.map((a, i) => turnUse(p.spent, a.key, i === 0 ? attacks : 1));
         const unit = scale?.unit ?? speed?.unit ?? 'm';
         const round = (value: number) => Math.round(value * 10) / 10;
         return {
             moved: scale ? round(convertLength(p.moved, 'm', unit)) : null, speed: speed ? round(convertLength(speed.distance, speed.unit, unit)) : null, unit,
-            used: p.spent.filter(key => (key === TURN_MOVE ? !scale : actions.some(a => a.key === key))),
+            used: [...uses.filter(u => u.used >= u.max).map(u => u.key), ...(!scale && p.spent.includes(TURN_MOVE) ? [TURN_MOVE] : [])],
+            uses,
         };
     };
 
@@ -140,7 +142,7 @@ async function combatState(req: Request, ctx: CampaignContext) {
             health: !known ? null : p.defeated ? 'down' as const : combatHealth(hp),
             defeated: known && p.defeated,
             conditions: known ? p.conditions : [],
-            budget: combat.phase === 'running' && (full || friend) ? budgetOf(p, sheet?.speed ?? (ctx.isDm ? creature?.speed : null) ?? null) : null,
+            budget: combat.phase === 'running' && (full || friend) ? budgetOf(p, sheet?.speed ?? (ctx.isDm ? creature?.speed : null) ?? null, sheet?.attacks ?? 1) : null,
             turn: currentIndex < 0 || index > currentIndex ? 'waiting' as const : index === currentIndex ? 'current' as const : 'done' as const,
             hidden,
             sortOrder: p.sortOrder,
@@ -387,7 +389,7 @@ r.post('/combat/participants/:participantId/roll', {
 r.patch('/combat/participants/:participantId/turn', {
     live: 'combat',
     summary: 'Aktion abhaken oder Bewegung zurücksetzen',
-    description: 'Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move`. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.',
+    description: 'Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move` (`used: false` = ganz frei). `extra` gibt (1) oder nimmt (-1) eine zusätzliche Aktion in diesem Zug. Waffenangriffe und gewirkte Zauber hakt der Server beim Würfeln selbst ab. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.',
     body: combatSpendSchema,
     response: { schema: schemas.CombatState },
     errors: [400, 403, 404, 409],
@@ -397,18 +399,14 @@ r.patch('/combat/participants/:participantId/turn', {
     const p = await requireParticipant(ctx, combat, (req.params as { participantId: string }).participantId);
     if (!ctx.isDm && p.userId !== ctx.user.id) throw forbidden('You can only change your own turn.');
     if (combat.phase !== 'running') throw new HttpError(409, 'The combat has not begun yet.');
-    const { action, used, resetMovement } = req.body as z.output<typeof combatSpendSchema>;
+    const { action, used, extra, resetMovement } = req.body as z.output<typeof combatSpendSchema>;
     if (resetMovement) {
         await ctx.pool.execute('UPDATE CombatParticipants SET moved = ? WHERE id = ?', [0, p.id]);
     } else {
         const { actions } = turnRulesOf((await loadCampaignTemplate(ctx)).template);
         if (action !== TURN_MOVE && !actions.some(a => a.key === action)) throw badRequest('Unknown action.');
-        await withTransaction(ctx.pool, async conn => {
-            const [rows]: any = await conn.execute('SELECT spent FROM CombatParticipants WHERE id = ? FOR UPDATE', [p.id]);
-            const spent = parseJson<string[]>(rows[0]?.spent, []).filter(key => key !== action);
-            if (used) spent.push(action!);
-            await conn.execute('UPDATE CombatParticipants SET spent = ? WHERE id = ?', [JSON.stringify(spent), p.id]);
-        });
+        if (extra && action === TURN_MOVE) throw badRequest('Movement has no extra action.');
+        await changeSpent(ctx, p.id, spent => (extra ? changeExtraAction(spent, action!, extra) : used ? spendTurnAction(spent, action!) : freeTurnAction(spent, action!)));
     }
     res.json(await combatState(req, ctx));
 });

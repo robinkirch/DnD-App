@@ -55,11 +55,14 @@ export const combatParticipantUpdateSchema = z.object({
     defeated: z.boolean().optional(),
 }).refine(input => Object.values(input).some(v => v !== undefined), 'Nothing to change.');
 
-/** PATCH /campaigns/:id/combat/participants/:participantId/turn – genau eins von beiden. */
+/** PATCH /campaigns/:id/combat/participants/:participantId/turn – `action` (abhaken oder `extra`) oder `resetMovement`. */
 export const combatSpendSchema = z.object({
     /** Schlüssel aus `combat.actions`, ohne Maßstab auch `move`. */
     action: z.string().min(1).max(64).optional(),
+    /** true = einmal nutzen, false = ganz frei (ohne Wirkung mit `extra`). */
     used: z.boolean().default(true),
+    /** Zusätzliche Aktion in diesem Zug geben (1) oder nehmen (-1). */
+    extra: z.union([z.literal(1), z.literal(-1)]).optional(),
     resetMovement: z.literal(true).optional(),
 }).refine(input => (input.action === undefined) !== (input.resetMovement === undefined), 'Send either action or resetMovement.');
 
@@ -102,8 +105,12 @@ export const combatParticipantSchema = z.object({
     /**
      * Was seit Beginn des eigenen Zugs verbraucht ist; null = nicht für den Betrachter (Gegner) oder noch nicht begonnen.
      * `moved`: gezogener Weg in `unit` (null = Karte ohne Maßstab, dann steht `move` in `used`), `speed`: Strecke je Zug (null = unbekannt).
+     * `used`: ganz verbrauchte Aktionen, `uses`: Stand je Aktion (`max` > 1 mit zusätzlichen Aktionen, `attacks` von `attacksMax` der laufenden Angriffsaktion).
      */
-    budget: z.object({ moved: z.number().nullable(), speed: z.number().nullable(), unit: z.enum(['m', 'ft']), used: z.array(z.string()) }).nullable(),
+    budget: z.object({
+        moved: z.number().nullable(), speed: z.number().nullable(), unit: z.enum(['m', 'ft']), used: z.array(z.string()),
+        uses: z.array(z.object({ key: z.string(), used: z.number(), max: z.number(), attacks: z.number(), attacksMax: z.number() })),
+    }).nullable(),
     /** Stand in der laufenden Runde. */
     turn: z.enum(['done', 'current', 'waiting']),
     /** Nur DM: für Spieler verborgen („nur DM“-Markierung), fehlt bei ihnen ganz. */

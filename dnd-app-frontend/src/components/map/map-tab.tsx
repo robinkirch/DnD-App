@@ -32,7 +32,7 @@ import { MarkerPanel } from './marker-panel';
 import { DrawPanel } from './draw-panel';
 import { FiguresPanel, type FigurePlayer, type FigureTab } from './figures-panel';
 import { ToolRail, type RailPanel } from './tool-rail';
-import { FogToolbar, useMapFog } from './map-fog';
+import { FogToolbar, useMapFog, type FogMode } from './map-fog';
 import { usePlayerFog } from './player-fog';
 import { shapeOfTool, type MapTool, type PenSettings } from './drawing';
 import { MapQuestList } from './quest-list';
@@ -44,6 +44,7 @@ import { useTour, useTourPage } from '@/components/tour/tour-provider';
 import { useCombatActions } from '@/components/combat/use-combat-actions';
 import { CombatStrip, RollInitiativeCard, TurnRibbon } from '@/components/combat/combat-strip';
 import { CombatTurnBar } from '@/components/combat/combat-turn-bar';
+import { SheetWindows } from '@/components/character/sheet-window';
 import { CombatBoard } from '@/components/combat/combat-board';
 import { CreatureLibrary } from '@/components/creatures/creature-library';
 import { CreatureWindow } from '@/components/creatures/creature-window';
@@ -76,7 +77,7 @@ const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !
  * `standalone`: eigene Seite für einen Browser-Tab (`/campaigns/[id]/map`). Die Karte liegt auf dem Tisch und füllt das Fenster,
  * ab `lg` schweben Werkzeugleiste (`ToolRail`, auch auf der Kampagnenseite) und Aufträge darüber (ausblendbar). `lead` steht links in der Kopfzeile.
  */
-export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet, sides }: {
+export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet, sides, onOpenCombatPage }: {
     campaign: Campaign;
     /** Fehlt, wenn der DM die Questbretter für diesen Spieler ausblendet. */
     onOpenQuestboard?: (boardId: string, questId?: string) => void;
@@ -88,6 +89,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     sheet?: TableSheet;
     /** Bücher auf den Beistelltischen (nur am Kartentisch) */
     sides?: TableSides;
+    /** Seite „Im Kampf“ eines Charakters öffnen; fehlt das, öffnet der Reiter sie selbst. */
+    onOpenCombatPage?: (username: string) => void;
 }) {
     const { t, language } = useI18n();
     const { user } = useAuth();
@@ -544,9 +547,15 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const [fogBrush, setFogBrush] = useState(0.08);
     const { fog, paint: paintFog } = useMapFog(campaignId, current, isDm, error => toast({ title: t('Error'), description: errorText(error), variant: 'destructive' }));
     const { imageUrl, playerFog, dim } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
-    const toggleFog = () => {
+    /** Wer deckt auf? Umschalten ändert nur Nebel und Sicht, nie das schon Gemalte. */
+    const changeFogMode = (mode: FogMode) => {
         if (!current) return;
-        if (!current.fog) { void run(() => updateMap(campaignId, current.id, { fog: true })); return; }
+        if (mode !== 'off') {
+            setTool(mode === 'dm' ? 'fogReveal' : 'move');
+            void run(() => updateMap(campaignId, current.id, { fog: true, vision: { ...(current.vision ?? DEFAULT_MAP_VISION), enabled: mode === 'players' } }));
+            return;
+        }
+        setTool('move');
         showConfirm(t('Turn off fog of war'), t('Players then see the whole map "{{name}}". What you have painted is kept for the next time.', { name: current.name }), t('Fog of war is off'), async () => {
             await updateMap(campaignId, current.id, { fog: false });
             await invalidate(queryKeys.maps(campaignId));
@@ -570,6 +579,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const combatHere = combat && combat.mapId === current?.id ? combat : null;
     const fighting = combatHere?.phase === 'running';
     const combatActions = useCombatActions(campaignId);
+    const [combatPage, setCombatPage] = useState<{ username: string; n: number } | null>(null);
+    const openCombatPage = onOpenCombatPage ?? ((username: string) => setCombatPage(prev => ({ username, n: (prev?.n ?? 0) + 1 })));
     const [setup, setSetup] = useState<'start' | 'add' | null>(null);
     const [markerDetails, setMarkerDetails] = useState(false);
     useEffect(() => { setMarkerDetails(false); }, [selectedMarker]);
@@ -793,6 +804,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 
     return (
         <div className={standalone ? 'flex flex-1 flex-col lg:min-h-0' : undefined} data-testid="map-tab">
+            {combatPage && user && <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={false} onOpenChange={() => undefined} combatPage={combatPage} remember={false} />}
             <div className={standalone ? 'tv-top flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2' : 'mb-3'}>
             {lead}
             {/* Kartenauswahl mit Präsenz */}
@@ -868,7 +880,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                         isDm={isDm} hasStrokes={strokes.length > 0} onClear={clearAll} scale={current.scale} />
                                 )}
                                 {openPanel === 'fog' && (
-                                    <FogToolbar enabled={current.fog} onToggle={toggleFog} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll}
+                                    <FogToolbar mode={!current.fog ? 'off' : vision.enabled ? 'players' : 'dm'} onMode={changeFogMode} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll}
                                         vision={vision} onVision={changeVision} players={visionPlayers} showSight={showSight} onShowSight={setShowSight}
                                         key={`fog-${current.id}`} style={current.fogStyle} image={current.image} onStyle={fogStyle => void run(() => updateMap(campaignId, current.id, { fogStyle }))} />
                                 )}
@@ -932,7 +944,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                         onSelect={id => { setSelectedSound(id); if (id) setSelectedMarker(null); }} onMove={moveEmitter} />
                                 )}
                             />
-                            {fighting && <CombatTurnBar combat={combatHere} actions={combatActions} onTable={standalone} isDm={isDm} />}
+                            {fighting && <CombatTurnBar onOpenSheet={openCombatPage} combat={combatHere} actions={combatActions} onTable={standalone} isDm={isDm} />}
                             </div>
                         </div>
                         <div className={cn('flex min-w-0 flex-col gap-4', boardBeside && 'lg:col-start-3 lg:row-start-2', standalone && 'lg:absolute lg:right-[calc(3.5rem+min(var(--ct,0px),2.5rem))] lg:top-[calc(0.75rem+var(--ct,0px))] lg:z-10 lg:max-h-[calc(100%-1.5rem-var(--ct,0px))] lg:overflow-y-auto', standalone && (widePanel ? 'lg:w-[340px]' : 'lg:w-60'))}>

@@ -382,7 +382,7 @@ test.describe('Karte (Spielerin)', () => {
         await openMapTab(dmPage, seed.campaignId);
         await dmPage.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
         await openRail(dmPage, 'fog');
-        await dmPage.getByTestId('map-fog-toggle').click();
+        await dmPage.getByTestId('map-fog-mode-dm').click();
         await expect(dmPage.getByTestId('map-fog')).toHaveAttribute('data-ready', 'true');
 
         // Aussehen für die Spieler ändern

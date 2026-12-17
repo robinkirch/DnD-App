@@ -9,7 +9,7 @@ import {
     type FormulaScope, type FormulaValue,
 } from './formula';
 import {
-    BLOCK_TYPES, BODY_SIZES, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, parseIcon, TEMPLATE_ICON_MAX,
+    BLOCK_TYPES, BODY_SIZES, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, optionLabel, parseIcon, TEMPLATE_ICON_MAX,
     type AdvancementStep, type BodySize, type MovementMode, type CatalogChoice, type CatalogEntry, type FeatureEffect, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
     type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateTurnAction, type TemplateValue,
@@ -550,10 +550,15 @@ export interface ComputedSheet {
     pendingChoices: number;
     /** `<auswahl-katalog>.<eintrag>` → Anzahl (auch als Formel-Name) */
     pickCounts: Record<string, number>;
+    /** Geltende Merkmale und gewählte Einträge, die im Zug etwas kosten (`turn`) */
+    turnFeatures: ComputedTurnFeature[];
     /** Belegte Ausrüstungsplätze (Formel-Name `slot.<platz>` = 1) */
     slots: string[];
     errors: { path: string; message: string }[];
 }
+
+/** Merkmal mit Kosten im Zug: `turn` = Schlüssel der Aktionen (`combat.actions`). */
+export interface ComputedTurnFeature { turn: string[]; extraTurn?: string[]; key: string; label: string; source: string; description: string; effect: FeatureEffect }
 
 export interface ComputedChip {
     key: string;
@@ -997,11 +1002,20 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
     }));
     const pickedLabels = (id: string) => choices.find(c => c.id === id)?.picked.map(p => p.label) ?? [];
 
+    const turnFeatures: ComputedTurnFeature[] = [];
+    const addTurn = (item: CatalogFeature | CatalogEntry, source: string) => {
+        if (item.turn?.length) turnFeatures.push({ turn: item.turn, ...('extraTurn' in item && Array.isArray(item.extraTurn) && item.extraTurn.length ? { extraTurn: item.extraTurn as string[] } : {}), key: item.key, label: labelText(item.label, language) || item.key, source, description: labelText(item.description, language), effect: featureEffect(item) });
+    };
+
     const catalogs: ComputedSheet['catalogs'] = {};
     for (const selected of selectedCatalogEntries(template, data)) {
         const entry = selected.entry;
         const prefix = entry ? `${selected.catalog.key}:${entry.key}:` : '';
         // aktive Merkmale als Chips (z. B. „Merkmale & Talente“), Quelle = Eintrag; mit Auswahl: „Kampfstil: Verteidigung“
+        if (entry && !selected.parentMismatch) {
+            const source = labelText(entry.label, language) || entry.key;
+            for (const f of entry.features ?? []) if (f.turn?.length && holds(f.if || undefined)) addTurn(f, source);
+        }
         const featureChips = selected.catalog.featureList ? chips[selected.catalog.featureList] : undefined;
         if (entry && featureChips && !selected.parentMismatch) {
             const source = labelText(entry.label, language) || entry.key;
@@ -1051,12 +1065,17 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
             ...(nested.length ? { choiceIds: nested } : {}),
         });
     }
+    for (const pick of walk.picks) {
+        if (!holds(pick.if)) continue;
+        addTurn(pick.entry, pick.source);
+        for (const f of pick.entry.features ?? []) if (f.turn?.length && holds(f.if || undefined)) addTurn(f, labelText(pick.entry.label, language) || pick.entry.key);
+    }
     const pendingChoices = choices.filter(c => c.active && !c.optional && c.missing > 0).length;
 
     return {
         values, entries, pairs, tables, chips, resources, variants, catalogs,
         size: characterSize(template, data, language), movement: characterMovement(template, data, values),
-        choices, picks, pendingChoices, pickCounts: Object.fromEntries(pickCount), slots: [...slotSet], errors,
+        choices, picks, pendingChoices, turnFeatures, pickCounts: Object.fromEntries(pickCount), slots: [...slotSet], errors,
     };
 }
 
@@ -1160,6 +1179,8 @@ export type RollSource =
     | { type: 'value'; key: string }
     | { type: 'entry'; list: string; entry: string; side?: 'left' | 'right' }
     | { type: 'action'; itemId: string; index: number; part: 'attack' | 'damage' }
+    /** `cast`: gehört zu einem schon gewirkten Zauber und verbraucht keine Aktion. */
+    | { type: 'spell'; spell: string; part: 'attack' | 'effect'; level?: number; cast?: boolean }
     | { type: 'dice'; dice: string; label?: string };
 
 export interface ResolvedRollSource {
@@ -1173,7 +1194,7 @@ export interface ResolvedRollSource {
 }
 
 /** Was wird gewürfelt? Aus dem berechneten Bogen (Server rechnet selbst, nichts vom Client übernehmen). */
-export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, source: RollSource, equipped: EquippedItem[], language = 'de'): ResolvedRollSource {
+export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, source: RollSource, equipped: EquippedItem[], language = 'de', spell?: SpellLike | null): ResolvedRollSource {
     const idx = indexTemplate(template);
     const scope = scopeFromSheet(template, sheet);
     switch (source.type) {
@@ -1210,6 +1231,16 @@ export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, 
             }
             const bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, scope)) : 0;
             return { label, check: action.check, value: bonus, bonus };
+        }
+        case 'spell': {
+            if (!spell) throw new FormulaError('Unknown spell');
+            const cast = spellCast(template, sheet, spell, source.level, language);
+            if (source.part === 'attack') {
+                if (!cast.attack?.check) throw new FormulaError('This spell has no attack roll');
+                return { label: spell.label, check: cast.attack.check, value: cast.attack.bonus, bonus: cast.attack.bonus };
+            }
+            if (!cast.effect) throw new FormulaError('This spell has no dice');
+            return { label: cast.effect.type ? `${spell.label} (${cast.effect.type})` : spell.label, dice: cast.effect.dice };
         }
         default:
             return { label: source.label || source.dice, dice: resolveDiceText(source.dice, scope) };
@@ -2132,11 +2163,16 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
         if (!catalog?.pool) error(path, `"${key ?? ''}" must be a pool catalog`);
         return catalog?.pool ? catalog : undefined;
     };
+    const turnKeySet = new Set(turnRulesOf(template).actions.map(a => a.key));
+    const checkTurn = (turn: string[] | undefined, path: string) => (turn ?? []).forEach(key => { if (!turnKeySet.has(key)) warn(path, `Unknown turn action "${key}"`); });
     const checkEntryFeatures = (e: CatalogEntry, ep: string, depth: number) => {
+        checkTurn(e.turn, `${ep}.turn`);
+        (e.features ?? []).forEach((f, k) => checkTurn(f.extraTurn, `${ep}.features[${k}].extraTurn`));
         uniqueIn(e.features, `${ep}.features`);
         (e.features ?? []).forEach((f, k) => {
             const fp = `${ep}.features[${k}]`;
             checkFormula(f.if, `${fp}.if`);
+            checkTurn(f.turn, `${fp}.turn`);
             checkMods(f.modifiers, fp);
             if (f.grant) {
                 const catalog = poolCatalog(f.grant.catalog, `${fp}.grant`);
@@ -2215,7 +2251,24 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
     (template.combat?.actions ?? []).forEach((a, i) => {
         if (a.key === TURN_MOVE) error(`combat.actions[${i}]`, `The key "${TURN_MOVE}" is reserved`);
         checkIcon(a.icon, `combat.actions[${i}].icon`);
+        uniqueIn(a.options, `combat.actions[${i}].options`);
     });
+    if (template.combat?.attacks) {
+        const def = idx.values.get(template.combat.attacks);
+        if (!def || (def.type ?? 'number') !== 'number') error('combat.attacks', `"${template.combat.attacks}" must be a number value`);
+    }
+    if (template.combat?.spells) {
+        const { time, level, prepared, attackField, attackValue, attackCheck, saveField, saveValue, effectField, effectTypeField, scaleField, rangeField, noteFields, freeScale, slots } = template.combat.spells;
+        for (const key of [attackValue, saveValue]) if (key && !idx.values.has(key)) error('combat.spells', `Unknown value "${key}"`);
+        if (attackCheck && !(template.checks ?? []).some(c => c.key === attackCheck)) error('combat.spells', `Unknown check "${attackCheck}"`);
+        checkFormula(freeScale, 'combat.spells.freeScale');
+        (slots ?? []).forEach((slot, i) => {
+            if (!idx.resources.has(slot.resource)) error(`combat.spells.slots[${i}]`, `Unknown resource "${slot.resource}"`);
+            checkFormula(slot.level, `combat.spells.slots[${i}].level`);
+        });
+        for (const key of [time, level, attackField, saveField, effectField, effectTypeField, scaleField, rangeField, ...(noteFields ?? [])]) if (key && !(template.spells?.fields ?? []).some(f => f.key === key)) error('combat.spells', `Unknown spell field "${key}"`);
+        if (prepared && !(template.lists ?? []).some(l => (l.fields ?? []).some(f => f.key === prepared && f.type === 'flag'))) error('combat.spells', `Unknown yes/no field "${prepared}"`);
+    }
 
     const eventKeys = new Set((template.events ?? []).map(e => e.key));
     (template.resources ?? []).forEach((r, i) => {
@@ -2317,6 +2370,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
                     counters: idx.resources.has(source),
                     bar: idx.resources.has(source),
                     progress: idx.tracks.has(source) || idx.values.has(source),
+                    actions: true,
                     equipment: true,
                     text: true,
                 }[block.block];
@@ -2350,7 +2404,7 @@ export function diffTemplates(before: GameTemplate, after: GameTemplate): Templa
         }
         for (const key of a.keys()) if (!b.has(key)) diff.removed.push(`${section}.${key}`);
     }
-    for (const section of ['advancement', 'layout', 'spells', 'ammo', 'inventory', 'meta'] as const) {
+    for (const section of ['advancement', 'layout', 'spells', 'ammo', 'inventory', 'combat', 'meta'] as const) {
         if (JSON.stringify(before[section] ?? null) !== JSON.stringify(after[section] ?? null)) diff.changed.push(section);
     }
     return diff;
@@ -2373,9 +2427,191 @@ export function generateDefaultLayout(template: GameTemplate): NonNullable<GameT
         (l.type === 'table' || l.type === 'chips' ? col3 : col2).push({ block, source: l.key, title: l.label });
     }
     if (derived.length) col3.unshift({ block: 'valueList', source: derived.map(v => v.key), style: 'tiles' });
+    if (template.combat?.actions?.length) col3.push({ block: 'actions', title: { de: 'Im Kampf', en: 'In combat' } });
     if ((template.slots ?? []).length) col3.push({ block: 'equipment' });
     col3.push({ block: 'text', title: { de: 'Notizen', en: 'Notes' }, source: 'notes' });
     return { columns: [col1, col2, col3] };
+}
+
+// ============================================================================= Im Kampf: was kann der Charakter je Aktion tun?
+
+export interface TurnAttack { itemId: string; index: number; name: string; label: string; bonus: number | null; damage: string; damageType: string }
+export interface SpellLike { key: string; label: string; data: Record<string, unknown> }
+
+/** Würfelwerte eines Zaubers für diesen Charakter (Felder laut `combat.spells`). */
+export interface SpellCast {
+    level: number | null;
+    attack: { label: string; bonus: number; check: string | null } | null;
+    save: { label: string; dc: number | null } | null;
+    effect: { dice: string; type: string; scales: boolean } | null;
+}
+/** Zauberplatz-Vorrat: Ressource mit Grad. */
+export interface SpellSlot { resource: string; label: string; level: number; current: number; max: number }
+
+export function spellLevel(template: GameTemplate, spell: SpellLike): number | null {
+    const field = template.combat?.spells?.level;
+    const raw = field ? spell.data[field] : undefined;
+    return raw === undefined || raw === null || raw === '' ? null : num(raw);
+}
+
+/** Zauberplätze des Charakters (nur solche mit Maximum > 0), niedrigster Grad zuerst. */
+export function spellSlotsOf(template: GameTemplate, sheet: ComputedSheet, language = 'de'): SpellSlot[] {
+    const idx = indexTemplate(template);
+    const scope = scopeFromSheet(template, sheet);
+    return (template.combat?.spells?.slots ?? []).flatMap(slot => {
+        const def = idx.resources.get(slot.resource);
+        const state = sheet.resources[slot.resource];
+        if (!def || !state || state.max <= 0) return [];
+        let level = 0;
+        try { level = formulaNumber(evaluateFormula(slot.level, scope)); } catch { return []; }
+        return [{ resource: slot.resource, label: labelText(def.label, language) || slot.resource, level, current: state.current, max: state.max }];
+    }).sort((a, b) => a.level - b.level);
+}
+
+/** `8d6` + 2 × `1d6` → `10d6`. Gleiche Würfel werden zusammengefasst; was nicht passt, bleibt unverändert. */
+export function scaleDice(base: string, extra: string, steps: number): string {
+    const parse = (text: string) => {
+        const compact = text.replace(/\s+/g, '');
+        const terms = [...compact.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/gi)];
+        return terms.length && terms.map(m => m[0]).join('') === compact
+            ? terms.map(m => ({ n: (m[1] === '-' ? -1 : 1) * Number(m[3] ? m[2] || 1 : m[4]), sides: m[3] ? Number(m[3]) : 0 })) : null;
+    };
+    const a = parse(base);
+    const b = steps > 0 && extra ? parse(extra) : [];
+    if (!a || !b) return base;
+    const sums = new Map<number, number>();
+    for (const term of [...a, ...b.map(x => ({ ...x, n: x.n * steps }))]) sums.set(term.sides, (sums.get(term.sides) ?? 0) + term.n);
+    const flat = sums.get(0) ?? 0;
+    const dice = [...sums].filter(([sides, n]) => sides && n).map(([sides, n]) => `${n}d${sides}`).join('+');
+    return `${dice}${flat && dice && flat > 0 ? '+' : ''}${flat || ''}` || base;
+}
+
+/** Zauberangriff, Rettungswurf und Würfel eines Zaubers, gewirkt mit Grad `castLevel` (Standard und Minimum: eigener Grad). */
+export function spellCast(template: GameTemplate, sheet: ComputedSheet, spell: SpellLike, castLevel?: number | null, language = 'de'): SpellCast {
+    const rule = template.combat?.spells;
+    const own = spellLevel(template, spell);
+    const level = own === null || own === 0 ? own : Math.max(own, castLevel ?? own);
+    const result: SpellCast = { level, attack: null, save: null, effect: null };
+    if (!rule) return result;
+    const raw = (key?: string) => (key ? String(spell.data[key] ?? '').trim() : '');
+    const text = (key?: string) => {
+        const value = raw(key);
+        const option = (template.spells?.fields ?? []).find(f => f.key === key)?.options?.find(o => optionKey(o) === value);
+        return option !== undefined ? optionLabel(option, language) : value;
+    };
+    const scope = scopeFromSheet(template, sheet);
+    if (raw(rule.attackField) && rule.attackValue && sheet.values[rule.attackValue]) {
+        result.attack = { label: text(rule.attackField), bonus: num(sheet.values[rule.attackValue].value), check: rule.attackCheck ?? null };
+    }
+    if (raw(rule.saveField)) {
+        result.save = { label: text(rule.saveField), dc: rule.saveValue && sheet.values[rule.saveValue] ? num(sheet.values[rule.saveValue].value) : null };
+    }
+    const base = raw(rule.effectField);
+    if (base) {
+        const scale = raw(rule.scaleField);
+        try {
+            let steps = 0;
+            if (scale && own === 0) steps = rule.freeScale ? Math.max(0, Math.floor(formulaNumber(evaluateFormula(rule.freeScale, scope)))) : 0;
+            else if (scale && own !== null && level !== null) steps = level - own;
+            const dice = scaleDice(resolveDiceText(base, scope), steps ? /d/i.test(scale) ? resolveDiceText(scale, scope) : scale : '', steps);
+            result.effect = { dice, type: text(rule.effectTypeField), scales: !!scale && !!own };
+        } catch { /* Würfelangabe passt nicht: ohne Würfel anzeigen */ }
+    }
+    return result;
+}
+
+/** Steht der Zauber auf einer Zauberliste des Charakters? */
+export function knowsSpell(template: GameTemplate, sheet: ComputedSheet, key: string): boolean {
+    return (template.lists ?? []).some(list => {
+        const ref = (list.fields ?? []).find(f => f.type === 'spellRef');
+        return !!ref && (sheet.entries[list.key] ?? []).some(entry => String(entry.fields[ref.key] ?? '') === key);
+    });
+}
+
+/** Angriffe, die eine Aktion enthält (Wert `combat.attacks`, mindestens 1). */
+export function attacksPerAction(template: GameTemplate, values: Record<string, ComputedValue>): number {
+    const key = template.combat?.attacks;
+    return key ? Math.max(1, Math.floor(num(values[key]?.value, 1)) || 1) : 1;
+}
+
+export interface TurnSpell { key: string; label: string; level: number | null; /** bereit (vorbereitet, Grad 0 oder Liste ohne Vorbereitung) */ ready: boolean }
+export interface TurnGroup {
+    key: string;
+    label: string;
+    icon?: string;
+    anytime: boolean;
+    attacks: TurnAttack[];
+    features: ComputedTurnFeature[];
+    spells: TurnSpell[];
+    /** Was jeder tun kann (`combat.actions[].options`) */
+    options: { key: string; label: string; description: string }[];
+}
+
+/** Aktion, zu der ein Zeitaufwand gehört: Der Text beginnt mit ihrem Namen („Bonusaktion, wenn …“, „1 Aktion“, „Action or Ritual“). */
+export function turnOfCastingTime(actions: TemplateTurnAction[], text: string): string | null {
+    const lower = text.trim().toLowerCase().replace(/^(1|eine?|an?|one)\s+/, '');
+    let best: { key: string; length: number } | null = null;
+    for (const a of actions) {
+        for (const name of typeof a.label === 'string' ? [a.label] : Object.values(a.label ?? {})) {
+            const word = String(name ?? '').trim().toLowerCase();
+            if (!word || !lower.startsWith(word) || /[\p{L}\p{N}]/u.test(lower.charAt(word.length))) continue;
+            if (!best || word.length > best.length) best = { key: a.key, length: word.length };
+        }
+    }
+    return best?.key ?? null;
+}
+
+/**
+ * Angriffe, Merkmale und Zauber des Charakters nach Aktionen des Zugs sortiert (Bereich `actions` des Bogens und Kampfleiste).
+ * Reine Anzeige: nichts davon wird gespeichert oder abgehakt.
+ */
+export function turnGroups(
+    template: GameTemplate, sheet: ComputedSheet, equipped: EquippedItem[], spells: { key: string; label: string; data: Record<string, unknown> }[], language = 'de',
+): TurnGroup[] {
+    const { actions } = turnRulesOf(template);
+    const groups: TurnGroup[] = actions.map(a => ({
+        key: a.key, label: labelText(a.label, language) || a.key, ...(a.icon ? { icon: a.icon } : {}), anytime: !!a.anytime, attacks: [], features: [], spells: [],
+        options: (a.options ?? []).map(o => ({ key: o.key, label: labelText(o.label, language) || o.key, description: labelText(o.description, language) })),
+    }));
+    const byKey = new Map(groups.map(g => [g.key, g]));
+    const scope = scopeFromSheet(template, sheet);
+    for (const item of equipped) {
+        (item.data?.actions ?? []).forEach((action, index) => {
+            const group = (action.turn ? byKey.get(action.turn) : undefined) ?? groups[0];
+            if (!group) return;
+            let bonus: number | null = null;
+            let damage = '';
+            try { bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, scope)) : 0; } catch { /* Formel passt nicht: ohne Zahl */ }
+            try { damage = action.damage ? resolveDiceText(action.damage, scope) : ''; } catch { damage = action.damage ?? ''; }
+            group.attacks.push({ itemId: item.id, index, name: item.name, label: labelText(action.label, language), bonus, damage, damageType: action.damageType ?? '' });
+        });
+    }
+    for (const feature of sheet.turnFeatures) for (const key of new Set(feature.turn)) byKey.get(key)?.features.push(feature);
+
+    const rule = template.combat?.spells;
+    if (rule?.time) {
+        const known = new Map(spells.map(s => [s.key, s]));
+        for (const list of template.lists ?? []) {
+            const ref = (list.fields ?? []).find(f => f.type === 'spellRef');
+            if (!ref) continue;
+            const rows = (sheet.entries[list.key] ?? []).flatMap(entry => {
+                const spell = known.get(String(entry.fields[ref.key] ?? ''));
+                if (!spell) return [];
+                const raw = rule.level ? spell.data[rule.level] : undefined;
+                const level = raw === undefined || raw === null || raw === '' ? null : num(raw);
+                return [{ spell, level, prepared: !!rule.prepared && entry.fields[rule.prepared] === true }];
+            });
+            // Wer nichts als vorbereitet kennzeichnet, bereitet nicht vor (z. B. bekannte Zauber): dann gilt alles als bereit
+            const usesPrepared = !!rule.prepared && rows.some(r => r.prepared && r.level !== 0);
+            for (const { spell, level, prepared } of rows) {
+                const group = byKey.get(turnOfCastingTime(actions, String(spell.data[rule.time] ?? '')) ?? '');
+                if (!group || group.spells.some(s => s.key === spell.key)) continue;
+                group.spells.push({ key: spell.key, label: spell.label, level, ready: !usesPrepared || prepared || level === 0 });
+            }
+        }
+        for (const g of groups) g.spells.sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.label.localeCompare(b.label, language));
+    }
+    return groups;
 }
 
 /** Tabellenwert (für Anzeige, z. B. nächste EP-Schwelle). */

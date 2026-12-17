@@ -3,7 +3,6 @@
 import { Wifi, WifiOff } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { useLive } from '@/lib/live/live-context';
-import { TooltipPortal } from '@radix-ui/react-tooltip';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
@@ -45,14 +44,11 @@ export function LiveStatusIcon({ className, badge = false }: { className?: strin
                         </span>
                     )}
                 </TooltipTrigger>
-                {/* Im Portal: sonst erbt der Tooltip die Hover-Transparenz des Profil-Knopfs */}
-                <TooltipPortal>
-                    <TooltipContent className="z-[60] w-max max-w-60 px-2.5 py-1.5 text-xs">
-                        <p className="font-semibold">{label}</p>
-                        <p className="mt-0.5 font-mono" data-testid="live-status-id">{t('Session ID')}: {shownSession ?? '–'}</p>
-                        <p className="mt-0.5 text-muted-foreground">{t('Everyone connected to this campaign sees the same session ID.')}</p>
-                    </TooltipContent>
-                </TooltipPortal>
+                <TooltipContent className="w-max max-w-60 px-2.5 py-1.5 text-xs">
+                    <p className="font-semibold">{label}</p>
+                    <p className="mt-0.5 font-mono" data-testid="live-status-id">{t('Session ID')}: {shownSession ?? '–'}</p>
+                    <p className="mt-0.5 text-muted-foreground">{t('Everyone connected to this campaign sees the same session ID.')}</p>
+                </TooltipContent>
             </Tooltip>
         </TooltipProvider>
     );

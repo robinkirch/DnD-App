@@ -9,6 +9,26 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.50.0 – 2026-12-17 (Shared 0.73.0, Frontend 1.80.0)
+
+- 🟢 Wurfquelle `spell` kennt `cast: true`: Der Wurf gehört zu einem schon gewirkten Zauber (`POST …/cast`) und verbraucht keine Aktion mehr. Ohne `cast` bleibt alles wie in 3.49.0. Keine Migration.
+
+## 3.49.0 – 2026-12-17 (Shared 0.72.0, Frontend 1.79.0)
+
+- 🟢 **Zauber wirken:** `POST /campaigns/:id/characters/:username/cast` `{ spell, slot? }` (eigener Charakter oder DM). `slot` = Ressource des Zauberplatzes, davon geht einer ab; ohne `slot` kostet es nichts. 400 bei zu niedrigem Grad oder wenn der Zauber nicht auf der Liste steht, 409 ohne freien Platz. Antwort = Charakter.
+- 🟢 **Zauber würfeln:** neue Wurfquelle `{ type: 'spell', spell, part: 'attack' | 'effect', level? }` in `POST /rolls`. Werte rechnet der Server (`spellCast` in `@tavern/shared`).
+- 🟡 **Aktionen haken sich selbst ab** (laufender Kampf, Signal `combat`): Waffenangriff, gewirkter Zauber, Angriffswurf eines Zaubertricks (ohne Angriff sein Wirkungswurf). Außerhalb des eigenen Zugs zählt ein Waffenangriff als Reaktion. Schaden zählt nie. Ein Wurf wird deswegen nie abgelehnt.
+- 🟡 **`budget` im Kampf** hat zusätzlich `uses: { key, used, max, attacks, attacksMax }[]`. `used` enthält nur noch **ganz** verbrauchte Aktionen.
+- 🟢 `PATCH …/combat/participants/:id/turn` kennt `extra: 1 | -1` (zusätzliche Aktion in diesem Zug, höchstens drei). `used: false` macht eine Aktion ganz frei.
+- 🟢 **Vorlage D&D 5e** (neue Version beim Start, keine Migration): Zauberfelder `angriff`, `rettung`, `wirkung`, `wirkungsart`, `steigerung`, Wert `angriffe` (Angriffe je Aktion). Neue optionale Vorlagenfelder: `combat.attacks`, weitere Felder in `combat.spells`, `extraTurn` an Merkmalen. Bestehende Kampagnen brauchen das Vorlagen-Update.
+- 🟢 Zauber aus PDFs übernehmen Rettungswurf und Zauberangriff, aber keine Würfel (stehen nicht im PDF).
+
+## 3.48.0 – 2026-12-17 (Shared 0.71.0, Frontend 1.78.0)
+
+- 🟢 **Bereich „Im Kampf“** (neue Vorlagenversion von D&D 5e beim Start, keine Migration, keine neuen Endpunkte). Neue optionale Felder in Vorlagen: `turn: string[]` an Katalog-Einträgen und Merkmalen (Schlüssel aus `combat.actions`), `combat.actions[].options` (was jeder tun kann), `combat.spells = { time, prepared?, level? }`, Bogen-Block `actions`.
+- 🟢 Systemwerte von Items: `actions[].turn` = Aktion, die der Angriff kostet (fehlt = erste Aktion der Vorlage).
+- 🟢 Sortiert wird in der Engine (`turnGroups` in `@tavern/shared`), das Backend liefert dazu nichts Neues. Bestehende Kampagnen bekommen den Bereich erst mit dem Vorlagen-Update.
+
 ## 3.47.0 – 2026-12-17 (Shared 0.70.0, Frontend 1.77.0)
 
 - 🟢 **Vorlage D&D 5e erweitert** (neue Vorlagenversion beim Start, keine Migration, keine neuen Endpunkte): 31 weitere Unterklassen (24 Xanathar, 7 Spielerhandbuch 2014; jetzt 104), 52 Talente (jetzt 95 Einträge in `talente`) und 7 Kampfstile, alles eigene Kurzfassungen. Talente mit Spezies-Voraussetzung prüfen `spezies` bzw. `abstammung`.

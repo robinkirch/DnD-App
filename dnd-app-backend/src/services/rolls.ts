@@ -4,7 +4,7 @@ import type { CampaignContext } from '../campaignAccess';
 import { badRequest } from '../httpError';
 import { customLogger, userRef } from '../logService';
 import { generateId, type User } from '../util';
-import { characterDataOf, loadCampaignTemplate, loadEquipped, serverRng } from './templates';
+import { characterDataOf, loadCampaignTemplate, loadEquipped, loadSpell, serverRng } from './templates';
 
 /** Werte der Spalte `Rolls.hidden`. `SECRET` = „?“-Wurf: alle sehen ihn, das Ergebnis nur der DM. */
 export const HIDDEN = 1;
@@ -32,7 +32,8 @@ export async function performRoll(ctx: CampaignContext, character: User, input: 
     const { data } = await characterDataOf(ctx.pool, character.id, t.template);
     const equipped = await loadEquipped(ctx.pool, ctx.campaignId, character.id, t.templateId);
     const sheet = computeSheet(t.template, data, equipped, language);
-    const resolved = engine(() => resolveRollSource(t.template, sheet, input.source, equipped, language));
+    const spell = input.source.type === 'spell' ? await loadSpell(ctx.pool, t.templateId, input.source.spell) : null;
+    const resolved = engine(() => resolveRollSource(t.template, sheet, input.source, equipped, language, spell));
 
     let dice: string;
     let total: number;

@@ -257,7 +257,7 @@ export interface AdvancementStep {
     formula?: string;
 }
 
-export const BLOCK_TYPES = ['grid', 'valueList', 'list', 'pairs', 'table', 'counters', 'bar', 'progress', 'chips', 'equipment', 'text'] as const;
+export const BLOCK_TYPES = ['grid', 'valueList', 'list', 'pairs', 'table', 'counters', 'bar', 'progress', 'chips', 'actions', 'equipment', 'text'] as const;
 export type BlockType = typeof BLOCK_TYPES[number];
 
 export interface LayoutBlock {
@@ -292,6 +292,8 @@ export interface ItemAction {
     bonus?: string;
     damage?: string;
     damageType?: string;
+    /** Was sie im Zug kostet (`combat.actions[].key`); ohne Angabe die erste Aktion der Vorlage. */
+    turn?: string;
 }
 
 /** Systemwerte eines Grimoire-Items für eine Vorlage (Grimoire-DB `RecipeTemplateData`). */
@@ -343,6 +345,10 @@ export interface CatalogFeature {
     /** Wirkt, solange das Merkmal gilt. Ziele wie bei Items, zusätzlich `<liste>.<eintrag>.<feld>` (z. B. Übung). */
     modifiers?: Modifier[];
     effect?: FeatureEffect;
+    /** Was das Merkmal im Zug kostet (`combat.actions[].key`), z. B. `['bonusaktion']`. Erscheint im Bereich `actions` des Bogens. */
+    turn?: string[];
+    /** Gibt beim Anwenden zusätzliche Aktionen für diesen Zug (Schlüssel aus `combat.actions`, z. B. „Tatendrang“ → `['aktion']`). */
+    extraTurn?: string[];
     choose?: CatalogChoice;
     /** Feste Einträge eines Auswahl-Katalogs (z. B. Hintergrund → Herkunftstalent). */
     grant?: { catalog: string; entries: string[] };
@@ -400,6 +406,40 @@ export interface TemplateTurnAction {
     icon?: TemplateIcon;
     /** Geht auch, wenn andere am Zug sind (z. B. Reaktion). */
     anytime?: boolean;
+    /** Was jeder Charakter damit tun kann (z. B. Ausweichen, Gelegenheitsangriff), auch ohne Merkmal. */
+    options?: TemplateTurnOption[];
+}
+
+export interface TemplateTurnOption { key: string; label: TemplateLabel; description?: TemplateLabel }
+
+/** Welche Felder der Zauberliste für den Zug zählen. */
+export interface TemplateTurnSpells {
+    /** Feld mit dem Zeitaufwand; beginnt der Text mit dem Namen einer Aktion (z. B. „Bonusaktion, wenn …“), gehört der Zauber dorthin. */
+    time: string;
+    /** Ja/Nein-Feld der Zauberliste am Charakter, das einen Zauber als bereit kennzeichnet (z. B. `vorbereitet`). */
+    prepared?: string;
+    /** Zahlenfeld mit dem Grad; Grad 0 ist immer bereit. */
+    level?: string;
+    /** Zauberangriff: Feld der Zauberliste (gefüllt = Angriff), Wert mit dem Bonus und Probe, mit der gewürfelt wird. */
+    attackField?: string;
+    attackValue?: string;
+    attackCheck?: string;
+    /** Rettungswurf: Feld der Zauberliste (Auswahl, z. B. Attribut) und Wert mit dem Schwierigkeitsgrad. */
+    saveField?: string;
+    saveValue?: string;
+    /** Schaden/Heilung: Textfeld mit Würfeln (`8d6`, `2d4+{zauber_mod}`), Textfeld mit der Art. */
+    effectField?: string;
+    effectTypeField?: string;
+    /** Spalte „Reichweite“ der Zauberzeilen. */
+    rangeField?: string;
+    /** Weitere Felder in den Zauberzeilen (z. B. Dauer, Komponenten); Ja/Nein-Felder erscheinen als Kürzel am Namen und als Filter. */
+    noteFields?: string[];
+    /** Textfeld mit zusätzlichen Würfeln je höherem Grad (Grad 0: je Schritt aus `freeScale`). */
+    scaleField?: string;
+    /** Formel: wie oft `scaleField` bei Grad 0 dazukommt (z. B. nach Charakterstufe). */
+    freeScale?: string;
+    /** Zauberplätze: Ressource (Zähler) und Formel für ihren Grad. */
+    slots?: { resource: string; level: string }[];
 }
 
 /** Zug im Kampf. Ohne Angaben gilt der Standard aus `turnRulesOf` (Aktion, Bonusaktion, Reaktion). */
@@ -407,6 +447,9 @@ export interface TemplateCombat {
     /** Zahlenwert mit der Strecke je Zug (z. B. `bewegung`) und seine Einheit. Ohne: die App zählt den Weg ohne Obergrenze. */
     speed?: { value: string; unit?: 'm' | 'ft' } | null;
     actions?: TemplateTurnAction[];
+    /** Zahlenwert: Angriffe je Aktion (nur für die erste Aktion, z. B. `angriffe`). Ohne Angabe 1. */
+    attacks?: string;
+    spells?: TemplateTurnSpells | null;
 }
 
 export interface CatalogEntry {
@@ -427,6 +470,8 @@ export interface CatalogEntry {
     /** Darf mehrfach gewählt werden. */
     repeatable?: boolean;
     effect?: FeatureEffect;
+    /** Was der Eintrag selbst im Zug kostet (siehe `CatalogFeature.turn`). */
+    turn?: string[];
     /**
      * Mögliche Körpergrößen. Wirkt nur im Katalog `body.sizeCatalog` der Vorlage (z. B. Spezies).
      * Erste = Standard; mehrere = der Charakter wählt (`CharacterData.size`).

@@ -1,10 +1,10 @@
 import {
-    applyAdvancement, applyPhaseResults, computeSheet, evaluateFormula, formulaNumber, labelText, pendingStartItems,
+    applyAdvancement, applyPhaseResults, computeSheet, knowsSpell, spellLevel, spellSlotsOf, evaluateFormula, formulaNumber, labelText, pendingStartItems,
     rollCheckmarkPhase, maskedFaces, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
     type AdvancementChoice, type CharacterData, type DiceRng, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
-    advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
+    advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, castSpellSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
     characterImportSchema, importSpellsPdfSchema, importSpellsSchema, saveSpellSchema, requestAdvanceSchema, rollAnimationSchema, undoAdvanceSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
@@ -16,6 +16,7 @@ import { deleteSpell, importSpells, saveSpell, spellDraftFromDdb } from '../../s
 import { PdfFormError, readPdfFormFields } from '../../services/pdfForm';
 import { customLogger, itemRef, loadPeople, userRef } from '../../logService';
 import { baseUrlOf } from '../../services/images';
+import { noteTurnUse } from '../../services/combat';
 import { HIDDEN, SECRET, engine, performRoll } from '../../services/rolls';
 import { getUserByName, getUsersByIds, parseJson, type User } from '../../util';
 import { mainPool } from '../../grimoirePoolManager';
@@ -26,7 +27,7 @@ import { loadInventorySettings, loadItem, saveItem } from '../../services/invent
 import { withTransaction } from '../../db';
 import {
     assertCanUseTemplate, assertEquipPossible, characterDataOf, effectiveItemData, ensureSpellsImported, getCampaignTemplateInfo,
-    latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
+    latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadSpell, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
     serverRng, slotsOccupiedBy,
 } from '../../services/templates';
 
@@ -432,6 +433,51 @@ r.post('/characters/:username/events', {
     await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, next);
     await customLogger({
         level: 'info', message: `${userRef(user.id)}: ${labelText(eventDef.label, languageOf(t.template))}`,
+        user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
+    });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.post('/characters/:username/cast', {
+    live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
+    summary: 'Zauber wirken',
+    description: [
+        'Eigener Charakter oder DM. Der Zauber muss auf einer Zauberliste des Charakters stehen. `slot` = Ressource des Zauberplatzes (`combat.spells.slots` der Vorlage),',
+        'davon geht einer ab; ohne `slot` kostet er nichts (Zaubertrick, Ritual, Merkmal). 409, wenn keiner mehr da ist, 400, wenn sein Grad zu niedrig ist.',
+        'Im laufenden Kampf hakt der Server die Aktion laut Zeitaufwand ab. Gewürfelt wird extra (`POST /rolls`, `source.type = spell`). Steht im Protokoll.',
+    ].join(' '),
+    body: castSpellSchema,
+    response: { schema: schemas.Character },
+    errors: [400, 403, 404, 409],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const user = await userOf(ctx, (req.params as { username: string }).username);
+    assertSelfOrDm(ctx, user);
+    const input = req.body as z.output<typeof castSpellSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const language = languageOf(t.template);
+    const spell = await loadSpell(ctx.pool, t.templateId, input.spell);
+    if (!spell) throw notFound('Spell not found.');
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    let castLevel: number | null = null;
+    await withTransaction(ctx.pool, async conn => {
+        await conn.execute('SELECT userId FROM Characters WHERE userId = ? FOR UPDATE', [user.id]);
+        const { data } = await characterDataOf(conn, user.id, t.template);
+        const sheet = computeSheet(t.template, data, equipped, language);
+        if (!knowsSpell(t.template, sheet, spell.key)) throw badRequest('This spell is not on the spell list of the character.');
+        if (!input.slot) return;
+        const slot = spellSlotsOf(t.template, sheet, language).find(s => s.resource === input.slot);
+        if (!slot) throw badRequest('Unknown spell slot.');
+        if (slot.level < (spellLevel(t.template, spell) ?? 0)) throw badRequest('The level of this spell slot is too low.');
+        if (slot.current <= 0) throw new HttpError(409, 'No spell slot left.');
+        castLevel = slot.level;
+        await saveCharacterData(conn, ctx.campaignId, user.id, t.version, {
+            ...data, resources: { ...data.resources, [slot.resource]: { ...(data.resources?.[slot.resource] ?? {}), current: slot.current - 1 } },
+        });
+    });
+    if (await noteTurnUse(ctx, user.id, { cast: spell })) res.locals.live = [{ topic: 'combat' }];
+    await customLogger({
+        level: 'info', message: `${userRef(user.id)} cast ${spell.label}${castLevel === null ? '' : ` (level ${castLevel})`}`,
         user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
     });
     res.json(await characterResponse(ctx, user, t));
@@ -902,7 +948,7 @@ r.post('/rolls', {
     live: (_req, res) => ({ topic: 'rolls', id: res.locals.rollId }),
     summary: 'Würfeln (Server)',
     description: [
-        '`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter.',
+        '`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden), Zauber (`part` attack/effect, `level` = Grad des Zauberplatzes, `cast` = gehört zu einem schon gewirkten Zauber und verbraucht keine Aktion) oder freie Würfelnotation. Im laufenden Kampf hakt ein Waffenangriff oder Zaubertrick die passende Aktion ab (Signal `combat`). Bonus und Probe berechnet der Server aus dem Charakter.',
         '`username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt): nur der Würfelnde und der DM sehen den Wurf, kein Protokolleintrag.',
         '`secret` („?“-Wurf): alle sehen die Würfel, das Ergebnis nur der DM – auch die Antwort enthält es für Spieler nicht; kein Protokolleintrag. Schließt `hidden` aus.',
     ].join(' '),
@@ -918,6 +964,7 @@ r.post('/rolls', {
 
     const { id } = await performRoll(ctx, character, input);
     res.locals.rollId = id;
+    if (await noteTurnUse(ctx, character.id, { source: input.source })) res.locals.live = [{ topic: 'combat' }];
     res.status(201).json((await rollsFor(ctx, 1, id, { baseUrl: baseUrlOf(req) }))[0]);
 });
 

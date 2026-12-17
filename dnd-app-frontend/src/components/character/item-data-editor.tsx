@@ -1,6 +1,6 @@
 'use client';
 
-import { MODIFIER_OPS, type GameTemplate, type ItemAction, type ItemTemplateData, type Modifier } from '@tavern/shared';
+import { MODIFIER_OPS, turnRulesOf, type GameTemplate, type ItemAction, type ItemTemplateData, type Modifier } from '@tavern/shared';
 import { Plus, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,7 @@ export function ItemDataEditor({ template, value, onChange }: { template: GameTe
     const actions = value.actions ?? [];
     const set = (patch: Partial<ItemTemplateData>) => onChange({ ...value, ...patch });
     const setMod = (i: number, patch: Partial<Modifier>) => set({ modifiers: modifiers.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+    const turnActions = turnRulesOf(template).actions;
     const setAction = (i: number, patch: Partial<ItemAction>) => set({ actions: actions.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
     const listId = 'modifier-targets';
 
@@ -101,7 +102,7 @@ export function ItemDataEditor({ template, value, onChange }: { template: GameTe
                 </div>
                 <div className="flex flex-col gap-2">
                     {actions.map((a, i) => (
-                        <div key={i} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)_minmax(0,1fr)_100px_32px] gap-2 items-center">
+                        <div key={i} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)_minmax(0,1fr)_100px_110px_32px] gap-2 items-center">
                             <Input placeholder={t('Name')} value={L(a.label, lang)} onChange={e => setAction(i, { label: e.target.value })} aria-label={t('Name')} />
                             <Select value={a.check} onValueChange={check => setAction(i, { check })}>
                                 <SelectTrigger aria-label={t('Check')}><SelectValue /></SelectTrigger>
@@ -110,6 +111,12 @@ export function ItemDataEditor({ template, value, onChange }: { template: GameTe
                             <Input className="font-mono" placeholder={t('Bonus (formula)')} value={a.bonus ?? ''} onChange={e => setAction(i, { bonus: e.target.value })} aria-label={t('Bonus (formula)')} />
                             <Input className="font-mono" placeholder={t('Damage (e.g. 1d8 + mod(ges))')} value={a.damage ?? ''} onChange={e => setAction(i, { damage: e.target.value })} aria-label={t('Damage')} />
                             <Input placeholder={t('Damage type')} value={a.damageType ?? ''} onChange={e => setAction(i, { damageType: e.target.value })} aria-label={t('Damage type')} />
+                            {turnActions.length > 1 && (
+                                <Select value={a.turn ?? turnActions[0].key} onValueChange={turn => setAction(i, { turn: turn === turnActions[0].key ? undefined : turn })}>
+                                    <SelectTrigger aria-label={t('Costs in combat')} title={t('Costs in combat')} data-testid="item-action-turn"><SelectValue /></SelectTrigger>
+                                    <SelectContent>{turnActions.map(x => <SelectItem key={x.key} value={x.key}>{L(x.label, lang) || x.key}</SelectItem>)}</SelectContent>
+                                </Select>
+                            )}
                             <Button size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => set({ actions: actions.filter((_, j) => j !== i) })}><X className="h-4 w-4" /></Button>
                         </div>
                     ))}

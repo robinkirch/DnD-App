@@ -100,3 +100,44 @@ export function initiativeDiceOf(template: GameTemplate): string {
 
 /** Trefferpunkte der Vorlage: die erste Ressource vom Typ Balken. */
 export const healthResourceOf = (template: GameTemplate): string | null => template.resources?.find(r => r.type === 'bar')?.key ?? null;
+
+// ----------------------------------------------------------------------------- Was im Zug verbraucht ist
+
+/**
+ * Verbrauch im laufenden Zug als Liste (`CombatParticipants.spent`): `<aktion>` je genutzte Aktion, `+<aktion>` je zusätzliche
+ * (z. B. „Tatendrang“) und `~<aktion>` je Angriff. Mehrere Angriffe einer Aktion („Zusätzlicher Angriff“) verbrauchen sie nur einmal.
+ */
+export interface TurnUse { key: string; used: number; max: number; attacks: number; attacksMax: number }
+export const MAX_EXTRA_TURN_ACTIONS = 3;
+
+const countOf = (spent: readonly string[], entry: string) => spent.filter(s => s === entry).length;
+const withoutOne = (spent: readonly string[], entry: string) => { const i = spent.lastIndexOf(entry); return i < 0 ? [...spent] : spent.filter((_, j) => j !== i); };
+
+export function turnUse(spent: readonly string[], key: string, attacksPer = 1): TurnUse {
+    const max = 1 + Math.min(MAX_EXTRA_TURN_ACTIONS, countOf(spent, `+${key}`));
+    const attacks = countOf(spent, `~${key}`);
+    // Angriffe der laufenden Angriffsaktion (nach der letzten angefangenen gezählt)
+    return { key, used: Math.min(max, countOf(spent, key)), max, attacks: attacks === 0 ? 0 : ((attacks - 1) % attacksPer) + 1, attacksMax: attacksPer };
+}
+
+/** Aktion nutzen (nie mehr als erlaubt; wer mehr tut, wird nicht aufgehalten). */
+export function spendTurnAction(spent: readonly string[], key: string): string[] {
+    const { used, max } = turnUse(spent, key);
+    return used < max ? [...spent, key] : [...spent];
+}
+
+/** Angriff: verbraucht die Aktion nur, wenn keine Angriffe der laufenden Angriffsaktion mehr frei sind. */
+export function spendTurnAttack(spent: readonly string[], key: string, attacksPer = 1): string[] {
+    const open = countOf(spent, `~${key}`) % attacksPer !== 0;
+    return [...(open ? spent : spendTurnAction(spent, key)), `~${key}`].slice(-200);
+}
+
+/** Aktion (samt ihren Angriffen) wieder frei. */
+export const freeTurnAction = (spent: readonly string[], key: string): string[] => spent.filter(s => s !== key && s !== `~${key}`);
+
+/** Zusätzliche Aktion in diesem Zug geben (1) oder wieder nehmen (-1). */
+export function changeExtraAction(spent: readonly string[], key: string, change: 1 | -1): string[] {
+    if (change > 0) return countOf(spent, `+${key}`) < MAX_EXTRA_TURN_ACTIONS ? [...spent, `+${key}`] : [...spent];
+    const next = withoutOne(spent, `+${key}`);
+    return countOf(next, key) > 1 + countOf(next, `+${key}`) ? withoutOne(next, key) : next;
+}

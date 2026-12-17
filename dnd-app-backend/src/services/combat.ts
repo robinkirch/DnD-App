@@ -1,6 +1,6 @@
 import {
-    FEET_PER_METER, applyHpDelta, characterSpeed, combatOrder, computeSheet, currentTurn, healthResourceOf, initiativeValueOf, mapDistance, moveTurn, resolveRollSource,
-    type CharacterData, type CombatPhase, type CombatSide, type EquippedItem, type GameTemplate, type MapScale, type MapUnit,
+    FEET_PER_METER, applyHpDelta, attacksPerAction, spellCast, spendTurnAction, spendTurnAttack, turnOfCastingTime, turnRulesOf, characterSpeed, combatOrder, computeSheet, currentTurn, healthResourceOf, initiativeValueOf, mapDistance, moveTurn, resolveRollSource,
+    type CharacterData, type CombatPhase, type CombatSide, type EquippedItem, type GameTemplate, type MapScale, type MapUnit, type RollSource, type SpellLike,
 } from '@tavern/shared';
 import { mapScaleSchema } from '@tavern/shared/schemas';
 import type { CampaignContext } from '../campaignAccess';
@@ -8,7 +8,7 @@ import { placeholders, withTransaction, type Queryable } from '../db';
 import { badRequest } from '../httpError';
 import logger from '../logger';
 import { parseJson } from '../util';
-import { characterDataOf, loadCampaignTemplate, loadEquipped, saveCharacterData } from './templates';
+import { characterDataOf, loadCampaignTemplate, loadEquipped, loadSpell, saveCharacterData } from './templates';
 
 /**
  * Kampf: Datenbankzugriff (Regeln: `@tavern/shared` → `combat.ts`, Rechte und Ausgabe: `routes/campaign/combat.ts`).
@@ -107,6 +107,68 @@ export async function removeMarkerFromCombat(ctx: CampaignContext, markerId: str
     return true;
 }
 
+/** Verbrauch im Zug ändern (Zeile gesperrt, damit gleichzeitige Würfe nichts verlieren). */
+export async function changeSpent(ctx: CampaignContext, participantId: string, change: (spent: string[]) => string[]): Promise<void> {
+    await withTransaction(ctx.pool, async conn => {
+        const [rows]: any = await conn.execute('SELECT spent FROM CombatParticipants WHERE id = ? FOR UPDATE', [participantId]);
+        if (!rows[0]) return;
+        await conn.execute('UPDATE CombatParticipants SET spent = ? WHERE id = ?', [JSON.stringify(change(parseJson<string[]>(rows[0].spent, []))), participantId]);
+    });
+}
+
+/**
+ * Ein Wurf oder gewirkter Zauber verbraucht die passende Aktion, wenn der Charakter im laufenden Kampf ist:
+ * - Waffenangriff: Aktion des Angriffs (mehrere Angriffe je Aktion zählen mit); außerhalb des eigenen Zugs die erste Aktion,
+ *   die dann geht (Reaktion, Gelegenheitsangriff).
+ * - Gewirkter Zauber (`cast`) und Angriffs- bzw. Schadenswurf eines Zaubertricks: Aktion laut Zeitaufwand.
+ * Schaden, Proben und Würfe mit Zauberplatz-Zaubern verbrauchen nichts. Nie ein Grund, einen Wurf abzulehnen.
+ * true = etwas abgehakt (Signal `combat` senden).
+ */
+export async function noteTurnUse(ctx: CampaignContext, userId: string, use: { source: RollSource } | { cast: SpellLike }): Promise<boolean> {
+    if ('source' in use && !(use.source.type === 'spell' || (use.source.type === 'action' && use.source.part === 'attack'))) return false;
+    // Wurf zu einem schon gewirkten Zauber: die Aktion hat `/cast` abgehakt
+    if ('source' in use && use.source.type === 'spell' && use.source.cast) return false;
+    try {
+        const combat = await loadCombat(ctx.pool, ctx.campaignId);
+        if (combat?.phase !== 'running') return false;
+        const order = await loadParticipants(ctx.pool, combat.id);
+        const currentId = currentTurn(order, combat).currentId;
+        const own = order.filter(p => p.userId === userId && !p.defeated);
+        const p = own.find(x => x.id === currentId) ?? own[0];
+        if (!p) return false;
+        const t = await loadCampaignTemplate(ctx);
+        const { actions } = turnRulesOf(t.template);
+        let key: string | null = null;
+        let weapon = false;
+        if ('source' in use && use.source.type === 'action') {
+            const { itemId, index } = use.source;
+            const action = (await loadEquipped(ctx.pool, ctx.campaignId, userId, t.templateId)).find(i => i.id === itemId)?.data?.actions?.[index];
+            if (!action) return false;
+            key = actions.find(a => a.key === action.turn)?.key ?? actions[0]?.key ?? null;
+            weapon = true;
+        } else {
+            const spell = 'cast' in use ? use.cast : use.source.type === 'spell' ? await loadSpell(ctx.pool, t.templateId, use.source.spell) : null;
+            const rule = t.template.combat?.spells;
+            if (!spell || !rule?.time) return false;
+            if ('source' in use && use.source.type === 'spell') {
+                const { data } = await characterDataOf(ctx.pool, userId, t.template);
+                const cast = spellCast(t.template, computeSheet(t.template, data, [], t.template.meta.locale ?? 'de'), spell);
+                if (cast.level !== 0 || (use.source.part === 'effect' && cast.attack)) return false;
+            }
+            key = turnOfCastingTime(actions, String(spell.data[rule.time] ?? ''));
+        }
+        if (p.id !== currentId && !actions.find(a => a.key === key)?.anytime) key = weapon ? actions.find(a => a.anytime)?.key ?? null : null;
+        if (!key) return false;
+        const used = key;
+        const perAction = weapon && used === actions[0].key ? (await loadSheetCombat(ctx, [userId])).get(userId)?.attacks ?? 1 : 0;
+        await changeSpent(ctx, p.id, spent => (perAction ? spendTurnAttack(spent, used, perAction) : spendTurnAction(spent, used)));
+        return true;
+    } catch (error) {
+        logger.warn('Could not mark the used action', { campaignId: ctx.campaignId, userId, error });
+        return false;
+    }
+}
+
 // ----------------------------------------------------------------------------- Werte aus dem Bogen
 
 export interface SheetCombat {
@@ -115,6 +177,8 @@ export interface SheetCombat {
     bonus: number | null;
     /** Strecke je Zug (null = Vorlage kennt keine). */
     speed: { distance: number; unit: MapUnit } | null;
+    /** Angriffe je Aktion (nur für die erste Aktion der Vorlage). */
+    attacks: number;
 }
 
 function sheetCombat(template: GameTemplate, data: CharacterData, equipped: EquippedItem[]): SheetCombat {
@@ -129,7 +193,7 @@ function sheetCombat(template: GameTemplate, data: CharacterData, equipped: Equi
             ? resolveRollSource(template, sheet, { type: 'value', key: initiative.key }, equipped, language).bonus ?? 0
             : Number(sheet.values[initiative.key]?.value) || 0;
     }
-    return { hp: resource && resource.max > 0 ? { current: resource.current, max: resource.max, temp: resource.temp } : null, bonus, speed: characterSpeed(template, data, sheet.values) };
+    return { hp: resource && resource.max > 0 ? { current: resource.current, max: resource.max, temp: resource.temp } : null, bonus, speed: characterSpeed(template, data, sheet.values), attacks: attacksPerAction(template, sheet.values) };
 }
 
 /** Trefferpunkte und Initiative-Bonus der Charaktere. Ein kaputter Bogen legt den Kampf nicht lahm (fehlt dann, mit Warnung). */

@@ -5,9 +5,15 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.77.0 – 2026-12-17
+## 1.81.0 – 2026-12-17
 
 ### Neu
+- **„Im Kampf“ im Charakterbogen:** Ein neuer Bereich zeigt, was du mit Aktion, Bonusaktion und Reaktion tun kannst: Angriffe deiner ausgerüsteten Waffen, deine Merkmale und Talente und deine Zauber. Angriff und Schaden würfelst du mit einem Klick, nicht vorbereitete Zauber stehen zugeklappt darunter. Unter „Kann jeder“ findest du, was allen offensteht, zum Beispiel Ausweichen oder Verstecken.
+- **Die Seite im Kampf öffnen:** Das Buch-Symbol in der Leiste unter der Karte öffnet „Im Kampf“ als eigenes Fenster. Du kannst es verschieben und größer ziehen, ein zweiter Klick schließt es.
+- **Zauber würfeln:** In der Zauberliste und unter „Im Kampf“ stehen Reichweite, Zeitaufwand und Dauer direkt am Zauber. Braucht er einen Angriff, würfelst du mit „Treffer“, danach mit „Schaden“; bei einem Rettungswurf steht dabei, was das Ziel würfeln muss. Der erste Wurf verbraucht den Zauberplatz, rechts wählst du vorher den Grad oder „ohne Platz“. Je mehr Platz da ist, desto mehr Angaben siehst du.
+- **Wer deckt die Karte auf?** Als DM wählst du im Fach „Nebel“ mit einem Klick: kein Nebel, du deckst selbst mit dem Pinsel auf, oder die Spieler erkunden mit ihren Figuren. Du kannst jederzeit wechseln.
+- **Aktionen streichen sich selbst durch:** Würfelst du im Kampf einen Waffenangriff oder wirkst du einen Zauber, ist die passende Aktion verbraucht. Bei allem anderen hilft der Knopf „Anwenden“. Mehrere Angriffe je Aktion zählt die Leiste mit. Mit „+“ gibst du dir eine zusätzliche Aktion, zum Beispiel durch Hast, bei „Tatendrang“ geht das direkt am Merkmal.
+- **Spielvorlagen:** Im Builder legst du fest, welche Aktion ein Merkmal kostet und was jeder tun kann.
 - **Magieschmied als 13. Klasse in D&D 5e** mit vier Unterklassen (Alchemist, Artillerist, Kampfschmied, Rüstungsmeister), eigener Zauberliste und 16 Infusionen zur Auswahl.
 - **48 weitere Unterklassen** aus „Tasha's Cauldron of Everything“, „Xanathar's Guide to Everything“ und dem „Player's Handbook“ von 2014, zum Beispiel Samurai, Arkaner Bogenschütze, Domäne des Grabes und Schattenmagie. Für jede Klasse ist mindestens eine dabei.
 - **67 weitere Talente** aus denselben Büchern und dem „Player's Handbook“ von 2024, zum Beispiel Glückspilz, Scharfschütze, Kriegszauberer und Zermalmer. Einige setzen eine bestimmte Spezies voraus. Sie stehen beim Aufstieg zur Auswahl.
@@ -17,6 +23,7 @@
 
 ### Verbessert
 - Listen und Hervorhebungen in den Merkmalen einer Klasse oder Unterklasse werden im Detailfenster richtig dargestellt.
+- Im Charakterbogen liegt die Herleitung eines Werts, zum Beispiel bei „Bewegung“, jetzt über dem Text und nicht mehr dahinter.
 
 ## 1.75.0 – 2026-12-16
 

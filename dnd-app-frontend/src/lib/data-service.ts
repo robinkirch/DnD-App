@@ -522,6 +522,11 @@ export async function applyCharacterEvent(campaignId: string, username: string, 
     return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/events`), { event })).data;
 }
 
+/** Zauber wirken; `slot` = Ressource des Zauberplatzes, null = ohne. */
+export async function castSpell(campaignId: string, username: string, spell: string, slot: string | null): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/cast`), { spell, ...(slot ? { slot } : {}) })).data;
+}
+
 export async function advanceCharacter(campaignId: string, username: string, track: string, choices: Record<string, Record<string, unknown>>): Promise<CharacterRecord> {
     return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/advance`), { track, choices })).data;
 }

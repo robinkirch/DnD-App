@@ -677,7 +677,7 @@ export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepPro
         const options = sourceOptions(block);
         const known = new Set(options.map(o => o.value));
         // Quellen, die es nicht (mehr) gibt oder nicht zum Blocktyp passen (z. B. gelöschter Wert)
-        const invalid = block.block !== 'equipment' && block.block !== 'text' ? source.filter(s => !known.has(s)) : [];
+        const invalid = !['equipment', 'text', 'actions'].includes(block.block) ? source.filter(s => !known.has(s)) : [];
         const problems = blockIssues.get(`${c}-${b}`) ?? [];
         return (
             <>

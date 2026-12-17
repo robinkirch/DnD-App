@@ -263,6 +263,7 @@ export function translateDuration(raw: string): { text: string; concentration: b
     return { text, concentration };
 }
 
+const SAVE_KEYS: Record<string, string> = { STR: 'str', DEX: 'ges', CON: 'kon', INT: 'int', WIS: 'wei', CHA: 'cha' };
 const SAVE_NAMES: Record<string, string> = { STR: 'Stärke', DEX: 'Geschicklichkeit', CON: 'Konstitution', INT: 'Intelligenz', WIS: 'Weisheit', CHA: 'Charisma' };
 
 /** Zauber aus dem PDF → eigener Zauber mit allen Werten, die der Export nennt. Die Beschreibung fehlt dort immer (`incomplete`). */
@@ -292,6 +293,7 @@ export function spellDraftFromDdb(template: GameTemplate, spell: DdbSpell, mainC
             dauer: duration,
             konzentration: concentration,
             ritual,
+            ...(save ? { rettung: SAVE_KEYS[save] } : /^[+-]\d/.test(spell.save) ? { angriff: /^touch/i.test(spell.range) ? 'nahkampf' : 'fernkampf' } : {}),
             klassen: [...new Set(lists)].join(', '),
             beschreibung: ['Aus D&D Beyond übernommen, die Beschreibung fehlt noch.', ...facts].join(' '),
             incomplete: true,

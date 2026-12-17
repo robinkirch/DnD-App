@@ -2928,6 +2928,10 @@
                           "damageType": {
                             "type": "string",
                             "maxLength": 100
+                          },
+                          "turn": {
+                            "type": "string",
+                            "maxLength": 64
                           }
                         },
                         "required": [
@@ -3436,6 +3440,10 @@
                               "damageType": {
                                 "type": "string",
                                 "maxLength": 100
+                              },
+                              "turn": {
+                                "type": "string",
+                                "maxLength": 64
                               }
                             },
                             "required": [
@@ -3645,6 +3653,10 @@
                     "damageType": {
                       "type": "string",
                       "maxLength": 100
+                    },
+                    "turn": {
+                      "type": "string",
+                      "maxLength": 64
                     }
                   },
                   "required": [
@@ -4163,6 +4175,10 @@
                 "damageType": {
                   "type": "string",
                   "maxLength": 100
+                },
+                "turn": {
+                  "type": "string",
+                  "maxLength": 64
                 }
               },
               "required": [
@@ -4278,6 +4294,10 @@
                   "damageType": {
                     "type": "string",
                     "maxLength": 100
+                  },
+                  "turn": {
+                    "type": "string",
+                    "maxLength": 64
                   }
                 },
                 "required": [
@@ -4659,6 +4679,10 @@
                           "damageType": {
                             "type": "string",
                             "maxLength": 100
+                          },
+                          "turn": {
+                            "type": "string",
+                            "maxLength": 64
                           }
                         },
                         "required": [
@@ -6269,13 +6293,44 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "uses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "used": {
+                                "type": "number"
+                              },
+                              "max": {
+                                "type": "number"
+                              },
+                              "attacks": {
+                                "type": "number"
+                              },
+                              "attacksMax": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "used",
+                              "max",
+                              "attacks",
+                              "attacksMax"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "moved",
                         "speed",
                         "unit",
-                        "used"
+                        "used",
+                        "uses"
                       ]
                     },
                     "turn": {
@@ -13129,6 +13184,10 @@
                             "damageType": {
                               "type": "string",
                               "maxLength": 100
+                            },
+                            "turn": {
+                              "type": "string",
+                              "maxLength": 64
                             }
                           },
                           "required": [
@@ -13895,6 +13954,127 @@
           },
           "404": {
             "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/characters/{username}/cast": {
+      "post": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Zauber wirken",
+        "description": "Eigener Charakter oder DM. Der Zauber muss auf einer Zauberliste des Charakters stehen. `slot` = Ressource des Zauberplatzes (`combat.spells.slots` der Vorlage), davon geht einer ab; ohne `slot` kostet er nichts (Zaubertrick, Ritual, Merkmal). 409, wenn keiner mehr da ist, 400, wenn sein Grad zu niedrig ist. Im laufenden Kampf hakt der Server die Aktion laut Zeitaufwand ab. Gewürfelt wird extra (`POST /rolls`, `source.type = spell`). Steht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spell": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "slot": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "spell"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt",
             "content": {
               "application/json": {
                 "schema": {
@@ -15030,7 +15210,7 @@
           "Characters"
         ],
         "summary": "Würfeln (Server)",
-        "description": "`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden) oder freie Würfelnotation. Bonus und Probe berechnet der Server aus dem Charakter. `username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt): nur der Würfelnde und der DM sehen den Wurf, kein Protokolleintrag. `secret` („?“-Wurf): alle sehen die Würfel, das Ergebnis nur der DM – auch die Antwort enthält es für Spieler nicht; kein Protokolleintrag. Schließt `hidden` aus.",
+        "description": "`source`: Wert, Listeneintrag, Item-Aktion (Angriff/Schaden), Zauber (`part` attack/effect, `level` = Grad des Zauberplatzes, `cast` = gehört zu einem schon gewirkten Zauber und verbraucht keine Aktion) oder freie Würfelnotation. Im laufenden Kampf hakt ein Waffenangriff oder Zaubertrick die passende Aktion ab (Signal `combat`). Bonus und Probe berechnet der Server aus dem Charakter. `username`: für wessen Charakter (Standard: eigener; fremde nur DM). `hidden` (verdeckt): nur der Würfelnde und der DM sehen den Wurf, kein Protokolleintrag. `secret` („?“-Wurf): alle sehen die Würfel, das Ergebnis nur der DM – auch die Antwort enthält es für Spieler nicht; kein Protokolleintrag. Schließt `hidden` aus.",
         "security": [
           {
             "bearerAuth": []
@@ -15134,6 +15314,42 @@
                           "type",
                           "itemId",
                           "index",
+                          "part"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "spell"
+                            ]
+                          },
+                          "spell": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "part": {
+                            "type": "string",
+                            "enum": [
+                              "attack",
+                              "effect"
+                            ]
+                          },
+                          "level": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 30
+                          },
+                          "cast": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "spell",
                           "part"
                         ]
                       },
@@ -19821,7 +20037,7 @@
           "Combat"
         ],
         "summary": "Aktion abhaken oder Bewegung zurücksetzen",
-        "description": "Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move`. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.",
+        "description": "Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move` (`used: false` = ganz frei). `extra` gibt (1) oder nimmt (-1) eine zusätzliche Aktion in diesem Zug. Waffenangriffe und gewirkte Zauber hakt der Server beim Würfeln selbst ab. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.",
         "security": [
           {
             "bearerAuth": []
@@ -19859,6 +20075,22 @@
                   "used": {
                     "type": "boolean",
                     "default": true
+                  },
+                  "extra": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          -1
+                        ]
+                      }
+                    ]
                   },
                   "resetMovement": {
                     "type": "boolean",
@@ -24157,6 +24389,10 @@
                             "damageType": {
                               "type": "string",
                               "maxLength": 100
+                            },
+                            "turn": {
+                              "type": "string",
+                              "maxLength": 64
                             }
                           },
                           "required": [

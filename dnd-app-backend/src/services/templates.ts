@@ -3,7 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import {
     BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText, parseFormula,
-    type CampaignTemplateSettings, type CharacterData, type DiceRng, type EquippedItem, type GameTemplate, type ItemTemplateData,
+    type CampaignTemplateSettings, type CharacterData, type DiceRng, type EquippedItem, type GameTemplate, type ItemTemplateData, type SpellLike,
 } from '@tavern/shared';
 import { gameTemplateSchema, itemTemplateDataSchema } from '@tavern/shared/schemas';
 import logger from '../logger';
@@ -379,6 +379,12 @@ export async function listSpells(db: Queryable, templateId: string) {
         removedFromTemplate: Boolean(row.removedFromTemplate),
         data: parseJson<Record<string, unknown>>(row.data, {}),
     }));
+}
+
+/** Ein Zauber der Vorlage (auch eigene), null = gibt es nicht. */
+export async function loadSpell(db: Queryable, templateId: string, key: string): Promise<SpellLike | null> {
+    const [rows]: any = await db.execute('SELECT spellKey, label, data FROM Spells WHERE templateId = ? AND spellKey = ?', [templateId, key]);
+    return rows[0] ? { key: rows[0].spellKey, label: rows[0].label, data: parseJson<Record<string, unknown>>(rows[0].data, {}) } : null;
 }
 
 /** Ausrüstungsplätze, die ein Item belegt (Hauptplatz + `occupies`). */

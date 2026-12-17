@@ -47,6 +47,9 @@ const listEntrySchema = z.object({
     modifiers: z.array(modifierSchema).max(50).optional(),
 }).loose();
 
+/** Kosten im Zug: Schlüssel aus `combat.actions`. */
+const turnKeys = z.array(z.string().max(64)).max(8);
+
 type CatalogEntryInput = Record<string, unknown>;
 /** Katalog-Eintrag; feste Optionen einer Auswahl sind wieder Einträge (rekursiv). */
 const catalogEntrySchema: z.ZodType<CatalogEntryInput> = z.lazy(() => z.object({
@@ -59,6 +62,7 @@ const catalogEntrySchema: z.ZodType<CatalogEntryInput> = z.lazy(() => z.object({
     requires: formula.optional(),
     repeatable: z.boolean().optional(),
     effect: z.enum(FEATURE_EFFECTS).optional(),
+    turn: turnKeys.optional(),
     modifiers: z.array(modifierSchema).max(50).optional(),
     features: z.array(z.object({
         key,
@@ -67,6 +71,8 @@ const catalogEntrySchema: z.ZodType<CatalogEntryInput> = z.lazy(() => z.object({
         if: formula.optional(),
         modifiers: z.array(modifierSchema).max(30).optional(),
         effect: z.enum(FEATURE_EFFECTS).optional(),
+        turn: turnKeys.optional(),
+        extraTurn: turnKeys.optional(),
         choose: z.object({
             label: label.optional(),
             catalog: z.string().max(64).optional(),
@@ -168,7 +174,17 @@ export const gameTemplateSchema = z.object({
     }).loose().nullish(),
     combat: z.object({
         speed: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),
-        actions: z.array(z.object({ key, label, icon: z.string().max(TEMPLATE_ICON_MAX).optional(), anytime: z.boolean().optional() }).loose()).max(8).optional(),
+        actions: z.array(z.object({ key, label, icon: z.string().max(TEMPLATE_ICON_MAX).optional(), anytime: z.boolean().optional(),
+            options: z.array(z.object({ key, label, description: longLabel.optional() }).loose()).max(40).optional() }).loose()).max(8).optional(),
+        attacks: z.string().max(64).optional(),
+        spells: z.object({
+            time: z.string().max(64), prepared: z.string().max(64).optional(), level: z.string().max(64).optional(),
+            attackField: z.string().max(64).optional(), attackValue: z.string().max(64).optional(), attackCheck: z.string().max(64).optional(),
+            saveField: z.string().max(64).optional(), saveValue: z.string().max(64).optional(),
+            effectField: z.string().max(64).optional(), effectTypeField: z.string().max(64).optional(), scaleField: z.string().max(64).optional(),
+            rangeField: z.string().max(64).optional(), noteFields: z.array(z.string().max(64)).max(8).optional(),
+            freeScale: formula.optional(), slots: z.array(z.object({ resource: z.string().max(64), level: formula }).loose()).max(30).optional(),
+        }).loose().nullish(),
     }).loose().nullish(),
     inventory: z.object({ mode: z.enum(INVENTORY_MODES), weightField: z.string().max(64).optional(), unit: z.string().max(20).optional() }).loose().nullish(),
     progression: z.array(z.object({
@@ -235,6 +251,7 @@ export const itemTemplateDataSchema = z.object({
         bonus: formula.optional(),
         damage: z.string().max(500).optional(),
         damageType: z.string().max(100).optional(),
+        turn: z.string().max(64).optional(),
     }).loose()).max(10).optional(),
     fields: z.record(z.string(), z.unknown()).optional(),
 }).loose();
@@ -279,8 +296,13 @@ export const rollSourceSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('value'), key: z.string().max(64) }),
     z.object({ type: z.literal('entry'), list: z.string().max(64), entry: z.string().max(64), side: z.enum(['left', 'right']).optional() }),
     z.object({ type: z.literal('action'), itemId: z.string().max(255), index: z.number().int().min(0).max(20), part: z.enum(['attack', 'damage']) }),
+    /** Zauber: `level` = Grad, mit dem er gewirkt wird (Standard: eigener Grad). */
+    z.object({ type: z.literal('spell'), spell: z.string().min(1).max(64), part: z.enum(['attack', 'effect']), level: z.number().int().min(0).max(30).optional(), cast: z.boolean().optional() }),
     z.object({ type: z.literal('dice'), dice: z.string().min(1).max(200), label: z.string().max(100).optional() }),
 ]);
+
+/** POST /campaigns/:id/characters/:username/cast – Zauber wirken. `slot` = Ressource des Zauberplatzes, null = ohne Platz. */
+export const castSpellSchema = z.object({ spell: z.string().min(1).max(64), slot: z.string().min(1).max(64).nullish() });
 
 /** POST /campaigns/:id/rolls – Server würfelt. `username` = für wessen Charakter (DM darf jeden). */
 export const rollRequestSchema = z.object({
