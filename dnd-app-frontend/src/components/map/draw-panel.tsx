@@ -1,14 +1,16 @@
 'use client';
 
 import { Circle, Minus, Trash2, Triangle, Undo2 } from 'lucide-react';
-import { MAP_SHAPE_BREADTH_MAX, MAP_SHAPE_BREADTH_MIN, MAP_STROKE_COLORS, MAP_STROKE_WIDTH_KEYS, type MapScale, type MapStrokeWidth } from '@tavern/shared';
+import { MAP_SHAPE_BREADTH_MAX, MAP_SHAPE_BREADTH_MIN, MAP_STROKE_COLORS, MAP_STROKE_WIDTH_MAX, MAP_STROKE_WIDTH_MIN, type MapScale } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import type { MapTool, PenSettings } from './drawing';
 import { ConeIcon } from './tool-rail';
 
-const WIDTH_LABELS = { thin: 'Thin', medium: 'Medium', thick: 'Thick' } as const satisfies Record<MapStrokeWidth, string>;
-const WIDTH_DOTS: Record<MapStrokeWidth, number> = { thin: 4, medium: 7, thick: 11 };
+// Regler 0–100: gleichmäßige Faktoren statt gleicher Abstände, damit sich auch dünne Striche fein einstellen lassen
+const RANGE = MAP_STROKE_WIDTH_MAX / MAP_STROKE_WIDTH_MIN;
+const sliderToWidth = (value: number) => Math.round(MAP_STROKE_WIDTH_MIN * RANGE ** (value / 100) * 100_000) / 100_000;
+const widthToSlider = (width: number) => Math.round(Math.log(width / MAP_STROKE_WIDTH_MIN) / Math.log(RANGE) * 100);
 
 /**
  * Fächer „Malen“, „Flächen“ und „Radierer“ der Werkzeugleiste. Flächen (Kegel, Kreis, Dreieck, Linie – gefüllt und gestrichelt, z. B. für
@@ -29,7 +31,7 @@ export function DrawPanel({ mode, tool, onTool, pen, onPen, canUndo, onUndo, isD
     /** Maßstab der Karte: Breite der Linie in Einheiten statt in Prozent. */
     scale?: MapScale | null;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const shapes: { key: MapTool; label: string; icon: React.ReactNode }[] = [
         { key: 'shapeCone', label: t('Cone'), icon: <ConeIcon className="h-5 w-5" /> },
         { key: 'shapeCircle', label: t('Circle'), icon: <Circle className="h-5 w-5" /> },
@@ -63,13 +65,15 @@ export function DrawPanel({ mode, tool, onTool, pen, onPen, canUndo, onUndo, isD
 
             {mode !== 'eraser' && (
                 <>
-                    <div className="flex items-center gap-1.5" role="radiogroup" aria-label={t('Line width')}>
-                        {MAP_STROKE_WIDTH_KEYS.map(width => (
-                            <button key={width} type="button" role="radio" aria-checked={pen.width === width} title={t(WIDTH_LABELS[width])}
-                                onClick={() => onPen({ ...pen, width })} data-testid={`map-pen-width-${width}`} className="tr-btn flex-1 !px-1 !text-[13px]">
-                                <span className="shrink-0 rounded-full bg-current" style={{ width: WIDTH_DOTS[width], height: WIDTH_DOTS[width] }} />{t(WIDTH_LABELS[width])}
-                            </button>
-                        ))}
+                    <label className="flex items-center gap-2 font-semibold">
+                        {t('Line width')}
+                        <input type="range" min={0} max={100} value={widthToSlider(pen.width)} onChange={e => onPen({ ...pen, width: sliderToWidth(Number(e.target.value)) })}
+                            className="min-w-0 flex-1 accent-primary" data-testid="map-pen-width" />
+                        {scale && <span className="w-14 shrink-0 text-right text-[13px] tabular-nums">{(pen.width * scale.widthUnits).toLocaleString(language, { maximumFractionDigits: pen.width * scale.widthUnits < 1 ? 2 : 1 })} {scale.unit}</span>}
+                    </label>
+                    {/* Muster in Farbe und Stärke des Stifts */}
+                    <div aria-hidden className="flex h-8 items-center px-1">
+                        <div className="w-full rounded-full" style={{ height: Math.max(1.5, pen.width / MAP_STROKE_WIDTH_MAX * 30), background: pen.color }} />
                     </div>
                     <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('Color')}>
                         {MAP_STROKE_COLORS.map(color => (

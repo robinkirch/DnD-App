@@ -226,7 +226,7 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
     const invited = campaign.invitedUsernames ?? [];
     // SL immer auf den ersten Platz
     const people = [invited.find(p => p.username === dmName) ?? { username: dmName, avatar: undefined, characterName: undefined, characterImage: undefined }, ...invited.filter(p => p.username !== dmName)]
-        .map(p => ({ ...p, isDm: p.username === dmName, figure: figureFor(p.username), label: `${p.characterName ? `${p.characterName} (${p.username})` : p.username}${p.username === dmName ? ` - ${t('DM')}` : ''}` }));
+        .map(p => ({ ...p, isDm: p.username === dmName, figure: figureFor(p.username), name: p.characterName || p.username, label: `${p.characterName || p.username}${p.username === dmName ? ` - ${t('DM')}` : ''}` }));
     const wide = people.length > ROUND_TABLE_SEATS;
     // Breiter Tisch: links und rechts ist schon Platz
     const [left, width] = wide ? [0, 780] : [-MARGIN, 360 + 2 * MARGIN];
@@ -312,7 +312,7 @@ export function CampaignTable({ campaign, username, date, onInvite, onCopy, onDe
                                 >
                                     <Avatar className="h-full w-full">
                                         {picture && <AvatarImage src={thumbnailUrl(picture) || undefined} alt="" onError={handleImageError} />}
-                                        <AvatarFallback className="text-white" style={{ background: person.figure.coat }}>{person.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                        <AvatarFallback className="text-white" style={{ background: person.figure.coat }}>{person.name.charAt(0).toUpperCase()}</AvatarFallback>
                                     </Avatar>
                                 </span>
                             </TooltipTrigger>

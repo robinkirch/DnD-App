@@ -282,7 +282,6 @@ html[data-tavern='dark'] .cr-glass { border-color: #ffffff2e; background: linear
 html[data-room] .mdxeditor [contenteditable] { font-family: inherit; font-size: 1.0625rem; line-height: 1.6; color: var(--cr-ink); }
 html[data-room] .mdxeditor-toolbar { background: #f3e0b4; border-radius: 0; }
 .cr-timeline { display: grid; gap: 1.25rem; }
-.cr-mapcard { background: hsl(var(--card)); color: hsl(var(--foreground)); }
 .cr-invtabs .cr-tab { flex: 1 1 0; min-width: max-content; }
 @media (min-width: 900px) {
   .cr-md { grid-template-columns: minmax(0, 1fr) minmax(18.75rem, 36%); }

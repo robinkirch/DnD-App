@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    FOG_DIRECTIONS, MAX_SELECTED_MARKERS, MAP_DOOR_STATES, MAP_UNITS, MAP_WALL_KINDS, MAX_MAP_WALLS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_KEYS, type MapStrokeWidth,
+    FOG_DIRECTIONS, MAX_SELECTED_MARKERS, MAP_DOOR_STATES, MAP_UNITS, MAP_WALL_KINDS, MAX_MAP_WALLS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_MAX, MAP_STROKE_WIDTH_MIN,
     MAP_SHAPES, MAP_SHAPE_BREADTH_MAX, MAP_SHAPE_BREADTH_MIN,
 } from './maps';
 import { MAX_CREATURE_HIT_POINTS } from './creatures';
@@ -33,21 +33,27 @@ export const mapVisionSchema = z.object({
     separated: z.array(z.string().min(1).max(255)).max(100),
 });
 
-/** POST /campaigns/:id/maps – Bild als Data-URI (Pflicht). */
+/** Antwort von `POST /campaigns/:id/maps/upload`: Original liegt bereit und wird über `uploadId` einer Karte zugeordnet. */
+export const mapUploadResponseSchema = z.object({ uploadId: z.string(), width: z.number(), height: z.number(), bytes: z.number() });
+
+/** POST /campaigns/:id/maps – Bild als Original (`uploadId`, bevorzugt) oder Data-URI (`image`, bis 4096 px); eins davon ist Pflicht. */
 export const mapCreateSchema = z.object({
     name: z.string().trim().min(1).max(100),
-    image: z.string().startsWith('data:image', 'Upload an image.'),
+    image: z.string().startsWith('data:image', 'Upload an image.').optional(),
+    uploadId: z.uuid().optional(),
     hidden: z.boolean().optional(),
     stampSize: stampSize.optional(),
     /** Mit Kriegsnebel anlegen (alles verdeckt). */
     fog: z.boolean().optional(),
     questBoardIds: questBoardIds.optional(),
-});
+}).refine(value => !!value.image || !!value.uploadId, { message: 'Upload an image.', path: ['image'] });
 
 /** PATCH /campaigns/:id/maps/:mapId – nur gesendete Felder ändern sich. */
 export const mapUpdateSchema = z.object({
     name: z.string().trim().min(1).max(100).optional(),
     image: z.string().startsWith('data:image').optional(),
+    /** Neues Bild als Original (siehe `POST …/maps/upload`). */
+    uploadId: z.uuid().optional(),
     hidden: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
     stampSize: stampSize.optional(),
@@ -95,7 +101,8 @@ export const mapMarkerUpdateSchema = mapMarkerSchema.partial();
 /** POST /campaigns/:id/maps/:mapId/strokes – Freihand-Strich; `points` = [x1, y1, x2, y2, …] relativ zur Karte (0–1). */
 export const mapStrokeSchema = z.object({
     color: hexColor,
-    width: z.enum(MAP_STROKE_WIDTH_KEYS as [MapStrokeWidth, ...MapStrokeWidth[]]),
+    /** Anteil der Kartenbreite; die früheren Stufen gelten weiter. */
+    width: z.union([z.number().min(MAP_STROKE_WIDTH_MIN).max(MAP_STROKE_WIDTH_MAX), z.enum(['thin', 'medium', 'thick'])]),
     points: z.array(coordinate).min(4).max(MAX_STROKE_POINTS * 2)
         .refine(points => points.length % 2 === 0, 'Expected pairs of coordinates.'),
     /** Fläche statt Freihand: `points` = [Start x, y, Ende x, y] (siehe `MAP_SHAPES`). */
@@ -129,6 +136,8 @@ export const mapStrokeEraseSchema = z.object({ ids: z.array(z.string().min(1).ma
  * weitergereicht). `connectionId` = eigene Live-Verbindung (bekommt die Nachricht nicht zurück).
  */
 export const mapMarkerDragSchema = z.object({
+    /** Uhrzeit beim Absender (ms): das Tempo zählt nach ihr, damit gebündelt ankommende Anfragen nicht als zu schnell gelten. */
+    at: z.number().optional(),
     connectionId: z.string().min(1).max(64),
     x: coordinate,
     y: coordinate,
@@ -200,6 +209,14 @@ export const mapResponseSchema = z.object({
     name: z.string(),
     /** Signierte Bild-URL (Vorschau: `size=thumb`). */
     image: z.string().nullable(),
+    /**
+     * Kartenbild in Originalgröße als Kacheln (`mapTiles.ts`); null = noch nicht fertig, dann `image` zeigen. Mit `fogged` sind
+     * verdeckte Stellen grau eingerechnet und ganz verdeckte Kacheln gibt es nicht; `image` ist dann nur eine Vorschau.
+     */
+    tiles: z.object({
+        width: z.number(), height: z.number(), size: z.number(), levels: z.number(), fogged: z.boolean(),
+        url: z.string().describe('Adresse mit {z}, {x}, {y} und {v} (Zustand des Nebels über der Kachel, ohne Nebel „o“)'),
+    }).nullable(),
     hidden: z.boolean(),
     sortOrder: z.number(),
     /** Stempelgröße als Anteil der Kartenbreite; null = feste Größe am Bildschirm. */
@@ -286,7 +303,7 @@ export const mapStrokeResponseSchema = z.object({
     id: z.string(),
     mapId: z.string(),
     color: z.string(),
-    width: z.enum(MAP_STROKE_WIDTH_KEYS as [MapStrokeWidth, ...MapStrokeWidth[]]),
+    width: z.number(),
     points: z.array(z.number()),
     shape: z.enum(MAP_SHAPES).nullable(),
     breadth: z.number().nullable(),
@@ -310,6 +327,8 @@ export const mapFogResponseSchema = z.object({
     explored: z.string().nullish(),
     locked: z.string().nullish(),
     dim: z.string().nullish(),
+    /** Sicht, für die `dim` gilt (wie `sightKey` der Karte). */
+    sightKey: z.string().optional(),
 });
 
 /** GET /campaigns/:id/maps/:mapId/vision – Sichtflächen (nur DM): je Spielerfigur ein Vieleck (Kartenkoordinaten, flach). */

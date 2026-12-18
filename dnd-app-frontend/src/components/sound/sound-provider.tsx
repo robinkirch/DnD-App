@@ -250,13 +250,14 @@ export function SoundControl({ floating = false, className }: { floating?: boole
                 {sound.audible && !silent && !sound.blocked && <span className="tk-sound-dot" aria-hidden />}
             </button>
             {open && (
-                <div className={cn('absolute z-50 w-56 rounded-lg border bg-card p-3 text-foreground shadow-xl', floating ? 'bottom-11 left-0' : 'right-0 top-11')} data-testid="sound-control-panel">
-                    <label className="mb-1 block text-xs font-semibold text-muted-foreground" htmlFor="sound-volume">{t('Volume')}</label>
+                <div className={cn('absolute z-50 w-56 rounded-lg border border-[#a67b49] bg-[#f6e3bd] p-3 text-[#3b2414] shadow-xl', floating ? 'bottom-11 left-0' : 'right-0 top-11')} data-testid="sound-control-panel">
+                    <label className="mb-1 block text-sm font-semibold" htmlFor="sound-volume">{t('Volume')}</label>
                     <input id="sound-volume" type="range" min={0} max={1} step={0.05} value={sound.muted ? 0 : sound.volume}
-                        onChange={e => sound.setVolume(Number(e.target.value))} className="w-full accent-primary" data-testid="sound-volume" />
-                    <label className="mt-2 flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={sound.muted} onChange={e => sound.setMuted(e.target.checked)} data-testid="sound-mute" />{t('Mute')}
-                    </label>
+                        onChange={e => sound.setVolume(Number(e.target.value))} className="w-full accent-[#8a2433]" data-testid="sound-volume" />
+                    <button type="button" aria-pressed={sound.muted} onClick={() => sound.setMuted(!sound.muted)} data-testid="sound-mute"
+                        className="mt-2 flex w-full items-center justify-center gap-2 rounded-md border border-[#a67b49] px-2 py-1.5 text-sm font-semibold hover:bg-black/10">
+                        {sound.muted ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}{sound.muted ? t('Turn sound on') : t('Turn sound off')}
+                    </button>
                 </div>
             )}
         </div>

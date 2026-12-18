@@ -1,3 +1,4 @@
+import { STORAGE_KINDS, type StorageKind } from './storageStats';
 import { z } from 'zod';
 import { DICE_COLOR_PATTERN, MAIL_LANGUAGES, MAX_AMMO_SLOTS, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, PASSWORD_MIN_LENGTH, PERMISSION_LEVELS, RECOVERY_METHODS, USER_ROLES } from './constants';
 import { isValidIngredientQuantity } from './ingredients';
@@ -481,6 +482,34 @@ export const characterDataSchema = z.record(z.string(), z.object({
     diceColor: z.string().nullable().optional().describe('Selbst gewählte Würfelfarbe (#rrggbb) in dieser Kampagne, null = automatisch'),
 }));
 
+const bytesSchema = z.number().int().min(0);
+const storageKindSchema = z.object({ bytes: bytesSchema, count: z.number().int() });
+const storageKindsSchema = z.object(Object.fromEntries(STORAGE_KINDS.map(kind => [kind, storageKindSchema])) as Record<StorageKind, typeof storageKindSchema>);
+
+/** GET /me/storage – Speicherstatistik eines DMs (Bytes; Dateien = Bilder mit Vorschau und Sounds). */
+export const storageStatsSchema = z.object({
+    bytes: bytesSchema.describe('Alle Dateien der eigenen Kampagnen und Grimoires'),
+    byKind: storageKindsSchema,
+    databaseBytes: bytesSchema.describe('Datenbanken der eigenen Grimoires (Schätzung)'),
+    campaigns: z.array(z.object({
+        id: z.string(),
+        name: z.string(),
+        grimoireName: z.string().nullable(),
+        available: z.boolean().describe('false = Grimoire-Datenbank nicht erreichbar, Werte unvollständig'),
+        bytes: bytesSchema,
+        byKind: storageKindsSchema,
+        counts: z.object({ players: z.number(), maps: z.number(), sounds: z.number(), notes: z.number(), monsters: z.number(), quests: z.number(), sessions: z.number() }),
+        maps: z.array(z.object({ id: z.string(), name: z.string(), bytes: bytesSchema })),
+    })),
+    grimoires: z.array(z.object({
+        id: z.string(), name: z.string(), available: z.boolean(), bytes: bytesSchema, byKind: storageKindsSchema, databaseBytes: bytesSchema.nullable(),
+    })),
+    largest: z.array(z.object({
+        kind: z.enum(STORAGE_KINDS), id: z.string(), name: z.string(), bytes: bytesSchema, campaignId: z.string().nullable(), grimoireId: z.string().nullable(),
+    })),
+});
+export type StorageStats = z.output<typeof storageStatsSchema>;
+
 export const campaignPlayerSchema = z.object({
     username: z.string(),
     role: z.string().optional(),
@@ -573,6 +602,7 @@ export const monsterResponseSchema = z.object({
     isNPC: z.boolean(),
     creatorId: z.string(),
     creatorUsername: z.string(),
+    creatorName: z.string().describe('Anzeigename: Charaktername in dieser Kampagne, sonst Username'),
     refs: z.record(z.string(), z.lazy(() => resolvedRefSchema)).optional()
         .describe('Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst'),
 }).loose();
@@ -587,6 +617,7 @@ export const noteResponseSchema = z.object({
     tags: z.array(z.string()),
     creatorId: z.string(),
     creatorUsername: z.string(),
+    creatorName: z.string().describe('Anzeigename: Charaktername in dieser Kampagne, sonst Username'),
     refs: z.record(z.string(), z.lazy(() => resolvedRefSchema)).optional()
         .describe('Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst'),
 }).loose();

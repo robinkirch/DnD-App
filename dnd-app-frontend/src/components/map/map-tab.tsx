@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { BoxSelect, CircleHelp, DraftingCompass, ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Swords, Trash2, Undo2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, isTokenMarker, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
+import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, DEFAULT_STROKE_WIDTH, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, isTokenMarker, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
 import type { CombatParticipant, LivePresenceEntry, MapDoor, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
 import type { Quest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
@@ -13,7 +13,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { thumbnailUrl } from '@/lib/image-url';
 import { handleImageError } from '@/lib/image-expiry';
-import { queryKeys, useCombat, useInvalidate, useLivePresenceList, useMapDoors, useMapMarkers, useMapStrokes, useMapVision, useMaps, useQuestboards } from '@/lib/queries';
+import { queryKeys, useCombat, useInvalidate, useLivePresenceList, useMapDoors, useMapMarkers, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
 import {
     clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, endCombat, eraseMapStrokes, setMapDoor, sendMarkerDrag, sendMarkerSelect, updateMap, updateMapMarker, updateMapStroke, updateMapSettings,
 } from '@/lib/data-service';
@@ -32,9 +32,10 @@ import { MarkerPanel } from './marker-panel';
 import { DrawPanel } from './draw-panel';
 import { FiguresPanel, type FigurePlayer, type FigureTab } from './figures-panel';
 import { ToolRail, type RailPanel } from './tool-rail';
-import { FogToolbar, useMapFog, type FogMode } from './map-fog';
+import { FogToolbar, useLiveSight, useMapFog, type FogMode } from './map-fog';
 import { usePlayerFog } from './player-fog';
 import { shapeOfTool, type MapTool, type PenSettings } from './drawing';
+import { Avatars, MapPicker } from './map-picker';
 import { MapQuestList } from './quest-list';
 import { PlayerToken, STAMP_LABELS, StampIcon } from './stamps';
 import { IconPickerDialog } from './icon-picker';
@@ -261,7 +262,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         if (!end && now - dragSent.current < LIVE_TRANSIENT_INTERVAL_MS) return;
         dragSent.current = now;
         sendMarkerDrag(campaignId, currentId, markerId, {
-            connectionId: live.connectionId, x, y, ...(end ? { end } : {}), ...(others?.length ? { others } : {}),
+            connectionId: live.connectionId, at: now, x, y, ...(end ? { end } : {}), ...(others?.length ? { others } : {}),
         }).catch(() => undefined);
     }, [live.connectionId, currentId, campaignId]);
     useEffect(() => {
@@ -336,10 +337,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Verknüpfte Questbretter und ihre Aufträge
     const questboards = useQuestboards(campaignId, true);
     const hasQuestboards = !!onOpenQuestboard;
-    const linkedBoards = useMemo(
-        () => (hasQuestboards ? questboards.data ?? [] : []).filter(b => current?.questBoardIds.includes(b.id)),
-        [questboards.data, current?.questBoardIds, hasQuestboards],
-    );
+    const visibleBoards = useMemo(() => (hasQuestboards ? questboards.data ?? [] : []), [questboards.data, hasQuestboards]);
+    const linkedBoards = useMemo(() => visibleBoards.filter(b => current?.questBoardIds.includes(b.id)), [visibleBoards, current?.questBoardIds]);
     const markersKey = currentId ? queryKeys.mapMarkers(campaignId, currentId) : null;
     const setMarkers = useCallback((update: (list: MapMarker[]) => MapMarker[]) => {
         if (markersKey) queryClient.setQueryData<MapMarker[]>(markersKey, old => update(old ?? []));
@@ -432,7 +431,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const soundOn = !!sound && (sound.playbacks.length > 0 || sound.emitters.some(e => e.playing));
     // Nebel-Werkzeuge gibt es nur auf Karten mit Nebel
     const tool: MapTool = chosenTool.startsWith('fog') && !current?.fog ? 'move' : chosenTool;
-    const [pen, setPen] = useState<PenSettings>({ color: DEFAULT_STROKE_COLOR, width: 'medium', breadth: DEFAULT_SHAPE_BREADTH });
+    const [pen, setPen] = useState<PenSettings>({ color: DEFAULT_STROKE_COLOR, width: DEFAULT_STROKE_WIDTH, breadth: DEFAULT_SHAPE_BREADTH });
     // Eigene Striche dieser Sitzung (für „Rückgängig“); noch nicht gespeicherte mit vorläufiger ID `tmp-…`
     const [myStrokes, setMyStrokes] = useState<string[]>([]);
     const [localStrokes, setLocalStrokes] = useState<MapStroke[]>([]);
@@ -546,7 +545,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Kriegsnebel (nur DM). Aufdecken lässt sich bei den Spielern nicht zurücknehmen → vor den großen Schritten nachfragen
     const [fogBrush, setFogBrush] = useState(0.08);
     const { fog, paint: paintFog } = useMapFog(campaignId, current, isDm, error => toast({ title: t('Error'), description: errorText(error), variant: 'destructive' }));
-    const { imageUrl, playerFog, dim } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
+    const { imageUrl, playerFog, dim, tileFog, onTilesSettled } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
     /** Wer deckt auf? Umschalten ändert nur Nebel und Sicht, nie das schon Gemalte. */
     const changeFogMode = (mode: FogMode) => {
         if (!current) return;
@@ -564,9 +563,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Automatische Sicht: Ein/Aus und abgetrennte Spieler (DM); Sichtflächen zum Anzeigen
     const vision: MapVision = current?.vision ?? DEFAULT_MAP_VISION;
     const [showSight, setShowSight] = useState(false);
-    const sightQuery = useMapVision(campaignId, current?.id ?? null, current?.sightKey ?? '', isDm && vision.enabled && showSight);
-    const sight = useMemo(() => (isDm && vision.enabled && showSight ? (sightQuery.data?.tokens ?? []).map(token => token.polygon) : undefined),
-        [isDm, vision.enabled, showSight, sightQuery.data]);
+    const sightTokens = useLiveSight(campaignId, current, isDm && vision.enabled, showSight);
+    const sight = useMemo(() => sightTokens?.map(token => token.polygon), [sightTokens]);
     const visionPlayers = (campaign.invitedUsernames ?? []).filter(p => !isCampaignDm(campaign, p.username)).map(p => ({ username: p.username, name: p.characterName || p.username }));
     const changeVision = (next: MapVision) => current && void run(() => updateMap(campaignId, current.id, { vision: next }));
     const fogAll = (mode: MapFogMode) => {
@@ -678,11 +676,11 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const onQuestKey = (quest: Quest) => { const p = canvas.current?.center(); if (p && questStamp) void place(questStamp, p, questExtra(quest)); };
 
     // DM-Aktionen an der Karte
-    const saveMap = async (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[]; openEditor: boolean }) => {
+    const saveMap = async (input: { name: string; image?: string; uploadId?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[]; openEditor: boolean }) => {
         if (formOpen === 'edit' && current) {
-            await updateMap(campaignId, current.id, { name: input.name, stampSize: input.stampSize, questBoardIds: input.questBoardIds, ...(input.image ? { image: input.image } : {}) });
+            await updateMap(campaignId, current.id, { name: input.name, stampSize: input.stampSize, questBoardIds: input.questBoardIds, ...(input.image ? { image: input.image } : {}), ...(input.uploadId ? { uploadId: input.uploadId } : {}) });
         } else {
-            const created = await createMap(campaignId, { name: input.name, image: input.image!, hidden: input.hidden, fog: input.fog, stampSize: input.stampSize, questBoardIds: input.questBoardIds });
+            const created = await createMap(campaignId, { name: input.name, image: input.image, uploadId: input.uploadId, hidden: input.hidden, fog: input.fog, stampSize: input.stampSize, questBoardIds: input.questBoardIds });
             choose(created.id);
             if (input.openEditor) setEditorMap(created);
         }
@@ -756,7 +754,6 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const mapHead = current && (
             <div className={cn('flex flex-wrap items-center justify-between gap-2', standalone && 'w-full min-w-0 lg:w-auto lg:flex-1')}>
                 <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-headline text-2xl" data-testid="map-title">{current.name}</h3>
                     {linkedBoards.map(b => (
                         <button key={b.id} type="button" onClick={() => onOpenQuestboard?.(b.id)} data-testid="map-board-link"
                             className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold hover:border-primary">
@@ -807,35 +804,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             {combatPage && user && <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={false} onOpenChange={() => undefined} combatPage={combatPage} remember={false} />}
             <div className={standalone ? 'tv-top flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2' : 'mb-3'}>
             {lead}
-            {/* Kartenauswahl mit Präsenz */}
-            <div className={cn('flex shrink-0 gap-3 overflow-x-auto', standalone ? 'max-w-full p-1 lg:max-w-[45%]' : 'pb-1')} data-tour="map-list">
-                {maps.map(m => {
-                    const here = presenceByMap.get(m.id) ?? [];
-                    return (
-                        <button key={m.id} type="button" onClick={() => choose(m.id)} data-testid="map-card" data-map-name={m.name} aria-pressed={m.id === currentId}
-                            className={cn('group relative w-40 shrink-0 overflow-hidden rounded-lg border text-left transition', m.id === currentId ? 'border-primary ring-2 ring-primary/40' : 'hover:border-primary/60', !standalone && 'cr-mapcard')}>
-                            <div className={cn('relative bg-muted', standalone ? 'h-8' : 'h-24')}>
-                                {m.image && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={thumbnailUrl(m.image)} alt="" className="h-full w-full object-cover" onError={handleImageError} />
-                                )}
-                                {m.id === highlightedMapId && <span className="absolute left-1 top-1 flex items-center gap-1 rounded bg-amber-500 px-1.5 text-xs font-bold text-black" data-testid="map-highlighted"><Star className="h-3 w-3" />{t('Shown')}</span>}
-                                {m.hidden && <span className="absolute right-1 top-1 rounded bg-black/70 p-1 text-white" title={t('Hidden from players')}><EyeOff className="h-3 w-3" /></span>}
-                            </div>
-                            <div className="flex items-center justify-between gap-1" style={{ padding: standalone ? '2px 8px' : 8 }}>
-                                <span className="truncate text-sm font-semibold">{m.name}</span>
-                                <Avatars people={here} />
-                            </div>
-                        </button>
-                    );
-                })}
-                {isDm && (
-                    <button type="button" onClick={() => setFormOpen('create')} data-testid="map-add" data-tour="map-add"
-                        className={cn('flex w-32 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-sm', standalone ? 'opacity-80 hover:opacity-100' : 'text-muted-foreground hover:border-primary hover:text-foreground cr-mapcard')}>
-                        <ImagePlus className="h-6 w-6" />{t('Add map')}
-                    </button>
-                )}
-            </div>
+            <MapPicker maps={maps} boards={visibleBoards} currentId={currentId} highlightedMapId={highlightedMapId} presenceByMap={presenceByMap}
+                onChoose={choose} onAdd={isDm ? () => setFormOpen('create') : undefined} />
 
             {standalone && mapHead}
             {standalone && (
@@ -894,6 +864,9 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 key={current.id}
                                 ref={canvas}
                                 imageUrl={imageUrl}
+                                tiles={current.tiles}
+                                tileFog={tileFog}
+                                onTilesSettled={onTilesSettled}
                                 stampSize={current.stampSize}
                                 scale={current.scale}
                                 grid={current.grid}
@@ -1020,20 +993,3 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 }
 
 /** Kleine Avatare (Charakterbild, sonst Initiale); DM mit goldenem Rand. */
-function Avatars({ people, withNames = false }: { people: LivePresenceEntry[]; withNames?: boolean }) {
-    if (people.length === 0) return null;
-    return (
-        <span className="flex items-center -space-x-1.5">
-            {people.slice(0, 6).map(p => (
-                <span key={p.username} title={p.name} data-testid="map-presence-avatar" data-username={p.username}
-                    className={cn('flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 bg-muted text-[10px] font-bold', p.isDm ? 'border-amber-500' : 'border-background')}>
-                    {p.image
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={thumbnailUrl(p.image)} alt="" className="h-full w-full object-cover" onError={handleImageError} />
-                        : p.name.slice(0, 1).toUpperCase()}
-                </span>
-            ))}
-            {withNames && <span className="pl-3 text-sm">{people.map(p => p.name).join(', ')}</span>}
-        </span>
-    );
-}

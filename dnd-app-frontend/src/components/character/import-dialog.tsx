@@ -183,7 +183,7 @@ export function CharacterImportDialog({ open, onOpenChange, campaignId, characte
                                 <SelectContent>
                                     {characters.map(c => (
                                         <SelectItem key={c.username} value={c.username}>
-                                            {c.characterName ? `${c.characterName} (${c.username})` : c.username}
+                                            {c.characterName || c.username}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

@@ -6,6 +6,7 @@ import { DEFAULT_MAP_STAMP_SIZE, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_
 import type { MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { errorText } from '@/lib/api-error';
+import { uploadMapImage } from '@/lib/data-service';
 import { useQuestboards } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,7 +16,10 @@ import { Label } from '@/components/ui/label';
 import { MapCanvas, type SamplePlayer, type StampSample } from './map-canvas';
 import { STAMP_LABELS, StampIcon } from './stamps';
 
-/** Bild im Browser verkleinern (längste Kante 4096 px) und als WebP schicken – große Karten passen so ins Upload-Limit. */
+/** Diese Formate gehen unverändert an den Server (Original bleibt erhalten). */
+const ORIGINAL_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/tiff', 'image/gif']);
+
+/** Andere Formate (z. B. SVG) im Browser in WebP umrechnen, längste Kante höchstens 4096 px. */
 export function mapImageToDataUri(file: File, maxEdge = 4096): Promise<string> {
     return new Promise((resolve, reject) => {
         const img = document.createElement('img');
@@ -46,7 +50,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
     map: MapInfo | null;
     /** Figur für die Vorschau der Stempelgröße. */
     samplePlayer?: SamplePlayer;
-    onSubmit: (input: { name: string; image?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[]; openEditor: boolean }) => Promise<void>;
+    onSubmit: (input: { name: string; image?: string; uploadId?: string; hidden?: boolean; fog?: boolean; stampSize: number | null; questBoardIds: string[]; openEditor: boolean }) => Promise<void>;
 }) {
     const { t } = useI18n();
     const [name, setName] = useState('');
@@ -57,6 +61,8 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
     const [openEditor, setOpenEditor] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /** Hochladen in Prozent; danach rechnet der Server noch die Vorschau. */
+    const [progress, setProgress] = useState<number | null>(null);
     const [boardIds, setBoardIds] = useState<string[]>([]);
     const boards = useQuestboards(campaignId, open);
     // Stempelgröße: Muster-Figur auf der Vorschau (neue Karte: an, vorhandene ohne Größe: aus)
@@ -86,14 +92,18 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
         if (!map && !file) { setError(t('Please choose an image.')); return; }
         setBusy(true); setError(null);
         try {
-            const image = file ? await mapImageToDataUri(file) : undefined;
+            const original = !!file && ORIGINAL_TYPES.has(file.type);
+            setProgress(original ? 0 : null);
+            const uploadId = original ? (await uploadMapImage(campaignId, file, setProgress)).uploadId : undefined;
+            const image = file && !original ? await mapImageToDataUri(file) : undefined;
             const known = new Set((boards.data ?? []).map(b => b.id));
-            await onSubmit({ name: name.trim(), image, stampSize: scaled ? sample.size : null, questBoardIds: boardIds.filter(id => known.has(id)), openEditor, ...(map ? {} : { hidden, fog }) });
+            await onSubmit({ name: name.trim(), image, uploadId, stampSize: scaled ? sample.size : null, questBoardIds: boardIds.filter(id => known.has(id)), openEditor, ...(map ? {} : { hidden, fog }) });
             onOpenChange(false);
         } catch (err) {
             setError(errorText(err) ?? t('Error'));
         } finally {
             setBusy(false);
+            setProgress(null);
         }
     };
 
@@ -103,7 +113,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
                 <form onSubmit={submit} className="space-y-4">
                     <DialogHeader>
                         <DialogTitle className="font-headline">{map ? t('Edit map') : t('Add map')}</DialogTitle>
-                        <DialogDescription>{t('Upload an image of your map (e.g. world map, city map). Large images are reduced to 4096 px.')}</DialogDescription>
+                        <DialogDescription>{t('Upload an image of your map (e.g. world map, city map). It is kept in its original size, so you can zoom in as far as it has detail.')}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-1">
                         <Label htmlFor="map-name">{t('Name')}</Label>
@@ -122,7 +132,7 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
                             {scaled ? (
                                 <>
                                     <p className="text-xs text-muted-foreground">{t('Drag the token to a suitable spot and pull the red dot until it fits, e.g. one square of the grid. Zoom with the mouse wheel or the buttons.')}</p>
-                                    <MapCanvas key={fileUrl ?? map?.id} imageUrl={preview} markers={[]} onSelect={() => {}} onMove={() => {}} sample={sample} samplePlayer={samplePlayer} onSample={setSample} className="h-[min(44dvh,400px)]" />
+                                    <MapCanvas key={fileUrl ?? map?.id} imageUrl={preview} tiles={fileUrl ? null : map?.tiles} markers={[]} onSelect={() => {}} onMove={() => {}} sample={sample} samplePlayer={samplePlayer} onSample={setSample} className="h-[min(44dvh,400px)]" />
                                     <StampsAcross size={sample.size} onChange={size => setSample(prev => ({ ...prev, size }))} />
                                 </>
                             ) : <p className="text-xs text-muted-foreground">{t('Stamps keep the same size on the screen, no matter how far you zoom.')}</p>}
@@ -160,6 +170,12 @@ export function MapFormDialog({ campaignId, open, onOpenChange, map, samplePlaye
                         </fieldset>
                     )}
                     {error && <p className="text-sm font-medium text-destructive" role="alert" data-testid="map-form-error">{error}</p>}
+                    {progress !== null && (
+                        <div className="space-y-1" data-testid="map-upload-progress" data-percent={progress}>
+                            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-[width]" style={{ width: `${progress}%` }} /></div>
+                            <p className="text-xs text-muted-foreground" role="status">{progress < 100 ? t('Uploading: {{percent}} %', { percent: String(progress) }) : t('The server is preparing the map …')}</p>
+                        </div>
+                    )}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
                         <Button type="submit" disabled={busy} data-testid="map-form-submit">{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('Save')}</Button>

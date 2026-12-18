@@ -75,8 +75,8 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'builder-actions', title: 'Save & publish', description: 'Save the draft at any time. Publishing creates a new version; campaigns keep their version and see an update hint.', side: 'bottom' },
     ],
     map: [
-        { anchor: 'map-list', title: 'Maps', description: 'All maps of the campaign. Click one to open it. The small pictures show who is looking at which map.', side: 'bottom' },
-        { anchor: 'map-add', title: 'Add a map', description: 'Upload an image as a new map. Afterwards the map editor opens, where you can set scale, grid and walls.', dmOnly: true },
+        { anchor: 'map-list', title: 'Maps', description: 'Opens all maps of the campaign, sorted into one folder per questboard. Click a map to open it. The small pictures show who is looking at which map.', side: 'bottom' },
+        { anchor: 'map-list', title: 'Add a map', description: 'At the bottom of this list you upload an image as a new map. Afterwards the map editor opens, where you can set scale, grid and walls.', dmOnly: true },
         { anchor: 'map-combat', title: 'Start combat', description: 'Choose figures on the map, give each a side and roll for initiative. Then the order, the round and the turn are shown to everyone.', dmOnly: true, side: 'bottom', badge: 'optional' },
         { anchor: 'map-dm-tools', title: 'Show or hide', description: 'Show the map to everyone (players jump to it) or hide it from players. Under "…" you find edit, map editor, stamps for players and delete.', dmOnly: true, side: 'bottom' },
         { anchor: 'map-canvas', title: 'The map', description: 'Zoom with the mouse wheel or two fingers, drag to move. Click a marker to see or change its details.', side: 'top' },

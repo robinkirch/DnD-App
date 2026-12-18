@@ -3,7 +3,6 @@
 import { useId, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { useI18n, type TranslationKey } from '@/context/i18n-context';
 import { FREE_STORAGE_GB, HOSTED_GRIMOIRE_PRICE, MAX_HOSTED, OWN_DATABASE_DISCOUNT, STORAGE_TIERS, normalizePlan, pricePlan, type PlanSelection } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
@@ -24,7 +23,7 @@ export function useEuro() {
 }
 
 function Option({ active, className, ...props }: { active: boolean } & React.ComponentProps<typeof Button>) {
-    return <Button type="button" variant="outline" aria-pressed={active} className={cn('h-11 border-2 font-bold', active && 'border-amber-500', className)} {...props} />;
+    return <Button type="button" variant="outline" aria-pressed={active} className={cn('h-11 border-2 font-bold', active && 'border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground', className)} {...props} />;
 }
 
 function Question({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
@@ -39,7 +38,7 @@ function Question({ title, hint, children }: { title: string; hint: string; chil
 }
 
 const Line = ({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) => (
-    <div className={cn('flex justify-between gap-4', highlight && 'font-bold text-green-500')}><dt>{label}</dt><dd className="whitespace-nowrap">{value}</dd></div>
+    <div className={cn('flex justify-between gap-4', highlight && 'font-bold text-green-700 dark:text-green-400')}><dt>{label}</dt><dd className="whitespace-nowrap">{value}</dd></div>
 );
 
 /** Preisbaukasten: rechnet nur im Browser, gebucht wird nichts. */
@@ -54,8 +53,8 @@ export function PlanBuilder() {
     const goFree = () => change({ paid: false, storageGb: 10 });
 
     return (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <Card className="space-y-7 p-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <section className="tv-sheet"><div className="space-y-7">
                 <Question title={t('Quick start')} hint={t('You can change everything afterwards.')}>
                     {PRESETS.map(({ label, value }) => (
                         <Option key={label} active={(Object.keys(value) as (keyof Choice)[]).every(k => plan[k] === value[k])} onClick={() => change(value)}>{t(label)}</Option>
@@ -83,9 +82,10 @@ export function PlanBuilder() {
                     <Option active={!plan.paid} disabled={!freePossible} onClick={goFree}>{FREE_STORAGE_GB} GB</Option>
                     {STORAGE_TIERS.map(({ gb }) => <Option key={gb} active={plan.paid && plan.storageGb === gb} onClick={() => change({ paid: true, storageGb: gb })}>{gb} GB</Option>)}
                 </Question>
-            </Card>
+            </div></section>
 
-            <Card className="space-y-5 border-amber-500 p-6 lg:sticky lg:top-20">
+            <div className="lg:sticky lg:top-24"><section className="tv-sheet">
+                <span className="tv-pin" aria-hidden="true" />
                 <h2 className="font-headline text-2xl font-bold">{plan.paid ? t('Game Master') : t('Adventurer')}</h2>
                 <div className="space-y-2">
                     <div className="grid grid-cols-2 gap-2">
@@ -95,7 +95,7 @@ export function PlanBuilder() {
                     <p className="text-sm text-muted-foreground">{t('With yearly payment you only pay for 10 months.')}</p>
                 </div>
                 <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-headline text-5xl font-bold" data-testid="plan-total">{euro(price.total)}</span>
+                    <span className="font-headline text-5xl font-bold lining-nums" data-testid="plan-total">{euro(price.total)}</span>
                     <span className="text-muted-foreground">{plan.yearly ? t('per year, incl. VAT') : t('per month, incl. VAT')}</span>
                 </p>
                 <dl className="space-y-2.5 border-t pt-4 text-sm">
@@ -108,7 +108,7 @@ export function PlanBuilder() {
                     {price.discount > 0 && <Line highlight label={t('Own database discount')} value={euro(-price.discount)} />}
                 </dl>
                 <Button type="button" className="w-full" disabled>{t('Booking coming soon')}</Button>
-            </Card>
+            </section></div>
         </div>
     );
 }

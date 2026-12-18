@@ -41,7 +41,8 @@ function useMapFirst(campaignId: string, enabled: boolean): boolean {
         if (!data) return () => clearTimeout(fallback);
         const focusId = new URLSearchParams(window.location.search).get('map');
         const first = data.maps.find(m => m.id === initialMapId(campaignId, data.maps, data.highlightedMapId ?? null, focusId));
-        if (!first?.image) { setReady(true); return () => clearTimeout(fallback); }
+        // Kacheln laden ohnehin einzeln und mit Vorrang für die Bildmitte
+        if (!first?.image || first.tiles) { setReady(true); return () => clearTimeout(fallback); }
         const image = new Image();
         image.fetchPriority = 'high';
         image.src = first.image;

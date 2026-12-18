@@ -5,6 +5,27 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.87.0 – 2026-12-18
+
+### Neu
+- **Kartenliste mit Ordnern:** Ein Knopf zeigt die offene Karte und klappt alle Karten auf: ein Ordner je Questbrett und einer für Karten ohne Questbrett, dazu eine Suche. Du siehst auch an geschlossenen Ordnern, wer dort gerade ist. Eine Höchstzahl an Karten gibt es nicht mehr.
+- **Strichstärke als Regler:** Beim Malen auf Karten stellst du die Dicke stufenlos ein und siehst sie gleich als Muster.
+- **Karten in Originalgröße:** Neue Karten werden nicht mehr verkleinert. Du kannst viel weiter hineinzoomen und siehst auch kleine Beschriftungen scharf, auch Spieler bei Kriegsnebel. Für die volle Schärfe musst du ältere Karten einmal neu hochladen.
+- **Statistik für Spielleiter:** Im Menü an deinem Namen siehst du, wie viel Speicher deine Kampagnen belegen: gesamt, nach Art (Karten, Sounds, Bilder) und je Kampagne, dazu jede Karte einzeln und die größten Dateien. Die Seite sieht aus wie die Taverne auf der Startseite, hell oder dunkel.
+
+### Verbessert
+- **Erkunden läuft flüssiger:** Ziehst du deine Figur, weicht der Nebel deutlich öfter und blendet weich über, statt zu springen. Kurze Verbindungshänger unterbrechen die Sicht nicht mehr.
+- **Schneller erkunden:** Deckt eine Figur neue Stellen auf, erscheinen sie deutlich schneller, auch auf sehr großen Karten. Geladen wird nur, was gerade zu sehen ist.
+- **Symbole auf der Karte passen zur Figurengröße:** Türen, Lautsprecher, der Blickpfeil und die kleinen Bilder an ausgewählten Figuren wachsen und schrumpfen jetzt mit den Figuren, statt sie zu verdecken.
+- **Charaktername statt Benutzername:** Hast du in der Kampagne einen Charakternamen, steht überall nur noch dieser.
+- **Werkbank:** „Fast“ zeigt nur noch Rezepte, für die mindestens die Hälfte der Zutaten da ist und nur noch eine fehlt.
+- **Ganze Karte zeigen:** Der Knopf an der Karte hat jetzt ein Karten-Symbol.
+
+### Behoben
+- **Stempelgröße einstellen:** Der Rand der Muster-Figur wächst und schrumpft jetzt mit und verdeckt kleine Figuren nicht mehr.
+- **Lautstärke am Kartentisch:** Im hellen Design war die Beschriftung nicht zu lesen. Statt des Hakens gibt es jetzt einen Knopf „Ton ausschalten“.
+- **Anmeldeseite:** Die Infokarten richten sich nach der Länge des Textes, er läuft nicht mehr aus der Box.
+
 ## 1.81.0 – 2026-12-17
 
 ### Neu

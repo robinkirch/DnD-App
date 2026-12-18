@@ -73,6 +73,8 @@ export interface Monster {
     immunities: number[];
     vulnerabilities: number[];
     creatorUsername: string;
+    /** Anzeigename: Charaktername, sonst Username (setzt der Server). */
+    creatorName?: string;
     /** Aufgelöste Verweise im Text (Markdown), Schlüssel `<typ>:<id>`. */
     refs?: Record<string, ResolvedRef>;
 }
@@ -85,6 +87,8 @@ export interface Note {
     location: string;
     tags: string[];
     creatorUsername: string;
+    /** Anzeigename: Charaktername, sonst Username (setzt der Server). */
+    creatorName?: string;
     /** Aufgelöste Verweise im Text (Markdown), Schlüssel `<typ>:<id>`. */
     refs?: Record<string, ResolvedRef>;
 }

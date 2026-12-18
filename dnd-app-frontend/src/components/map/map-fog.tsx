@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brush, CloudFog, Eye, Footprints, Lock, Map as MapIcon, Palette, ScanEye, Square, SquareDashed, Sun, Unlink } from 'lucide-react';
 import { MAX_STROKE_POINTS, type FogStyle, type MapFogMode, type MapVision } from '@tavern/shared';
-import type { MapFog, MapFogInput, MapInfo } from '@tavern/shared/schemas';
+import type { MapFog, MapFogInput, MapInfo, MapVisionInfo, MapsResponse } from '@tavern/shared/schemas';
+import { useQueryClient } from '@tanstack/react-query';
 import { useI18n } from '@/context/i18n-context';
+import { useLive } from '@/lib/live/live-context';
+import { queryKeys, useMapVision } from '@/lib/queries';
 import { getMapFog, paintMapFog } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
 import type { MapTool } from './drawing';
@@ -79,6 +82,37 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
         return () => { active = false; };
     }, [campaignId, mapId, known, serverVersion, apply]);
 
+    // Änderungen anderer (Figuren erkunden, anderer Tab): Erkundetes kommt über die Live-Verbindung, alles andere wird geholt
+    const { subscribe, subscribeTransient } = useLive();
+    const baseRef = useRef(base);
+    baseRef.current = base;
+    useEffect(() => {
+        if (!mapId) return;
+        let announced = 0;
+        let latest = baseRef.current;
+        let chain = Promise.resolve();
+        const fetchFog = () => getMapFog(campaignId, mapId).then(fog => apply(mapId, fog)).catch(() => undefined);
+        const stopPush = subscribeTransient(message => {
+            if (message.kind !== 'map-fog' || message.mapId !== mapId || !message.explored) return;
+            announced = message.version;
+            chain = chain.then(async () => {
+                if ((baseRef.current?.version ?? 0) > (latest?.version ?? 0)) latest = baseRef.current;
+                if (!latest || latest.mapId !== mapId || latest.version !== message.version - 1) { await fetchFog(); latest = null; return; }
+                const explored = await decodeUri(message.explored!);
+                if (current.current !== mapId) return;
+                const next: Base = { ...latest, version: message.version, explored };
+                latest = next;
+                setBase(prev => (prev?.mapId === mapId && prev.version > next.version ? prev : next));
+            }).catch(() => undefined);
+        });
+        const stopSignal = subscribe(signal => {
+            if (signal.topic !== 'mapFog' || (signal.scope && signal.scope !== mapId)) return;
+            const version = Number(signal.id?.split(':')[0] ?? Infinity);
+            if (version > announced && version > (baseRef.current?.version ?? 0)) void fetchFog();
+        });
+        return () => { stopPush(); stopSignal(); };
+    }, [campaignId, mapId, subscribe, subscribeTransient, apply]);
+
     // Noch nicht gestartete Änderung: weitere Stücke desselben Pinselstrichs werden angehängt (eine Anfrage statt vieler)
     const waiting = useRef<{ op: Op; done: Promise<void> } | null>(null);
     const paint = (input: MapFogInput): Promise<void> => {
@@ -118,6 +152,37 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
         : null;
     return { fog, paint };
 }
+
+/** Sichtflächen der Figuren für den DM: beim Ziehen direkt über die Live-Verbindung, sonst per Abruf. */
+export function useLiveSight(campaignId: string, map: MapInfo | null, enabled: boolean, show: boolean): SightTokens | undefined {
+    const mapId = map?.id ?? null;
+    const queryClient = useQueryClient();
+    const { subscribe, subscribeTransient } = useLive();
+    const [pushed, setPushed] = useState<{ mapId: string; sightKey: string; tokens: SightTokens } | null>(null);
+    const told = useRef('');
+    useEffect(() => {
+        if (!mapId || !enabled) return;
+        const stopPush = subscribeTransient(message => {
+            if (message.kind !== 'map-fog' || message.mapId !== mapId || !message.tokens) return;
+            told.current = message.sightKey;
+            setPushed({ mapId, sightKey: message.sightKey, tokens: message.tokens });
+        });
+        const stopSignal = subscribe(signal => {
+            if (signal.topic !== 'mapFog' || (signal.scope && signal.scope !== mapId) || !signal.id) return;
+            const sightKey = signal.id.slice(signal.id.indexOf(':') + 1);
+            if (sightKey === told.current) return;
+            // Nachricht verpasst: neuen Schlüssel in die Kartenliste eintragen, damit die Abfrage unten ihn holt
+            told.current = sightKey;
+            setPushed(null);
+            queryClient.setQueryData<MapsResponse>(queryKeys.maps(campaignId), list => list && { ...list, maps: list.maps.map(m => (m.id === mapId ? { ...m, sightKey } : m)) });
+        });
+        return () => { stopPush(); stopSignal(); told.current = ''; setPushed(null); };
+    }, [campaignId, mapId, enabled, queryClient, subscribe, subscribeTransient]);
+    const live = enabled && pushed?.mapId === mapId ? pushed : null;
+    const query = useMapVision(campaignId, mapId, map?.sightKey ?? '', enabled && show && !live);
+    return enabled && show ? live?.tokens ?? query.data?.tokens : undefined;
+}
+type SightTokens = MapVisionInfo['tokens'];
 
 /** Pinselstrich bzw. ganze Fläche auf eine Ebene anwenden. */
 function applyOp(ctx: CanvasRenderingContext2D, op: MapFogInput, how: LayerOp, w: number, h: number) {

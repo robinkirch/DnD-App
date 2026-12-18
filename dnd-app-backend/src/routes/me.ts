@@ -9,7 +9,8 @@ import { deleteAccount, ownedContent, renamePlayerInCampaign } from '../services
 import { getGrimoirePoolUnchecked, mainPool } from '../grimoirePoolManager';
 import { withTransaction } from '../db';
 import { badRequest, forbidden, HttpError, notFound } from '../httpError';
-import { signToken } from '../middleware/auth';
+import { requireDmRole, signToken } from '../middleware/auth';
+import { storageStats } from '../services/storageStats';
 import { documentedRouter } from '../http/documentedRouter';
 import { schemas } from '../docs/openapi';
 import { accountRateLimit } from '../middleware/rateLimit';
@@ -271,6 +272,16 @@ r.patch('/onboarding', {
     const next: Onboarding = { completedTours: [...tours], lastSeenChangelog: input.lastSeenChangelog ?? current.lastSeenChangelog };
     await mainPool.execute('UPDATE Users SET onboarding = ? WHERE username = ?', [JSON.stringify(next), username]);
     res.json(next);
+});
+
+r.get('/storage', {
+    summary: 'Speicherstatistik',
+    description: 'Nur DMs: belegter Speicher (Bytes) der eigenen Kampagnen und Grimoires nach Art, dazu Anzahlen und die größten Dateien. Bei jedem Abruf neu gemessen.',
+    middleware: [requireDmRole],
+    response: { schema: schemas.StorageStats },
+    errors: [403],
+}, async (req, res) => {
+    res.json(await storageStats(req.user!.username));
 });
 
 r.get('/characters', {

@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import { noteSchema, type z } from '@tavern/shared/schemas';
 import { generateId, getUsersByIds, parseJson } from '../../util';
-import { customLogger, entityRef, userRef } from '../../logService';
+import { customLogger, displayNames, entityRef, userRef } from '../../logService';
 import { HttpError, notFound } from '../../httpError';
 import { assertCanEditEntry, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFactory, processImageField, removeImage } from '../../services/images';
@@ -24,11 +24,13 @@ async function loadNotes(req: Request, ctx: CampaignContext, noteId?: string) {
         noteId ? [ctx.campaignId, noteId] : [ctx.campaignId],
     );
     const creators = await getUsersByIds(ctx.pool, rows.map((row: any) => row.creatorId));
+    const names = await displayNames(ctx.pool, rows.map((row: any) => row.creatorId).filter(Boolean));
     const toUrl = imageUrlFactory(baseUrlOf(req));
     const entries = rows.map(({ imageKey, ...row }: any) => ({
         ...row,
         image: toUrl(imageKey),
         creatorUsername: creators.get(row.creatorId)?.name ?? '',
+        creatorName: names.get(row.creatorId) ?? '',
         tags: parseJson(row.tags, []),
     }));
     return withMarkdownRefs({ pool: ctx.pool, baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username }, entries as any[], 'content');

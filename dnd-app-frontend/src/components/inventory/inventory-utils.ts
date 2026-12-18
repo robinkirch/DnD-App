@@ -163,10 +163,20 @@ function partMax(part: CraftPart, withGroups: boolean): number {
     return ingredientUses(part.quantity, part.have + extra);
 }
 
+/** Anteil der vorhandenen Zutaten für eine Herstellung (0–1, jede Zutat zählt gleich, mit größtem Gruppenvorrat). */
+function coverage(parts: CraftPart[]): number {
+    if (parts.length === 0) return 0;
+    return parts.reduce((sum, p) => {
+        const need = ingredientTotal(p.quantity);
+        return sum + (need > 0 ? Math.min(1, (p.have + Math.max(0, ...p.groups.map(g => g.have))) / need) : 1);
+    }, 0) / parts.length;
+}
+
 /**
  * Zutaten mit Vorrat und wie oft das Rezept herstellbar ist.
  * `ownMax`: nur mit dem eigenen Inventar. `max`: zusätzlich mit je einem Gruppeninventar pro fehlender Zutat.
- * `missing`: Zutaten, die auch mit Gruppeninventaren nicht reichen. „near“ = genau eine solche Zutat.
+ * `missing`: Zutaten, die auch mit Gruppeninventaren nicht reichen. „near“ = genau eine solche Zutat
+ * und mindestens die Hälfte der Zutaten ist da (sonst wäre ein Rezept mit nur einer Zutat immer „fast“ herstellbar).
  */
 export function craftInfo(recipe: Recipe, inventory: InventoryItem[], groupInventories: OtherInventory[] = []) {
     const groups = groupInventories.filter(g => g.type === 'group');
@@ -180,7 +190,7 @@ export function craftInfo(recipe: Recipe, inventory: InventoryItem[], groupInven
     const ownMax = limit(false);
     const max = limit(true);
     const missing = parts.filter(p => partMax(p, true) < 1);
-    const state: CraftState = max > 0 ? 'ok' : missing.length === 1 ? 'near' : 'no';
+    const state: CraftState = max > 0 ? 'ok' : missing.length === 1 && coverage(parts) >= 0.5 ? 'near' : 'no';
     return { parts, missing, max, ownMax, state };
 }
 

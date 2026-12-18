@@ -1,0 +1,45 @@
+/* Kartenauswahl: Knopf mit der offenen Karte, darunter Pergament mit Ordnern je Questbrett (Präfix `mp-`, Pergament aus tool-rail.css). */
+.mp { position: relative; min-width: 0; width: 100%; }
+.mp-open { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px 12px 4px 5px; border: 2px solid hsl(var(--border)); border-radius: 11px; text-align: left; }
+/* Karten-Reiter: der Knopf liegt auf der Bretterwand */
+:not(.tv-top) > .mp > .mp-open { background: #f6e3bd; color: #2b160d; border-color: #b98a52; }
+:not(.tv-top) > .mp > .mp-open:hover, :not(.tv-top) > .mp > .mp-open[aria-expanded='true'] { border-color: #8a2433; }
+.mp-open:hover, .mp-open[aria-expanded='true'] { border-color: hsl(var(--primary)); }
+.mp-open:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 1px; }
+.mp-name { flex: 1; min-width: 0; }
+.mp-name b, .mp-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.mp-name b { font-size: 17px; }
+.mp-name small { font-size: 13px; opacity: .85; }
+.mp-thumb { flex: none; width: 58px; height: 36px; border-radius: 6px; overflow: hidden; background: rgb(80 50 30 / .35); }
+.mp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.mp svg { flex: none; width: 18px; height: 18px; }
+.mp-chevron { transition: transform .15s; }
+[aria-expanded='true'] > .mp-chevron { transform: rotate(180deg); }
+.mp-star { color: #a8640a; fill: #f0a92f; }
+.tv-top .mp-open .mp-star { color: #f0a92f; }
+
+.tr-panel.mp-panel { position: absolute; z-index: 44; top: calc(100% + 8px); left: 0; width: min(410px, calc(100vw - 24px)); gap: 0; padding: 0; overflow: hidden; }
+.mp-find { display: flex; align-items: center; gap: 8px; margin: 12px; padding: 0 12px; border: 2px solid #a67b49; border-radius: 9px; background: #fffaea; }
+.mp-find:focus-within { border-color: #8a2433; }
+.mp-find input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: none; font-size: 16px; }
+.mp-panel .mp-find input:focus-visible { outline: none; }
+.mp-find input::placeholder { color: #7b5a3c; }
+.mp-panel > .mp-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 10px; scrollbar-width: thin; scrollbar-color: #b98a52 transparent; }
+.mp-folder { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 0 8px; border-radius: 9px; font-size: 15px; font-weight: 700; text-align: left; }
+.mp-folder:hover { background: #ecd2a0; }
+.mp-folder > svg { color: #8a2433; }
+.mp-folder > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-count { padding: 1px 8px; border-radius: 9px; background: #e2c48c; color: #4a2614; font-size: 13px; }
+.mp-rows { display: grid; gap: 5px; padding: 2px 0 8px; }
+.mp-rows.is-inset { padding-left: 20px; }
+.mp-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 48px; padding: 5px 9px 5px 5px; border: 1px solid #dcc497; border-radius: 9px; background: #fffaea; text-align: left; }
+.mp-row:hover { border-color: #8a2433; }
+.mp-row[aria-pressed='true'] { border-color: #8a2433; box-shadow: inset 0 0 0 1px #8a2433; }
+.mp-row > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.mp-row.is-hidden .mp-thumb { opacity: .55; }
+.mp-foot { display: flex; padding: 10px 12px; border-top: 2px solid #dcb97e; }
+.mp-foot .tr-btn { flex: 1; min-height: 42px; }
+
+@media (min-width: 640px) { .mp { width: 330px; flex: none; } }
+@media (max-width: 639px) { .mp-row > b { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .mp-chevron { transition: none; } }

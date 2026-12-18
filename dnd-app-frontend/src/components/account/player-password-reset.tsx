@@ -23,14 +23,14 @@ export function PlayerPasswordReset({ campaignId }: { campaignId: string }) {
     const invalidate = useInvalidate();
     const { showConfirm, confirmDialog } = useConfirmDialog();
     const { data: players = [], isPending } = useAccountRecovery(campaignId);
-    const [issued, setIssued] = useState<{ username: string; result: TemporaryPasswordResponse } | null>(null);
+    const [issued, setIssued] = useState<{ name: string; result: TemporaryPasswordResponse } | null>(null);
 
     const formatTime = (ms: number) => new Date(ms).toLocaleString(language === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
 
     // Fehler zeigt der Bestätigungsdialog als Toast
-    const create = async (username: string) => {
+    const create = async (username: string, name: string) => {
         const result = await createTemporaryPassword(campaignId, username);
-        setIssued({ username, result });
+        setIssued({ name, result });
         await invalidate(queryKeys.accountRecovery(campaignId));
     };
 
@@ -38,7 +38,7 @@ export function PlayerPasswordReset({ campaignId }: { campaignId: string }) {
         t('Create one-time password'),
         t('{{name}} can sign in once with it and must then choose a new password. Their current password stays valid.', { name }),
         t('Success'),
-        () => create(username),
+        () => create(username, name),
         t('One-time password could not be created'),
     );
 
@@ -74,9 +74,9 @@ export function PlayerPasswordReset({ campaignId }: { campaignId: string }) {
 
             <ul className="divide-y rounded-lg border">
                 {players.map(player => {
-                    const name = player.characterName ? `${player.characterName} (${player.username})` : player.username;
+                    const name = player.characterName || player.username;
                     return (
-                        <li key={player.username} className="flex flex-wrap items-center justify-between gap-2 p-3" data-testid="recovery-player" data-username={player.username}>
+                        <li key={player.username} className="flex flex-wrap items-center justify-between gap-2 p-3" title={player.username} data-testid="recovery-player" data-username={player.username}>
                             <div className="min-w-0">
                                 <p className="truncate font-medium">{name}</p>
                                 <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -109,7 +109,7 @@ export function PlayerPasswordReset({ campaignId }: { campaignId: string }) {
             <Dialog open={!!issued} onOpenChange={open => { if (!open) setIssued(null); }}>
                 <DialogContent className="sm:max-w-md" data-testid="temporary-password">
                     <DialogHeader>
-                        <DialogTitle>{t('One-time password for {{name}}:', { name: issued?.username ?? '' })}</DialogTitle>
+                        <DialogTitle>{t('One-time password for {{name}}:', { name: issued?.name ?? '' })}</DialogTitle>
                         <DialogDescription>
                             {issued && t('Valid until {{time}}. Give it to the player in person – it will not be shown again.', { time: formatTime(issued.result.expiresAt) })}
                         </DialogDescription>

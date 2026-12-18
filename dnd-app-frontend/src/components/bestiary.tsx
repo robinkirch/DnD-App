@@ -201,7 +201,7 @@ export function Bestiary({ campaign }: BestiaryProps) {
                 </div>
             </CardContent>
             <CardFooter className="flex justify-between items-center bg-muted/10 py-2 border-t">
-                <p className="text-xs text-muted-foreground">{t('Added by')} {monster.creatorUsername}</p>
+                <p className="text-xs text-muted-foreground">{t('Added by')} {monster.creatorName || monster.creatorUsername}</p>
                 {actions(monster)}
             </CardFooter>
         </Card>

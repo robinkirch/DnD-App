@@ -380,7 +380,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                     : <p className="text-sm text-muted-foreground">{campaign?.grimoireId ? t('Loading data...') : t('Character sheets need a linked grimoire.')}</p>}
                 </TabsContent>
                 <TabsContent value="inventory" className="m-0 mt-0">
-                  <InventorySettings control={control} watch={watch} grimoire={currentGrimoire} players={formPlayers.map(p => p.username)} campaignId={campaign?.id} />
+                  <InventorySettings control={control} watch={watch} grimoire={currentGrimoire} players={formPlayers} campaignId={campaign?.id} />
                 </TabsContent>
                 <TabsContent value="calendar" className="m-0 mt-0">
                   <CalendarSettings control={control} />
@@ -547,7 +547,7 @@ export function PlayerPermissions({ form, campaign, currentGrimoire }: { form: a
     );
 }
 
-export function InventorySettings({ control, watch, grimoire, players, campaignId }: { control: any, watch: any, grimoire: Grimoire | null, players: string[], campaignId?: string }) {
+export function InventorySettings({ control, watch, grimoire, players, campaignId }: { control: any, watch: any, grimoire: Grimoire | null, players: { username: string; label: string }[], campaignId?: string }) {
   const { t, language } = useI18n();
   // Name und Standard-Plätze der Munition kommen aus der Spielvorlage der Kampagne
   const campaignTemplate = useCampaignTemplate(campaignId ?? '', !!campaignId);
@@ -591,10 +591,10 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
             <Label className="text-xs">{t('Deviating carrying capacity per player (empty = default)')}</Label>
             {players.length === 0 && <p className="text-sm text-muted-foreground italic">{t('No players invited yet.')}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {players.map(player => (
+              {players.map(({ username: player, label }) => (
                 <FormField key={player} control={control} name={`playerWeights.${player}`} render={({ field }) => (
                   <FormItem className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 space-y-0">
-                    <FormLabel className="text-sm font-normal truncate">{player}</FormLabel>
+                    <FormLabel className="text-sm font-normal truncate" title={player}>{label}</FormLabel>
                     <FormControl>
                       <Input type="number" min={0} step="0.1" className="w-24" data-testid={`weight-player-${player}`} placeholder={weightDefault ? String(weightDefault) : '0'}
                         {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
@@ -745,10 +745,10 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
             <Label className="text-xs">{t('Deviating slots per player (empty = template default, 0 = none)')}</Label>
             {players.length === 0 && <p className="text-sm text-muted-foreground italic">{t('No players invited yet.')}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {players.map(player => (
+              {players.map(({ username: player, label }) => (
                 <FormField key={player} control={control} name={`ammoSlots.${player}`} render={({ field }) => (
                   <FormItem className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5 space-y-0">
-                    <FormLabel className="text-sm font-normal truncate">{player}</FormLabel>
+                    <FormLabel className="text-sm font-normal truncate" title={player}>{label}</FormLabel>
                     <FormControl>
                       <Input type="number" min={0} max={MAX_AMMO_SLOTS} className="w-20" data-testid={`ammo-slots-${player}`} placeholder={String(ammoDefault)}
                         {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : Math.max(0, Math.min(MAX_AMMO_SLOTS, parseInt(e.target.value, 10) || 0)))} />

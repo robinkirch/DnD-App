@@ -95,7 +95,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
         filters: [
             { key: 'tag', label: t('Tags'), values: n => n.tags },
             { key: 'location', label: t('Place'), values: n => [n.location] },
-            { key: 'creator', label: t('Added by'), values: n => [n.creatorUsername] },
+            { key: 'creator', label: t('Added by'), values: n => [n.creatorName || n.creatorUsername] },
         ],
         columns: [
             {
@@ -170,7 +170,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
                     ))}
                  </div>
                  <div className="flex justify-between items-center w-full">
-                    <p className="text-xs text-muted-foreground">{t('Added by')}: {note.creatorUsername}</p>
+                    <p className="text-xs text-muted-foreground">{t('Added by')}: {note.creatorName || note.creatorUsername}</p>
                     {actions(note)}
                  </div>
             </CardFooter>

@@ -54,6 +54,8 @@ export const config = {
     bodyLimit: optional('BODY_LIMIT', '20mb'),
     /** Max. JSON-Body für alle anderen Routen. */
     bodyLimitDefault: optional('BODY_LIMIT_DEFAULT', '1mb'),
+    /** Größte Kartendatei (Original) in MB. Der Webserver davor muss mindestens so viel durchlassen (nginx `client_max_body_size`). */
+    mapUploadMb: Number(optional('MAP_UPLOAD_MB', '100')),
     /** Öffentliche Basis-URL des Backends (für Bild-URLs). Leer = aus dem Request (Host-Header). */
     publicUrl: optional('PUBLIC_URL', '').replace(/\/+$/, ''),
     /**

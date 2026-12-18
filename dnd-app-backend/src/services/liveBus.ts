@@ -242,10 +242,27 @@ export function sendTransient(campaignId: string, fromConnectionId: string, mess
     return true;
 }
 
+/** Nachricht je Verbindung zusammenstellen (null = nichts senden); nicht gepuffert. */
+export function sendToEach(campaignId: string, messageFor: (connection: { username: string; isDm: boolean; where: LivePresenceWhere }) => LiveTransient | null): void {
+    const texts = new Map<LiveTransient, string>();
+    for (const connection of channels.get(campaignId)?.connections ?? []) {
+        const message = messageFor(connection);
+        if (!message) continue;
+        if (!texts.has(message)) texts.set(message, eventText(LIVE_EVENTS.transient, message));
+        write(connection, texts.get(message)!);
+    }
+}
+
+/** Andere Dienste hören mit (z. B. um Gemerktes zu verwerfen). */
+type SignalListener = (campaignId: string, signal: LiveSignalInput) => void;
+const signalListeners = new Set<SignalListener>();
+export const onSignal = (listener: SignalListener): void => { signalListeners.add(listener); };
+
 /** Verschickt Signale an alle Verbindungen der Kampagne (dmOnly nur an den DM). */
 export function publish(campaignId: string, inputs: LiveSignalInput | LiveSignalInput[], by?: string): void {
     const channel = channelOf(campaignId);
     for (const input of Array.isArray(inputs) ? inputs : [inputs]) {
+        for (const listener of signalListeners) listener(campaignId, input);
         const signal: StoredSignal = {
             seq: ++channel.seq,
             topic: input.topic,

@@ -17,13 +17,15 @@ interface Options {
     campaignId: string;
     username: string;
     otherInventories: OtherInventory[];
+    /** Anzeigename eines Spielers (Charaktername). */
+    nameOf?: (username: string) => string | undefined;
 }
 
 /**
  * Alle schreibenden Inventar-Aktionen. Jede Aktion zeigt einen Toast (Erfolg bzw. Meldung des Backends)
  * und lädt danach alle Inventare der Kampagne neu. Rückgabe: true bei Erfolg.
  */
-export function useInventoryActions({ campaignId, username, otherInventories }: Options) {
+export function useInventoryActions({ campaignId, username, otherInventories, nameOf }: Options) {
     const { t } = useI18n();
     const { toast } = useToast();
     const invalidate = useInvalidate();
@@ -72,11 +74,11 @@ export function useInventoryActions({ campaignId, username, otherInventories }: 
 
         sendToPlayer: (item: InventoryItem, targetPlayer: string) =>
             run(() => moveItem(campaignId, item.id, { kind: 'player', username: targetPlayer }),
-                { title: t('{{item}} sent to {{target}}', { item: item.name, target: targetPlayer }) }, t('Error while moving')),
+                { title: t('{{item}} sent to {{target}}', { item: item.name, target: nameOf?.(targetPlayer) ?? targetPlayer }) }, t('Error while moving')),
 
         sendToInventory: (item: InventoryItem, targetInventory: string | null) =>
             run(() => moveItem(campaignId, item.id, targetFor(targetInventory)),
-                { title: t('{{item}} sent to {{target}}', { item: item.name, target: targetInventory ?? '' }) }, t('Error while moving')),
+                { title: t('{{item}} sent to {{target}}', { item: item.name, target: nameOf?.(targetInventory ?? '') ?? targetInventory ?? '' }) }, t('Error while moving')),
 
         /** Der neue Stapel bleibt im selben Container wie das Quell-Item. */
         splitItem: (item: InventoryItem, amount: number) =>

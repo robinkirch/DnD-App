@@ -2,7 +2,7 @@ import type { Request } from 'express';
 import { monsterSchema, type z } from '@tavern/shared/schemas';
 import { generateId, getUsersByIds, parseJson } from '../../util';
 import logger from '../../logger';
-import { customLogger, entityRef, userRef } from '../../logService';
+import { customLogger, displayNames, entityRef, userRef } from '../../logService';
 import { HttpError, notFound } from '../../httpError';
 import { assertCanEditEntry, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { loadPlayerPermissions } from '../../services/permissions';
@@ -33,12 +33,14 @@ async function loadMonsters(req: Request, ctx: CampaignContext, monsterId?: stri
         monsterId ? [ctx.campaignId, monsterId] : [ctx.campaignId],
     );
     const creators = await getUsersByIds(ctx.pool, rows.map((row: any) => row.creatorId));
+    const names = await displayNames(ctx.pool, rows.map((row: any) => row.creatorId).filter(Boolean));
     const toUrl = imageUrlFactory(baseUrlOf(req));
     const entries = rows.map(({ imageKey, ...row }: any) => ({
         ...row,
         image: toUrl(imageKey),
         isNPC: Boolean(row.isNPC),
         creatorUsername: creators.get(row.creatorId)?.name ?? '',
+        creatorName: names.get(row.creatorId) ?? '',
         resistances: parseJson(row.resistances, []),
         immunities: parseJson(row.immunities, []),
         vulnerabilities: parseJson(row.vulnerabilities, []),

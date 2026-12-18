@@ -19,6 +19,15 @@ async function openMapTab(page: Page, campaignId: string) {
     await page.getByTestId('tab-map').click();
 }
 
+/** Karte über die Auswahl öffnen; die Suche klappt alle Ordner auf (eine Karte kann in mehreren stehen). */
+async function openMap(page: Page, name: string) {
+    await page.getByTestId('map-picker').click();
+    await page.getByTestId('map-search').fill(name);
+    await page.getByTestId('map-card').filter({ hasText: name }).first().click();
+    await expect(page.getByTestId('map-picker-panel')).toHaveCount(0);
+    await expect(page.getByTestId('map-title')).toHaveText(name);
+}
+
 const RAIL_BUTTON = { figures: 'map-rail-figures', pen: 'map-tool-pen', eraser: 'map-tool-eraser', fog: 'map-rail-fog' } as const;
 
 /** Fächer der Werkzeugleiste öffnen (ein Klick auf einen offenen würde ihn schließen). */
@@ -99,7 +108,7 @@ test.describe('Karte (DM)', () => {
         await expect(page.getByTestId('map-editor')).toBeVisible();
         await page.getByTestId('editor-close').click();
         await expect(page.getByTestId('map-editor')).toBeHidden();
-        await expect(page.getByTestId('map-card').filter({ hasText: MAP_NAME })).toBeVisible();
+        await expect(page.getByTestId('map-title')).toHaveText(MAP_NAME);
 
         // Allen zeigen
         await page.getByTestId('map-highlight').click();
@@ -138,7 +147,7 @@ test.describe('Karte (DM)', () => {
         await dm.dispose();
 
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await openMap(page, MAP_NAME);
         await page.getByTestId('map-more').click();
         await page.getByTestId('map-edit').click();
         const dialog = page.getByTestId('map-form-dialog');
@@ -173,7 +182,7 @@ test.describe('Karte (DM)', () => {
 
     test('DM stellt eine Spielerfigur auf die Karte, sie springt beim Verschieben nicht zurück', async ({ page, seed }) => {
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await openMap(page, MAP_NAME);
         await page.getByTestId('map-canvas').evaluate(el => el.scrollIntoView({ block: 'center' }));
         await openRail(page, 'figures', 'players');
         const anna = page.locator('[data-testid="map-player"][data-username="e2e-anna"]');
@@ -217,7 +226,7 @@ test.describe('Karte (DM)', () => {
 
     test('Karte im eigenen Tab: Stempel, Zeichnen und Sprung zum Questbrett', async ({ page, seed, context }) => {
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await openMap(page, MAP_NAME);
         const popupPromise = context.waitForEvent('page');
         await page.getByTestId('map-open-tab').click();
         const popup = await popupPromise;
@@ -307,10 +316,10 @@ test.describe('Karte (DM)', () => {
 
     test('DM malt auf der Karte und nimmt den letzten Strich zurück', async ({ page, seed }) => {
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await openMap(page, MAP_NAME);
         await openRail(page, 'pen');
         await page.getByTestId('map-pen-color-2f6fb8').click();
-        await page.getByTestId('map-pen-width-thick').click();
+        await page.getByTestId('map-pen-width').fill('80');
         await closeRail(page);
         await dragOnCanvas(page, [0.15, 0.2], [0.85, 0.22]);
         await expect(page.getByTestId('map-stroke')).toHaveCount(1);
@@ -380,7 +389,7 @@ test.describe('Karte (Spielerin)', () => {
         const context = await browser.newContext({ storageState: storageStateFor('dm') });
         const dmPage = await context.newPage();
         await openMapTab(dmPage, seed.campaignId);
-        await dmPage.getByTestId('map-card').filter({ hasText: MAP_NAME }).click();
+        await openMap(dmPage, MAP_NAME);
         await openRail(dmPage, 'fog');
         await dmPage.getByTestId('map-fog-mode-dm').click();
         await expect(dmPage.getByTestId('map-fog')).toHaveAttribute('data-ready', 'true');
@@ -399,9 +408,9 @@ test.describe('Karte (Spielerin)', () => {
         await expect.poll(async () => { const dm = await Api.as('dm'); const { maps } = await dm.get<any>(`campaigns/${seed.campaignId}/maps`); await dm.dispose(); return maps.find((m: any) => m.name === MAP_NAME).fogStyle; }).toMatchObject({ hue: 150, saturation: 45, direction: 90 });
         await expect(velmar).toHaveCount(0);
         await expect(page.getByTestId('map-fog-toolbar')).toHaveCount(0);
-        const image = page.getByTestId('map-canvas').locator('img').first();
-        await expect(image).toHaveAttribute('src', /-fog-/);
-        const before = await image.getAttribute('src');
+        // Kacheln mit geprüftem Nebel (`/t/f/`), nie das ganze Bild; nach dem Freiwischen kommen neue
+        await expect(page.getByTestId('map-tiles')).toBeVisible({ timeout: 15_000 });
+        const freshTile = page.waitForResponse(r => r.url().includes('/images/t/f/') && r.ok(), { timeout: 30_000 });
 
         // Mitte freiwischen (dort steht „Velmar“) → Spielerin sieht die Markierung und ein neues Bild
         await dmPage.getByTestId('map-fog-reveal').click();
@@ -409,7 +418,7 @@ test.describe('Karte (Spielerin)', () => {
         await closeRail(dmPage);
         await dragOnCanvas(dmPage, [0.45, 0.5], [0.55, 0.5]);
         await expect(velmar).toBeVisible({ timeout: 15_000 });
-        await expect.poll(() => image.getAttribute('src'), { timeout: 15_000 }).not.toBe(before);
+        await freshTile;
 
         // Wieder verdecken
         await openRail(dmPage, 'fog');
@@ -452,7 +461,10 @@ test.describe('Karteneditor', () => {
 
     test('DM lädt eine Karte hoch, misst den Maßstab, stellt ein Raster ein und zeichnet Wände, Tür und Raum', async ({ page, seed }) => {
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-add').first().click();
+        // Ohne Karten steht der Knopf direkt da, sonst unten in der Kartenauswahl
+        await expect(page.getByTestId('map-picker').or(page.getByTestId('map-empty'))).toBeVisible();
+        if (await page.getByTestId('map-picker').isVisible()) await page.getByTestId('map-picker').click();
+        await page.getByTestId('map-add').click();
         const dialog = page.getByTestId('map-form-dialog');
         await dialog.getByTestId('map-name').fill(EDITOR_MAP);
         await dialog.getByTestId('map-file').setInputFiles({ name: 'gewoelbe.png', mimeType: 'image/png', buffer: PNG });
@@ -529,7 +541,7 @@ test.describe('Karteneditor', () => {
 
     test('Ungespeicherte Änderungen: Schließen fragt nach', async ({ page, seed }) => {
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-card').filter({ hasText: EDITOR_MAP }).click();
+        await openMap(page, EDITOR_MAP);
         await page.getByTestId('map-more').click();
         await page.getByTestId('map-editor-open').click();
         const editor = page.getByTestId('map-editor');
@@ -559,7 +571,7 @@ test.describe('Karteneditor', () => {
             await expect(popover.locator('.driver-popover-title')).toHaveText(T('Maps'), { timeout: 15_000 });
             await closeTour();
 
-            await page.getByTestId('map-card').filter({ hasText: EDITOR_MAP }).click();
+            await openMap(page, EDITOR_MAP);
             await page.getByTestId('map-more').click();
             await page.getByTestId('map-editor-open').click();
             const editor = page.getByTestId('map-editor');
@@ -591,7 +603,7 @@ test.describe('Karteneditor', () => {
         asUser('anna');
         test('sieht das Raster, aber keine Wände', async ({ page, seed }) => {
             await openMapTab(page, seed.campaignId);
-            await page.getByTestId('map-card').filter({ hasText: EDITOR_MAP }).click();
+            await openMap(page, EDITOR_MAP);
             await expect(page.getByTestId('map-canvas').getByTestId('map-grid')).toBeVisible();
             await expect(page.getByTestId('map-more')).toHaveCount(0);
             const { map, deniedStatus } = await sceneOf(seed.campaignId, 'anna');
@@ -630,7 +642,7 @@ test.describe('Soundboard', () => {
         await dm.dispose();
 
         await openMapTab(page, seed.campaignId);
-        await page.getByTestId('map-card').filter({ hasText: SOUND_MAP }).click();
+        await openMap(page, SOUND_MAP);
         await page.getByTestId('soundboard-toggle').click();
         await page.getByTestId('soundboard-file').setInputFiles({ name: 'wasserfall.wav', mimeType: 'audio/wav', buffer: wav() });
         const row = page.locator('[data-testid="soundboard-sound"][data-sound-name="wasserfall"]');
@@ -662,7 +674,7 @@ test.describe('Soundboard', () => {
         const context = await browser.newContext({ storageState: storageStateFor('anna') });
         const anna = await context.newPage();
         await openMapTab(anna, seed.campaignId);
-        await anna.getByTestId('map-card').filter({ hasText: SOUND_MAP }).click();
+        await openMap(anna, SOUND_MAP);
         await expect(anna.getByTestId('map-sound-waves')).toHaveCount(1, { timeout: 15_000 });
         await expect(anna.getByTestId('map-sound')).toHaveAttribute('data-sound-label', 'Wasserfall');
         await expect(anna.getByTestId('soundboard')).toHaveCount(0);

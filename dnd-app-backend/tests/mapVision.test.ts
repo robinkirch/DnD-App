@@ -4,7 +4,7 @@ import { doorSamples, normalizeMapVision, pointInPolygon, sightPolygon, sightRan
 import { fakeDb } from './fakeDb';
 
 vi.mock('../src/services/images', () => ({ storage: { read: vi.fn(), put: vi.fn() }, removeImage: vi.fn() }));
-const { applyFogLayers, dimPng, exploreFog, fogView, loadFog, playerFogPng } = await import('../src/services/mapFog');
+const { applyFogLayers, dimPng, exploreFog, flushFog, fogVersionOf, fogView, loadFog, playerFogPng } = await import('../src/services/mapFog');
 const { clearDragPositions, mapSight, setDragPosition } = await import('../src/services/mapVision');
 
 const wall = (kind: MapWall['kind'], extra: Partial<MapWall> = {}): MapWall => ({ id: 'w', kind, a: [0.6, 0.3], b: [0.6, 0.7], ...extra });
@@ -53,6 +53,7 @@ async function fogRow() {
             Object.assign(row, { mask: p[0], version: p[1], explored: p[2], locked: p[3] });
             return { affectedRows: 1 };
         }],
+        [/UPDATE MapFog SET explored = \?, version = \?/, (p: unknown[]) => { Object.assign(row, { explored: p[0], version: p[1] }); return { affectedRows: 1 }; }],
     ]);
     return { db, row };
 }
@@ -97,6 +98,9 @@ describe('Nebel-Ebenen', () => {
         const first = await exploreFog(db as any, 'm1', [square]);
         expect(first?.version).toBe(2);
         expect(await exploreFog(db as any, 'm1', [square])).toBeNull();
+        // Gilt sofort, gespeichert wird kurz danach bzw. auf Wunsch
+        expect([row.version, fogVersionOf('m1', row.version as number)]).toEqual([1, 2]);
+        await flushFog('m1');
         expect(row.version).toBe(2);
         const { alpha } = await alphaOfState(db);
         const view = fogView(alpha);

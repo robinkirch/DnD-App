@@ -16,6 +16,8 @@ export interface ImageStorage {
     read(key: string, size: ImageSize): Promise<Buffer | null>;
     copy(fromKey: string, toKey: string): Promise<void>;
     remove(key: string): Promise<void>;
+    /** Belegte Bytes (beide Varianten); 0, wenn die Dateien fehlen. */
+    size(key: string): Promise<number>;
 }
 
 /** Erlaubte Schlüssel: Kleinbuchstaben/Ziffern/`_`/`-` in Segmenten, getrennt durch `/` – kein `..`, keine Laufwerke. */
@@ -29,6 +31,17 @@ export function assertValidKey(key: string): void {
 export const keySegment = (value: string) => value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || '_';
 
 const suffix = (size: ImageSize) => (size === 'thumb' ? '.thumb.webp' : '.webp');
+
+/**
+ * Zusätzliche Dateien einer Karte neben den beiden Varianten: hochgeladenes Original und Ordner mit Kacheln (services/mapTiles.ts);
+ * `webp` = die große Variante selbst.
+ */
+export function mapFilePath(key: string, part: 'orig' | 'tiles' | 'webp', root: string = config.uploadDir): string {
+    assertValidKey(key);
+    const file = path.resolve(root, `${key}.${part}`);
+    if (!file.startsWith(path.resolve(root) + path.sep)) throw new Error(`Image key escapes upload dir: ${key}`);
+    return file;
+}
 
 export class LocalImageStorage implements ImageStorage {
     constructor(private readonly root: string) {}
@@ -57,6 +70,18 @@ export class LocalImageStorage implements ImageStorage {
         }
     }
 
+    async size(key: string): Promise<number> {
+        const sizes = await Promise.all((['full', 'thumb'] as const).map(async size => {
+            try {
+                return (await fs.stat(this.pathOf(key, size))).size;
+            } catch (error: any) {
+                if (error?.code === 'ENOENT') return 0;
+                throw error;
+            }
+        }));
+        return sizes[0] + sizes[1];
+    }
+
     async copy(fromKey: string, toKey: string): Promise<void> {
         const target = this.pathOf(toKey, 'full');
         await fs.mkdir(path.dirname(target), { recursive: true });
@@ -67,6 +92,7 @@ export class LocalImageStorage implements ImageStorage {
         for (const size of ['full', 'thumb'] as const) {
             await fs.rm(this.pathOf(key, size), { force: true });
         }
+        for (const part of ['orig', 'tiles'] as const) await fs.rm(mapFilePath(key, part, this.root), { recursive: true, force: true });
     }
 }
 

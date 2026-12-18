@@ -64,7 +64,8 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
     const isDm = isCampaignDm(campaign, username);
 
     const data = useInventoryData({ campaign, username, hasOwnInventory, playerInventoryAccess });
-    const actions = useInventoryActions({ campaignId: campaign.id, username, otherInventories: data.otherInventories });
+    const actions = useInventoryActions({ campaignId: campaign.id, username, otherInventories: data.otherInventories,
+        nameOf: name => campaign.invitedUsernames.find(p => p.username === name)?.characterName || undefined });
     useTourPage('inventory', { isDm, ready: view === 'inventory' });
 
     const [dialog, setDialog] = useState<DialogState>(null);
@@ -232,7 +233,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                             // Spielerinventar (DM-Ansicht): Charakterbild und -name dieser Kampagne
                             const player = inv.type === 'player' ? campaign.invitedUsernames.find(p => p.username === inv.name) : undefined;
                             return (
-                                <TabsTrigger key={inv.name} className="cr-tab" value={inv.name} title={player?.characterName ? `${player.characterName} (${inv.name})` : inv.name}>
+                                <TabsTrigger key={inv.name} className="cr-tab" value={inv.name} title={player?.characterName || inv.name}>
                                     {player ? (
                                         <Avatar className="w-5 h-5 mr-2">
                                             <AvatarImage src={thumbnailUrl(player.characterImage || player.avatar) || undefined} alt={player.characterName || inv.name} />
@@ -296,7 +297,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                     // Spielerinventar (DM-Ansicht): Hauptinventar des Spielers, kein Gruppeninventar
                                     ? { kind: 'add', inventoryName: null, owner: inv.name, slotNumber: slot, preset: 'normal' }
                                     : { kind: 'add', inventoryName: inv.name, slotNumber: slot, preset: 'normal' })}
-                                campaignPlayers={[...(isDm ? [] : [user!]), ...otherPlayers]}
+                                campaignPlayers={[...(isDm ? [] : [campaign.invitedUsernames.find(p => p.username === user!.username) ?? user!]), ...otherPlayers]}
                                 currentInventory={inv.name}
                                 hasDraggableItems
                                 ammo={inv.type === 'player' ? ammoFor(inv.ammo, inv.name) : undefined}

@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import { useLiveInterval } from './live/live-context';
 import {
     fetchDamageTypes, getAllQuestBoards, getCampaignById, getCampaignGrimoire, getCampaignsForUser, getFullSessions,
-    getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
+    getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getStorageStats, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
     getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getCombat, getCreature, getCreaturePackage, getCreaturePackages, getCreatures, getPackageCreature, getSounds,
@@ -58,6 +58,7 @@ export const queryKeys = {
     creaturePackage: (key: string) => ['creature-packages', key] as const,
     packageCreature: (key: string, creatureKey: string) => ['creature-packages', key, creatureKey] as const,
     itemPackages: ['item-packages'] as const,
+    storageStats: ['storage-stats'] as const,
     itemPackage: (key: string) => ['item-packages', key] as const,
 
     maps: (campaignId: string) => ['campaign', campaignId, 'maps'] as const,
@@ -181,6 +182,10 @@ export const useGrimoire = (grimoireId: string | null | undefined, enabled = tru
     useQuery({ queryKey: queryKeys.grimoire(grimoireId ?? ''), queryFn: () => getGrimoireById(grimoireId!), enabled: enabled && !!grimoireId });
 
 /** Mitgelieferte Item-Pakete (ändern sich nur mit einem Backend-Update). */
+/** Speicherstatistik des DMs; beim Öffnen der Seite immer frisch (der Server misst bei jedem Abruf). */
+export const useStorageStats = () =>
+    useQuery({ queryKey: queryKeys.storageStats, queryFn: getStorageStats, staleTime: 30_000, refetchOnMount: 'always' });
+
 export const useItemPackages = (enabled = true) =>
     useQuery({ queryKey: queryKeys.itemPackages, queryFn: getItemPackages, enabled, staleTime: Infinity });
 

@@ -382,3 +382,7 @@ Nach jedem Paket: Typecheck, `npm test`, E2E Chromium, `dev:seed`, Changelogs, R
 3. **Flüssiges Ziehen:** gewünscht – Spieler sehen Markierungen beim Ziehen wandern (Paket D).
 4. **Konflikt beim Bearbeiten:** **Auswahl-Dialog** „Seit dem letzten Laden gab es Änderungen“ statt still den eigenen Wert zu nehmen.
 5. **Alte Präsenz-API:** entfernen, sobald sie nicht mehr gebraucht wird.
+
+## Ausnahme: Nebel wird mitgeschickt (2026-12-18, Backend 3.54.0)
+
+Beim Ziehen einer Figur ist ein Abruf je Schritt zu langsam. Deshalb enthält `transient` mit `kind: map-fog` den fertig gerechneten Nebel, je Empfänger nach seiner Sicht, und nur für Verbindungen, die die Karte offen haben. Das folgende Signal `mapFog` nennt in `id` den Stand (`<Version>:<sightKey>`); wer ihn nicht hat, holt ihn über die API. Alles andere bleibt bei Signalen ohne Inhalte.

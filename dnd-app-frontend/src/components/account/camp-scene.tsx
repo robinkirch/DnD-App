@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { Backpack, Dices, Hammer, Map as MapIcon, Shield, type LucideIcon } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { BagPreview, CraftPreview, DicePreview, GearPreview, MapPreview } from './camp-previews';
 import { CAMP_SCENE_MARKUP } from './camp-scene-markup';
 
 const SCENE = { width: 1440, height: 900 };
-/** Größe der Infokarte ab 900 px (siehe camp-scene.css). */
+/** Infokarte ab 900 px (siehe camp-scene.css): feste Breite, die Höhe folgt dem Text (`height` nur bis zum Messen). */
 const CARD = { width: 264, height: 236, gap: 30, margin: 12 };
 
 interface Spot {
@@ -29,10 +29,13 @@ const SPOTS: Spot[] = [
 
 /** Abenteurerlager im Morgenrot. Symbole an den Figuren öffnen beim Zeigen, Antippen oder per Tastatur eine Infokarte zum passenden Bereich der App. */
 export default function CampScene() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const root = useRef<HTMLDivElement>(null);
     const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-    const [active, setActive] = useState<{ id: string; x: number; y: number } | null>(null);
+    const [active, setActive] = useState<{ id: string; centerX: number; centerY: number; limit: number } | null>(null);
+    const card = useRef<HTMLDivElement>(null);
+    const [cardHeight, setCardHeight] = useState(CARD.height);
+    useLayoutEffect(() => { if (active && card.current) setCardHeight(card.current.offsetHeight); }, [active, language]);
 
     const texts: Record<string, { title: string; text: string }> = {
         craft: { title: t('Workbench'), text: t('Make potions, weapons and more from your ingredients. The workbench shows what you can craft right now.') },
@@ -47,18 +50,21 @@ export default function CampScene() {
         const box = root.current?.getBoundingClientRect();
         const marker = button.querySelector('.camp-marker')?.getBoundingClientRect();
         if (!box || !marker) return;
-        // Über das Symbol, damit die Figur sichtbar bleibt; ohne Platz nach oben daneben. Ab zwei Dritteln der Breite liegt die Login-Karte.
-        const centerX = marker.left + marker.width / 2 - box.left;
-        const limit = window.innerWidth >= 1180 ? box.width * 2 / 3 : box.width;
-        const centerY = marker.top + marker.height / 2 - box.top;
-        const above = centerY - CARD.gap - CARD.height;
+        // Ab zwei Dritteln der Breite liegt die Login-Karte
+        setActive({
+            id, centerX: marker.left + marker.width / 2 - box.left, centerY: marker.top + marker.height / 2 - box.top,
+            limit: window.innerWidth >= 1180 ? box.width * 2 / 3 : box.width,
+        });
+    };
+    /** Über dem Symbol, damit die Figur sichtbar bleibt; ohne Platz nach oben daneben. */
+    const place = ({ centerX, centerY, limit }: { centerX: number; centerY: number; limit: number }) => {
+        const above = centerY - CARD.gap - cardHeight;
         const right = centerX + CARD.gap;
         const x = above >= CARD.margin ? centerX - CARD.width / 2 : right + CARD.width <= limit ? right : centerX - CARD.gap - CARD.width;
-        setActive({
-            id,
+        return {
             x: Math.max(CARD.margin, Math.min(x, limit - CARD.width - CARD.margin)),
             y: Math.max(CARD.margin, above),
-        });
+        };
     };
     const closeSoon = () => {
         clearTimeout(closeTimer.current);
@@ -78,6 +84,7 @@ export default function CampScene() {
         };
     }, [active]);
 
+    const position = active ? place(active) : null;
     const current = SPOTS.find(spot => spot.id === active?.id);
     return (
         <div ref={root} className="camp-view" data-testid="camp-scene">
@@ -106,18 +113,19 @@ export default function CampScene() {
                     </button>
                 ))}
             </div>
-            {active && current && (
+            {active && current && position && (
                 <div
                     key={active.id}
+                    ref={card}
                     id="camp-card"
                     role="tooltip"
                     className="camp-card"
                     data-testid="camp-card"
                     data-low={current.marker[1] > 600}
-                    style={{ '--x': `${active.x}px`, '--y': `${active.y}px` } as CSSProperties}
+                    style={{ '--x': `${position.x}px`, '--y': `${position.y}px` } as CSSProperties}
                 >
                     <div className="camp-preview" aria-hidden="true"><current.Preview /></div>
-                    <div>
+                    <div className="min-w-0 break-words">
                         <p className="font-headline text-lg font-bold leading-tight text-primary">{texts[active.id].title}</p>
                         <p className="mt-1 text-sm leading-snug">{texts[active.id].text}</p>
                     </div>

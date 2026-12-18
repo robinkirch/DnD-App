@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { CircleHelp, Hand, Loader2, Magnet, Minus, MousePointer2, Plus, Redo2, Ruler, RotateCcw, Spline, Square, Trash2, Undo2, Waypoints, Grid3x3 } from 'lucide-react';
+import { CircleHelp, Hand, Loader2, Magnet, Map as MapIcon, Minus, MousePointer2, Plus, Redo2, Ruler, Spline, Square, Trash2, Undo2, Waypoints, Grid3x3 } from 'lucide-react';
 import {
     DEFAULT_GRID_COLOR, EMPTY_MAP_SCENE, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_WALL_KINDS, MAX_MAP_WALLS, defaultWallHeight,
     type MapDoorState, type MapGrid, type MapScale, type MapScene, type MapUnit, type MapWall, type MapWallKind,
@@ -21,6 +21,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { TileLayer } from '../tile-layer';
 import { GridLayer } from '../grid-layer';
 import {
     controlThrough, dist, distToWall, endsAt, gridPx, insertOpening, newWallId, pxToUnits, roomWalls, same, snapAngle, snapPoint, toNorm, toNormLoose, toPx,
@@ -106,7 +107,8 @@ export function MapEditor({ campaignId, map, open, onOpenChange, onStampSize }: 
 
     // ---------------------------------------------------------------- Ansicht (Zoom/Verschieben)
     const viewport = useRef<HTMLDivElement>(null);
-    const [aspect, setAspect] = useState(1.5);
+    const [imageAspect, setAspect] = useState(1.5);
+    const aspect = map?.tiles ? map.tiles.width / map.tiles.height : imageAspect;
     const [size, setSize] = useState({ w: 0, h: 0 });
     const [view, setView] = useState({ x: 0, y: 0, z: 1 });
     useEffect(() => {
@@ -125,14 +127,15 @@ export function MapEditor({ campaignId, map, open, onOpenChange, onStampSize }: 
     }, [size.w, size.h, aspect]);
     const home = useCallback(() => setView({ z: 1, x: (size.w - world.w) / 2, y: (size.h - world.h) / 2 }), [size.w, size.h, world.w, world.h]);
     useEffect(() => { home(); }, [home]);
+    const maxZoom = map?.tiles && world.w ? Math.max(MAX_ZOOM, map.tiles.width * 2 / world.w) : MAX_ZOOM;
     const zoomAt = useCallback((factor: number, px?: number, py?: number) => {
         setView(v => {
-            const z = Math.min(MAX_ZOOM, Math.max(0.5, v.z * factor));
+            const z = Math.min(maxZoom, Math.max(0.5, v.z * factor));
             const cx = px ?? size.w / 2;
             const cy = py ?? size.h / 2;
             return { z, x: cx - (cx - v.x) * (z / v.z), y: cy - (cy - v.y) * (z / v.z) };
         });
-    }, [size.w, size.h]);
+    }, [size.w, size.h, maxZoom]);
     useEffect(() => {
         const el = viewport.current;
         if (!el) return;
@@ -525,10 +528,11 @@ export function MapEditor({ campaignId, map, open, onOpenChange, onStampSize }: 
                             {!loaded && <div className="absolute inset-0 flex items-center justify-center text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>}
                             {map?.image && (
                                 <div className="absolute left-0 top-0 origin-top-left" style={{ width: world.w, height: world.h, transform: `translate(${view.x}px, ${view.y}px) scale(${z})` }}>
+                                    {map.tiles && world.w > 0 && <TileLayer tiles={map.tiles} fog={null} view={view} world={world} size={size} />}
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={map.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full"
+                                    {!map.tiles && <img src={map.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full"
                                         onLoad={e => { const img = e.currentTarget; if (img.naturalWidth && img.naturalHeight) setAspect(img.naturalWidth / img.naturalHeight); }}
-                                        onError={handleImageError} />
+                                        onError={handleImageError} />}
                                     <GridLayer scale={scale} grid={grid} width={world.w} height={world.h} zoom={z} force />
                                     {world.w > 0 && (
                                         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={world.w} height={world.h} viewBox={`0 0 ${world.w} ${world.h}`} style={{ zIndex: 2 }} data-testid="editor-walls">
@@ -567,7 +571,7 @@ export function MapEditor({ campaignId, map, open, onOpenChange, onStampSize }: 
                             <div className="absolute right-2 top-2 z-10 flex flex-col gap-1" data-editor-control>
                                 <Button size="icon" variant="secondary" className="h-9 w-9" aria-label={t('Zoom in')} title={t('Zoom in')} onClick={() => zoomAt(1.4)}><Plus className="h-4 w-4" /></Button>
                                 <Button size="icon" variant="secondary" className="h-9 w-9" aria-label={t('Zoom out')} title={t('Zoom out')} onClick={() => zoomAt(1 / 1.4)}><Minus className="h-4 w-4" /></Button>
-                                <Button size="icon" variant="secondary" className="h-9 w-9" aria-label={t('Show whole map')} title={t('Show whole map')} onClick={home}><RotateCcw className="h-4 w-4" /></Button>
+                                <Button size="icon" variant="secondary" className="h-9 w-9" aria-label={t('Show whole map')} title={t('Show whole map')} onClick={home}><MapIcon className="h-4 w-4" /></Button>
                             </div>
                             <p className="pointer-events-none absolute bottom-2 left-2 z-10 max-w-[70%] rounded bg-black/60 px-2 py-1 text-xs text-white" data-testid="editor-hint">
                                 {t(HINTS[tool])}

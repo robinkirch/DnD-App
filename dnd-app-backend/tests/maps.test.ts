@@ -76,7 +76,7 @@ beforeEach(() => {
         [/UPDATE MapFog SET mask = \?, version = \?/, (p: unknown[]) => { fog = { ...fog!, mask: String(p[0]), version: Number(p[1]), explored: p[2] as string | null, locked: p[3] as string | null }; return { affectedRows: 1 }; }],
         [/UPDATE MapFog SET renderedKey = \?/, (p: unknown[]) => { fog = { ...fog!, renderedKey: String(p[0]), renderedFor: String(p[1]) }; return { affectedRows: 1 }; }],
         [/INSERT IGNORE INTO MapFog/, (p: unknown[]) => { fog = { mask: String(p[1]), version: 1 }; return { affectedRows: 1 }; }],
-        [/SELECT COUNT\(\*\) AS n, COALESCE\(MAX\(sortOrder\), -1\) AS maxOrder FROM Maps/, [{ n: 2, maxOrder: 1 }]],
+        [/SELECT COALESCE\(MAX\(sortOrder\), -1\) AS maxOrder FROM Maps/, [{ maxOrder: 59 }]],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \? AND id IN/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && p.slice(2).includes(k.id))],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \?/, (p: unknown[]) => MARKERS.filter(k => k.mapId === p[0] && (p[2] === undefined || k.id === p[2]))],
         [/SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightX, sightY, sightFacing, sightOff FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
@@ -156,7 +156,7 @@ describe('Karten', () => {
         const insert = grimoire.callsMatching(/INSERT INTO Maps/)[0];
         expect(insert.params[2]).toBe('Weltkarte');
         expect(String(insert.params[3])).toMatch(/^grimoires\/g1\/maps\/[0-9a-f]+-[0-9a-f]{16}$/);
-        expect(insert.params[5]).toBe(2); // ans Ende
+        expect(insert.params[5]).toBe(60); // ans Ende, keine Höchstzahl je Kampagne
         expect(insert.params[7]).toBeNull(); // feste Stempelgröße
     });
 
@@ -492,7 +492,7 @@ describe('Zeichnungen', () => {
         const res = await request(app).post('/api/campaigns/c1/maps/m1/strokes').set('Authorization', tokenFor('player'))
             .send({ color: '#3F7D3A', width: 'thick', points: [0.123456, 0.5, 0.2, 0.654321] });
         expect(res.status).toBe(201);
-        expect(res.body).toMatchObject({ color: '#3f7d3a', width: 'thick', points: [0.1235, 0.5, 0.2, 0.6543], mine: true });
+        expect(res.body).toMatchObject({ color: '#3f7d3a', width: 0.01, points: [0.1235, 0.5, 0.2, 0.6543], mine: true });
         expect(grimoire.callsMatching(/INSERT INTO Logs/)).toHaveLength(0);
 
         const bad = [

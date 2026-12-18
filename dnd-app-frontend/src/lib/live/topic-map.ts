@@ -10,8 +10,8 @@ export interface LiveTarget { key: QueryKey; exact?: boolean }
 
 export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' | 'scope'>): LiveTarget[] {
     const id = campaignId;
-    const maps = (sub: 'markers' | 'strokes') => (signal.scope
-        ? [{ key: sub === 'markers' ? queryKeys.mapMarkers(id, signal.scope) : queryKeys.mapStrokes(id, signal.scope) }]
+    const maps = (sub: 'markers' | 'strokes' | 'doors') => (signal.scope
+        ? [{ key: (sub === 'markers' ? queryKeys.mapMarkers : sub === 'strokes' ? queryKeys.mapStrokes : queryKeys.mapDoors)(id, signal.scope) }]
         : [{ key: [...queryKeys.maps(id), sub] }]);
     // Der Kampf hängt an Figuren, Nebel/Sicht und Bögen (Name, Bild, „Unbekannt“, Trefferpunkte) → dort mitladen
     const combat: LiveTarget = { key: queryKeys.combat(id) };
@@ -30,12 +30,14 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
         questboards: [{ key: queryKeys.questboards(id) }],
         sessions: [{ key: queryKeys.sessions(id) }],
         log: [{ key: queryKeys.sessions(id) }],
-        // Türen hängen an der Szene (Karteneditor, Tür bedient) → mit der Kartenliste neu laden
+        // Nur wenn sich an den Karten selbst etwas ändert (neu, umbenannt, verborgen, Karteneditor …); Türen hängen an der Szene
         maps: [{ key: queryKeys.maps(id), exact: true }, { key: [...queryKeys.maps(id), 'doors'] }, combat],
         mapMarkers: [...maps('markers'), combat],
         mapStrokes: maps('strokes'),
-        // Der Server filtert Markierungen und Zeichnungen der Spieler nach dem Nebel → mitladen
-        mapFog: [{ key: queryKeys.maps(id), exact: true }, ...maps('markers'), ...maps('strokes'), { key: [...queryKeys.maps(id), 'doors'] }, combat],
+        mapDoors: maps('doors'),
+        // Der Nebel selbst kommt über die Live-Verbindung (player-fog.tsx, map-fog.tsx). Verschwindet oder erscheint durch ihn etwas,
+        // meldet der Server `mapMarkers`, `mapStrokes` bzw. `mapDoors`
+        mapFog: [],
         presence: [{ key: queryKeys.presence(id) }],
         spells: [{ key: queryKeys.spells(id) }],
         sounds: [{ key: queryKeys.sounds(id) }],

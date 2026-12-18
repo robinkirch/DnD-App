@@ -529,7 +529,7 @@ export function AddAdminInventoryItemDialog({ isOpen, onOpenChange, onSave, grim
                     <SelectContent className="bg-popover border-input">
                       {users.map((user: any) => (
                         <SelectItem key={user.username} value={user.username}>
-                          {user.username}
+                          {user.characterName || user.username}
                         </SelectItem>
                       ))}
                     </SelectContent>

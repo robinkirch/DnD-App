@@ -58,7 +58,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
                 <div className="flex items-center space-x-2 font-semibold">
                     {isOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                     <KeyRound className="h-4 w-4 text-primary" />
-                    <span>{displayName && displayName !== username ? `${displayName} (${username})` : username}</span>
+                    <span title={username}>{displayName || username}</span>
                 </div>
             </CollapsibleTrigger>
 

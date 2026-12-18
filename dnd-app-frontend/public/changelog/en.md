@@ -5,6 +5,27 @@
   Keep the same versions as de.md.
 -->
 
+## 1.87.0 – 2026-12-18
+
+### New
+- **Map list with folders:** One button shows the open map and unfolds all maps: one folder per questboard and one for maps without a questboard, plus a search. Closed folders also show who is there right now. There is no longer a maximum number of maps.
+- **Line width as a slider:** When drawing on maps you set the thickness freely and see a sample right away.
+- **Maps in their original size:** New maps are no longer shrunk. You can zoom in much further and read even small labels, and so can players under fog of war. Older maps need to be uploaded once more to get the full sharpness.
+- **Statistics for DMs:** In the menu at your name you can see how much storage your campaigns use: in total, by type (maps, sounds, images) and per campaign, plus every single map and the largest files. The page looks like the tavern on the start page, light or dark.
+
+### Improved
+- **Smoother exploring:** While you drag your token, the fog clears much more often and fades softly instead of jumping. Short connection hiccups no longer interrupt the sight.
+- **Faster exploring:** When a token uncovers new places, they appear much faster, even on very large maps. Only what you are looking at is loaded.
+- **Symbols on the map match the token size:** Doors, speakers, the view arrow and the small pictures on selected tokens now grow and shrink with the tokens instead of covering them.
+- **Character name instead of username:** If you have a character name in the campaign, only that name is shown.
+- **Workbench:** "Almost" only shows recipes where at least half of the ingredients are there and just one is missing.
+- **Show whole map:** The button on the map now has a map symbol.
+
+### Fixed
+- **Setting the stamp size:** The border of the sample token now scales along and no longer covers small tokens.
+- **Volume at the map table:** The label could not be read in the light design. Instead of the checkbox there is now a "Turn sound off" button.
+- **Sign-in page:** The info cards adapt to the length of the text, so it no longer runs out of the box.
+
 ## 1.81.0 – 2026-12-17
 
 ### New

@@ -16,7 +16,7 @@ import {
     createSoundEmitter, deleteSound, deleteSoundEmitter, playSound, stopSounds, updateSound, updateSoundEmitter, uploadSound, type SoundEmitterInput,
 } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
-import { MAP_LAYER, type MapOverlayView } from '@/components/map/map-canvas';
+import { MAP_LAYER, SYMBOL_HIT, type MapOverlayView } from '@/components/map/map-canvas';
 import { useSound, useSoundListener } from './sound-provider';
 
 /**
@@ -24,9 +24,6 @@ import { useSound, useSoundListener } from './sound-provider';
  * - Quellen zeigt die Karte als Lautsprecher-Symbol; laufende senden Schallwellen bis zu ihrer Reichweite aus.
  * - Spieler sehen nur laufende Quellen (filtert der Server), der DM alle, mit Reichweite und Steuerung.
  */
-
-/** Größe des Symbols am Bildschirm (px), unabhängig vom Zoom. */
-const ICON_PX = 34;
 
 /** Nach einer Änderung den Stand direkt übernehmen (die Antwort enthält alles). */
 function useApplySoundState(campaignId: string) {
@@ -143,12 +140,12 @@ export function SoundEmitterLayer({ view, mapId, isDm, selectedId, onSelect, onM
                                 onPointerDown={e => down(e, emitter)}
                                 onKeyDown={e => { if (isDm && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(emitter.id); } }}
                                 tabIndex={isDm ? 0 : -1}
-                                className={cn('tk-sound-icon pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2', emitter.playing && 'is-playing', selected && 'is-selected', isDm ? 'cursor-grab' : 'cursor-default')}
-                                style={{ width: ICON_PX, height: ICON_PX }} data-testid="map-sound-icon">
+                                className={cn('tk-sound-icon pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2', SYMBOL_HIT, emitter.playing && 'is-playing', selected && 'is-selected', isDm ? 'cursor-grab' : 'cursor-default')}
+                                style={{ width: view.symbolPx, height: view.symbolPx, borderWidth: Math.max(1, Math.min(2, view.symbolPx * 0.06)) }} data-testid="map-sound-icon">
                                 <Volume2 className="h-[55%] w-[55%]" />
                             </button>
-                            {emitter.label && (
-                                <span className="pointer-events-none absolute left-0 top-[20px] -translate-x-1/2 whitespace-nowrap rounded bg-[#10202b]/85 px-1.5 text-xs font-semibold text-[#d9f2ff]">{emitter.label}</span>
+                            {emitter.label && view.labelPx >= 7 && (
+                                <span className="pointer-events-none absolute left-0 -translate-x-1/2 whitespace-nowrap rounded bg-[#10202b]/85 px-[.5em] font-semibold leading-[1.35] text-[#d9f2ff]" style={{ top: view.symbolPx / 2 + 3, fontSize: view.labelPx }}>{emitter.label}</span>
                             )}
                         </div>
                     </div>
@@ -352,7 +349,7 @@ export function Soundboard({ campaignId, mapId, onPlaceStart }: {
                                 <li key={s.id} className="flex items-center gap-1 rounded-md border px-1 py-0.5" data-testid="soundboard-sound" data-sound-name={s.name}>
                                     <button type="button" title={t('Drag onto the map')} aria-label={t('Drag onto the map')} data-testid="soundboard-drag"
                                         className="flex h-7 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground"
-                                        onPointerDown={e => onPlaceStart(e, size => <span className="tk-sound-icon is-playing" style={{ width: Math.max(28, size * 0.8), height: Math.max(28, size * 0.8) }}><Volume2 className="h-[55%] w-[55%]" /></span>, point => void place(s.id, point))}>
+                                        onPointerDown={e => onPlaceStart(e, size => <span className="tk-sound-icon is-playing" style={{ width: size * 0.85, height: size * 0.85 }}><Volume2 className="h-[55%] w-[55%]" /></span>, point => void place(s.id, point))}>
                                         <GripVertical className="h-4 w-4" />
                                     </button>
                                     <span className="min-w-0 flex-1 truncate text-sm" title={s.name}>{s.name}</span>

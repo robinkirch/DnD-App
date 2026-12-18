@@ -42,10 +42,10 @@ export function CampaignPlayers({ campaign }: { campaign: Campaign }) {
                 {players.length === 0 ? <p className="text-sm text-muted-foreground">{t('No players have joined yet.')}</p> : (
                     <ul className="divide-y rounded-lg border">
                         {players.map(({ username, characterName }) => {
-                            const name = characterName ? `${characterName} (${username})` : username;
+                            const name = characterName || username;
                             return (
                                 <li key={username} className="flex items-center justify-between gap-2 p-3" data-testid="campaign-player" data-username={username}>
-                                    <span className="min-w-0 truncate font-medium">{name}</span>
+                                    <span className="min-w-0 truncate font-medium" title={username}>{name}</span>
                                     <Button type="button" variant="outline" size="sm" onClick={() => askRemove(username, name)} aria-label={`${t('Remove')}: ${name}`}>
                                         <UserMinus className="mr-2 h-4 w-4" />{t('Remove')}
                                     </Button>

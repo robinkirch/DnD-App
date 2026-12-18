@@ -1,4 +1,4 @@
-import { MAP_CONE_DEG, MAP_STROKE_WIDTHS, MAX_STROKE_POINTS, mapDistance, type MapScale, type MapShape, type MapStrokeWidth } from '@tavern/shared';
+import { MAP_CONE_DEG, MAX_STROKE_POINTS, mapDistance, type MapScale, type MapShape } from '@tavern/shared';
 
 /**
  * Hilfsfunktionen für Zeichnungen auf Karten. Punkte sind flache Listen [x1, y1, x2, y2, …] relativ zur Karte (0–1);
@@ -8,7 +8,7 @@ import { MAP_CONE_DEG, MAP_STROKE_WIDTHS, MAX_STROKE_POINTS, mapDistance, type M
 /** `fog…`: Kriegsnebel-Pinsel (nur DM); `shape…`: Flächen (Wirkungsbereiche) einzeichnen. */
 export type MapTool = 'move' | 'select' | 'pen' | 'eraser' | 'measure' | 'fogCover' | 'fogReveal' | 'fogExplore' | 'fogLock' | 'shapeCone' | 'shapeCircle' | 'shapeTriangle' | 'shapeLine';
 /** `breadth`: Breite des Streifens bei der Linie (Anteil der Kartenbreite). */
-export interface PenSettings { color: string; width: MapStrokeWidth; breadth: number }
+export interface PenSettings { color: string; /** Strichstärke als Anteil der Kartenbreite. */ width: number; breadth: number }
 
 export const SHAPE_TOOLS = { shapeCone: 'cone', shapeCircle: 'circle', shapeTriangle: 'triangle', shapeLine: 'line' } as const satisfies Record<string, MapShape>;
 export const shapeOfTool = (tool: MapTool): MapShape | null => (tool in SHAPE_TOOLS ? SHAPE_TOOLS[tool as keyof typeof SHAPE_TOOLS] : null);
@@ -64,8 +64,7 @@ export function shapeSize(shape: MapShape, points: number[], breadth: number | n
 }
 
 /** Strichstärke in Pixeln der Karte (bei Zoom 1). */
-export const strokePx = (width: string, mapWidth: number) =>
-    (MAP_STROKE_WIDTHS[width as MapStrokeWidth] ?? MAP_STROKE_WIDTHS.medium) * mapWidth;
+export const strokePx = (width: number, mapWidth: number) => width * mapWidth;
 
 /** SVG-Pfad mit geglätteten Kurven (Mittelpunkte als Stützstellen). */
 export function strokePath(points: number[], w: number, h: number): string {
@@ -138,7 +137,7 @@ export function simplifyStroke(points: number[], w: number, h: number, epsilon: 
 export interface StrokeBox { id: string; minX: number; minY: number; maxX: number; maxY: number; points: number[]; half: number }
 
 /** Begrenzungsrahmen in Pixeln der Karte (für schnelle Treffer-Prüfung beim Radieren). */
-export function strokeBox(id: string, points: number[], width: string, w: number, h: number): StrokeBox {
+export function strokeBox(id: string, points: number[], width: number, w: number, h: number): StrokeBox {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < points.length; i += 2) {
         const x = points[i] * w;

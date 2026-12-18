@@ -74,7 +74,6 @@ export type MapMarkerVisibility = (typeof MAP_MARKER_VISIBILITY)[number];
 export const MAP_REF_TYPES = ['recipe', 'monster', 'note', 'quest', 'user', 'questboard', 'creature'] as const;
 export type MapRefType = (typeof MAP_REF_TYPES)[number];
 
-export const MAX_MAPS_PER_CAMPAIGN = 50;
 /** Höchstzahl verknüpfter Questbretter je Karte. */
 export const MAX_QUESTBOARDS_PER_MAP = 50;
 export const MAX_MARKERS_PER_MAP = 300;
@@ -84,10 +83,18 @@ export const MAP_MARKER_LABEL_MAX = 60;
 export const MAP_MARKER_COLORS = ['#8a1c2b', '#2f6fb8', '#3f7d3a', '#c88a1c', '#5b3a8c', '#2b1d12'] as const;
 export const DEFAULT_MARKER_COLOR = '#8a1c2b';
 
-/** Strichstärken: Anteil an der Kartenbreite (wächst beim Zoomen mit, wie auf Papier). */
+/** Strichstärke: Anteil an der Kartenbreite, stufenlos (wächst beim Zoomen mit, wie auf Papier). */
+export const MAP_STROKE_WIDTH_MIN = 0.001;
+export const MAP_STROKE_WIDTH_MAX = 0.04;
+export const DEFAULT_STROKE_WIDTH = 0.005;
+/** Frühere feste Stärken; stehen noch in älteren Zeichnungen. */
 export const MAP_STROKE_WIDTHS = { thin: 0.0025, medium: 0.005, thick: 0.01 } as const;
-export type MapStrokeWidth = keyof typeof MAP_STROKE_WIDTHS;
-export const MAP_STROKE_WIDTH_KEYS = Object.keys(MAP_STROKE_WIDTHS) as MapStrokeWidth[];
+/** Gespeicherte oder gesendete Stärke (Zahl, Zahl als Text oder frühere Stufe) als Anteil der Kartenbreite. */
+export function strokeWidthOf(value: unknown): number {
+    const known = typeof value === 'string' ? (MAP_STROKE_WIDTHS as Record<string, number>)[value] : undefined;
+    const width = known ?? Number(value);
+    return Number.isFinite(width) && width > 0 ? Math.min(MAP_STROKE_WIDTH_MAX, Math.max(MAP_STROKE_WIDTH_MIN, width)) : DEFAULT_STROKE_WIDTH;
+}
 /** Stiftfarben zur Auswahl (frei wählbar ist jede #RRGGBB-Farbe). */
 export const MAP_STROKE_COLORS = ['#8a1c2b', '#2f6fb8', '#3f7d3a', '#c88a1c', '#5b3a8c', '#2b1d12', '#f4e8cb'] as const;
 export const DEFAULT_STROKE_COLOR = '#8a1c2b';
@@ -161,7 +168,7 @@ export const DOOR_REACH_FALLBACK = 0.06;
  * nicht schneller als `SIGHT_DRAG_MAX_SPEED_M` (Meter je Sekunde; ohne Maßstab `SIGHT_DRAG_MAX_SPEED_FALLBACK` Kartenbreiten je Sekunde)
  * gezogen wird. Schneller: die Figur bewegt sich, die Sicht bleibt stehen (kein Aufdecken im Vorbeiwischen). Loslassen rechnet immer.
  */
-export const SIGHT_DRAG_INTERVAL_MS = 350;
+export const SIGHT_DRAG_INTERVAL_MS = 80;
 export const SIGHT_DRAG_MAX_SPEED_M = 12;
 export const SIGHT_DRAG_MAX_SPEED_FALLBACK = 0.2;
 

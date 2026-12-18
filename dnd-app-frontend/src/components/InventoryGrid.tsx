@@ -281,7 +281,7 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
               <InventoryDropZone
                 key={`player-${p.username}`}
                 id={`target-player-${p.username}`}
-                label={t('Give to {{name}}', { name: p.username })}
+                label={t('Give to {{name}}', { name: p.characterName || p.username })}
                 icon={UserIcon}
               />
             ))}
@@ -505,7 +505,7 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
               <ContextMenuSubTrigger className="focus:bg-accent">{t('Send to Player')}</ContextMenuSubTrigger>
               <ContextMenuSubContent className="bg-popover border-input">
                 {campaignPlayers?.map((p: any) => (
-                  <ContextMenuItem key={p.username} onClick={() => {(item && !isTemporary && onSendToPlayer) && onSendToPlayer(item, p.username)}}>{p.username}</ContextMenuItem>
+                  <ContextMenuItem key={p.username} onClick={() => {(item && !isTemporary && onSendToPlayer) && onSendToPlayer(item, p.username)}}>{p.characterName || p.username}</ContextMenuItem>
                 ))}
               </ContextMenuSubContent>
             </ContextMenuSub>

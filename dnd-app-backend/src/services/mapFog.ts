@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import type { Pool } from 'mysql2/promise';
 import sharp from 'sharp';
-import { pointInPolygon, type MapFogMode } from '@tavern/shared';
+import { pointInPolygon, type FogMask, type MapFogMode } from '@tavern/shared';
 import { withTransaction, type Queryable } from '../db';
 import { notFound } from '../httpError';
 import logger from '../logger';
@@ -117,6 +117,7 @@ export async function ensureFog(db: Queryable, mapId: string, imageKey: string |
     const scale = MASK_EDGE / Math.max(width, height);
     const mask = await fullFog(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
     await db.execute('INSERT IGNORE INTO MapFog (mapId, mask, version) VALUES (?, ?, 1)', [mapId, mask.toString('base64')]);
+    forgetFog(mapId);
 }
 
 const decodeLayer = (value: unknown) => (value ? Buffer.from(String(value), 'base64') : null);
@@ -136,9 +137,19 @@ const saveState = (db: Queryable, mapId: string, state: FogState) => db.execute(
     'UPDATE MapFog SET mask = ?, version = ?, explored = ?, locked = ? WHERE mapId = ?',
     [state.mask.toString('base64'), state.version, state.explored?.toString('base64') ?? null, state.locked?.toString('base64') ?? null, mapId]);
 
+/** Änderungen am Nebel einer Karte nacheinander (ein Prozess). */
+const queues = new Map<string, Promise<unknown>>();
+function inOrder<T>(mapId: string, work: () => Promise<T>): Promise<T> {
+    const result = (queues.get(mapId) ?? Promise.resolve()).then(work, work);
+    const tail = result.catch(() => undefined).finally(() => { if (queues.get(mapId) === tail) queues.delete(mapId); });
+    queues.set(mapId, tail);
+    return result;
+}
+
 /** Ebenen ändern; die Zeile ist dabei gesperrt, damit gleichzeitige Striche nicht verloren gehen. */
-export function changeFog(pool: Pool, mapId: string, change: (layers: FogLayers) => Promise<FogLayers>): Promise<FogState> {
-    return withTransaction(pool, async connection => {
+export const changeFog = (pool: Pool, mapId: string, change: (layers: FogLayers) => Promise<FogLayers>): Promise<FogState> => inOrder(mapId, async () => {
+    await saveExplored(mapId);
+    const state = await withTransaction(pool, async connection => {
         const [rows]: any = await connection.execute('SELECT mask, explored, locked, version FROM MapFog WHERE mapId = ? FOR UPDATE', [mapId]);
         if (!rows[0]) throw notFound('This map has no fog.');
         const current = rowToState(rows[0]);
@@ -146,7 +157,9 @@ export function changeFog(pool: Pool, mapId: string, change: (layers: FogLayers)
         await saveState(connection, mapId, next);
         return next;
     });
-}
+    remember(mapId, await decodeAlpha(state));
+    return state;
+});
 
 // ----------------------------------------------------------------------------- Rohdaten der Ebenen
 
@@ -164,17 +177,19 @@ async function decodeAlpha(state: FogState): Promise<FogAlpha> {
     return { version: state.version, width: info.width, height: info.height, mask, explored, locked };
 }
 
-/** Rohdaten als PNG (graue Fläche mit dieser Deckkraft). */
-function alphaPng(alpha: Uint8Array, width: number, height: number): Promise<Buffer> {
-    const rgba = Buffer.alloc(width * height * 4);
-    for (let i = 0; i < width * height; i++) {
-        rgba[i * 4] = FOG_COLOR.r;
-        rgba[i * 4 + 1] = FOG_COLOR.g;
-        rgba[i * 4 + 2] = FOG_COLOR.b;
-        rgba[i * 4 + 3] = alpha[i];
-    }
-    return sharp(rgba, { raw: { width, height, channels: 4 } }).png().toBuffer();
+/** Rohdaten als graue Fläche mit dieser Deckkraft. */
+function alphaImage(alpha: Uint8Array, width: number, height: number) {
+    // Grau + Deckkraft statt RGBA: halb so viele Daten, mit schneller Kompression reicht das für jeden Erkundungsschritt
+    const pixels = Buffer.alloc(width * height * 2, FOG_COLOR.g);
+    for (let i = 0; i < width * height; i++) pixels[i * 2 + 1] = alpha[i];
+    return sharp(pixels, { raw: { width, height, channels: 2 } });
 }
+/** Zum Speichern. */
+const alphaPng = (alpha: Uint8Array, width: number, height: number): Promise<Buffer> => alphaImage(alpha, width, height).png({ compressionLevel: 2 }).toBuffer();
+/** Für die Browser: geht beim Ziehen mehrmals je Sekunde hinaus; verlustfreies WebP ist ein Drittel so groß wie PNG. */
+const alphaWebp = (alpha: Uint8Array, width: number, height: number): Promise<Buffer> => alphaImage(alpha, width, height).webp({ lossless: true, effort: 1 }).toBuffer();
+/** Bild aus `playerFogImage`, `dimImage`, `exploredImage` als Data-URI. */
+export const webpUri = (image: Buffer): string => `data:image/webp;base64,${image.toString('base64')}`;
 
 /** Was für Spieler Nebel ist: nie Gesehenes (Nebel und nicht erkundet) und Gesperrtes. */
 function playerFogAlpha(alpha: FogAlpha): Uint8Array {
@@ -196,8 +211,27 @@ async function polygonAlpha(polygons: number[][], width: number, height: number)
 /** Maske des Nebels für Spieler (PNG). */
 export async function playerFogPng(state: FogState): Promise<Buffer> {
     if (!state.explored && !state.locked) return state.mask;
-    const alpha = await decodeAlpha(state);
-    return alphaPng(playerFogAlpha(alpha), alpha.width, alpha.height);
+    return playerFogImage(await decodeAlpha(state));
+}
+
+/** Nebel der Spieler je Stand nur einmal rechnen (Kacheln, Maske und Abdunkelung brauchen ihn). */
+const playerMasks = new WeakMap<FogAlpha, FogMask>();
+export function playerFogMask(alpha: FogAlpha): FogMask {
+    let mask = playerMasks.get(alpha);
+    if (!mask) {
+        mask = { width: alpha.width, height: alpha.height, data: playerFogAlpha(alpha) };
+        playerMasks.set(alpha, mask);
+    }
+    return mask;
+}
+const playerImages = new WeakMap<FogAlpha, Promise<Buffer>>();
+export function playerFogImage(alpha: FogAlpha): Promise<Buffer> {
+    let image = playerImages.get(alpha);
+    if (!image) {
+        image = alphaWebp(playerFogMask(alpha).data as Uint8Array, alpha.width, alpha.height);
+        playerImages.set(alpha, image);
+    }
+    return image;
 }
 
 /**
@@ -205,9 +239,12 @@ export async function playerFogPng(state: FogState): Promise<Buffer> {
  * Sichtbar = nicht gesperrt und (vom DM aufgedeckt oder in Sicht). null = nichts abgedunkelt.
  */
 export async function dimPng(state: FogState, polygons: number[][]): Promise<Buffer | null> {
-    const alpha = await decodeAlpha(state);
+    return dimImage(await decodeAlpha(state), polygons);
+}
+
+export async function dimImage(alpha: FogAlpha, polygons: number[][]): Promise<Buffer | null> {
     const { width, height, mask, locked } = alpha;
-    const fog = playerFogAlpha(alpha);
+    const fog = playerFogMask(alpha).data;
     const sight = polygons.length ? await polygonAlpha(polygons, width, height) : null;
     const dim = new Uint8Array(width * height);
     let any = false;
@@ -218,54 +255,131 @@ export async function dimPng(state: FogState, polygons: number[][]): Promise<Buf
         dim[i] = Math.max(0, 255 - fog[i] - visible);
         if (dim[i] > 16) any = true;
     }
-    return any ? alphaPng(dim, width, height) : null;
+    return any ? alphaWebp(dim, width, height) : null;
 }
 
 /**
- * Gesehenes zu „erkundet“ hinzufügen (nicht in gesperrten Stellen). Speichert nur, wenn wirklich Neues dazukam;
- * liefert dann den neuen Stand (Version + 1), sonst null.
+ * Gesehenes zu „erkundet“ hinzufügen (nicht in gesperrten Stellen). Der neue Stand gilt sofort (im Arbeitsspeicher) und wird kurz
+ * danach gespeichert: beim Ziehen einer Figur käme sonst je Schritt ein Datenbankzugriff dazu. Liefert den neuen Stand
+ * (Version + 1), wenn wirklich Neues dazukam, sonst null.
  */
-export function exploreFog(pool: Pool, mapId: string, polygons: number[][]): Promise<FogState | null> {
-    if (polygons.length === 0) return Promise.resolve(null);
-    return withTransaction(pool, async connection => {
-        const [rows]: any = await connection.execute('SELECT mask, explored, locked, version FROM MapFog WHERE mapId = ? FOR UPDATE', [mapId]);
-        if (!rows[0]) return null;
-        const state = rowToState(rows[0]);
-        const alpha = await decodeAlpha(state);
-        const { width, height, mask, explored, locked } = alpha;
-        const sight = await polygonAlpha(polygons, width, height);
-        const next = Buffer.from(explored ?? new Uint8Array(width * height));
-        let changed = 0;
-        for (let i = 0; i < next.length; i++) {
-            // Nur, was noch Nebel ist (vom DM Aufgedecktes muss nicht erkundet werden)
-            const value = Math.min(sight[i], locked ? 255 - locked[i] : 255, mask[i]);
-            if (value > next[i] + 32) changed++;
-            if (value > next[i]) next[i] = value;
-        }
-        if (changed === 0) return null;
-        const result: FogState = { ...state, explored: await alphaPng(next, width, height), version: state.version + 1 };
-        await saveState(connection, mapId, result);
-        return result;
+export const exploreFog = (pool: Pool, mapId: string, polygons: number[][]): Promise<FogAlpha | null> => inOrder(mapId, async () => {
+    if (polygons.length === 0) return null;
+    let alpha = alphaCache.get(mapId);
+    if (!alpha) {
+        const state = await loadFog(pool, mapId);
+        if (!state) return null;
+        alpha = await decodeAlpha(state);
+    }
+    const { width, height, mask, explored, locked } = alpha;
+    const sight = await polygonAlpha(polygons, width, height);
+    const next = Buffer.from(explored ?? new Uint8Array(width * height));
+    let changed = 0;
+    for (let i = 0; i < next.length; i++) {
+        if (!sight[i]) continue;
+        // Nur, was noch Nebel ist (vom DM Aufgedecktes muss nicht erkundet werden)
+        const value = Math.min(sight[i], locked ? 255 - locked[i] : 255, mask[i]);
+        if (value > next[i] + 32) changed++;
+        if (value > next[i]) next[i] = value;
+    }
+    if (changed === 0) return null;
+    const result: FogAlpha = { ...alpha, explored: next, version: alpha.version + 1 };
+    const open = unsaved.get(mapId);
+    unsaved.set(mapId, {
+        pool, alpha: result, savedVersion: open?.savedVersion ?? alpha.version,
+        timer: open?.timer ?? setTimeout(() => void flushFog(mapId), SAVE_DELAY_MS).unref(),
     });
+    remember(mapId, result);
+    return result;
+});
+
+/** Erkundetes, das noch nicht in der Datenbank steht. `savedVersion` = Version dort. */
+const unsaved = new Map<string, { pool: Pool; alpha: FogAlpha; savedVersion: number; timer: NodeJS.Timeout }>();
+/** Höchstens so viel Erkundetes ginge bei einem Absturz verloren. */
+const SAVE_DELAY_MS = 1_000;
+
+/** Nur innerhalb von `inOrder` aufrufen. */
+async function saveExplored(mapId: string): Promise<void> {
+    const open = unsaved.get(mapId);
+    if (!open) return;
+    clearTimeout(open.timer);
+    unsaved.delete(mapId);
+    const { alpha, pool, savedVersion } = open;
+    const explored = (await alphaPng(alpha.explored!, alpha.width, alpha.height)).toString('base64');
+    const [result]: any = await pool.execute('UPDATE MapFog SET explored = ?, version = ? WHERE mapId = ? AND version = ?', [explored, alpha.version, mapId, savedVersion]);
+    // Jemand anderes hat die Zeile geändert (oder die Karte ist weg): die Datenbank gilt, Gesehenes kommt mit dem nächsten Schritt wieder
+    if (!result?.affectedRows) {
+        logger.warn('Fog changed outside of this process, reloading it', { mapId });
+        alphaCache.delete(mapId);
+    }
 }
+
+/** Erkundetes jetzt speichern (vor allem, was den Nebel aus der Datenbank liest). */
+export const flushFog = (mapId: string): Promise<void> => (unsaved.has(mapId) || queues.has(mapId)
+    ? inOrder(mapId, () => saveExplored(mapId)).catch(error => { logger.error('Could not save explored fog', { mapId, error }); })
+    : Promise.resolve());
+
+/** Beim Herunterfahren: alles Offene speichern. */
+export const flushAllFog = async (): Promise<void> => { await Promise.all([...unsaved.keys()].map(flushFog)); };
+
+/** Gemerkten Nebel verwerfen (Karte gelöscht oder Nebel neu angelegt). */
+export function forgetFog(mapId: string): void {
+    clearTimeout(unsaved.get(mapId)?.timer);
+    unsaved.delete(mapId);
+    alphaCache.delete(mapId);
+}
+
+/** Version des Nebels: der gemerkte Stand kann der Datenbank kurz voraus sein. */
+export const fogVersionOf = (mapId: string, saved: number | null | undefined): number => Math.max(Number(saved ?? 0), unsaved.get(mapId)?.alpha.version ?? 0);
+
+/** Ebene „erkundet“ (für den DM). */
+export const exploredImage = (alpha: FogAlpha): Promise<Buffer | null> => (alpha.explored ? alphaWebp(alpha.explored, alpha.width, alpha.height) : Promise.resolve(null));
 
 // ----------------------------------------------------------------------------- Was Spieler sehen
 
 /** Entpackte Ebenen der zuletzt benutzten Karten (Spieler fragen Markierungen oft ab). */
 const alphaCache = new Map<string, FogAlpha>();
+/** Stand merken (nach jeder Änderung und beim Laden); ein älterer verdrängt nie einen neueren. */
+function remember(mapId: string, alpha: FogAlpha): void {
+    const known = alphaCache.get(mapId);
+    if (known && known.version > alpha.version) return;
+    alphaCache.delete(mapId);
+    alphaCache.set(mapId, alpha);
+    if (alphaCache.size > 20) {
+        // Noch nicht Gespeichertes bleibt
+        const oldest = [...alphaCache.keys()].find(id => !unsaved.has(id));
+        if (oldest) alphaCache.delete(oldest);
+    }
+}
+
+/**
+ * Aktueller Stand ohne Kenntnis der Version (Auslieferung der Kacheln). Alle Änderungen laufen durch diesen Prozess und stehen
+ * sofort im Speicher; sicherheitshalber wird die Version alle paar Sekunden mit der Datenbank verglichen.
+ */
+const checkedAt = new Map<string, number>();
+const CHECK_INTERVAL_MS = 15_000;
+export async function currentFog(db: () => Promise<Queryable>, mapId: string): Promise<FogAlpha | null> {
+    const known = alphaCache.get(mapId);
+    if (known && Date.now() - (checkedAt.get(mapId) ?? 0) < CHECK_INTERVAL_MS) return known;
+    const pool = await db();
+    const [rows]: any = await pool.execute('SELECT version FROM MapFog WHERE mapId = ?', [mapId]);
+    if (!rows[0]) return null;
+    const alpha = await fogAlpha(pool, { id: mapId, imageKey: null, fog: 1, fogVersion: Math.max(Number(rows[0].version), alphaCache.get(mapId)?.version ?? 0) });
+    checkedAt.set(mapId, Date.now());
+    if (checkedAt.size > 200) checkedAt.delete(checkedAt.keys().next().value!);
+    return alpha;
+}
 
 export interface FogMap { id: string; imageKey: string | null; fog: number; fogVersion: number | null }
 
 /** Ebenen einer Karte als Rohdaten (zwischengespeichert je Version); null = kein Nebel gespeichert. */
 export async function fogAlpha(db: Queryable, map: FogMap): Promise<FogAlpha | null> {
     let alpha = alphaCache.get(map.id);
-    if (!alpha || alpha.version !== Number(map.fogVersion)) {
+    if (!alpha || alpha.version < Number(map.fogVersion)) {
         const fog = await loadFog(db, map.id);
         if (!fog) return null;
         alpha = await decodeAlpha(fog);
-        alphaCache.delete(map.id);
-        alphaCache.set(map.id, alpha);
-        if (alphaCache.size > 20) alphaCache.delete(alphaCache.keys().next().value!);
+        remember(map.id, alpha);
     }
     return alpha;
 }
@@ -341,14 +455,15 @@ const rendering = new Map<string, { version: number; work: Promise<string | null
  * Läuft schon eine Berechnung für einen älteren Stand (der DM malt weiter), wird danach neu gerechnet – sonst bekäme der
  * Spieler das veraltete Bild und nach dem letzten Pinselstrich käme nichts mehr.
  */
-export function foggedImageKey(db: Queryable, map: FogMap, prefix: string): Promise<string | null> {
+export function foggedImageKey(db: Queryable, map: FogMap, prefix: string, preview = false): Promise<string | null> {
     const running = rendering.get(map.id);
-    if (running) return Number(map.fogVersion ?? 0) <= running.version ? running.work : running.work.then(() => foggedImageKey(db, map, prefix));
+    if (running) return Number(map.fogVersion ?? 0) <= running.version ? running.work : running.work.then(() => foggedImageKey(db, map, prefix, preview));
     const work = (async () => {
+        await flushFog(map.id);
         const [rows]: any = await db.execute('SELECT version, renderedKey, renderedFor FROM MapFog WHERE mapId = ?', [map.id]);
         if (!rows[0] || !map.imageKey) return null;
         if (rows[0].renderedKey && rows[0].renderedFor === `${rows[0].version}:${map.imageKey}`) return String(rows[0].renderedKey);
-        const [fog, image] = await Promise.all([loadFog(db, map.id), storage.read(map.imageKey, 'full')]);
+        const [fog, image] = await Promise.all([loadFog(db, map.id), storage.read(map.imageKey, preview ? 'thumb' : 'full')]);
         if (!fog || !image) return null;
         const variants = await renderFogged(image, await playerFogPng(fog));
         // Version im Hash: gleicher Nebel wie früher ergibt trotzdem eine neue Datei (die alte wird gleich gelöscht)
@@ -365,4 +480,30 @@ export function foggedImageKey(db: Queryable, map: FogMap, prefix: string): Prom
     }).finally(() => { if (rendering.get(map.id)?.work === work) rendering.delete(map.id); });
     rendering.set(map.id, { version: Number(map.fogVersion ?? 0), work });
     return work;
+}
+
+/** Verzögerte Vorschaubilder je Karte. */
+const previews = new Map<string, ReturnType<typeof setTimeout>>();
+const PREVIEW_DELAY_MS = 2_000;
+
+/**
+ * Kleine Vorschau mit Nebel (Kartenauswahl) für Karten mit Kacheln. Wartet nicht: Solange sich der Nebel ändert, bleibt die vorige
+ * Vorschau, die neue entsteht, wenn kurz Ruhe ist, und wird über `onReady` gemeldet.
+ */
+export async function foggedPreviewKey(db: Queryable, map: FogMap, prefix: string, onReady: () => void): Promise<string | null> {
+    const [rows]: any = await db.execute('SELECT version, renderedKey, renderedFor FROM MapFog WHERE mapId = ?', [map.id]);
+    const row = rows[0];
+    if (!row || !map.imageKey) return null;
+    // Noch keine oder eine vom vorigen Kartenbild: gleich rechnen (aus der Vorschau geht das schnell)
+    if (!row.renderedKey || !String(row.renderedFor ?? '').endsWith(`:${map.imageKey}`)) return foggedImageKey(db, map, prefix, true);
+    if (row.renderedFor !== `${row.version}:${map.imageKey}`) {
+        clearTimeout(previews.get(map.id));
+        const timer = setTimeout(() => {
+            previews.delete(map.id);
+            void foggedImageKey(db, { ...map, fogVersion: Number.MAX_SAFE_INTEGER }, prefix, true).then(key => { if (key) onReady(); });
+        }, PREVIEW_DELAY_MS);
+        timer.unref();
+        previews.set(map.id, timer);
+    }
+    return String(row.renderedKey);
 }

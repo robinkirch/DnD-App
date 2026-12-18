@@ -4,7 +4,7 @@ import type {
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
 import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState, SpellImportResult } from '@tavern/shared/schemas';
-import type { LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo } from '@tavern/shared/schemas';
+import type { StorageStats, LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData, type TemplateLabel } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterImportResponseSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
@@ -403,6 +403,11 @@ export async function updateOnboarding(patch: { completedTours?: string[]; lastS
     return (await api.patch('/me/onboarding', patch)).data;
 }
 
+/** Speicherstatistik (nur DMs): belegter Platz je Kampagne und Grimoire. */
+export async function getStorageStats(): Promise<StorageStats> {
+    return (await api.get('/me/storage')).data;
+}
+
 /** Charakternamen des angemeldeten Users je Kampagne. */
 export async function getCharacterData(): Promise<Record<string, { campaignName: string; characterName: string; characterImage: string | null }>> {
     return (await api.get('/me/characters')).data;
@@ -692,13 +697,21 @@ export async function getMaps(campaignId: string): Promise<MapsResponse> {
     return (await api.get(campaignPath(campaignId, '/maps'))).data;
 }
 
-/** Karte anlegen (nur DM, Bild als Data-URI). */
-export async function createMap(campaignId: string, input: { name: string; image: string; hidden?: boolean; fog?: boolean; stampSize?: number | null; questBoardIds?: string[] }): Promise<MapInfo> {
+/** Kartenbild in Originalgröße hochladen (nur DM); die `uploadId` gehört danach zu `createMap` oder `updateMap`. */
+export async function uploadMapImage(campaignId: string, file: File, onProgress: (percent: number) => void): Promise<{ uploadId: string; width: number; height: number }> {
+    return (await api.post(campaignPath(campaignId, '/maps/upload'), file, {
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        onUploadProgress: event => { if (event.total) onProgress(Math.round(event.loaded / event.total * 100)); },
+    })).data;
+}
+
+/** Karte anlegen (nur DM): Bild als Original (`uploadId`) oder Data-URI. */
+export async function createMap(campaignId: string, input: { name: string; image?: string; uploadId?: string; hidden?: boolean; fog?: boolean; stampSize?: number | null; questBoardIds?: string[] }): Promise<MapInfo> {
     return (await api.post(campaignPath(campaignId, '/maps'), input)).data;
 }
 
 /** Karte ändern (nur DM): Name, Bild (Data-URI), verborgen, Reihenfolge, Stempelgröße, verknüpfte Questbretter (ersetzt alle). */
-export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; hidden?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[]; vision?: MapVision }): Promise<MapInfo> {
+export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; uploadId?: string; hidden?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[]; vision?: MapVision }): Promise<MapInfo> {
     return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}`), input)).data;
 }
 
@@ -921,7 +934,7 @@ export async function getLivePresence(campaignId: string): Promise<LivePresenceE
 }
 
 /** Zwischenstand beim Ziehen einer Markierung an die anderen weiterreichen (wird nicht gespeichert). */
-export async function sendMarkerDrag(campaignId: string, mapId: string, markerId: string, body: { connectionId: string; x: number; y: number; end?: boolean; others?: { markerId: string; x: number; y: number }[] }): Promise<void> {
+export async function sendMarkerDrag(campaignId: string, mapId: string, markerId: string, body: { connectionId: string; at?: number; x: number; y: number; end?: boolean; others?: { markerId: string; x: number; y: number }[] }): Promise<void> {
     await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}/drag`), body);
 }
 

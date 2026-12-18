@@ -46,10 +46,18 @@ export function tokenSight(ranges: Map<string, { distance: number; unit: MapUnit
 }
 
 /** Sichtweiten aus den Bögen (gemerkt), für Anzeige am Token und für die Sicht. */
-export async function sightDistances(ctx: CampaignContext, usernames: string[]): Promise<Map<string, { distance: number; unit: MapUnit }>> {
+/** `stale`: Älteres genügt sofort, das Neue kommt im Hintergrund (beim Ziehen darf es nicht stocken). */
+export async function sightDistances(ctx: CampaignContext, usernames: string[], stale = false): Promise<Map<string, { distance: number; unit: MapUnit }>> {
     const cacheKey = `${ctx.grimoireId}:${ctx.campaignId}:${[...usernames].sort().join(',')}`;
     const cached = rangeCache.get(cacheKey);
     if (cached && Date.now() - cached.at < RANGE_TTL_MS) return cached.ranges;
+    if (cached && stale) {
+        cached.at = Date.now();
+        rangeCache.delete(cacheKey);
+        void sightDistances(ctx, usernames);
+        rangeCache.set(cacheKey, cached);
+        return cached.ranges;
+    }
     const ranges = new Map<string, { distance: number; unit: MapUnit }>();
     try {
         const t = await loadCampaignTemplate(ctx);
@@ -114,10 +122,26 @@ function livePositions(mapId: string): SightPositions | undefined {
     return positions;
 }
 
-export async function mapSight(ctx: CampaignContext, map: VisionMap, aspect: number, positions?: SightPositions): Promise<MapSight> {
+/** Entpackte Szenen der zuletzt benutzten Karten (nur lesen). */
+const sceneCache = new Map<string, MapScene>();
+export function sceneOf(raw: string): MapScene {
+    let scene = sceneCache.get(raw);
+    if (!scene) {
+        scene = parseScene(raw);
+        sceneCache.set(raw, scene);
+        if (sceneCache.size > 10) sceneCache.delete(sceneCache.keys().next().value!);
+    }
+    return scene;
+}
+
+/** Schon geladene Szene und Markierungen einer Karte (siehe `mapView.ts`); ohne sie fragt `mapSight` die Datenbank. */
+export interface SightSource { rawScene: string; markers: any[] }
+const isSightToken = (row: any) => row.type === PLAYER_MARKER && row.refType === 'user' && row.visibility === 'all';
+
+export async function mapSight(ctx: CampaignContext, map: VisionMap, aspect: number, positions?: SightPositions, source?: SightSource): Promise<MapSight> {
     const vision = normalizeMapVision(parseJson(map.vision, {}));
     if (!map.fog || !vision.enabled) return { ...OFF, vision };
-    const [[sceneRows], [tokenRows]]: any = await Promise.all([
+    const [[sceneRows], [tokenRows]]: any = source ? [[[{ scene: source.rawScene }]], [source.markers.filter(isSightToken)]] : await Promise.all([
         ctx.pool.execute('SELECT scene FROM Maps WHERE id = ?', [map.id]),
         ctx.pool.execute(
             `SELECT id, x, y, facing, refId, sightOverride, sightX, sightY, sightFacing, sightOff FROM MapMarkers WHERE mapId = ? AND campaignId = ? AND type = ? AND refType = 'user' AND visibility = 'all' ORDER BY id`,
@@ -125,7 +149,7 @@ export async function mapSight(ctx: CampaignContext, map: VisionMap, aspect: num
     ]);
     const live = livePositions(map.id);
     const rawScene = String(sceneRows[0]?.scene ?? '');
-    const scene = parseScene(rawScene);
+    const scene = sceneOf(rawScene);
     // Vom DM in den Nebel gestellt: keine Sicht (außer ein laufendes Ziehen des Spielers)
     const tokens = (tokenRows as any[]).filter(row => !Number(row.sightOff) || positions?.has(String(row.id)) || live?.has(String(row.id))).map(row => {
         const moved = positions?.get(String(row.id)) ?? live?.get(String(row.id));
@@ -140,7 +164,7 @@ export async function mapSight(ctx: CampaignContext, map: VisionMap, aspect: num
             override: row.sightOverride == null ? null : Number(row.sightOverride),
         };
     });
-    const ranges = await sightDistances(ctx, [...new Set(tokens.map(token => token.username))]);
+    const ranges = await sightDistances(ctx, [...new Set(tokens.map(token => token.username))], !!source);
     const rangeOf = (token: { username: string; override: number | null }) => {
         const sight = tokenSight(ranges, token.username, token.override, 'm');
         return sightRange(scene.scale, sight.distance, sight.unit);

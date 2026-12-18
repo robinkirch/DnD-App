@@ -3,7 +3,7 @@ import { LiveStatusIcon } from '@/components/live/live-status';
 import { PresenceBar } from '@/components/live/presence-bar';
 import { useAuth } from '@/context/auth-context';
 import { Button } from '@/components/ui/button';
-import { LogOut, User as UserIcon, Languages, CircleHelp, Coins } from 'lucide-react';
+import { LogOut, User as UserIcon, Languages, CircleHelp, Coins, HardDrive } from 'lucide-react';
 import { ChangelogButton } from './dialogs/changelog-dialog';
 import { useTour } from './tour/tour-provider';
 import Link from 'next/link';
@@ -87,8 +87,8 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
   };
   
   const hasEmptyCharacterName = user?.characterData ? Object.values(user.characterData).some(data => isNameMissing(data.characterName)) : false;
-  // „Tarif & Preise“ nur für DMs (Spieler zahlen nie); sonst öffnet der Klick direkt das Profil
-  const showPlan = pricingVisible && user?.role === 'dm';
+  // DMs bekommen ein Menü (Statistik, Tarif), bei Spielern öffnet der Klick direkt das Profil
+  const isDm = user?.role === 'dm';
   const profileClass = 'flex items-center gap-3 rounded-md cursor-pointer hover:opacity-80 transition-opacity';
   const profile = (
     <>
@@ -151,14 +151,15 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
                 <TooltipContent>{t('Start tour')}</TooltipContent>
               </Tooltip>
               <ChangelogButton />
-              {showPlan ? (
+              {isDm ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button type="button" data-tour="header-profile" aria-label={displayName} className={profileClass}>{profile}</button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => setIsProfileOpen(true)}><UserIcon className="mr-2 h-4 w-4" />{t('Edit Profile')}{hasEmptyCharacterName && <MissingNameBadge className="ml-2" />}</DropdownMenuItem>
-                    <DropdownMenuItem asChild><Link href="/account/plan"><Coins className="mr-2 h-4 w-4" />{t('Plan & prices')}</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="/account/stats"><HardDrive className="mr-2 h-4 w-4" />{t('Statistics')}</Link></DropdownMenuItem>
+                    {pricingVisible && <DropdownMenuItem asChild><Link href="/account/plan"><Coins className="mr-2 h-4 w-4" />{t('Plan & prices')}</Link></DropdownMenuItem>}
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (

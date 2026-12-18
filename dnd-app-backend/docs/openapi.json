@@ -255,6 +255,537 @@
           ]
         }
       },
+      "StorageStats": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Alle Dateien der eigenen Kampagnen und Grimoires"
+          },
+          "byKind": {
+            "type": "object",
+            "properties": {
+              "maps": {
+                "type": "object",
+                "properties": {
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "count"
+                ]
+              },
+              "sounds": {
+                "type": "object",
+                "properties": {
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "count"
+                ]
+              },
+              "recipes": {
+                "type": "object",
+                "properties": {
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "count"
+                ]
+              },
+              "monsters": {
+                "type": "object",
+                "properties": {
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "count"
+                ]
+              },
+              "notes": {
+                "type": "object",
+                "properties": {
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "count"
+                ]
+              },
+              "portraits": {
+                "type": "object",
+                "properties": {
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "count"
+                ]
+              }
+            },
+            "required": [
+              "maps",
+              "sounds",
+              "recipes",
+              "monsters",
+              "notes",
+              "portraits"
+            ]
+          },
+          "databaseBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Datenbanken der eigenen Grimoires (Schätzung)"
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "grimoireName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "available": {
+                  "type": "boolean",
+                  "description": "false = Grimoire-Datenbank nicht erreichbar, Werte unvollständig"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "byKind": {
+                  "type": "object",
+                  "properties": {
+                    "maps": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "sounds": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "recipes": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "monsters": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "notes": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "portraits": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "maps",
+                    "sounds",
+                    "recipes",
+                    "monsters",
+                    "notes",
+                    "portraits"
+                  ]
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "players": {
+                      "type": "number"
+                    },
+                    "maps": {
+                      "type": "number"
+                    },
+                    "sounds": {
+                      "type": "number"
+                    },
+                    "notes": {
+                      "type": "number"
+                    },
+                    "monsters": {
+                      "type": "number"
+                    },
+                    "quests": {
+                      "type": "number"
+                    },
+                    "sessions": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "players",
+                    "maps",
+                    "sounds",
+                    "notes",
+                    "monsters",
+                    "quests",
+                    "sessions"
+                  ]
+                },
+                "maps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "bytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "bytes"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "grimoireName",
+                "available",
+                "bytes",
+                "byKind",
+                "counts",
+                "maps"
+              ]
+            }
+          },
+          "grimoires": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "byKind": {
+                  "type": "object",
+                  "properties": {
+                    "maps": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "sounds": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "recipes": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "monsters": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "notes": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    },
+                    "portraits": {
+                      "type": "object",
+                      "properties": {
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "count"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "maps",
+                    "sounds",
+                    "recipes",
+                    "monsters",
+                    "notes",
+                    "portraits"
+                  ]
+                },
+                "databaseBytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "available",
+                "bytes",
+                "byKind",
+                "databaseBytes"
+              ]
+            }
+          },
+          "largest": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "maps",
+                    "sounds",
+                    "recipes",
+                    "monsters",
+                    "notes",
+                    "portraits"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "campaignId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "grimoireId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "name",
+                "bytes",
+                "campaignId",
+                "grimoireId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bytes",
+          "byKind",
+          "databaseBytes",
+          "campaigns",
+          "grimoires",
+          "largest"
+        ]
+      },
       "Onboarding": {
         "type": "object",
         "properties": {
@@ -1413,6 +1944,10 @@
           "creatorUsername": {
             "type": "string"
           },
+          "creatorName": {
+            "type": "string",
+            "description": "Anzeigename: Charaktername in dieser Kampagne, sonst Username"
+          },
           "refs": {
             "type": "object",
             "additionalProperties": {
@@ -1475,7 +2010,8 @@
           "location",
           "isNPC",
           "creatorId",
-          "creatorUsername"
+          "creatorUsername",
+          "creatorName"
         ],
         "additionalProperties": {}
       },
@@ -1520,6 +2056,10 @@
           },
           "creatorUsername": {
             "type": "string"
+          },
+          "creatorName": {
+            "type": "string",
+            "description": "Anzeigename: Charaktername in dieser Kampagne, sonst Username"
           },
           "refs": {
             "type": "object",
@@ -1578,7 +2118,8 @@
           "location",
           "tags",
           "creatorId",
-          "creatorUsername"
+          "creatorUsername",
+          "creatorName"
         ],
         "additionalProperties": {}
       },
@@ -4749,6 +5290,29 @@
           "systemValues"
         ]
       },
+      "MapUpload": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "uploadId",
+          "width",
+          "height",
+          "bytes"
+        ]
+      },
       "MapInfo": {
         "type": "object",
         "properties": {
@@ -4762,6 +5326,41 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "tiles": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "size": {
+                "type": "number"
+              },
+              "levels": {
+                "type": "number"
+              },
+              "fogged": {
+                "type": "boolean"
+              },
+              "url": {
+                "type": "string",
+                "description": "Adresse mit {z}, {x}, {y} und {v} (Zustand des Nebels über der Kachel, ohne Nebel „o“)"
+              }
+            },
+            "required": [
+              "width",
+              "height",
+              "size",
+              "levels",
+              "fogged",
+              "url"
             ]
           },
           "hidden": {
@@ -4940,6 +5539,7 @@
           "id",
           "name",
           "image",
+          "tiles",
           "hidden",
           "sortOrder",
           "stampSize",
@@ -4974,6 +5574,41 @@
                   "type": [
                     "string",
                     "null"
+                  ]
+                },
+                "tiles": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    },
+                    "size": {
+                      "type": "number"
+                    },
+                    "levels": {
+                      "type": "number"
+                    },
+                    "fogged": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Adresse mit {z}, {x}, {y} und {v} (Zustand des Nebels über der Kachel, ohne Nebel „o“)"
+                    }
+                  },
+                  "required": [
+                    "width",
+                    "height",
+                    "size",
+                    "levels",
+                    "fogged",
+                    "url"
                   ]
                 },
                 "hidden": {
@@ -5152,6 +5787,7 @@
                 "id",
                 "name",
                 "image",
+                "tiles",
                 "hidden",
                 "sortOrder",
                 "stampSize",
@@ -5466,6 +6102,9 @@
               "string",
               "null"
             ]
+          },
+          "sightKey": {
+            "type": "string"
           }
         },
         "required": [
@@ -5527,12 +6166,7 @@
             "type": "string"
           },
           "width": {
-            "type": "string",
-            "enum": [
-              "thin",
-              "medium",
-              "thick"
-            ]
+            "type": "number"
           },
           "points": {
             "type": "array",
@@ -8346,6 +8980,62 @@
           },
           "401": {
             "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/storage": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Speicherstatistik",
+        "description": "Nur DMs: belegter Speicher (Bytes) der eigenen Kampagnen und Grimoires nach Art, dazu Anzahlen und die größten Dateien. Bei jedem Abruf neu gemessen.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
             "content": {
               "application/json": {
                 "schema": {
@@ -15770,7 +16460,7 @@
           "Maps"
         ],
         "summary": "Karte anlegen",
-        "description": "Nur der DM. Bild als Data-URI (Pflicht), gespeichert als WebP bis 4096 px. Optional verknüpfte Questbretter (`questBoardIds`) und Stempelgröße (`stampSize`, Anteil der Kartenbreite; null oder weggelassen = feste Größe am Bildschirm). `fog`: mit Kriegsnebel anlegen, alles verdeckt.",
+        "description": "Nur der DM. Bild als Original (`uploadId` aus `POST /maps/upload`) oder als Data-URI (`image`, dann WebP bis 4096 px). Die Kacheln (`tiles`) entstehen danach im Hintergrund. Optional verknüpfte Questbretter (`questBoardIds`) und Stempelgröße (`stampSize`, Anteil der Kartenbreite; null oder weggelassen = feste Größe am Bildschirm). `fog`: mit Kriegsnebel anlegen, alles verdeckt.",
         "security": [
           {
             "bearerAuth": []
@@ -15800,6 +16490,10 @@
                   "image": {
                     "type": "string"
                   },
+                  "uploadId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "hidden": {
                     "type": "boolean"
                   },
@@ -15825,8 +16519,7 @@
                   }
                 },
                 "required": [
-                  "name",
-                  "image"
+                  "name"
                 ]
               }
             }
@@ -16002,13 +16695,99 @@
         }
       }
     },
+    "/campaigns/{campaignId}/maps/upload": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Kartenbild in Originalgröße hochladen",
+        "description": "Nur der DM. Body = die Bilddatei selbst (kein JSON), JPEG, PNG, WebP, AVIF, TIFF oder GIF, höchstens `MAP_UPLOAD_MB` (Standard 100). Danach `uploadId` bei `POST /maps` oder `PATCH /maps/:mapId` mitgeben; nach einer Stunde verfällt sie.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body zu groß",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/maps/{mapId}": {
       "patch": {
         "tags": [
           "Maps"
         ],
         "summary": "Karte ändern",
-        "description": "Nur der DM. Name, Bild (Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`). Verbergen hebt eine Hervorhebung auf.",
+        "description": "Nur der DM. Name, Bild (`uploadId` oder Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`). Verbergen hebt eine Hervorhebung auf.",
         "security": [
           {
             "bearerAuth": []
@@ -16045,6 +16824,10 @@
                   },
                   "image": {
                     "type": "string"
+                  },
+                  "uploadId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "hidden": {
                     "type": "boolean"
@@ -17243,7 +18026,7 @@
           "Maps"
         ],
         "summary": "Zwischenstand beim Ziehen einer Markierung",
-        "description": "Wird nicht gespeichert, nur über die Live-Verbindung an die anderen weitergereicht (`event: transient`, `kind: marker-drag`). Wer die Markierung verschieben darf (DM, Ersteller, Spielerfiguren, freigegebene Markierungen). Alle sehen das Ziehen live (Wunsch des Users), Spieler aber nichts von verborgenen Karten und „nur DM“-Markierungen; Markierungen, die ein Spieler nicht kennt, zeigt sein Browser nicht. Zu schnelle Nachrichten werden verworfen. Das Loslassen speichert wie bisher per PATCH. Spielerfiguren mit automatischer Sicht: die Sicht wandert im Hintergrund mit (höchstens alle 350 ms, Signale `maps`/`mapFog`), aber nicht mehr, sobald eine Figur in diesem Ziehen schneller als 12 m/s war. Wird sie dann außerhalb der Sicht ihres Spielers losgelassen, bleibt die Sicht beim PATCH stehen (`sightX`/`sightY`), bis sie wieder normal gezogen wird. Zieht der DM, rechnet nichts mit; beim Loslassen im Nebel (für den Spieler der Figur) verliert sie ihre Sicht (`sightOff`), auf Erkundetem/Sichtbarem sieht sie von der neuen Stelle.",
+        "description": "Wird nicht gespeichert, nur über die Live-Verbindung an die anderen weitergereicht (`event: transient`, `kind: marker-drag`). Wer die Markierung verschieben darf (DM, Ersteller, Spielerfiguren, freigegebene Markierungen). Alle sehen das Ziehen live (Wunsch des Users), Spieler aber nichts von verborgenen Karten und „nur DM“-Markierungen; Markierungen, die ein Spieler nicht kennt, zeigt sein Browser nicht. Zu schnelle Nachrichten werden verworfen. Das Loslassen speichert wie bisher per PATCH. Spielerfiguren mit automatischer Sicht: die Sicht wandert im Hintergrund mit (höchstens alle 80 ms, der neue Nebel kommt direkt über die Live-Verbindung, `kind: map-fog`), aber nicht mehr, sobald eine Figur in diesem Ziehen schneller als 12 m/s war. Wird sie dann außerhalb der Sicht ihres Spielers losgelassen, bleibt die Sicht beim PATCH stehen (`sightX`/`sightY`), bis sie wieder normal gezogen wird. Zieht der DM, rechnet nichts mit; beim Loslassen im Nebel (für den Spieler der Figur) verliert sie ihre Sicht (`sightOff`), auf Erkundetem/Sichtbarem sieht sie von der neuen Stelle.",
         "security": [
           {
             "bearerAuth": []
@@ -17281,6 +18064,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "at": {
+                    "type": "number"
+                  },
                   "connectionId": {
                     "type": "string",
                     "minLength": 1,
@@ -17679,7 +18465,7 @@
           "Maps"
         ],
         "summary": "Form des Kriegsnebels einer Karte",
-        "description": "PNG als Data-URI, Deckkraft = gesetzt. DM: `image` = Nebel (durchsichtig = sichtbar), dazu `explored` und `locked`. Spieler: `image` = was für sie Nebel ist (nie Gesehenes, Gesperrtes) – damit zeichnen sie den animierten Nebel über das Kartenbild, in dem er schon eingerechnet ist; `dim` = erkundet, aber gerade nicht sichtbar (abgedunkelt, Markierungen fehlen dort).",
+        "description": "Bild als Data-URI (DM: PNG, Spieler: WebP), Deckkraft = gesetzt. DM: `image` = Nebel (durchsichtig = sichtbar), dazu `explored` und `locked`. Spieler: `image` = was für sie Nebel ist (nie Gesehenes, Gesperrtes) – damit zeichnen sie den animierten Nebel über das Kartenbild, in dem er schon eingerechnet ist; `dim` = erkundet, aber gerade nicht sichtbar (abgedunkelt, Markierungen fehlen dort).",
         "security": [
           {
             "bearerAuth": []
@@ -18040,11 +18826,20 @@
                     "pattern": "^#[0-9a-fA-F]{6}$"
                   },
                   "width": {
-                    "type": "string",
-                    "enum": [
-                      "thin",
-                      "medium",
-                      "thick"
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0.001,
+                        "maximum": 0.04
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "thin",
+                          "medium",
+                          "thick"
+                        ]
+                      }
                     ]
                   },
                   "points": {
@@ -21459,7 +22254,7 @@
           "Live"
         ],
         "summary": "Live-Signale der Kampagne (text/event-stream)",
-        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapFog, presence, spells, sounds, combat, creatures. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
+        "description": "Bleibt offen. Ereignisse: `hello` (`boot`, `seq`, `connectionId`, `sessionId` = gleich für alle Verbundenen der Kampagne, `resumed`), `change` (Signal `{ seq, topic, id?, scope?, by?, at }`), `resync` (Signale verpasst → alles neu laden), `bye` (`reason`; nicht neu verbinden). Lebenszeichen `: ping` alle 25 s. Wiederaufnahme mit Header `Last-Event-ID`. Bereiche: campaign, members, grimoire, itemOverrides, inventory, characters, progression, rolls, rollAnimation, notes, monsters, questboards, sessions, log, maps, mapMarkers, mapStrokes, mapDoors, mapFog, presence, spells, sounds, combat, creatures. Signale enthalten keine Inhalte; danach den Bereich über die normale API laden.",
         "security": [
           {
             "bearerAuth": []
@@ -25177,6 +25972,126 @@
           },
           "404": {
             "description": "Kein Bild",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/images/t/{access}/{key}/{z}/{tile}": {
+      "get": {
+        "tags": [
+          "Images"
+        ],
+        "summary": "Kachel einer Karte abrufen (signierte URL, ohne Token)",
+        "description": "Adressen stehen in `tiles.url` der Karten. `{tile}` = `<x>_<y>.webp`, `v` = Zustand des Nebels über der Kachel (`fogTileState` in `@tavern/shared`, ohne Nebel „o“). Für Spieler mit Nebel (`access` = `f`) ist der Nebel eingerechnet; ganz verdeckte Kacheln → 404.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "a",
+                "f"
+              ]
+            },
+            "required": true,
+            "name": "access",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "z",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "tile",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "v",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "g",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "m",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "exp",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sig",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kachel (image/webp)",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signatur ungültig oder abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Keine oder verdeckte Kachel",
             "content": {
               "application/json": {
                 "schema": {

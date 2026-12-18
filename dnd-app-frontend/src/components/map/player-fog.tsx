@@ -1,14 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_FOG_STYLE, FOG_DIRECTIONS, type FogStyle } from '@tavern/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_FOG_STYLE, FOG_DIRECTIONS, type FogMask, type FogStyle } from '@tavern/shared';
+import { useLive } from '@/lib/live/live-context';
 import type { MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { getMapFog } from '@/lib/data-service';
-import { createFogPainter } from './fog-clouds';
+import { createFade, createFogPainter } from './fog-clouds';
 
 /** Nebel für Spieler: Form (Deckkraft = Nebel) und Aussehen. */
 export interface PlayerFog { mask: CanvasImageSource; style: FogStyle }
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Uhrzeit statt Startzeit: gleiches Bild bei allen, kein Sprung bei einer neuen Maske. */
+const fogSeconds = () => (Date.now() / 1000) % 100_000;
 
 async function loadImage(src: string) {
     const image = new Image();
@@ -27,8 +32,10 @@ interface Shown { mapId: string; image: string; version: number; sightKey: strin
 /**
  * `dim` = Abdunkelung für Erkundetes (Karte zu sehen, Markierungen nicht) als PNG-Data-URI, Deckkraft = abgedunkelt.
  */
-export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: boolean, reload: () => void): { imageUrl: string | null; playerFog: PlayerFog | null; dim: string | null } {
-    const active = !isDm && !!map?.fog && !!map.image;
+export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: boolean, reload: () => void): PlayerView {
+    // Mit Kacheln braucht es das ganze Bild nicht: nur die Form des Nebels, direkt nach dem Live-Signal
+    const tiled = useTileFog(campaignId, !isDm && map?.fog && map.tiles ? map : null);
+    const active = !isDm && !!map?.fog && !!map.image && !map.tiles;
     const mapId = map?.id ?? '';
     const image = map?.image ?? '';
     const version = map?.fogVersion ?? 0;
@@ -59,39 +66,215 @@ export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: bool
         return () => { cancelled = true; };
     }, [active, campaignId, mapId, image, version, sightKey]);
 
+    if (tiled) return tiled;
     if (!active) return { imageUrl: map?.image ?? null, playerFog: null, dim: null };
     if (shown?.mapId !== mapId) return { imageUrl: null, playerFog: null, dim: null };
     return { imageUrl: shown.image, playerFog: shown.mask ? { mask: shown.mask, style: map!.fogStyle } : null, dim: shown.dim };
 }
 
-/** Abdunkelung des Erkundeten (Karte sichtbar, Markierungen nicht), liegt unter dem ziehenden Nebel. */
-export function PlayerDimLayer({ dim, zIndex }: { dim: string; zIndex?: number }) {
-    const mask = `url("${dim}")`;
-    return (
-        <div aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" data-testid="map-player-dim"
-            style={{ zIndex, background: 'rgba(12, 14, 22, 0.55)', maskImage: mask, WebkitMaskImage: mask, maskSize: '100% 100%', WebkitMaskSize: '100% 100%' }} />
-    );
+export interface PlayerView {
+    imageUrl: string | null;
+    playerFog: PlayerFog | null;
+    dim: string | null;
+    /** Nebel für die Kacheln (neuester Stand) und Meldung, dass sie geladen sind. */
+    tileFog?: FogMask | null;
+    onTilesSettled?: () => void;
+}
+
+interface TileFog { mapId: string; version: number; sightKey: string; mask: HTMLImageElement; alpha: FogMask; dim: string | null }
+/** So lange wartet der Nebel höchstens auf die neuen Kacheln, bevor er trotzdem weicht. */
+const SETTLE_MAX_MS = 400;
+
+/** Deckkraft der Maske als Bytes (zum Vergleichen und für den Zustand je Kachel). */
+function alphaOf(image: HTMLImageElement): FogMask {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const alpha = new Uint8Array(canvas.width * canvas.height);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
+    return { width: canvas.width, height: canvas.height, data: alpha };
+}
+
+/**
+ * Nebel einer Karte mit Kacheln. Jeder neue Stand kommt fertig über die Live-Verbindung (`map-fog`); geholt wird er nur beim Öffnen
+ * der Karte oder wenn eine Nachricht fehlt (das Signal `mapFog` nennt den Stand, den man haben müsste). Er geht zuerst an die
+ * Kacheln (`tileFog`); erst wenn die sichtbaren da sind, weicht auch der ziehende Nebel darüber – sonst wäre kurz das eingerechnete
+ * Grau zu sehen. Solange wartet der nächste Stand; kommen mehrere, zählt nur der neueste.
+ */
+function useTileFog(campaignId: string, map: MapInfo | null): PlayerView | null {
+    const mapId = map?.id ?? null;
+    const { subscribe, subscribeTransient } = useLive();
+    const [next, setNext] = useState<TileFog | null>(null);
+    const [shown, setShown] = useState<TileFog | null>(null);
+    const nextRef = useRef(next);
+    nextRef.current = next;
+    // `latest` = zuletzt übernommen (evtl. noch nicht gezeichnet), `told` = zuletzt angekündigt, `queue` hält die Reihenfolge beim Entpacken
+    const state = useRef({ busy: false, again: false, mapId, latest: null as TileFog | null, waiting: null as TileFog | null, target: null as TileFog | null, settled: true, told: '', pushes: 0, queue: Promise.resolve() });
+    state.current.mapId = mapId;
+    const take = useCallback((fog: TileFog) => {
+        const run = state.current;
+        run.latest = fog;
+        if (!run.settled && nextRef.current?.mapId === fog.mapId) { run.waiting = fog; return; }
+        run.waiting = null;
+        run.settled = false;
+        run.target = fog;
+        setNext(fog);
+    }, []);
+
+    const load = useCallback(async () => {
+        const run = state.current;
+        if (!run.mapId) return;
+        if (run.busy) { run.again = true; return; }
+        run.busy = true;
+        try {
+            do {
+                run.again = false;
+                const id: string | null = run.mapId;
+                if (!id) break;
+                const pushes = run.pushes;
+                const fog = await getMapFog(campaignId, id);
+                const mask = await loadImage(fog.image);
+                if (run.mapId !== id) { run.again = true; continue; }
+                // Inzwischen kam Neueres über die Live-Verbindung
+                if (run.pushes !== pushes && run.latest?.mapId === id && run.latest.version >= fog.version) continue;
+                run.told = `${fog.version}:${fog.sightKey ?? ''}`;
+                take({ mapId: id, version: fog.version, sightKey: fog.sightKey ?? '', mask, alpha: alphaOf(mask), dim: fog.dim ?? null });
+            } while (run.again);
+        } catch {
+            // nächster Versuch mit dem nächsten Signal bzw. der nächsten Kartenliste
+        } finally { run.busy = false; }
+    }, [campaignId, take]);
+
+    useEffect(() => {
+        if (!mapId) return;
+        return subscribeTransient(message => {
+            if (message.kind !== 'map-fog' || message.mapId !== mapId) return;
+            const run = state.current;
+            run.told = `${message.version}:${message.sightKey}`;
+            const number = ++run.pushes;
+            run.queue = run.queue.then(async () => {
+                const { version, sightKey, image, dim = null } = message;
+                // Schon überholt: nur der neueste Nebel wird entpackt
+                if (image && run.pushes !== number && run.pushes - number > 2) return;
+                if (image) {
+                    const mask = await loadImage(image);
+                    if (run.mapId === mapId) take({ mapId, version, sightKey, mask, alpha: alphaOf(mask), dim });
+                } else if (run.latest?.mapId === mapId && run.latest.version === version) take({ ...run.latest, sightKey, dim });
+                else void load();
+            }).catch(() => void load());
+        });
+    }, [mapId, subscribeTransient, take, load]);
+    useEffect(() => {
+        if (!mapId) return;
+        return subscribe(signal => {
+            if (signal.topic === 'mapFog' && (!signal.scope || signal.scope === mapId) && signal.id !== state.current.told) void load();
+        });
+    }, [mapId, subscribe, load]);
+    // Kartenliste meldet einen Stand, den wir noch nicht haben (erstes Öffnen, kein Live-Stream)
+    const version = map?.fogVersion ?? 0;
+    const sightKey = map?.sightKey ?? '';
+    useEffect(() => {
+        if (!mapId) return;
+        const known = state.current.latest;
+        if (known?.mapId === mapId && known.version >= version && (known.sightKey === sightKey || known.version > version)) return;
+        void load();
+    }, [mapId, version, sightKey, load]);
+
+    const settle = useCallback(() => {
+        const run = state.current;
+        // Meldung zu einem älteren Stand (der neue ist noch nicht gezeichnet)
+        if (run.settled || nextRef.current !== run.target) return;
+        run.settled = true;
+        setShown(nextRef.current);
+        const following = run.waiting;
+        if (following) take(following);
+    }, [take]);
+    useEffect(() => {
+        if (!next) return;
+        // Beim ersten Mal gibt es nichts, worauf man warten könnte
+        const timer = setTimeout(settle, SETTLE_MAX_MS);
+        return () => clearTimeout(timer);
+    }, [next, settle]);
+
+    if (!map) return null;
+    const tileFog = next?.mapId === mapId ? next.alpha : null;
+    const current = shown?.mapId === mapId ? shown : null;
+    return { imageUrl: null, playerFog: current ? { mask: current.mask, style: map.fogStyle } : null, dim: current?.dim ?? null, tileFog, onTilesSettled: settle };
+}
+
+/** Abdunkelung des Erkundeten (Karte sichtbar, Markierungen nicht), liegt unter dem ziehenden Nebel. Blendet wie dieser über. */
+export function PlayerDimLayer({ dim, zIndex }: { dim: string | null; zIndex?: number }) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const fade = useRef<ReturnType<typeof createFade> | null>(null);
+    useEffect(() => {
+        let cancelled = false;
+        let frame = 0;
+        const draw = () => {
+            const target = canvas.current;
+            const shape = fade.current?.now();
+            if (!target || !shape || cancelled) return;
+            if (target.width !== shape.width || target.height !== shape.height) { target.width = shape.width; target.height = shape.height; }
+            const ctx = target.getContext('2d')!;
+            ctx.globalCompositeOperation = 'copy';
+            ctx.drawImage(shape, 0, 0);
+            ctx.globalCompositeOperation = 'source-in';
+            ctx.fillStyle = 'rgba(12, 14, 22, 0.55)';
+            ctx.fillRect(0, 0, target.width, target.height);
+            if (fade.current!.running) frame = requestAnimationFrame(draw);
+        };
+        void (async () => {
+            const image = dim ? await loadImage(dim).catch(() => null) : null;
+            if (cancelled || (!image && !fade.current)) return;
+            const last = canvas.current;
+            const next = document.createElement('canvas');
+            next.width = image?.naturalWidth ?? last?.width ?? 1;
+            next.height = image?.naturalHeight ?? last?.height ?? 1;
+            if (image) next.getContext('2d')!.drawImage(image, 0, 0);
+            const first = !fade.current;
+            fade.current ??= createFade();
+            fade.current.to(next, !first && !reducedMotion());
+            draw();
+        })();
+        return () => { cancelled = true; cancelAnimationFrame(frame); };
+    }, [dim]);
+    return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" data-testid="map-player-dim" data-empty={!dim} style={{ zIndex }} />;
 }
 
 /** Ziehender Nebel, füllt seinen Rahmen. Steht still, wenn das Gerät weniger Bewegung wünscht. */
 export function PlayerFogLayer({ fog, aspect, zIndex }: { fog: PlayerFog; aspect: number; zIndex?: number }) {
     const canvas = useRef<HTMLCanvasElement>(null);
+    const painter = useRef<ReturnType<typeof createFogPainter> | null>(null);
     const { mask } = fog;
+    const maskRef = useRef(mask);
+    maskRef.current = mask;
     const { hue, saturation, lightness, direction, softness } = fog.style;
     useEffect(() => {
         if (!canvas.current) return;
-        const draw = createFogPainter(canvas.current, aspect, mask, { hue, saturation, lightness, direction, softness });
-        // Uhrzeit statt Startzeit: gleiches Bild bei allen, kein Sprung bei einer neuen Maske
-        const seconds = () => (Date.now() / 1000) % 100_000;
-        draw(seconds());
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const created = createFogPainter(canvas.current, aspect, { hue, saturation, lightness, direction, softness });
+        painter.current = created;
+        created.setMask(maskRef.current, false);
+        created.draw(fogSeconds());
+        if (reducedMotion()) return;
         let last = 0;
         let frame = requestAnimationFrame(function loop(now) {
-            if (now - last > 32) { last = now; draw(seconds()); }
+            if (now - last > 32) { last = now; created.draw(fogSeconds()); }
             frame = requestAnimationFrame(loop);
         });
         return () => cancelAnimationFrame(frame);
-    }, [mask, aspect, hue, saturation, lightness, direction, softness]);
+    }, [aspect, hue, saturation, lightness, direction, softness]);
+    // Neue Form: weich übergehen (beim ersten Mal hat der Effekt oben sie schon gesetzt)
+    const drawn = useRef<CanvasImageSource | null>(null);
+    useEffect(() => {
+        if (drawn.current && drawn.current !== mask) {
+            const still = reducedMotion();
+            painter.current?.setMask(mask, !still);
+            if (still) painter.current?.draw(fogSeconds());
+        }
+        drawn.current = mask;
+    }, [mask]);
     return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" style={{ zIndex }} data-testid="map-player-fog" />;
 }
 

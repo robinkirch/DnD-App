@@ -24,7 +24,8 @@ export const LIVE_TOPICS = [
     'maps',          // Karten, Hervorhebung, Spieler-Stempel, Questbrett-Verknüpfung
     'mapMarkers',    // Markierungen (`scope` = Karte)
     'mapStrokes',    // Zeichnungen (`scope` = Karte)
-    'mapFog',        // Kriegsnebel (`scope` = Karte)
+    'mapDoors',      // Türen (`scope` = Karte)
+    'mapFog',        // Kriegsnebel und Sicht (`scope` = Karte, `id` = `<Version>:<sightKey>` des neuen Stands)
     'presence',      // wer online ist und wo (Karte; für den DM auch Reiter, Bogen, Buch)
     'spells',
     'sounds',        // Soundboard, laufende Wiedergaben, Geräuschquellen
@@ -113,7 +114,27 @@ export interface LiveMarkerSelect {
 /** So oft wiederholt der Browser eine bestehende Auswahl; ohne Wiederholung verfällt sie bei den anderen nach `LIVE_SELECT_TTL_MS`. */
 export const LIVE_SELECT_REPEAT_MS = 20_000;
 export const LIVE_SELECT_TTL_MS = 45_000;
-export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect;
+/**
+ * Neuer Nebel bzw. neue Sicht einer Karte, fertig für den Empfänger gerechnet (nur an Verbindungen, die die Karte offen haben).
+ * Ausnahme von „nur Signale“: beim Ziehen einer Figur wäre ein Abruf je Schritt zu langsam. Wer eine Nachricht verpasst, merkt es
+ * am folgenden Signal `mapFog` (`id`) und holt den Stand über die API.
+ */
+export interface LiveMapFog {
+    kind: 'map-fog';
+    mapId: string;
+    version: number;
+    sightKey: string;
+    /** Spieler: Form des Nebels (Bild als Data-URI, Deckkraft = Nebel); fehlt, wenn sich nur die Sicht geändert hat. */
+    image?: string;
+    /** Spieler: Erkundetes, das gerade nicht sichtbar ist (null = nichts). */
+    dim?: string | null;
+    /** DM: Ebene „erkundet“, gilt für den Stand `version - 1`. */
+    explored?: string;
+    /** DM: Sichtflächen der Figuren. */
+    tokens?: { markerId: string; username: string; separated: boolean; polygon: number[] }[];
+    by: string;
+}
+export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect | LiveMapFog;
 
 /** Höchstens so oft schickt der Browser Zwischenstände beim Ziehen (der Server verwirft schnellere). */
 export const LIVE_TRANSIENT_INTERVAL_MS = 100;

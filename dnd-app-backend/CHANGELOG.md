@@ -9,6 +9,34 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.55.0 – 2026-12-18 (Shared 0.78.0, Frontend 1.87.0)
+
+- 🟡 **Keine Höchstzahl an Karten je Kampagne mehr** (vorher 50, `POST /campaigns/:id/maps` antwortete dann mit 400). `MAX_MAPS_PER_CAMPAIGN` ist aus `@tavern/shared` entfernt. Keine Migration.
+
+## 3.54.0 – 2026-12-18 (Shared 0.77.0, Frontend 1.86.0)
+
+- 🟢 **Nebel direkt über die Live-Verbindung:** Nach jeder Änderung an Sicht oder Nebel bekommt jede Verbindung, die die Karte offen hat (Präsenz `mapId`), `event: transient` mit `kind: map-fog`: Spieler `image` (nur bei neuem Nebel) und `dim`, der DM `tokens` (Sichtflächen) und `explored`, dazu `version` und `sightKey`. Abrufen muss man `GET …/fog` nur noch beim Öffnen der Karte oder wenn etwas fehlt.
+- 🟡 **Signal `mapFog`** trägt jetzt `id` = `<Version>:<sightKey>` (Vergleich mit dem eigenen Stand). Es bedeutet nur noch „Nebel neu“. Erscheint oder verschwindet dadurch etwas, kommen eigene Signale `mapMarkers`, `mapStrokes` und neu **`mapDoors`**. `maps` (Kartenliste) kommt beim Erkunden nicht mehr, außer bei Karten ohne Kacheln. Eine Tür meldet `mapDoors` statt `maps`.
+- 🟡 **Strichstärke stufenlos:** `width` von Zeichnungen ist eine Zahl (Anteil der Kartenbreite, 0,001–0,04). Die früheren Werte `thin`/`medium`/`thick` werden weiter angenommen, geliefert wird immer die Zahl.
+- 🟢 Ziehen: optionales Feld `at` (Uhrzeit beim Absender). Das Tempo zählt danach; nach einem Netzhänger gilt das Ziehen nicht mehr als zu schnell.
+- 🟡 Die Sicht rechnet beim Ziehen mit jeder Meldung (rund alle 100 ms) und ohne Datenbankabfragen. Erkundetes steht sofort im Speicher und wird höchstens 1 s später gespeichert (bei einem Absturz ginge so viel verloren). Eine gezogene Figur gilt für andere dort als sichtbar, wo sie gerade ist. Keine Migration.
+
+## 3.53.0 – 2026-12-18 (Shared 0.76.0, Frontend 1.85.0)
+
+- 🟢 **Karten in Originalgröße:** `POST /campaigns/:id/maps/upload` nimmt die Bilddatei direkt als Body (nur DM, höchstens `MAP_UPLOAD_MB`, Standard 100) und liefert eine `uploadId` für `POST /maps` und `PATCH /maps/:mapId`. `image` als Data-URI geht weiterhin (dann höchstens 4096 px).
+- 🟢 **Kacheln:** Karten haben das Feld `tiles` (`width`, `height`, `size`, `levels`, `fogged`, `url` mit Platzhaltern) oder `null`, solange sie noch geschnitten werden. Ältere Karten bekommen sie beim ersten Abruf im Hintergrund. Auslieferung `GET /images/t/…` (signiert).
+- 🟡 **Nebel:** Mit Kacheln ist `image` für Spieler nur noch eine kleine Vorschau, die kurz nach der letzten Änderung nachkommt. Verdeckte Kacheln gibt es nicht (404), am Rand ist der Nebel eingerechnet. `GET …/fog` liefert für Spieler zusätzlich `sightKey`.
+- 🟡 Beim Ziehen rechnet der Server die Sicht jetzt alle 200 ms statt 350 ms.
+- ⚙️ **Grimoire-Migration 036** (`Maps.tiles`) → vorher sichern. Neuer optionaler `.env`-Wert `MAP_UPLOAD_MB`; nginx muss so viel durchlassen (`client_max_body_size`). `UPLOAD_DIR` braucht mehr Platz (Original + Kacheln).
+
+## 3.52.0 – 2026-12-18 (Shared 0.75.0, Frontend 1.83.0)
+
+- 🟢 **Speicherstatistik:** `GET /me/storage` (nur Rolle `dm`, sonst 403). Belegte Bytes der eigenen Kampagnen und Grimoires nach Art (`STORAGE_KINDS`: `maps`, `sounds`, `recipes`, `monsters`, `notes`, `portraits`), Anzahlen je Kampagne, jede Karte einzeln, die zehn größten Dateien und die geschätzte Größe der eigenen Grimoire-Datenbanken. Wird bei jedem Abruf an den Dateien gemessen. Ist ein Grimoire nicht erreichbar, steht dort `available: false`. Profilbilder zählen nicht. Keine Migration.
+
+## 3.51.0 – 2026-12-18 (Shared 0.74.0, Frontend 1.82.0)
+
+- 🟢 Monster und Notizen liefern zusätzlich `creatorName` (Charaktername in dieser Kampagne, sonst Username). `creatorUsername` bleibt für Rechteprüfungen. Keine Migration.
+
 ## 3.50.0 – 2026-12-17 (Shared 0.73.0, Frontend 1.80.0)
 
 - 🟢 Wurfquelle `spell` kennt `cast: true`: Der Wurf gehört zu einem schon gewirkten Zauber (`POST …/cast`) und verbraucht keine Aktion mehr. Ohne `cast` bleibt alles wie in 3.49.0. Keine Migration.
