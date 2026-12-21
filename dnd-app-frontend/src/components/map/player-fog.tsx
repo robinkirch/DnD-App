@@ -23,7 +23,7 @@ async function loadImage(src: string) {
     return image;
 }
 
-interface Shown { mapId: string; image: string; version: number; sightKey: string; mask: HTMLImageElement | null; dim: string | null }
+interface Shown { mapId: string; image: string; version: number; sightKey: string; mask: HTMLImageElement | null; dim: string | null; shade: Shade }
 
 /**
  * Karte und Nebel eines Spielers. Im Kartenbild ist der Nebel schon grau eingerechnet (Verdecktes kommt nie an), darüber zieht
@@ -57,31 +57,37 @@ export function usePlayerFog(campaignId: string, map: MapInfo | null, isDm: bool
                 const mask = await loadImage(fog.image);
                 if (cancelled) return;
                 misses.current = 0;
-                setShown({ mapId, image, version, sightKey, mask, dim: fog.dim ?? null });
+                setShown({ mapId, image, version, sightKey, mask, dim: fog.dim ?? null, shade: shadeOf(fog) });
             } catch {
                 // Ohne Animation bleibt das Bild mit dem eingerechneten Grau
-                if (!cancelled) setShown({ mapId, image, version, sightKey, mask: null, dim: null });
+                if (!cancelled) setShown({ mapId, image, version, sightKey, mask: null, dim: null, shade: null });
             }
         })();
         return () => { cancelled = true; };
     }, [active, campaignId, mapId, image, version, sightKey]);
 
     if (tiled) return tiled;
-    if (!active) return { imageUrl: map?.image ?? null, playerFog: null, dim: null };
-    if (shown?.mapId !== mapId) return { imageUrl: null, playerFog: null, dim: null };
-    return { imageUrl: shown.image, playerFog: shown.mask ? { mask: shown.mask, style: map!.fogStyle } : null, dim: shown.dim };
+    if (!active) return { imageUrl: map?.image ?? null, playerFog: null, dim: null, shade: null };
+    if (shown?.mapId !== mapId) return { imageUrl: null, playerFog: null, dim: null, shade: null };
+    return { imageUrl: shown.image, playerFog: shown.mask ? { mask: shown.mask, style: map!.fogStyle } : null, dim: shown.dim, shade: shown.shade };
 }
 
 export interface PlayerView {
     imageUrl: string | null;
     playerFog: PlayerFog | null;
     dim: string | null;
+    /** Licht: grau (nur Dunkelsicht) und golden (im Licht einer Lichtquelle). */
+    shade: Shade;
     /** Nebel für die Kacheln (neuester Stand) und Meldung, dass sie geladen sind. */
     tileFog?: FogMask | null;
     onTilesSettled?: () => void;
 }
 
-interface TileFog { mapId: string; version: number; sightKey: string; mask: HTMLImageElement; alpha: FogMask; dim: string | null }
+interface TileFog { mapId: string; version: number; sightKey: string; mask: HTMLImageElement; alpha: FogMask; dim: string | null; shade: Shade }
+
+/** Grau- und Goldbild des Lichts (null = nichts davon zu sehen). */
+export type Shade = { gray: string | null; gold: string | null } | null;
+const shadeOf = (fog: { gray?: string | null; gold?: string | null }): Shade => (fog.gray || fog.gold ? { gray: fog.gray ?? null, gold: fog.gold ?? null } : null);
 /** So lange wartet der Nebel höchstens auf die neuen Kacheln, bevor er trotzdem weicht. */
 const SETTLE_MAX_MS = 400;
 
@@ -141,7 +147,7 @@ function useTileFog(campaignId: string, map: MapInfo | null): PlayerView | null 
                 // Inzwischen kam Neueres über die Live-Verbindung
                 if (run.pushes !== pushes && run.latest?.mapId === id && run.latest.version >= fog.version) continue;
                 run.told = `${fog.version}:${fog.sightKey ?? ''}`;
-                take({ mapId: id, version: fog.version, sightKey: fog.sightKey ?? '', mask, alpha: alphaOf(mask), dim: fog.dim ?? null });
+                take({ mapId: id, version: fog.version, sightKey: fog.sightKey ?? '', mask, alpha: alphaOf(mask), dim: fog.dim ?? null, shade: shadeOf(fog) });
             } while (run.again);
         } catch {
             // nächster Versuch mit dem nächsten Signal bzw. der nächsten Kartenliste
@@ -157,12 +163,13 @@ function useTileFog(campaignId: string, map: MapInfo | null): PlayerView | null 
             const number = ++run.pushes;
             run.queue = run.queue.then(async () => {
                 const { version, sightKey, image, dim = null } = message;
+                const shade = shadeOf(message);
                 // Schon überholt: nur der neueste Nebel wird entpackt
                 if (image && run.pushes !== number && run.pushes - number > 2) return;
                 if (image) {
                     const mask = await loadImage(image);
-                    if (run.mapId === mapId) take({ mapId, version, sightKey, mask, alpha: alphaOf(mask), dim });
-                } else if (run.latest?.mapId === mapId && run.latest.version === version) take({ ...run.latest, sightKey, dim });
+                    if (run.mapId === mapId) take({ mapId, version, sightKey, mask, alpha: alphaOf(mask), dim, shade });
+                } else if (run.latest?.mapId === mapId && run.latest.version === version) take({ ...run.latest, sightKey, dim, shade });
                 else void load();
             }).catch(() => void load());
         });
@@ -202,7 +209,7 @@ function useTileFog(campaignId: string, map: MapInfo | null): PlayerView | null 
     if (!map) return null;
     const tileFog = next?.mapId === mapId ? next.alpha : null;
     const current = shown?.mapId === mapId ? shown : null;
-    return { imageUrl: null, playerFog: current ? { mask: current.mask, style: map.fogStyle } : null, dim: current?.dim ?? null, tileFog, onTilesSettled: settle };
+    return { imageUrl: null, playerFog: current ? { mask: current.mask, style: map.fogStyle } : null, dim: current?.dim ?? null, shade: current?.shade ?? null, tileFog, onTilesSettled: settle };
 }
 
 /** Abdunkelung des Erkundeten (Karte sichtbar, Markierungen nicht), liegt unter dem ziehenden Nebel. Blendet wie dieser über. */

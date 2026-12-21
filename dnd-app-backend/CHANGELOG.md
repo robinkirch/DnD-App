@@ -9,6 +9,43 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.59.0 – 2026-12-21 (Frontend 1.90.2)
+
+- 🟡 **Bewegung zurücksetzen stellt die Figur zurück:** `PATCH /combat/participants/:id/turn` mit `resetMovement: true` setzt den Weg auf 0 und die Figur an die Stelle, an der ihr gezählter Weg in diesem Zug begann (Wunsch des Users). Spähen endet, eine eingefrorene/abgeschaltete Sicht gilt wieder normal, die Sicht wird neu gerechnet; Signal `mapMarkers` (bei verborgenen Karten/„nur DM“ nur an den DM). Keine Frontend-Änderung nötig.
+- ⚙️ **Grimoire-Migration 040** (`CombatParticipants.startX/startY`) → vorher sichern.
+
+## 3.58.0 – 2026-12-21 (Shared 0.81.0, Frontend 1.90.0)
+
+Licht neu gebaut (Vorgaben des Users). Ersetzt das Licht aus 3.57.0, das nie deployt wurde.
+
+- 🔴 **Umgebungslicht und Lichtarten entfernt:** `ambient` in der Szene, `POST /maps/:mapId/lighting`, `MAP_AMBIENTS`, `LIGHT_KINDS`, `LIGHTS_M` und das getragene Licht `light` an Markierungen gibt es nicht mehr (`light` wird in POST/PATCH abgelehnt bzw. ignoriert, fehlt in der Antwort).
+- 🟢 **Hell und dunkel malen:** neue Nebel-Pinsel `dark` und `bright` (`MAP_FOG_MODES`) über `POST /maps/:mapId/fog` (auch `all: true`). Sie ändern nur die neue Ebene `dark`, nie Nebel, Erkundetes oder Gesperrtes. Nicht Bemaltes ist hell. Der DM bekommt `dark` in `GET …/fog` und in jeder Antwort des Pinsels.
+- 🟢 **Lichtquellen** (nur DM): `GET /maps/:mapId/lighting` → `{ lights, lit }` (`lit` = WebP-Data-URI: wo Licht im Dunkeln wirkt, oder null). `PUT /maps/:mapId/lights/:lightId` (`{ x, y, bright, dim, on }`, legt an oder ersetzt, `dim ≥ bright`, Radien in Einheiten der Karte, höchstens `MAX_MAP_LIGHTS`) und `DELETE /maps/:mapId/lights/:lightId` (404 ohne die Lichtquelle). Antwort wie GET. Signal `maps` nur an den DM, nicht im Protokoll. `PUT …/scene` lässt die Lichtquellen unverändert (`lights` darin wird ignoriert). Spieler sehen Lichtquellen nie.
+- 🟢 **Markierungen:** `seesDark` (bool, nur DM, nur Spielerfiguren) = „sieht im Dunkeln normal“ (Wahre Sicht, Fackel). Antwort: `seesDark` für alle. `darkvisionOverride` bleibt.
+- 🟡 **Sicht:** Licht wirkt nur mit Nebel (beide Arten des Aufdeckens). Im Dunkeln sieht eine Figur nur mit `seesDark`, in ihrer Dunkelsicht (höchstens bis zur Sichtweite) oder in beleuchteten Stellen innerhalb ihrer Sichtweite. Licht reicht hell bis `bright` und wird bis `dim` schwächer; Wände und geschlossene Türen halten es auf.
+- 🟢 **Spieler:** `GET …/fog` und die Live-Nachricht `map-fog` tragen `gray` (Dunkelsicht ohne Licht: grau zeigen) und `gold` (im Licht: warm hervorheben), beides PNG-Data-URIs mit Deckkraft = Anteil, oder null. `dim` (Erkundetes) bleibt.
+- ⚙️ **Grimoire-Migration 039** (`MapFog.dark`, `MapMarkers.seesDark`, entfernt `MapMarkers.light`) → vorher sichern.
+
+## 3.57.0 – 2026-12-20 (Shared 0.80.0, Frontend 1.89.0)
+
+> Umgebungslicht, Lichtarten, getragenes Licht und Lichter im Editor sind mit 3.58.0 ersetzt. Spähen, Wandhöhen und Dunkelsicht gelten weiter.
+
+- 🟢 **Licht:** Szene (`GET/PUT /maps/:mapId/scene`) mit `ambient` (`bright|dim|dark`, fehlt = hell) und `lights` (`{ id, x, y, bright, dim, on }`, Radien in Einheiten der Karte, höchstens `MAX_MAP_LIGHTS`). Fehlen die Felder beim Speichern, gelten die Standards. Neu `GET /maps/:mapId/lighting` und `POST /maps/:mapId/lighting` (`{ ambient?, lightId?, on? }`, nur DM, Signal `maps` nur an den DM, nicht im Protokoll).
+- 🟢 **Getragenes Licht und Dunkelsicht an Markierungen:** `light` (`candle|torch|lantern|daylight` oder null) in POST/PATCH; Spieler dürfen nur `light` allein an der eigenen Spielerfigur ändern. `darkvisionOverride` (`{ distance, unit }` oder null, nur DM) wie `sightOverride`. Antwort: `light` für alle, `darkvision` (wie `sight`) nur für den DM.
+- 🟢 **Spähen:** Wände tragen `peek` (`players|dm|off`, fehlt = alle) für Fenster und Halbwände. Markierungen liefern `peeks: [{ wallId, x, y, active }]` (Spieler nur an der eigenen Figur, DM an allen Spielerfiguren; leer ohne automatische Sicht). `POST /maps/:mapId/markers/:markerId/peek` mit `{ wallId | null }`; endet, sobald die Figur bewegt wird.
+- 🟡 **Wandhöhen zählen für die Sicht:** Wände und geschlossene Türen ohne Höhe reichen bis zur Decke. Halbwände, Fenster und alles mit eingetragener Höhe werfen einen Schatten je nach Augenhöhe (Körpergröße, Fliegen). Gilt auch für schon gezeichnete Karten.
+- 🟢 `GET /maps/:mapId/vision` und die Live-Nachricht `map-fog` für den DM tragen `seen` (WebP-Data-URI, Deckkraft = wie gut zu sehen, null = die Flächen genügen). Schwach Beleuchtetes erscheint für Spieler abgedunkelt.
+- 🟢 **Vorlagen:** `body.darkvision { value, unit }` (wie `body.sight`); D&D 5e hat den Wert `dunkelsicht`. Bestehende Kampagnen brauchen das Vorlagen-Update.
+- ⚙️ **Grimoire-Migration 038** (`MapMarkers.light`, `darkvision`, `peekWall`) → vorher sichern.
+
+## 3.56.0 – 2026-12-20 (Shared 0.79.0, Frontend 1.88.0)
+
+- 🔴 **Hervorgehobene Karte entfernt:** `highlightedMapId` gibt es in `GET /maps` und `PATCH /maps/settings` nicht mehr. Ersatz ist das Mitnehmen.
+- 🟢 **Spieler mitnehmen:** `POST /campaigns/:id/maps/:mapId/bring` (nur DM). Jede Spieler-Verbindung mit offener Karte bekommt `event: transient` mit `kind: map-bring` und `mapId`; die Antwort nennt die Mitgenommenen. Steht im Protokoll. Verborgene und gesperrte Karten: 400.
+- 🟢 **Karte sperren:** Feld `locked` an Karten (`PATCH /maps/:mapId`, nur DM). Spieler bekommen von gesperrten Karten nur Name und Questbretter (`image` und `tiles` sind `null`), alles Weitere antwortet wie bei verborgenen Karten mit 404. Nicht im Protokoll.
+- 🟢 **Spielersicht:** Mit dem Header `X-View-As: player` antwortet der Server dem DM wie einem Spieler. Schreiben ist damit verboten (403, außer `/live/presence`), die Live-Verbindung zählt nicht als anwesend. Für Spieler ist der Header ohne Wirkung.
+- ⚙️ **Grimoire-Migration 037** (`Maps.locked`) → vorher sichern.
+
 ## 3.55.0 – 2026-12-18 (Shared 0.78.0, Frontend 1.87.0)
 
 - 🟡 **Keine Höchstzahl an Karten je Kampagne mehr** (vorher 50, `POST /campaigns/:id/maps` antwortete dann mit 400). `MAX_MAPS_PER_CAMPAIGN` ist aus `@tavern/shared` entfernt. Keine Migration.

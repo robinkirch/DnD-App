@@ -5,6 +5,39 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.90.4 – 2026-12-21
+
+### Neu
+- **Licht neu (Spielleiter):** Im neuen Fach „Licht“ neben dem Nebel malst du Bereiche dunkel oder wieder hell, alles andere bleibt hell. So kann eine Karte helle und dunkle Stellen haben.
+- **Lichtquellen:** Setze sie mit einem Klick auf die Karte, ziehe sie zurecht und stelle ein, wie weit sie hell und wie weit sie dämmrig leuchten. Spieler sehen sie nicht, du schaltest sie an und aus.
+- **Sehen im Dunkeln:** Im Dunkeln sehen Figuren mit Dunkelsicht in Grau. Liegt eine beleuchtete Stelle in ihrer Sichtweite, sehen sie diese auch hinter ihrer Dunkelsicht, warm golden hervorgehoben. Dämmriges Licht geht von Grau in Gold über.
+- **„Sieht im Dunkeln normal“:** Ein Schalter an der Spielerfigur (Spielleiter), etwa für Wahre Sicht oder eine Fackel.
+- **Regler für Lichtquellen:** Hell und dämmrig stellst du jetzt auch per Schieberegler ein, die Kreise auf der Karte folgen sofort.
+
+### Verbessert
+- **Bewegung zurücksetzen** im Kampf stellt deine Figur wieder an die Stelle, an der dein Zug begann.
+
+### Behoben
+- Am Handy steht dein Name wieder in der Kopfzeile, auch auf kleinen Geräten passt dabei alles in die Leiste.
+- Das Buch in der Kampfleiste öffnet „Im Kampf“ auch am Handy zuverlässig. Fenster des Charakterbogens rücken beim Drehen oder Verkleinern des Bildschirms zurück ins Bild.
+
+### Geändert
+- Umgebungslicht, Lichtarten wie Kerze und Fackel und das Tragen von Licht an der Figur gibt es nicht mehr. Lichtquellen setzt du jetzt direkt auf der Karte statt im Karteneditor.
+
+## 1.89.0 – 2026-12-20
+
+### Neu
+- **Dunkelsicht:** Kommt aus dem Charakterbogen (D&D: Elfen, Zwerge und andere nach dem Vorlagen-Update) und lässt sich als Spielleiter je Figur überschreiben.
+- **Spähen:** Steht deine Figur an einem Fenster oder einer Halbwand, erscheint ein Auge. Ein Klick zeigt, was man von dort aus sieht, bis du die Figur bewegst. Der Spielleiter legt im Editor fest, wo das geht.
+- **Wandhöhen zählen:** Über Halbwände und niedrige Hindernisse sieht man hinweg, direkt dahinter bleibt der Boden verdeckt. Große und fliegende Figuren sehen mehr.
+- **Spieler mitnehmen (Spielleiter):** Ein Klick bringt alle, die gerade eine Karte offen haben, sofort auf deine Karte. Der Knopf ersetzt „Allen zeigen“.
+- **Wo ist der Spielleiter?** Öffnest du die Karten und er ist auf einer anderen, wirst du gefragt, ob du auch dorthin möchtest. Das Gleiche gilt, wenn irgendwo gekämpft wird.
+- **Karte sperren (Spielleiter):** Ein Schalter an der Karte nimmt Spielern die Sicht darauf. Sie sehen die Karte mit einem Schloss in der Liste. Wer gerade darauf ist, wartet und kommt beim Entsperren von selbst zurück.
+- **Spielersicht (Spielleiter):** Ein eigener Browser-Tab zeigt live, was deine Gruppe auf der Karte sieht, nur zum Ansehen.
+
+### Verbessert
+- **Initiative würfeln:** Die Aufforderung erscheint nur noch, wenn du die Karten offen hast.
+
 ## 1.87.0 – 2026-12-18
 
 ### Neu

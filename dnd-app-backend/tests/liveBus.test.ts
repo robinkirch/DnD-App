@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Response } from 'express';
 import { liveEventId } from '@tavern/shared';
-import { LIVE_BOOT, LIVE_LIMITS, LiveLimitError, kick, kickUser, liveStats, openConnection, presenceOf, publish, publishGrimoire, resetLiveBus, sendTransient, setPresence } from '../src/services/liveBus';
+import { LIVE_BOOT, LIVE_LIMITS, LiveLimitError, kick, kickUser, liveStats, openConnection, playerViewers, presenceOf, publish, publishGrimoire, resetLiveBus, sendTransient, setPresence } from '../src/services/liveBus';
 
 /** Ersatz für die Express-Antwort: sammelt alles Geschriebene. */
 function fakeRes() {
@@ -151,6 +151,26 @@ describe('liveBus', () => {
         anna.close();
         expect(presenceOf('c1').map(p => p.username)).toEqual(['dm']);
         expect(presence(dm.res.text).at(-1)!.data).toMatchObject({ by: 'anna' });
+    });
+
+    it('Spielersicht des DMs: zählt nicht als anwesend, sieht aber wie ein Spieler zu', () => {
+        const dm = open('c1', 'dm', true);
+        setPresence('c1', connectionIdOf(dm.res.text), 'dm', { mapId: 'm1' });
+        const view = fakeRes();
+        const close = openConnection({ campaignId: 'c1', grimoireId: 'g1', username: 'dm', isDm: false, observer: true, res: view as any });
+        const before = events(dm.res.text).length;
+        setPresence('c1', connectionIdOf(view.text), 'dm', { mapId: 'm2' });
+        expect(events(dm.res.text)).toHaveLength(before); // niemand erfährt davon
+        expect(presenceOf('c1')).toEqual([{ username: 'dm', isDm: true, where: { mapId: 'm1' } }]);
+        expect(playerViewers('c1', 'm2')).toEqual(['dm']);
+        expect(playerViewers('c1', 'm1')).toEqual([]);
+
+        publish('c1', { topic: 'maps', dmOnly: true });
+        publish('c1', { topic: 'notes' });
+        expect(plain(view.text).map(e => e.data.topic ?? e.event)).toEqual(expect.arrayContaining(['notes']));
+        expect(plain(view.text).some(e => e.data.topic === 'maps')).toBe(false);
+        close();
+        expect(presenceOf('c1').map(p => p.where.mapId)).toEqual(['m1']);
     });
 
     it('flüchtige Nachrichten: nicht an den Absender, dmOnly nur an den DM, zu schnelle werden verworfen', () => {

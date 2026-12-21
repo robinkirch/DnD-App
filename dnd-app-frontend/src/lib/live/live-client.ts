@@ -5,6 +5,7 @@ import {
 import { appConfig, STORAGE_KEYS } from '@/lib/config';
 import { reportUnauthorized } from '@/lib/api';
 import { logger } from '@/lib/logger';
+import { viewHeaders } from '@/lib/player-view';
 
 const log = logger.scope('live');
 
@@ -99,6 +100,7 @@ export function connectLive(campaignId: string, handlers: LiveHandlers): () => v
                     Accept: 'text/event-stream',
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                     ...(lastEventId ? { 'Last-Event-ID': lastEventId } : {}),
+                    ...viewHeaders(),
                 },
                 cache: 'no-store',
                 signal: own.signal,

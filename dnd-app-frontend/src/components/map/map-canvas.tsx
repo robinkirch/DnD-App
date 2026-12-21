@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
-import { Armchair, DoorClosed, DoorOpen, EyeOff, Lock, LockOpen, Map as MapIcon, Minus, Plus, Trash2 } from 'lucide-react';
-import { MAP_STROKE_WIDTHS, DEFAULT_FACING, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, gridCell, isTokenMarker, mapDistance, tokenScale, pointInPolygon, type FogMask, type MapFogMode, type MapDoorState, type MapGrid, type MapScale, type MapShape } from '@tavern/shared';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
+import { Armchair, DoorClosed, DoorOpen, Eye, EyeOff, Flame, Lock, LockOpen, Map as MapIcon, Minus, Plus, Trash2 } from 'lucide-react';
+import { MAP_STROKE_WIDTHS, DEFAULT_FACING, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, gridCell, isTokenMarker, mapDistance, tokenScale, pointInPolygon, FALLBACK_MAP_WIDTH_M, type FogMask, type MapLight, type MapFogMode, type MapDoorState, type MapGrid, type MapScale, type MapShape } from '@tavern/shared';
 import type { MapDoor, MapMarker, MapStroke } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { handleImageError } from '@/lib/image-expiry';
@@ -86,6 +86,32 @@ const MIN_TURN_PX = 12;
 export interface MarkerSelector { username: string; name: string; image?: string | null; color?: string | null }
 
 /**
+ * Licht und Dunkelsicht über dem Kartenbild. Mischmodi statt `backdrop-filter`: der Filter sah die Kacheln nicht
+ * und färbte nur Schwarz (Ergebnis schwarz bzw. braun). Mischmodi rechnen direkt mit dem Bild darunter.
+ */
+type ShadePart = { background: string; blend: CSSProperties['mixBlendMode']; opacity?: number };
+const GRAY_LAYERS: ShadePart[] = [
+    { background: '#808080', blend: 'saturation' }, // Farben entfernen
+    { background: '#0a0e1a', blend: 'normal', opacity: 0.3 }, // etwas dunkler
+];
+const GOLD_LAYERS: ShadePart[] = [
+    { background: '#ffb347', blend: 'soft-light', opacity: 0.75 }, // warm, ohne das Bild zu verdecken
+    { background: '#ffc46b', blend: 'normal', opacity: 0.08 },
+];
+
+function ShadeLayer({ mask, layers, testId }: { mask: string; layers: ShadePart[]; testId: string }) {
+    const masked: CSSProperties = { maskImage: `url(${mask})`, maskSize: '100% 100%', WebkitMaskImage: `url(${mask})`, WebkitMaskSize: '100% 100%' };
+    return (
+        <>
+            {layers.map((part, i) => (
+                <div key={i} aria-hidden className="pointer-events-none absolute inset-0" data-testid={i === 0 ? testId : undefined}
+                    style={{ zIndex: 1, background: part.background, mixBlendMode: part.blend, opacity: part.opacity, ...masked }} />
+            ))}
+        </>
+    );
+}
+
+/**
  * Karte mit Markierungen: Mausrad/Pinch/Knöpfe zoomen (um den Zeiger), Ziehen auf freier Fläche verschiebt,
  * Ziehen einer Markierung bewegt sie (nur `movable`), Klick wählt sie aus. Positionen sind relativ (0–1);
  * mit `stampSize` (Anteil der Kartenbreite) wachsen Markierungen beim Zoomen mit, sonst bleiben sie gleich groß.
@@ -101,7 +127,7 @@ export interface MarkerSelector { username: string; name: string; image?: string
  * Für eine andere Karte einen neuen `key` setzen. Ein neues Bild allein (Nebel geändert) lässt Zoom und Ausschnitt stehen.
  */
 export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettled, markers, selectedIds = [], onSelect, onSelectMany, doors, doorMode, onDoor, onMove, onRotate, onDragging, movingIds, selectedBy, marks, menu, strokes = [], tool = 'move', pen, onDraw, onShape, onErase,
-    selectedStrokeId = null, onSelectStroke, onStrokeMove, onStrokeLock, canLockStroke, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, dim, vision = false, sight, fogBrush = 0.08, onFog, scale = null, grid = null, overlay, table: tableInsets, sheet, sides, className, ref }: {
+    selectedStrokeId = null, onSelectStroke, onStrokeMove, onStrokeLock, canLockStroke, stampSize = null, sample, samplePlayer, onSample, fog, playerFog, dim, shade, vision = false, sight, seen, lights, lit, selectedLightId = null, onSelectLight, onLightMove, onPlaceLight, onPeek, fogBrush = 0.08, onFog, scale = null, grid = null, overlay, table: tableInsets, sheet, sides, className, ref }: {
     imageUrl: string | null;
     /** Kartenbild in Originalgröße als Kacheln; ersetzt dann `imageUrl`. `tileFog` = Nebel des Spielers (neuester Stand). */
     tiles?: MapTiles | null;
@@ -156,6 +182,20 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
     vision?: boolean;
     /** Sichtflächen (DM), je Fläche flache Liste x,y (0–1). */
     sight?: number[][];
+    /** Was davon bei Licht, Wandhöhen und Spähen wirklich zu sehen ist (Bild, Deckkraft = wie gut); ohne gelten die Flächen. */
+    seen?: string | null;
+    /** Spieler: dunkle Bereiche ohne Farben (nur Dunkelsicht) und vom Licht warm hervorgehobene (PNG-Data-URIs, Deckkraft = Anteil). */
+    shade?: { gray: string | null; gold: string | null } | null;
+    /** Lichtquellen (DM): Klick wählt aus, Ziehen verschiebt; `lit` = Bild, wo ihr Licht im Dunkeln wirkt. */
+    lights?: MapLight[];
+    lit?: string | null;
+    selectedLightId?: string | null;
+    onSelectLight?: (lightId: string | null) => void;
+    onLightMove?: (lightId: string, x: number, y: number) => void;
+    /** Werkzeug „Lichtquelle setzen“: Klick auf die Karte. */
+    onPlaceLight?: (x: number, y: number) => void;
+    /** Spähen: Stellen aus `marker.peeks` (Spieler: eigene Figur, DM: ausgewählte Figur); null = beenden. */
+    onPeek?: (marker: MapMarker, wallId: string | null) => void;
     fogBrush?: number;
     onFog?: (mode: MapFogMode, points: number[]) => void;
     /** Maßstab und Raster aus dem Karteneditor (Raster nur, wenn `grid.show`). */
@@ -523,7 +563,8 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
                 setErased(new Set());
                 return;
             }
-            if (!moved) { onSelect(null); onSelectStroke?.(null); }
+            if (!moved && mode === 'lightPlace' && onMap && e.type === 'pointerup') { onPlaceLight?.(Math.round(at.x * 10_000) / 10_000, Math.round(at.y * 10_000) / 10_000); return; }
+            if (!moved) { onSelect(null); onSelectStroke?.(null); onSelectLight?.(null); }
         };
         el.addEventListener('pointermove', move);
         el.addEventListener('pointerup', up);
@@ -582,6 +623,39 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
         el.addEventListener('pointerup', up);
         el.addEventListener('pointercancel', up);
     };
+
+    // Lichtquelle: Klick wählt aus, Ziehen verschiebt (gemeldet beim Loslassen)
+    const [lightDrag, setLightDrag] = useState<{ id: string; x: number; y: number } | null>(null);
+    const onLightDown = (event: ReactPointerEvent<HTMLButtonElement>, light: MapLight) => {
+        event.stopPropagation();
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const el = event.currentTarget;
+        el.setPointerCapture(event.pointerId);
+        const start = { x: event.clientX, y: event.clientY };
+        let moved = false;
+        let pos = { x: light.x, y: light.y };
+        const move = (e: PointerEvent) => {
+            if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) moved = true;
+            if (!moved || !onLightMove) return;
+            const p = toMap(e.clientX, e.clientY);
+            pos = { x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) };
+            setLightDrag({ id: light.id, ...pos });
+        };
+        const up = (e: PointerEvent) => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', up);
+            setLightDrag(null);
+            if (e.type !== 'pointerup') return;
+            if (moved && onLightMove) onLightMove(light.id, Math.round(pos.x * 10_000) / 10_000, Math.round(pos.y * 10_000) / 10_000);
+            else if (!moved) onSelectLight?.(selectedLightId === light.id ? null : light.id);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+    };
+    /** Radius in Einheiten der Karte (ohne Maßstab Meter) als Anteil der Kartenbreite. */
+    const radiusOf = (value: number) => (scale ? value / scale.widthUnits : value / FALLBACK_MAP_WIDTH_M);
 
     // Drehgriff: Blickrichtung = Winkel vom Mittelpunkt der Figur zum Zeiger
     const onRotateDown = (event: ReactPointerEvent<HTMLElement>, marker: MapMarker) => {
@@ -728,7 +802,7 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
                         )}
                         {sight?.map((polygon, i) => (
                             <polygon key={i} points={polygon.map((v, j) => (j % 2 === 0 ? v * world.w : v * world.h).toFixed(1)).join(' ')}
-                                fill="#ffe08a" fillOpacity={0.12} stroke="#ffd34d" strokeOpacity={0.8} strokeWidth={1.5 / view.z} data-testid="map-sight" />
+                                fill={seen ? 'none' : '#ffe08a'} fillOpacity={0.12} stroke="#ffd34d" strokeOpacity={0.8} strokeWidth={1.5 / view.z} data-testid="map-sight" />
                         ))}
                         {drawing && pen && !fogMode && (
                             <path d={strokePath(drawing, world.w, world.h)} fill="none" stroke={pen.color} strokeWidth={strokePx(pen.width, world.w)}
@@ -736,8 +810,24 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
                         )}
                     </svg>
                 )}
+                {sight && seen && world.w > 0 && (
+                    <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#ffe08a] opacity-30" data-testid="map-seen"
+                        style={{ zIndex: 1, maskImage: `url(${seen})`, maskSize: '100% 100%', WebkitMaskImage: `url(${seen})`, WebkitMaskSize: '100% 100%' }} />
+                )}
                 {fog && world.w > 0 && (
                     <FogLayer fog={fog} live={drawing && fogMode ? { mode: fogMode, width: fogBrush, points: drawing } : null} width={world.w} height={world.h} />
+                )}
+                {lit && world.w > 0 && (
+                    // DM: beleuchtete dunkle Bereiche warm hervorgehoben, die Karte bleibt erkennbar
+                    <ShadeLayer mask={lit} testId="map-lit" layers={GOLD_LAYERS} />
+                )}
+                {shade?.gray && world.w > 0 && (
+                    // Nur Dunkelsicht: ohne Farben und etwas dunkler (D&D: Dunkelsicht sieht im Dunkeln wie im Dämmerlicht, nur in Grautönen)
+                    <ShadeLayer mask={shade.gray} testId="map-shade-gray" layers={GRAY_LAYERS} />
+                )}
+                {shade?.gold && world.w > 0 && (
+                    // Im Licht einer Lichtquelle: warmes Glühen über der Karte
+                    <ShadeLayer mask={shade.gold} testId="map-shade-gold" layers={GOLD_LAYERS} />
                 )}
                 {(dim || playerFog) && world.w > 0 && <PlayerDimLayer dim={dim ?? null} zIndex={3} />}
                 {playerFog && world.w > 0 && <PlayerFogLayer fog={playerFog} aspect={aspect} zIndex={3} />}
@@ -801,6 +891,48 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
                         </div>
                     );
                 })}
+                {lights && lights.length > 0 && world.w > 0 && (
+                    // Radien: ausgewählte Lichtquelle, beim Setzen alle (hell durchgezogen, dämmrig gestrichelt)
+                    <svg className="pointer-events-none absolute inset-0" width={world.w} height={world.h} viewBox={`0 0 ${world.w} ${world.h}`} style={{ zIndex: 2 }} data-testid="map-light-radii">
+                        {lights.filter(l => tool === 'lightPlace' || l.id === selectedLightId || l.id === lightDrag?.id).map(light => {
+                            const pos = lightDrag?.id === light.id ? lightDrag : light;
+                            return [light.dim, light.bright].map((r, i) => r > 0 && (
+                                <circle key={`${light.id}-${i}`} cx={pos.x * world.w} cy={pos.y * world.h} r={radiusOf(r) * world.w} fill="none" stroke="#ffb347" strokeOpacity={light.on ? 0.9 : 0.45}
+                                    strokeWidth={1.5 / view.z} strokeDasharray={i === 0 ? `${6 / view.z} ${4 / view.z}` : undefined} />
+                            ));
+                        })}
+                    </svg>
+                )}
+                {lights?.map(light => {
+                    const pos = lightDrag?.id === light.id ? lightDrag : light;
+                    const label = light.on ? t('Light source (on)') : t('Light source (off)');
+                    return (
+                        <div key={light.id} className="absolute h-0 w-0" style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: 6 }}>
+                            <button type="button" data-marker data-testid="map-light" data-light={light.id} data-on={light.on} aria-pressed={light.id === selectedLightId}
+                                aria-label={label} title={label} onPointerDown={e => onLightDown(e, light)}
+                                style={{ width: doorPx, height: doorPx, borderWidth: Math.max(1, Math.min(3, doorPx * 0.08)) }}
+                                className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-full shadow hover:scale-110', SYMBOL_HIT,
+                                    light.on ? 'border-[#fff3cf] bg-[#e08a1e] text-white' : 'border-[#b9b2a5] bg-[#4a443c] text-[#b9b2a5]',
+                                    light.id === selectedLightId && 'ring-2 ring-[#ffd34d] ring-offset-1')}>
+                                <Flame className="h-[62%] w-[62%]" />
+                            </button>
+                        </div>
+                    );
+                })}
+                {onPeek && tool === 'move' && !dragPos && markers.filter(m => doorMode === 'player' || selected.has(m.id)).flatMap(marker => marker.peeks.map(spot => {
+                    const label = spot.active ? t('Stop peeking') : t('Peek here');
+                    return (
+                        <div key={`${marker.id}-${spot.wallId}`} className="absolute h-0 w-0" style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%`, transform: `scale(${1 / view.z})`, zIndex: 6 }}>
+                            <button type="button" data-marker data-testid="map-peek" data-wall={spot.wallId} data-active={spot.active} aria-pressed={spot.active} aria-label={label} title={label}
+                                onPointerDown={e => e.stopPropagation()} onClick={() => onPeek(marker, spot.active ? null : spot.wallId)}
+                                style={{ width: doorPx, height: doorPx, borderWidth: Math.max(1, Math.min(3, doorPx * 0.08)) }}
+                                className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full shadow hover:scale-110', SYMBOL_HIT,
+                                    spot.active ? 'border-white bg-[#d89b1d] text-white' : 'border-[#cfe6f5] bg-[#1f5673] text-[#e9f5fc]')}>
+                                <Eye className="h-[66%] w-[66%]" />
+                            </button>
+                        </div>
+                    );
+                }))}
                 {markers.map(marker => {
                     const pos = dragPos?.[marker.id] ?? marker;
                     // Spielerfiguren stehen mittig auf dem Punkt, Stempel stecken mit der Spitze darin

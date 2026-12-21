@@ -2,6 +2,7 @@ import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { appConfig, STORAGE_KEYS } from './config';
 import { toApiError } from './api-error';
 import { logger } from './logger';
+import { viewHeaders } from './player-view';
 
 const log = logger.scope('api');
 
@@ -24,6 +25,7 @@ api.interceptors.request.use((config: TimedConfig) => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+    for (const [name, value] of Object.entries(viewHeaders())) config.headers.set(name, value);
     config.metadata = { startedAt: performance.now() };
     return config;
 });

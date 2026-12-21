@@ -58,6 +58,7 @@ const storageKey = (campaignId: string, viewer: string) => `tavern-sheet-windows
 /** Bereich „Im Kampf“ (siehe `sheetSections`); fehlt er im Bogen der Vorlage, wird er hier ergänzt. */
 const COMBAT_SECTION = 'actions:';
 const partId = (d: { username: string; section: string }) => `${d.username}|${d.section}`;
+const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 function defaults(): Stored {
     return { open: false, main: { x: 16, y: 80, w: window.innerWidth < 640 ? 280 : 340, h: Math.min(560, window.innerHeight - 120) }, sections: {}, detached: [] };
@@ -134,6 +135,19 @@ export function SheetWindows({ campaign, viewer, isDm, open, onOpenChange, comba
     }, [key, state, remember]);
 
     const focus = useCallback((id: string) => setOrder(o => (o[o.length - 1] === id ? o : [...o.filter(x => x !== id), id])), []);
+    const order$ = useRef<string[]>([]);
+    order$.current = order;
+    // Fenstergröße geändert (Handy gedreht, Entwicklerwerkzeuge): alle Fenster wieder in den sichtbaren Bereich holen
+    useEffect(() => {
+        const refit = () => setState(s => {
+            if (!s) return s;
+            const main = fitBox(s.main, MAIN_MIN);
+            const detached = s.detached.map(d => { const box = fitBox(d.box, PART_MIN); return sameBox(box, d.box) ? d : { ...d, box }; });
+            return sameBox(main, s.main) && detached.every((d, i) => d === s.detached[i]) ? s : { ...s, main, detached };
+        });
+        window.addEventListener('resize', refit);
+        return () => window.removeEventListener('resize', refit);
+    }, []);
     const loaded = !!state;
     const handled = useRef(0);
     useEffect(() => {
@@ -143,7 +157,13 @@ export function SheetWindows({ campaign, viewer, isDm, open, onOpenChange, comba
         const id = partId({ username, section: COMBAT_SECTION });
         setState(s => {
             if (!s) return s;
-            if (s.detached.some(d => partId(d) === id)) return { ...s, detached: s.detached.filter(d => partId(d) !== id) };
+            const open = s.detached.find(d => partId(d) === id);
+            if (open) {
+                // Schließen nur, wenn es sichtbar ganz vorn liegt; sonst (verdeckt oder außerhalb des Bildschirms) nach vorn holen
+                const box = fitBox(open.box, PART_MIN);
+                const shown = sameBox(box, open.box) && order$.current[order$.current.length - 1] === id;
+                return shown ? { ...s, detached: s.detached.filter(d => partId(d) !== id) } : { ...s, detached: s.detached.map(d => (partId(d) === id ? { ...d, box } : d)) };
+            }
             // Rechts neben der Karte, bei Spielern unter der Initiative-Reihenfolge, immer über der Kampfleiste
             const top = !isDm && window.innerHeight > 700 ? 240 : 96;
             const box = fitBox({ x: window.innerWidth - 420 - 76, y: top, w: 420, h: 200 }, PART_MIN);

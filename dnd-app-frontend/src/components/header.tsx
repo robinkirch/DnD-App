@@ -89,7 +89,7 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
   const hasEmptyCharacterName = user?.characterData ? Object.values(user.characterData).some(data => isNameMissing(data.characterName)) : false;
   // DMs bekommen ein Menü (Statistik, Tarif), bei Spielern öffnet der Klick direkt das Profil
   const isDm = user?.role === 'dm';
-  const profileClass = 'flex items-center gap-3 rounded-md cursor-pointer hover:opacity-80 transition-opacity';
+  const profileClass = 'flex min-w-0 items-center gap-2 sm:gap-3 rounded-md cursor-pointer hover:opacity-80 transition-opacity';
   const profile = (
     <>
       <div className="relative">
@@ -105,7 +105,7 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
         {hasEmptyCharacterName && <MissingNameBadge className="absolute -top-1 -right-1 animate-pulse border-2 border-background" />}
       </div>
 
-      <span className="text-sm text-muted-foreground hidden sm:inline-block" data-testid="header-user-name">
+      <span className="inline-block max-w-[4.5rem] truncate text-sm min-[400px]:max-w-[7rem] text-muted-foreground sm:max-w-none" data-testid="header-user-name">
         {displayName}
       </span>
     </>
@@ -115,12 +115,12 @@ export function Header({ campaign, tavern = false }: { campaign?: Campaign | nul
     <header className={`sticky top-0 z-40 w-full ${tavern ? 'tv-top' : 'border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60'}`}>
      <TooltipProvider>
       <div className={tavern ? 'tv-wrap flex h-16 items-center' : 'container flex h-16 max-w-screen-2xl items-center'}>
-        <Link href="/" className="mr-6 flex items-center space-x-3">
+        <Link href="/" className="mr-3 flex shrink-0 items-center space-x-3 sm:mr-6">
             {/* Logo ohne Schriftzug: der Name daneben kommt aus der Konfiguration */}
             <img src="/brand/logo-mark.webp" alt={appConfig.appName} width={34} height={40} className="h-10 w-auto" data-testid="header-logo" />
             <span className="font-headline text-xl font-bold text-primary hidden sm:inline-block">{appConfig.appName}</span>
         </Link>
-        <div className="flex flex-1 items-center justify-end space-x-2 sm:space-x-4">
+        <div className="flex min-w-0 flex-1 items-center justify-end space-x-1 min-[400px]:space-x-2 sm:space-x-4">
            <PresenceBar className="hidden sm:flex" />
            {tavern && <TavernThemeToggle />}
            <DropdownMenu>

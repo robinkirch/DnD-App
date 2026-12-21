@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import {
-    DEFAULT_SOUND_RADIUS, DEFAULT_SOUND_VOLUME, MAX_EMITTERS_PER_MAP, MAX_PLAYBACKS, MAX_SOUNDS_PER_CAMPAIGN, MAX_SOUND_BYTES_PER_CAMPAIGN, soundStillPlaying,
+    DEFAULT_SOUND_RADIUS, DEFAULT_SOUND_VOLUME, MAX_EMITTERS_PER_MAP, MAX_PLAYBACKS, MAX_SOUNDS_PER_CAMPAIGN, MAX_SOUND_BYTES_PER_CAMPAIGN, isMapClosed, soundStillPlaying,
 } from '@tavern/shared';
 import {
     soundCreateSchema, soundEmitterSchema, soundEmitterUpdateSchema, soundPlaySchema, soundStopSchema, soundUpdateSchema, type z,
@@ -26,7 +26,7 @@ const r = documentedRouter('/campaigns/:campaignId', { tags: ['Sounds'] });
 interface SoundRow { id: string; name: string; fileKey: string; mime: string; sizeBytes: number; durationMs: number | null; volume: number; loopDefault: number }
 interface EmitterRow {
     id: string; mapId: string; soundId: string; x: number; y: number; label: string | null; radius: number; volume: number;
-    looping: number; playing: number; startedAt: number | null; hidden: number;
+    looping: number; playing: number; startedAt: number | null; hidden: number; locked: number;
     soundName: string | null; fileKey: string | null; mime: string | null; durationMs: number | null;
 }
 
@@ -40,8 +40,8 @@ async function getSound(ctx: CampaignContext, soundId: string): Promise<SoundRow
 }
 
 /** Karte der Kampagne (für Geräuschquellen nur der DM, daher auch verborgene). */
-async function getMapForSound(ctx: CampaignContext, mapId: string): Promise<{ id: string; name: string; hidden: number }> {
-    const [rows]: any = await ctx.pool.execute('SELECT id, name, hidden FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
+async function getMapForSound(ctx: CampaignContext, mapId: string): Promise<{ id: string; name: string; hidden: number; locked: number }> {
+    const [rows]: any = await ctx.pool.execute('SELECT id, name, hidden, locked FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
     if (!rows[0]) throw notFound('Map not found.');
     return rows[0];
 }
@@ -72,7 +72,7 @@ async function soundState(req: Request, ctx: CampaignContext) {
     }));
 
     const [emitterRows]: any = await ctx.pool.execute(
-        `SELECT e.id, e.mapId, e.soundId, e.x, e.y, e.label, e.radius, e.volume, e.looping, e.playing, e.startedAt, m.hidden,
+        `SELECT e.id, e.mapId, e.soundId, e.x, e.y, e.label, e.radius, e.volume, e.looping, e.playing, e.startedAt, m.hidden, m.locked,
                 s.name AS soundName, s.fileKey, s.mime, s.durationMs
          FROM MapSoundEmitters e JOIN Maps m ON m.id = e.mapId LEFT JOIN CampaignSounds s ON s.id = e.soundId
          WHERE e.campaignId = ? ORDER BY e.updatedAt`, [ctx.campaignId]);
@@ -90,7 +90,7 @@ async function soundState(req: Request, ctx: CampaignContext) {
                 },
             };
         })
-        .filter(({ row, out }) => ctx.isDm || (out.playing && !row.hidden))
+        .filter(({ row, out }) => ctx.isDm || (out.playing && !isMapClosed(row)))
         .map(({ out }) => out);
 
     let sounds: any[] = [];
@@ -229,8 +229,8 @@ r.post('/sounds/:soundId/play', {
 // ----------------------------------------------------------------------------- Geräuschquellen auf Karten
 
 /** Änderungen an Quellen, die Spieler nicht hören (aus oder auf verborgener Karte), nur an den DM melden. */
-function markDmOnly(res: { locals: Record<string, unknown> }, map: { hidden: number }, playingBefore: boolean, playingAfter: boolean) {
-    if (map.hidden || (!playingBefore && !playingAfter)) res.locals.liveDmOnly = true;
+function markDmOnly(res: { locals: Record<string, unknown> }, map: { hidden: number; locked: number }, playingBefore: boolean, playingAfter: boolean) {
+    if (isMapClosed(map) || (!playingBefore && !playingAfter)) res.locals.liveDmOnly = true;
 }
 
 r.post('/maps/:mapId/sound-emitters', {

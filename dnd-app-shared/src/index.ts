@@ -3,6 +3,7 @@ export * from './types';
 export * from './permissions';
 export * from './refs';
 export * from './maps';
+export * from './mapSight';
 export * from './mapTiles';
 export * from './sounds';
 export * from './storageStats';

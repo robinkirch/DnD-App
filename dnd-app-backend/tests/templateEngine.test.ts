@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import {
-    advancementPreview, advancementStepsFor, characterSize, applyAdvancement, applyPhaseResults, scopeFromSheet, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
+    advancementPreview, advancementStepsFor, characterDarkvision, characterSize, applyAdvancement, applyPhaseResults, scopeFromSheet, averageDice, computeSheet, defaultCharacterData, diffTemplates, evaluateFormula, FormulaError,
     optionEmblem, parseDice, parseIcon, pendingStartItems, valueOptions, resolveRollSource, rollCheck, rollCheckmarkPhase, rollDice, sanitizeCharacterData, TEMPLATE_EMBLEMS, trackStatus, validateTemplate,
     type GameTemplate,
 } from '@tavern/shared';
@@ -375,5 +375,18 @@ describe('Kataloge (Klassen, Unterklassen, Spezies, Hintergründe)', () => {
         const broken = { ...dnd, catalogs: [...dnd.catalogs!, { key: 'gibtsnicht', label: 'X', parent: 'auchnicht', featureList: 'rettungswuerfe', entries: [{ key: 'a', label: 'A', features: [{ key: 'f', label: 'F', if: 'stufe >=' }] }] }] };
         const errors = validateTemplate(broken as GameTemplate).filter(i => i.level === 'error').map(i => i.path);
         expect(errors.some(p => p.startsWith('catalogs['))).toBe(true);
+    });
+});
+
+describe('Dunkelsicht in der D&D-Vorlage', () => {
+    const darkvision = (spezies: string, klasse = 'kaempfer', unterklasse = '', stufe = 3) => {
+        const data = defaultCharacterData(dnd);
+        Object.assign(data.values, { spezies, klasse, unterklasse, stufe });
+        return characterDarkvision(dnd, computeSheet(dnd, data, [], 'de').values)?.distance;
+    };
+    it('kommt aus Spezies und Unterklasse; „+18 m“ zählt zu einer vorhandenen dazu', () => {
+        expect([darkvision('mensch'), darkvision('elf'), darkvision('zwerg')]).toEqual([0, 18, 36]);
+        expect([darkvision('mensch', 'waldlaeufer', 'duesterpirscher'), darkvision('elf', 'waldlaeufer', 'duesterpirscher')]).toEqual([18, 36]);
+        expect(darkvision('elf', 'kleriker', 'domaene_zwielicht')).toBe(90);
     });
 });

@@ -3,6 +3,7 @@ import {
     FOG_DIRECTIONS, MAX_SELECTED_MARKERS, MAP_DOOR_STATES, MAP_UNITS, MAP_WALL_KINDS, MAX_MAP_WALLS, MAP_FOG_BRUSH_MAX, MAP_FOG_BRUSH_MIN, MAP_FOG_MODES, MAP_ICON_KEY_PATTERN, MAX_ERASE_STROKES, MAX_QUESTBOARDS_PER_MAP, MAX_STROKE_POINTS, MAP_MARKER_LABEL_MAX, MAP_MARKER_TYPES, MAP_MARKER_VISIBILITY, MAP_REF_TYPES, MAP_STAMPS, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_STROKE_WIDTH_MAX, MAP_STROKE_WIDTH_MIN,
     MAP_SHAPES, MAP_SHAPE_BREADTH_MAX, MAP_SHAPE_BREADTH_MIN,
 } from './maps';
+import { MAP_PEEK_MODES, MAX_MAP_LIGHTS } from './mapSight';
 import { MAX_CREATURE_HIT_POINTS } from './creatures';
 import { BODY_SIZES } from './templates/types';
 import { SOUND_NAME_MAX, SOUND_RADIUS_MAX, SOUND_RADIUS_MIN } from './sounds';
@@ -55,6 +56,8 @@ export const mapUpdateSchema = z.object({
     /** Neues Bild als Original (siehe `POST …/maps/upload`). */
     uploadId: z.uuid().optional(),
     hidden: z.boolean().optional(),
+    /** Kartensicht für Spieler gesperrt (Karte bleibt in der Liste, lässt sich aber nicht öffnen). */
+    locked: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
     stampSize: stampSize.optional(),
     /** Kriegsnebel an/aus. Beim ersten Einschalten ist alles verdeckt, danach gilt der letzte Stand. */
@@ -67,7 +70,6 @@ export const mapUpdateSchema = z.object({
 
 /** PATCH /campaigns/:id/maps/settings – nur der DM. */
 export const mapSettingsSchema = z.object({
-    highlightedMapId: z.string().max(255).nullable().optional(),
     playerStamps: z.array(z.enum(MAP_STAMPS)).max(MAP_STAMPS.length).optional(),
 });
 
@@ -91,6 +93,10 @@ export const mapMarkerSchema = z.object({
     sightOverride: z.object({ distance: z.number().min(0).max(100_000), unit: z.enum(MAP_UNITS) }).nullish(),
     /** Nur DM, nur Spieler- und Monsterfiguren: Größe (null = mittel). */
     size: z.enum(BODY_SIZES).nullish(),
+    /** Nur DM, nur Spielerfiguren: sieht im Dunkeln normal (z. B. Fackel, wahre Sicht). */
+    seesDark: z.boolean().optional(),
+    /** Nur DM, nur Spielerfiguren: Dunkelsicht überschreiben (0 = keine, null = wieder aus der Spielvorlage). */
+    darkvisionOverride: z.object({ distance: z.number().min(0).max(100_000), unit: z.enum(MAP_UNITS) }).nullish(),
     /** Nur DM, nur Monsterfiguren: eigene Trefferpunkte (Vorrang vor Sammlung und Bestiarium, gelten ab Kampfbeginn). */
     hitPoints: z.number().int().min(1).max(MAX_CREATURE_HIT_POINTS).nullish(),
 });
@@ -193,14 +199,33 @@ export const mapWallSchema = z.object({
     height: z.number().min(0).max(100_000).optional(),
     sill: z.number().min(0).max(100_000).optional(),
     door: z.object({ state: z.enum(MAP_DOOR_STATES), secret: z.boolean() }).optional(),
+    peek: z.enum(MAP_PEEK_MODES).optional(),
 });
 
-/** PUT /campaigns/:id/maps/:mapId/scene – ersetzt Maßstab, Raster und alle Wände (nur der DM). Raster nur mit Maßstab. */
+/** Radien in Einheiten der Karte (ohne Maßstab Meter). */
+export const mapLightSchema = z.object({
+    id: z.string().min(1).max(32),
+    x: coordinate,
+    y: coordinate,
+    bright: z.number().min(0).max(100_000),
+    dim: z.number().min(0).max(100_000),
+    on: z.boolean(),
+});
+
+/** PUT /campaigns/:id/maps/:mapId/scene – ersetzt Maßstab, Raster, Licht und alle Wände (nur der DM). Raster nur mit Maßstab. */
 export const mapSceneSchema = z.object({
     scale: mapScaleSchema.nullable(),
     grid: mapGridSchema.nullable(),
     walls: z.array(mapWallSchema).max(MAX_MAP_WALLS),
+    /** Lichtquellen: beim Speichern aus dem Karteneditor ignoriert (sie bleiben, wie sie sind; siehe `PUT …/lights/:lightId`). */
+    lights: z.array(mapLightSchema).max(MAX_MAP_LIGHTS).optional(),
 }).refine(scene => !scene.grid || !!scene.scale, 'A grid needs a scale.');
+
+/** PUT /campaigns/:id/maps/:mapId/lights/:lightId – Lichtquelle setzen oder ändern (nur der DM); Radien wie `mapLightSchema`. */
+export const mapLightInputSchema = mapLightSchema.omit({ id: true }).refine(light => light.dim >= light.bright, 'Dim light must reach at least as far as bright light.');
+
+/** POST /campaigns/:id/maps/:mapId/markers/:markerId/peek – durch ein Fenster oder über eine Halbwand spähen (null = beenden). */
+export const mapPeekSchema = z.object({ wallId: z.string().min(1).max(32).nullable() });
 
 // ----------------------------------------------------------------------------- Antworten
 
@@ -218,6 +243,8 @@ export const mapResponseSchema = z.object({
         url: z.string().describe('Adresse mit {z}, {x}, {y} und {v} (Zustand des Nebels über der Kachel, ohne Nebel „o“)'),
     }).nullable(),
     hidden: z.boolean(),
+    /** Kartensicht gesperrt: Spieler sehen nur Name und Questbretter (kein Bild, keine Kacheln, keine Markierungen). */
+    locked: z.boolean(),
     sortOrder: z.number(),
     /** Stempelgröße als Anteil der Kartenbreite; null = feste Größe am Bildschirm. */
     stampSize: z.number().nullable(),
@@ -243,9 +270,11 @@ export const mapResponseSchema = z.object({
 
 export const mapsResponseSchema = z.object({
     maps: z.array(mapResponseSchema),
-    highlightedMapId: z.string().nullable(),
     playerStamps: z.array(z.enum(MAP_STAMPS)),
 });
+
+/** Antwort von `POST /campaigns/:id/maps/:mapId/bring`: wer mitgenommen wurde (Charaktername, sonst Username). */
+export const mapBringResponseSchema = z.object({ players: z.array(z.string()) });
 
 export const mapMarkerRefSchema = z.object({
     type: z.enum(MAP_REF_TYPES),
@@ -254,6 +283,13 @@ export const mapMarkerRefSchema = z.object({
     exists: z.boolean(),
     access: z.boolean(),
     image: z.string().nullish(),
+});
+
+const sightValueSchema = z.object({
+    distance: z.number(),
+    unit: z.enum(MAP_UNITS),
+    source: z.enum(['template', 'default', 'override']),
+    base: z.object({ distance: z.number(), unit: z.enum(MAP_UNITS), source: z.enum(['template', 'default']) }),
 });
 
 export const mapMarkerResponseSchema = z.object({
@@ -288,12 +324,13 @@ export const mapMarkerResponseSchema = z.object({
      * Nur für den DM an Spielerfiguren, sonst null: aktuelle Sichtweite (`distance`/`unit`), woher sie kommt
      * (`template` = Bogen, `default` = Standard 18 m, `override` = vom DM überschrieben) und der Wert ohne Überschreibung (`base`).
      */
-    sight: z.object({
-        distance: z.number(),
-        unit: z.enum(MAP_UNITS),
-        source: z.enum(['template', 'default', 'override']),
-        base: z.object({ distance: z.number(), unit: z.enum(MAP_UNITS), source: z.enum(['template', 'default']) }),
-    }).nullable(),
+    sight: sightValueSchema.nullable(),
+    /** Wie `sight`, für die Dunkelsicht (0 = keine). */
+    darkvision: sightValueSchema.nullable(),
+    /** Nur für den DM an Spielerfiguren (sonst false): sieht im Dunkeln normal. */
+    seesDark: z.boolean(),
+    /** Wo die Figur gerade spähen kann (Stelle am Fenster bzw. an der Halbwand): Spieler nur an der eigenen, DM an allen Spielerfiguren. */
+    peeks: z.array(z.object({ wallId: z.string(), x: z.number(), y: z.number(), active: z.boolean() })),
     /** Verweis `creature` (Monstersammlung): Spieler bekommen nur das Bild, `id` ist leer und `name` die Beschriftung. */
     ref: mapMarkerRefSchema.nullable(),
     updatedAt: z.number(),
@@ -327,6 +364,11 @@ export const mapFogResponseSchema = z.object({
     explored: z.string().nullish(),
     locked: z.string().nullish(),
     dim: z.string().nullish(),
+    /** DM: Ebene „dunkel“ (Licht). */
+    dark: z.string().nullish(),
+    /** Spieler: dunkle Bereiche ohne Farben (nur Dunkelsicht, nicht beleuchtet) und vom Licht warm hervorgehobene. */
+    gray: z.string().nullish(),
+    gold: z.string().nullish(),
     /** Sicht, für die `dim` gilt (wie `sightKey` der Karte). */
     sightKey: z.string().optional(),
 });
@@ -335,7 +377,18 @@ export const mapFogResponseSchema = z.object({
 export const mapVisionResponseSchema = z.object({
     enabled: z.boolean(),
     tokens: z.array(z.object({ markerId: z.string(), username: z.string(), separated: z.boolean(), polygon: z.array(z.number()) })),
+    /** Bild (WebP als Data-URI, Deckkraft = zu sehen), sobald Höhen, Dunkelheit oder Spähen mitspielen; `polygon` ist dann nur der Umriss. */
+    seen: z.string().nullish(),
 });
+
+/** GET /campaigns/:id/maps/:mapId/lighting – Lichtquellen und wie hell sie die dunklen Bereiche machen (nur DM). */
+export const mapLightingResponseSchema = z.object({
+    lights: z.array(mapLightSchema),
+    /** Bild (WebP als Data-URI): Deckkraft = Licht in dunklen Bereichen; null = nichts beleuchtet. */
+    lit: z.string().nullable(),
+});
+export type MapLighting = z.output<typeof mapLightingResponseSchema>;
+export type MapLightInput = z.input<typeof mapLightInputSchema>;
 
 /** GET /campaigns/:id/maps/:mapId/doors – Türen, die der Betrachter sieht (Spieler: keine geheimen, keine im Nebel). */
 export const mapDoorResponseSchema = z.object({

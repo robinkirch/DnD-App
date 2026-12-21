@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { BoxSelect, CircleHelp, DraftingCompass, ExternalLink, Eye, EyeOff, ImagePlus, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScrollText, Settings2, Star, StarOff, Swords, Trash2, Undo2 } from 'lucide-react';
+import { BoxSelect, CircleHelp, DraftingCompass, ExternalLink, Eye, EyeOff, ImagePlus, Lock, Map as MapIcon, MoreHorizontal, PanelsTopLeft, Pencil, ScanEye, ScrollText, Settings2, Swords, Trash2, Undo2, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, DEFAULT_STROKE_WIDTH, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, isTokenMarker, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
-import type { CombatParticipant, LivePresenceEntry, MapDoor, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
+import { DEFAULT_MAP_VISION, DEFAULT_MARKER_COLOR, DEFAULT_SHAPE_BREADTH, DEFAULT_STROKE_COLOR, DEFAULT_STROKE_WIDTH, LIVE_SELECT_REPEAT_MS, LIVE_SELECT_TTL_MS, LIVE_TRANSIENT_INTERVAL_MS, MAP_STAMPS, MAX_SELECTED_MARKERS, isCampaignDm, isMapClosed, isTokenMarker, defaultLightRadii, type MapLight, type MapDoorState, type Campaign, type MapFogMode, type MapMarkerType, type MapShape, type MapStamp, type MapVision } from '@tavern/shared';
+import type { CombatParticipant, LivePresenceEntry, MapDoor, MapInfo, MapLighting, MapMarker, MapMarkerInput, MapMarkerUpdate, MapStroke } from '@tavern/shared/schemas';
 import type { Quest } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -13,15 +13,16 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { thumbnailUrl } from '@/lib/image-url';
 import { handleImageError } from '@/lib/image-expiry';
-import { queryKeys, useCombat, useInvalidate, useLivePresenceList, useMapDoors, useMapMarkers, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
+import { queryKeys, useCombat, useInvalidate, useLivePresenceList, useMapDoors, useMapLighting, useMapMarkers, useMapStrokes, useMaps, useQuestboards } from '@/lib/queries';
 import {
-    clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, endCombat, eraseMapStrokes, setMapDoor, sendMarkerDrag, sendMarkerSelect, updateMap, updateMapMarker, updateMapStroke, updateMapSettings,
+    bringPlayersToMap, clearMapStrokes, createMap, createMapMarker, createMapStroke, deleteMap, deleteMapMarker, endCombat, eraseMapStrokes, setMapDoor, putMapLight, deleteMapLight, peekMarker, sendMarkerDrag, sendMarkerSelect, updateMap, updateMapMarker, updateMapStroke, updateMapSettings,
 } from '@/lib/data-service';
 import { cn } from '@/lib/utils';
 import { useLive, useLivePresence } from '@/lib/live/live-context';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { colorOf } from '@/components/dice/dice-faces';
 import { TavernThemeToggle } from '@/components/tavern/tavern-theme';
 import { LiveStatusIcon } from '@/components/live/live-status';
@@ -32,10 +33,12 @@ import { MarkerPanel } from './marker-panel';
 import { DrawPanel } from './draw-panel';
 import { FiguresPanel, type FigurePlayer, type FigureTab } from './figures-panel';
 import { ToolRail, type RailPanel } from './tool-rail';
-import { FogToolbar, useLiveSight, useMapFog, type FogMode } from './map-fog';
+import { FogToolbar, LightToolbar, useLiveSight, useMapFog, type FogMode } from './map-fog';
 import { usePlayerFog } from './player-fog';
+import { LightPanel } from './light-panel';
 import { shapeOfTool, type MapTool, type PenSettings } from './drawing';
 import { Avatars, MapPicker } from './map-picker';
+import { ArrivalDialog, type Arrival } from './arrival-dialog';
 import { MapQuestList } from './quest-list';
 import { PlayerToken, STAMP_LABELS, StampIcon } from './stamps';
 import { IconPickerDialog } from './icon-picker';
@@ -57,10 +60,14 @@ import { SoundEmitterLayer, SoundEmitterPanel, Soundboard, useEmitterMove } from
 
 const storageKey = (campaignId: string) => `tavern-map:${campaignId}`;
 const readStored = (campaignId: string) => { try { return localStorage.getItem(storageKey(campaignId)); } catch { return null; } };
-/** Welche Karte zuerst gezeigt wird: Sprungziel, sonst hervorgehobene, sonst zuletzt gewählte, sonst erste (auch für das Vorladen am Kartentisch). */
-export function initialMapId(campaignId: string, maps: { id: string }[], highlightedMapId: string | null, focusId?: string | null): string | null {
+/**
+ * Welche Karte zuerst gezeigt wird: Sprungziel, sonst zuletzt gewählte, sonst erste (auch für das Vorladen am Kartentisch).
+ * Für Spieler gesperrte Karten (ohne Bild) nur, wenn es keine andere gibt.
+ */
+export function initialMapId(campaignId: string, all: { id: string; locked: boolean; image: string | null }[], focusId?: string | null): string | null {
+    const open = all.filter(m => !m.locked || m.image);
+    const maps = open.length > 0 ? open : all;
     if (focusId && maps.some(m => m.id === focusId)) return focusId;
-    if (highlightedMapId && maps.some(m => m.id === highlightedMapId)) return highlightedMapId;
     const stored = readStored(campaignId);
     return stored && maps.some(m => m.id === stored) ? stored : maps[0]?.id ?? null;
 }
@@ -72,19 +79,21 @@ interface PendingChange { seq: number; patch: Omit<MapMarkerUpdate, 'ref'>; save
 const isSettled = (change: PendingChange, marker: MapMarker) => change.savedAt !== undefined && marker.updatedAt >= change.savedAt;
 
 /**
- * Reiter „Karte“: mehrere Karten je Kampagne, jeder wählt selbst. Der DM kann eine Karte für alle hervorheben
- * (Spieler springen dorthin), Karten verbergen, Spieler-Stempel festlegen. Avatare zeigen, wer auf welcher Karte ist.
+ * Reiter „Karte“: mehrere Karten je Kampagne, jeder wählt selbst. Der DM nimmt Spieler, die gerade eine
+ * Karte offen haben, mit auf seine (ohne Rückfrage), sperrt oder verbirgt Karten und legt Spieler-Stempel fest. Avatare zeigen, wer auf welcher Karte ist.
  * Mit Questbrettern verknüpfte Karten zeigen deren Aufträge zum Markieren. Live-Stand per regelmäßiger Abfrage, bis die Live-Updates kommen.
  * `standalone`: eigene Seite für einen Browser-Tab (`/campaigns/[id]/map`). Die Karte liegt auf dem Tisch und füllt das Fenster,
  * ab `lg` schweben Werkzeugleiste (`ToolRail`, auch auf der Kampagnenseite) und Aufträge darüber (ausblendbar). `lead` steht links in der Kopfzeile.
+ * `playerView`: der DM schaut mit den Augen der Spieler (`/campaigns/[id]/map/player`), nur zum Ansehen.
  */
-export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, lead, sheet, sides, onOpenCombatPage }: {
+export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, playerView = false, lead, sheet, sides, onOpenCombatPage }: {
     campaign: Campaign;
     /** Fehlt, wenn der DM die Questbretter für diesen Spieler ausblendet. */
     onOpenQuestboard?: (boardId: string, questId?: string) => void;
     /** Von außen gewählte Karte, optional mit der Markierung eines Auftrags (`at` erlaubt dasselbe Ziel erneut). */
     focus?: { id: string; questId?: string; at: number } | null;
     standalone?: boolean;
+    playerView?: boolean;
     lead?: ReactNode;
     /** Charakterbogen als Blatt auf dem Tisch (nur im eigenen Tab). */
     sheet?: TableSheet;
@@ -98,16 +107,18 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const queryClient = useQueryClient();
     const invalidate = useInvalidate();
     const { showConfirm, confirmDialog } = useConfirmDialog();
-    const isDm = !!user && isCampaignDm(campaign, user.username);
+    const isDm = !!user && !playerView && isCampaignDm(campaign, user.username);
     const campaignId = campaign.id;
 
     const mapsQuery = useMaps(campaignId, true, true);
     const maps = mapsQuery.data?.maps ?? [];
-    const highlightedMapId = mapsQuery.data?.highlightedMapId ?? null;
     const playerStamps = mapsQuery.data?.playerStamps ?? [];
-    const allowedStamps: MapStamp[] = isDm ? [...MAP_STAMPS] : playerStamps;
+    const allowedStamps: MapStamp[] = isDm ? [...MAP_STAMPS] : playerView ? [] : playerStamps;
 
-    const [currentId, setCurrentId] = useState<string | null>(null);
+    const [chosenId, setCurrentId] = useState<string | null>(null);
+    // Gesperrte Karte: Spieler bleiben darauf, sehen aber nichts davon; nach dem Entsperren geht es von selbst weiter
+    const lockedMap = isDm ? null : maps.find(m => m.id === chosenId && m.locked) ?? null;
+    const currentId = lockedMap ? null : chosenId;
     // Ausgewählte Markierungen (mehrere möglich); `selectedMarker` = genau eine (für das Panel)
     const [selection, setSelection] = useState<string[]>([]);
     const selectedMarker = selection.length === 1 ? selection[0] : null;
@@ -122,33 +133,18 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const [toolsShown, setToolsShown] = useState(true);
     const canvas = useRef<MapCanvasHandle>(null);
 
-    // Auswahl: hervorgehobene Karte, sonst zuletzt gewählte, sonst erste
+    // Auswahl: zuletzt gewählte Karte, sonst erste
     useEffect(() => {
         if (maps.length === 0) { setCurrentId(null); return; }
-        setCurrentId(prev => {
-            if (prev && maps.some(m => m.id === prev)) return prev;
-            const stored = readStored(campaignId);
-            return highlightedMapId ?? (stored && maps.some(m => m.id === stored) ? stored : maps[0].id);
-        });
-    }, [maps, highlightedMapId, campaignId]);
-
-    // Neue Hervorhebung durch den DM → Spieler springen dorthin
-    const lastHighlight = useRef<string | null | undefined>(undefined);
-    useEffect(() => {
-        if (!mapsQuery.isSuccess) return;
-        const previous = lastHighlight.current;
-        lastHighlight.current = highlightedMapId;
-        if (previous === undefined || isDm || !highlightedMapId || previous === highlightedMapId) return;
-        setCurrentId(highlightedMapId);
-        const name = maps.find(m => m.id === highlightedMapId)?.name ?? '';
-        toast({ title: t('The DM is showing a map'), description: name });
-    }, [highlightedMapId, mapsQuery.isSuccess, isDm, maps, t]);
+        setCurrentId(prev => (prev && maps.some(m => m.id === prev) ? prev : initialMapId(campaignId, maps)));
+    }, [maps, campaignId]);
 
     const current = maps.find(m => m.id === currentId) ?? null;
     // Tour „Karte“ (nur mit geöffneter Karte; im Karteneditor übernimmt dessen eigene Tour)
-    useTourPage('map', { ready: !!current && !editorMap, isDm });
+    const [arrival, setArrival] = useState<Arrival | null>(null);
+    useTourPage('map', { ready: !!current && !editorMap && !playerView && !arrival, isDm });
     const tour = useTour();
-    const choose = (mapId: string) => { setCurrentId(mapId); setSelectedMarker(null); setSelectedSound(null); writeStored(campaignId, mapId); };
+    const choose = (mapId: string) => { setCurrentId(mapId); setSelectedMarker(null); setSelectedSound(null); if (!playerView) writeStored(campaignId, mapId); };
 
     // Sprung von außen (Questbrett): Karte wählen, danach die Markierung des Auftrags auswählen
     const [pendingQuest, setPendingQuest] = useState<string | null>(null);
@@ -161,7 +157,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 
     // Präsenz über die Live-Verbindung: offene Karte melden; wer wo ist, kommt per Signal
     const live = useLive();
-    useLivePresence('map', currentId ? { mapId: currentId } : null);
+    useLivePresence('map', chosenId ? { mapId: chosenId } : null);
     const presence = useLivePresenceList(campaignId, live.status === 'live' && maps.length > 0);
     const presenceByMap = useMemo(() => {
         const byMap = new Map<string, LivePresenceEntry[]>();
@@ -170,6 +166,23 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         }
         return byMap;
     }, [presence.data]);
+
+    // Der DM nimmt alle mit, die gerade eine Karte offen haben. Eben erst freigegebene Karten fehlen vielleicht noch in der Liste
+    const [broughtTo, setBroughtTo] = useState<string | null>(null);
+    useEffect(() => live.subscribeTransient(message => {
+        if (message.kind !== 'map-bring' || isDm) return;
+        setBroughtTo(message.mapId);
+        invalidate(queryKeys.maps(campaignId));
+    }), [live, isDm, invalidate, campaignId]);
+    useEffect(() => {
+        const target = broughtTo && maps.find(m => m.id === broughtTo && !m.locked);
+        if (!target) return;
+        setBroughtTo(null);
+        setArrival(null);
+        choose(target.id);
+        if (!playerView) toast({ title: t('The DM takes you to the map "{{name}}"', { name: target.name }) });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [broughtTo, maps]);
 
     // Markierungen
     const markersQuery = useMapMarkers(campaignId, currentId);
@@ -251,8 +264,9 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         const own = pending[m.id];
         if (own && !isSettled(own, m)) return { ...m, ...own.patch } as MapMarker;
         const d = remoteDrag[m.id];
-        return d ? { ...m, x: d.x, y: d.y } : m;
-    }), [markersQuery.data, pending, remoteDrag]);
+        const shown = d ? { ...m, x: d.x, y: d.y } : m;
+        return playerView ? { ...shown, editable: false, movable: false } : shown;
+    }), [markersQuery.data, pending, remoteDrag, playerView]);
 
     // Eigenes Ziehen an die anderen weiterreichen (gedrosselt; das Loslassen kommt immer an)
     const dragSent = useRef(0);
@@ -279,7 +293,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         const connectionId = live.connectionId;
         const ids = selectionKey ? selectionKey.split(',') : [];
         ownSelect.current = connectionId && currentId && ids.length > 0 ? { mapId: currentId } : null;
-        if (!connectionId || !currentId || ids.length === 0) return;
+        if (playerView || !connectionId || !currentId || ids.length === 0) return;
         const mapId = currentId;
         const send = (markerIds: string[]) => sendMarkerSelect(campaignId, mapId, {
             connectionId, markerId: markerIds[0] ?? null, ...(markerIds.length > 1 ? { markerIds: markerIds.slice(0, MAX_SELECTED_MARKERS) } : {}),
@@ -290,7 +304,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             clearInterval(timer);
             queueMicrotask(() => { if (ownSelect.current?.mapId !== mapId) void send([]); });
         };
-    }, [selectionKey, currentId, campaignId, live.connectionId]);
+    }, [selectionKey, currentId, campaignId, live.connectionId, playerView]);
     // Mehrfachauswahl: Umschalten, Rahmen, Escape hebt auf
     const selectMarker = useCallback((id: string | null, mode?: 'toggle') => {
         if (id) { setSelectedSound(null); setSelectedStroke(null); }
@@ -545,7 +559,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Kriegsnebel (nur DM). Aufdecken lässt sich bei den Spielern nicht zurücknehmen → vor den großen Schritten nachfragen
     const [fogBrush, setFogBrush] = useState(0.08);
     const { fog, paint: paintFog } = useMapFog(campaignId, current, isDm, error => toast({ title: t('Error'), description: errorText(error), variant: 'destructive' }));
-    const { imageUrl, playerFog, dim, tileFog, onTilesSettled } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
+    const { imageUrl, playerFog, dim, shade, tileFog, onTilesSettled } = usePlayerFog(campaignId, current, isDm, () => void invalidate(queryKeys.maps(campaignId)));
     /** Wer deckt auf? Umschalten ändert nur Nebel und Sicht, nie das schon Gemalte. */
     const changeFogMode = (mode: FogMode) => {
         if (!current) return;
@@ -564,16 +578,61 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     const vision: MapVision = current?.vision ?? DEFAULT_MAP_VISION;
     const [showSight, setShowSight] = useState(false);
     const sightTokens = useLiveSight(campaignId, current, isDm && vision.enabled, showSight);
-    const sight = useMemo(() => sightTokens?.map(token => token.polygon), [sightTokens]);
+    const sight = useMemo(() => sightTokens?.tokens.map(token => token.polygon), [sightTokens]);
+    // Licht (DM): dunkle Bereiche und Lichtquellen wirken nur mit Nebel (in beiden Arten des Aufdeckens)
+    const lighting = useMapLighting(campaignId, currentId, isDm && !!current?.fog && !playerView).data;
+    const [selectedLight, setSelectedLight] = useState<string | null>(null);
+    useEffect(() => { setSelectedLight(null); }, [currentId]);
+    /** Lichtquelle setzen/ändern bzw. entfernen: sofort lokal, danach der Stand des Servers (mit neuem Lichtbild). */
+    const changeLight = async (light: MapLight | null, removeId?: string) => {
+        if (!currentId) return;
+        const key = queryKeys.mapLighting(campaignId, currentId);
+        queryClient.setQueryData<MapLighting>(key, old => old && {
+            ...old,
+            lights: light ? (old.lights.some(l => l.id === light.id) ? old.lights.map(l => (l.id === light.id ? light : l)) : [...old.lights, light]) : old.lights.filter(l => l.id !== removeId),
+        });
+        try {
+            const { id, ...body } = light ?? { id: removeId! };
+            queryClient.setQueryData(key, light ? await putMapLight(campaignId, currentId, id, body as Omit<MapLight, 'id'>) : await deleteMapLight(campaignId, currentId, id));
+        } catch (error) {
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+            void invalidate(key);
+        }
+    };
+    /** Nur anzeigen (Regler im Panel wird gezogen): Ringe auf der Karte folgen sofort, gespeichert wird beim Loslassen. */
+    const previewLight = (light: MapLight) => {
+        if (!currentId) return;
+        queryClient.setQueryData<MapLighting>(queryKeys.mapLighting(campaignId, currentId), old => old && { ...old, lights: old.lights.map(l => (l.id === light.id ? light : l)) });
+    };
+    const placeLight = (x: number, y: number) => {
+        const id = `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        void changeLight({ id, x, y, on: true, ...defaultLightRadii(current?.scale?.unit ?? 'm') });
+        setSelectedLight(id);
+        setSelectedMarker(null);
+    };
+    const lightUnit = current?.scale?.unit ?? 'm';
+    const shownLight = lighting?.lights.find(l => l.id === selectedLight) ?? null;
+    const peek = async (target: MapMarker, wallId: string | null) => {
+        try {
+            const saved = await peekMarker(campaignId, target.mapId, target.id, wallId);
+            setMarkers(list => list.map(m => (m.id === saved.id && m.updatedAt <= saved.updatedAt ? saved : m)));
+        } catch (error) {
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+            void invalidate(queryKeys.mapMarkers(campaignId, target.mapId));
+        }
+    };
     const visionPlayers = (campaign.invitedUsernames ?? []).filter(p => !isCampaignDm(campaign, p.username)).map(p => ({ username: p.username, name: p.characterName || p.username }));
     const changeVision = (next: MapVision) => current && void run(() => updateMap(campaignId, current.id, { vision: next }));
     const fogAll = (mode: MapFogMode) => {
-        if (mode === 'cover') showConfirm(t('Cover all'), t('Really cover the whole map again?'), t('Map covered'), () => paintFog({ mode, all: true }));
+        if (mode === 'dark') showConfirm(t('All dark'), t('Really make the whole map dark?'), t('Map is dark'), () => paintFog({ mode, all: true }));
+        else if (mode === 'bright') showConfirm(t('All bright'), t('Really make the whole map bright again?'), t('Map is bright'), () => paintFog({ mode, all: true }));
+        else if (mode === 'cover') showConfirm(t('Cover all'), t('Really cover the whole map again?'), t('Map covered'), () => paintFog({ mode, all: true }));
         else showConfirm(t('Reveal all'), t('Really show the whole map to the players?'), t('Map revealed'), () => paintFog({ mode, all: true }));
     };
 
     // Kampf (höchstens einer je Kampagne, gehört zu einer Karte): DM bereitet vor und steuert, Spieler springen zu Beginn dorthin
-    const combat = useCombat(campaignId).data?.combat ?? null;
+    const combatQuery = useCombat(campaignId);
+    const combat = combatQuery.data?.combat ?? null;
     const combatHere = combat && combat.mapId === current?.id ? combat : null;
     const fighting = combatHere?.phase === 'running';
     const combatActions = useCombatActions(campaignId);
@@ -585,13 +644,27 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     useEffect(() => { setSetup(null); }, [currentId]);
     const seenCombat = useRef<string | null | undefined>(undefined);
     useEffect(() => {
-        if (isDm || !combat || seenCombat.current === combat.id || !maps.some(m => m.id === combat.mapId)) return;
-        // Beim Öffnen mit einem bestimmten Ziel (Auftrag auf der Karte) bleibt es bei diesem
-        const first = seenCombat.current === undefined;
+        // Beginnt ein Kampf, während man eine Karte offen hat, geht es dorthin. Ein schon laufender beim Öffnen ist nur eine Frage (unten)
+        if (isDm || !combatQuery.isSuccess) return;
+        if (seenCombat.current === undefined) { seenCombat.current = combat?.id ?? null; return; }
+        if (!combat || seenCombat.current === combat.id || !maps.some(m => m.id === combat.mapId)) return;
         seenCombat.current = combat.id;
-        if (!(first && focus)) choose(combat.mapId);
+        choose(combat.mapId);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [combat?.id, combat?.mapId, maps, isDm]);
+    }, [combat?.id, combat?.mapId, combatQuery.isSuccess, maps, isDm]);
+
+    // Spieler öffnen die Karten: einmal fragen, ob sie zum Kampf bzw. zum DM wollen (nicht beim Sprung zu einem Auftrag)
+    const arrived = useRef(false);
+    useEffect(() => {
+        if (arrived.current || isDm || playerView || !chosenId || !combatQuery.isSuccess || live.status !== 'live' || !presence.isSuccess || presence.isFetching) return;
+        arrived.current = true;
+        if (focus?.questId) return;
+        const dmMap = presence.data.find(p => p.isDm)?.mapId;
+        const target: Arrival | null = combat ? { mapId: combat.mapId, reason: 'combat' } : dmMap ? { mapId: dmMap, reason: 'dm' } : null;
+        if (target && target.mapId !== chosenId && maps.some(m => m.id === target.mapId && !m.locked)) setArrival(target);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDm, playerView, chosenId, combatQuery.isSuccess, live.status, presence.isSuccess, presence.isFetching]);
+    const arrivalMap = arrival && arrival.mapId !== chosenId ? maps.find(m => m.id === arrival.mapId && !m.locked) ?? null : null;
     // Im Kampf gesetzte Figur, die noch nicht mitkämpft: Frage direkt an der Figur
     const [joining, setJoining] = useState<string | null>(null);
 
@@ -695,10 +768,18 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
             toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
         }
     };
-    const toggleHighlight = () => current && run(
-        () => updateMapSettings(campaignId, { highlightedMapId: highlightedMapId === current.id ? null : current.id }),
-        highlightedMapId === current.id ? t('Highlight removed') : t('Map highlighted for everyone'),
-    );
+    const bringPlayers = async () => {
+        if (!current) return;
+        try {
+            const names = await bringPlayersToMap(campaignId, current.id);
+            toast(names.length > 0
+                ? { title: t('Taken along: {{names}}', { names: names.join(', ') }) }
+                : { title: t('Nobody to take along'), description: t('No other player has a different map open right now. Whoever opens the maps later is asked whether to join you.') });
+        } catch (error) {
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+        }
+    };
+    const toggleLocked = (locked: boolean) => current && run(() => updateMap(campaignId, current.id, { locked }), locked ? t('Map is locked for players') : t('Map is unlocked for players'));
     const toggleHidden = () => current && run(() => updateMap(campaignId, current.id, { hidden: !current.hidden }), current.hidden ? t('Map is visible to players') : t('Map is hidden from players'));
     const removeMap = () => current && showConfirm(
         t('Delete map'), t('Really delete the map "{{name}}" with all its markers?', { name: current.name }), t('Map deleted'),
@@ -738,7 +819,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Offen bleibt ein Fächer nur, solange er zum Werkzeug passt (das Werkzeug wechselt auch von außen)
     const openPanel: RailPanel | null = (railPanel === 'pen' || railPanel === 'eraser') && tool !== railPanel ? null : railPanel === 'shapes' && !shapeOfTool(tool) ? null : railPanel;
     const RAIL_TITLES: Record<RailPanel, string> = {
-        figures: isDm ? t('Add') : t('Symbols'), pen: t('Draw'), shapes: t('Areas'), eraser: t('Eraser'), fog: t('Fog of war'), sound: t('Soundboard'),
+        figures: isDm ? t('Add') : t('Symbols'), pen: t('Draw'), shapes: t('Areas'), eraser: t('Eraser'), fog: t('Fog of war'), light: t('Light'), sound: t('Soundboard'),
     };
     // Platz für die schwebenden Leisten der eigenen Seite
     const widePanel = isDm && (!!setup || initiativeOpen);
@@ -751,6 +832,9 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
         top: stripTop + 28, bottom: fighting ? 100 : 28,
     };
 
+    // Am Kartentisch zählt jede Zeile der Kopfleiste: seltenere Knöpfe dort nur als Symbol (Text als Tooltip)
+    const compactIcon = cn('mr-2 h-4 w-4', standalone && 'lg:mr-0');
+    const compactText = standalone ? 'lg:sr-only' : undefined;
     const mapHead = current && (
             <div className={cn('flex flex-wrap items-center justify-between gap-2', standalone && 'w-full min-w-0 lg:w-auto lg:flex-1')}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -760,10 +844,9 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                             <ScrollText className="h-3.5 w-3.5" />{b.cityName}
                         </button>
                     ))}
-                    {current.id === highlightedMapId && !isDm && <span className="rounded bg-amber-500/20 px-2 py-0.5 text-sm text-amber-700 dark:text-amber-300">{t('The DM is showing this map')}</span>}
                     {(presenceByMap.get(current.id) ?? []).length > 0 && (
                         <span className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="map-presence">
-                            {t('Here now:')} <Avatars people={presenceByMap.get(current.id) ?? []} withNames />
+                            {t('Here now:')} <Avatars people={presenceByMap.get(current.id) ?? []} withNames={!standalone} />
                         </span>
                     )}
                     {combat && !combatHere && maps.some(m => m.id === combat.mapId) && <CombatNoticeButton combat={combat} onOpen={() => choose(combat.mapId)} />}
@@ -778,12 +861,21 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                 {isDm && (
                     <div className="flex flex-wrap gap-2" data-testid="map-dm-tools" data-tour="map-dm-tools">
                         {!combat && !setup && <Button size="sm" onClick={() => openSetup('start')} data-testid="combat-start" data-tour="map-combat"><Swords className="mr-2 h-4 w-4" />{t('Start combat')}</Button>}
-                        <Button size="sm" variant={current.id === highlightedMapId ? 'default' : 'outline'} onClick={toggleHighlight} disabled={current.hidden} data-testid="map-highlight">
-                            {current.id === highlightedMapId ? <StarOff className="mr-2 h-4 w-4" /> : <Star className="mr-2 h-4 w-4" />}
-                            {current.id === highlightedMapId ? t('Stop showing') : t('Show to everyone')}
+                        <Button size="sm" variant="outline" onClick={() => void bringPlayers()} disabled={isMapClosed(current)} data-testid="map-bring"
+                            title={isMapClosed(current) ? t('Players cannot open this map right now.') : t('All players who have another map open switch to this one right away.')}>
+                            <Users className="mr-2 h-4 w-4" />{t('Take players along')}
                         </Button>
-                        <Button size="sm" variant="outline" onClick={toggleHidden} data-testid="map-toggle-hidden">
-                            {current.hidden ? <Eye className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}{current.hidden ? t('Show to players') : t('Hide from players')}
+                        <label className="inline-flex h-9 cursor-pointer items-center gap-2 px-1 text-sm font-semibold" title={t('Locked: players see the map in their list but cannot open it. Whoever is on it has to wait.')}>
+                            <Switch checked={current.locked} onCheckedChange={toggleLocked} data-testid="map-lock" /><Lock className="h-4 w-4" aria-hidden />{t('Lock')}
+                        </label>
+                        <Button size="sm" variant="outline" onClick={toggleHidden} title={current.hidden ? t('Show to players') : t('Hide from players')} data-testid="map-toggle-hidden">
+                            {current.hidden ? <Eye className={compactIcon} /> : <EyeOff className={compactIcon} />}<span className={compactText}>{current.hidden ? t('Show to players') : t('Hide from players')}</span>
+                        </Button>
+                        <Button size="sm" variant="outline" asChild>
+                            <a href={`/campaigns/${encodeURIComponent(campaignId)}/map/player?map=${encodeURIComponent(current.id)}`} target="_blank" rel="noopener" data-testid="map-player-view"
+                                title={t('Opens a tab that shows what your group sees.')}>
+                                <ScanEye className={compactIcon} /><span className={compactText}>{t('Player view')}</span>
+                            </a>
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button size="sm" variant="outline" aria-label={t('More actions')} title={t('More actions')} data-testid="map-more"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -801,28 +893,39 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
 
     return (
         <div className={standalone ? 'flex flex-1 flex-col lg:min-h-0' : undefined} data-testid="map-tab">
+            <ArrivalDialog arrival={arrivalMap ? arrival : null} mapName={arrivalMap?.name ?? ''} onGo={() => { if (arrivalMap) choose(arrivalMap.id); setArrival(null); }} onStay={() => setArrival(null)} />
             {combatPage && user && <SheetWindows campaign={campaign} viewer={user.username} isDm={isDm} open={false} onOpenChange={() => undefined} combatPage={combatPage} remember={false} />}
             <div className={standalone ? 'tv-top flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2' : 'mb-3'}>
             {lead}
-            <MapPicker maps={maps} boards={visibleBoards} currentId={currentId} highlightedMapId={highlightedMapId} presenceByMap={presenceByMap}
+            <MapPicker maps={maps} boards={visibleBoards} currentId={chosenId} presenceByMap={presenceByMap} isDm={isDm}
                 onChoose={choose} onAdd={isDm ? () => setFormOpen('create') : undefined} />
 
             {standalone && mapHead}
             {standalone && (
                 <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" className="hidden h-9 w-9 lg:inline-flex" aria-pressed={toolsShown} onClick={() => setToolsShown(!toolsShown)} data-testid="map-toggle-tools"
-                        aria-label={toolsShown ? t('Hide tools') : t('Show tools')} title={toolsShown ? t('Hide tools') : t('Show tools')}><PanelsTopLeft className="h-4 w-4" /></Button>
+                    {!playerView && <Button variant="ghost" size="icon" className="hidden h-9 w-9 lg:inline-flex" aria-pressed={toolsShown} onClick={() => setToolsShown(!toolsShown)} data-testid="map-toggle-tools"
+                        aria-label={toolsShown ? t('Hide tools') : t('Show tools')} title={toolsShown ? t('Hide tools') : t('Show tools')}><PanelsTopLeft className="h-4 w-4" /></Button>}
                     {/* Live-Verbindung direkt neben hell/dunkel */}
-                    <SoundControl />
+                    {!playerView && <SoundControl />}
                     {/* Kartentisch hat keine Kopfzeile mit „?“ */}
-                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => tour.start('map')} data-testid="map-help"
-                        aria-label={t('Help & tour')} title={t('Help & tour')}><CircleHelp className="h-4 w-4" /></Button>
+                    {!playerView && <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => tour.start('map')} data-testid="map-help"
+                        aria-label={t('Help & tour')} title={t('Help & tour')}><CircleHelp className="h-4 w-4" /></Button>}
                     <LiveStatusIcon />
                     <TavernThemeToggle />
                 </div>
             )}
             </div>
 
+            {playerView && focus && !maps.some(m => m.id === focus.id) && (
+                <p className="cr-plain mx-3 mt-2 px-4 py-2 text-center text-sm font-semibold" data-testid="player-view-hidden">{t('The map you came from is hidden from players. They see only the maps in this list.')}</p>
+            )}
+            {lockedMap && (
+                <div className={cn('flex flex-col items-center justify-center gap-3 cr-plain py-16 text-center', standalone && 'm-3 flex-1')} data-testid="map-locked">
+                    <Lock className="h-10 w-10 text-muted-foreground" aria-hidden />
+                    <h3 className="font-headline text-2xl">{t('The DM has locked this map')}</h3>
+                    <p className="max-w-md text-muted-foreground">{t('It opens by itself as soon as the DM unlocks it.')}</p>
+                </div>
+            )}
             {current && (
                 <section className={standalone ? 'contents' : 'cr-pan block'}><div className={standalone ? 'contents' : 'cr-in space-y-3'}>
                     {!standalone && mapHead}
@@ -833,8 +936,8 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                         {combatHere && !isDm && <CombatStrip combat={combatHere} actions={combatActions} onTable={standalone} onSelect={showParticipant} />}
                         {fighting && isDm && <CombatBoard combat={combatHere} actions={combatActions} onTable={standalone} onSelect={showParticipant} onAdd={() => openSetup('add')} onEnd={finishCombat}
                             className={standalone ? undefined : 'lg:col-start-3 lg:row-start-1'} />}
-                        <div className={cn(boardBeside && 'lg:row-span-2', standalone ? cn('lg:contents', !toolsShown && 'lg:hidden') : 'lg:h-full')}>
-                            <ToolRail isDm={isDm} onTable={standalone} tool={tool} onTool={setTool} panel={openPanel} onPanel={setRailPanel} canPlace={allowedStamps.length > 0} fogOn={current.fog} soundOn={soundOn}
+                        <div className={cn(boardBeside && 'lg:row-span-2', standalone ? cn('lg:contents', !toolsShown && 'lg:hidden') : 'lg:h-full', playerView && 'hidden lg:hidden')}>
+                            <ToolRail isDm={isDm} onTable={standalone} tool={tool} onTool={setTool} panel={openPanel} onPanel={setRailPanel} canPlace={allowedStamps.length > 0} fogOn={current.fog} darkOn={!!fog?.dark || (lighting?.lights.length ?? 0) > 0} soundOn={soundOn}
                                 title={openPanel ? RAIL_TITLES[openPanel] : ''}>
                                 {openPanel === 'figures' && (
                                     <FiguresPanel campaignId={campaignId} isDm={isDm} tab={figureTab} onTab={setFigureTab} stamps={allowedStamps} players={players}
@@ -853,6 +956,9 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                     <FogToolbar mode={!current.fog ? 'off' : vision.enabled ? 'players' : 'dm'} onMode={changeFogMode} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll}
                                         vision={vision} onVision={changeVision} players={visionPlayers} showSight={showSight} onShowSight={setShowSight}
                                         key={`fog-${current.id}`} style={current.fogStyle} image={current.image} onStyle={fogStyle => void run(() => updateMap(campaignId, current.id, { fogStyle }))} />
+                                )}
+                                {openPanel === 'light' && (
+                                    <LightToolbar fogOn={current.fog} tool={tool} onTool={setTool} brush={fogBrush} onBrush={setFogBrush} onAll={fogAll} lights={lighting?.lights.length ?? 0} />
                                 )}
                                 {openPanel === 'sound' && <Soundboard campaignId={campaignId} mapId={current.id} onPlaceStart={(e, icon, onDrop) => startDrag(e, icon, true, onDrop)} />}
                             </ToolRail>
@@ -888,7 +994,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 } : null}
                                 doors={doorsQuery.data}
                                 doorMode={isDm ? 'dm' : 'player'}
-                                onDoor={(door, state, secret) => void changeDoor(door, state, secret)}
+                                onDoor={playerView ? undefined : (door, state, secret) => void changeDoor(door, state, secret)}
                                 onMove={(id, x, y, facing) => change(id, facing === undefined ? { x, y } : { x, y, facing })}
                                 onRotate={(id, facing) => change(id, { facing })}
                                 onDragging={reportDrag}
@@ -896,13 +1002,22 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                                 selectedBy={selectedBy}
                                 vision={vision.enabled}
                                 sight={sight}
+                                seen={sightTokens?.seen}
+                                lights={isDm && current.fog && !playerView ? lighting?.lights : undefined}
+                                lit={isDm && current.fog && !playerView ? lighting?.lit : undefined}
+                                selectedLightId={selectedLight}
+                                onSelectLight={id => { setSelectedLight(id); if (id) { setSelectedMarker(null); setSelectedSound(null); } }}
+                                onLightMove={(id, x, y) => { const light = lighting?.lights.find(l => l.id === id); if (light) void changeLight({ ...light, x, y }); }}
+                                onPlaceLight={tool === 'lightPlace' ? placeLight : undefined}
+                                shade={shade}
+                                onPeek={playerView || setup ? undefined : (target, wallId) => void peek(target, wallId)}
                                 dim={dim}
                                 strokes={strokes}
                                 tool={tool}
                                 pen={pen}
                                 onDraw={points => void draw(points)}
                                 selectedStrokeId={selectedStroke}
-                                onSelectStroke={id => { setSelectedStroke(id); if (id) { setSelectedMarker(null); setSelectedSound(null); } }}
+                                onSelectStroke={id => { if (playerView) return; setSelectedStroke(id); if (id) { setSelectedMarker(null); setSelectedSound(null); } }}
                                 onStrokeMove={(id, points) => void patchStroke(id, { points })}
                                 onStrokeLock={(id, locked) => void patchStroke(id, { locked })}
                                 canLockStroke={s => isDm || s.mine}
@@ -921,11 +1036,15 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
                             </div>
                         </div>
                         <div className={cn('flex min-w-0 flex-col gap-4', boardBeside && 'lg:col-start-3 lg:row-start-2', standalone && 'lg:absolute lg:right-[calc(3.5rem+min(var(--ct,0px),2.5rem))] lg:top-[calc(0.75rem+var(--ct,0px))] lg:z-10 lg:max-h-[calc(100%-1.5rem-var(--ct,0px))] lg:overflow-y-auto', standalone && (widePanel ? 'lg:w-[340px]' : 'lg:w-60'))}>
-                        {isDm && setup && <CombatSetupPanel campaignId={campaignId} mapId={current.id} mapHidden={current.hidden} markers={setupMarkers} combat={setup === 'add' ? combatHere : null} actions={combatActions}
+                        {isDm && setup && <CombatSetupPanel campaignId={campaignId} mapId={current.id} mapHidden={isMapClosed(current)} markers={setupMarkers} combat={setup === 'add' ? combatHere : null} actions={combatActions}
                             onRemove={id => setSelection(prev => prev.filter(x => x !== id))} onSelectAll={() => selectMany(freeTokens(), true)} onClose={closeSetup} />}
                         {initiativeOpen && !setup && <InitiativePanel combat={combatHere!} actions={combatActions} onAdd={() => openSetup('add')} onEnd={finishCombat} onSelect={showParticipant} />}
                         {markerDetails && marker && fighters.has(marker.id) && (
                             <Button size="sm" variant="outline" onClick={() => setMarkerDetails(false)} data-testid="combat-back-to-menu"><Undo2 className="mr-2 h-4 w-4" />{t('Back to the combat menu')}</Button>
+                        )}
+                        {isDm && shownLight && !playerView && !marker && (
+                            <LightPanel key={shownLight.id} light={shownLight} unit={lightUnit} onLive={previewLight} onChange={light => void changeLight(light)}
+                                onDelete={() => { setSelectedLight(null); void changeLight(null, shownLight.id); }} onClose={() => setSelectedLight(null)} />
                         )}
                         {isDm && selectedSound && (
                             <SoundEmitterPanel campaignId={campaignId} mapId={current.id} emitterId={selectedSound} onClose={() => setSelectedSound(null)} />

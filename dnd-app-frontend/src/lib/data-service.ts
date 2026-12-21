@@ -4,7 +4,7 @@ import type {
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
 import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState, SpellImportResult } from '@tavern/shared/schemas';
-import type { StorageStats, LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo } from '@tavern/shared/schemas';
+import type { StorageStats, LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo, MapLighting, MapLightInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData, type TemplateLabel } from '@tavern/shared';
 import type {
     campaignTemplateSchema, characterImportResponseSchema, characterResponseSchema, progressionAwardSchema, progressionStateSchema, rollRequestSchema, rollResponseSchema,
@@ -711,7 +711,7 @@ export async function createMap(campaignId: string, input: { name: string; image
 }
 
 /** Karte ändern (nur DM): Name, Bild (Data-URI), verborgen, Reihenfolge, Stempelgröße, verknüpfte Questbretter (ersetzt alle). */
-export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; uploadId?: string; hidden?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[]; vision?: MapVision }): Promise<MapInfo> {
+export async function updateMap(campaignId: string, mapId: string, input: { name?: string; image?: string; uploadId?: string; hidden?: boolean; locked?: boolean; fog?: boolean; fogStyle?: FogStyle; sortOrder?: number; stampSize?: number | null; questBoardIds?: string[]; vision?: MapVision }): Promise<MapInfo> {
     return (await api.patch(campaignPath(campaignId, `/maps/${enc(mapId)}`), input)).data;
 }
 
@@ -867,8 +867,13 @@ export async function deleteMap(campaignId: string, mapId: string): Promise<void
     await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}`));
 }
 
-/** Hervorgehobene Karte und Spieler-Stempel (nur DM). */
-export async function updateMapSettings(campaignId: string, input: { highlightedMapId?: string | null; playerStamps?: MapStamp[] }): Promise<MapsResponse> {
+/** Wer gerade eine andere Karte offen hat, wechselt auf diese (nur DM); liefert die Namen der Mitgenommenen. */
+export async function bringPlayersToMap(campaignId: string, mapId: string): Promise<string[]> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/bring`))).data.players;
+}
+
+/** Stempel, die Spieler setzen dürfen (nur DM). */
+export async function updateMapSettings(campaignId: string, input: { playerStamps?: MapStamp[] }): Promise<MapsResponse> {
     return (await api.patch(campaignPath(campaignId, '/maps/settings'), input)).data;
 }
 
@@ -951,6 +956,26 @@ export async function getMapDoors(campaignId: string, mapId: string): Promise<Ma
 /** Tür öffnen/schließen (Spieler in Reichweite der eigenen Figur), DM auch verschließen/geheim. */
 export async function setMapDoor(campaignId: string, mapId: string, wallId: string, body: { state: MapDoorState; secret?: boolean }): Promise<MapDoor> {
     return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/doors/${enc(wallId)}`), body)).data;
+}
+
+/** Lichtquellen einer Karte und ihr Lichtbild (nur DM). */
+export async function getMapLighting(campaignId: string, mapId: string): Promise<MapLighting> {
+    return (await api.get(campaignPath(campaignId, `/maps/${enc(mapId)}/lighting`))).data;
+}
+
+/** Lichtquelle setzen oder ändern (nur DM). */
+export async function putMapLight(campaignId: string, mapId: string, lightId: string, body: MapLightInput): Promise<MapLighting> {
+    return (await api.put(campaignPath(campaignId, `/maps/${enc(mapId)}/lights/${enc(lightId)}`), body)).data;
+}
+
+/** Lichtquelle entfernen (nur DM). */
+export async function deleteMapLight(campaignId: string, mapId: string, lightId: string): Promise<MapLighting> {
+    return (await api.delete(campaignPath(campaignId, `/maps/${enc(mapId)}/lights/${enc(lightId)}`))).data;
+}
+
+/** Mit einer Spielerfigur durch ein Fenster oder über eine Halbwand spähen (null = beenden). */
+export async function peekMarker(campaignId: string, mapId: string, markerId: string, wallId: string | null): Promise<MapMarker> {
+    return (await api.post(campaignPath(campaignId, `/maps/${enc(mapId)}/markers/${enc(markerId)}/peek`), { wallId })).data;
 }
 
 /** Sichtflächen der Spielerfiguren (nur DM). */

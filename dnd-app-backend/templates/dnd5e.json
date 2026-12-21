@@ -478,6 +478,17 @@
    "group": "Kampf"
   },
   {
+   "key": "dunkelsicht",
+   "label": {
+    "de": "Dunkelsicht (m)",
+    "en": "Darkvision (m)"
+   },
+   "kind": "derived",
+   "type": "number",
+   "formula": "0",
+   "group": "Kampf"
+  },
+  {
    "key": "ueb",
    "label": {
     "de": "Übungsbonus",
@@ -8285,7 +8296,8 @@
      "source": [
       "tp_basis",
       "bewegung",
-      "sichtweite"
+      "sichtweite",
+      "dunkelsicht"
      ],
      "style": "rows"
     },
@@ -18232,6 +18244,14 @@
         "de": "Dunkelsicht 90 m. Aktion: Bis zu Weisheitsmodifikator (mindestens 1) Bereitwillige in 3 m teilen sie 1 Stunde lang; einmal je lange Rast oder für einen Zauberplatz."
        },
        "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "90"
+        }
+       ],
+       "effect": "partial",
        "turn": [
         "aktion"
        ]
@@ -20877,6 +20897,11 @@
          "target": "zauberzugang",
          "op": "append",
          "value": "#kleine_illusion"
+        },
+        {
+         "target": "dunkelsicht",
+         "op": "add",
+         "value": "18"
         }
        ]
       },
@@ -23121,7 +23146,15 @@
        "description": {
         "de": "Dunkelsicht 18 m (oder +18 m); in Dunkelheit für Dunkelsicht unsichtbar."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "add",
+         "value": "18"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "eiserner_geist",
@@ -24143,6 +24176,11 @@
          "target": "zauberzugang",
          "op": "append",
          "value": "#dunkelheit"
+        },
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "36"
         }
        ]
       },
@@ -24374,7 +24412,14 @@
        },
        "description": {
         "de": "Du siehst 18 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "18"
+        }
+       ]
       },
       {
        "key": "heilende_haende",
@@ -24485,7 +24530,14 @@
        },
        "description": {
         "de": "Du siehst 18 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "18"
+        }
+       ]
       },
       {
        "key": "drachenflug",
@@ -24532,7 +24584,14 @@
        },
        "description": {
         "de": "Du siehst 18 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "18"
+        }
+       ]
       },
       {
        "key": "elfische_abstammung",
@@ -24661,7 +24720,14 @@
        },
        "description": {
         "de": "Du siehst 18 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "18"
+        }
+       ]
       },
       {
        "key": "gnomische_gerissenheit",
@@ -25224,7 +25290,14 @@
        },
        "description": {
         "de": "Du siehst 36 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "36"
+        }
+       ]
       },
       {
        "key": "unerbittliche_ausdauer",
@@ -25260,7 +25333,14 @@
        },
        "description": {
         "de": "Du siehst 18 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "18"
+        }
+       ]
       },
       {
        "key": "teuflisches_vermaechtnis",
@@ -25319,7 +25399,14 @@
        },
        "description": {
         "de": "Du siehst 36 m weit in schwachem Licht wie in hellem und in Dunkelheit wie in schwachem Licht (nur Graustufen)."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "36"
+        }
+       ]
       },
       {
        "key": "zwergische_widerstandskraft",
@@ -25701,7 +25788,14 @@
        },
        "description": {
         "de": "Deine Dunkelsicht reicht 36 m weit."
-       }
+       },
+       "modifiers": [
+        {
+         "target": "dunkelsicht",
+         "op": "set",
+         "value": "36"
+        }
+       ]
       },
       {
        "key": "drow_magie",
@@ -37857,6 +37951,11 @@
        "target": "fertigkeiten.motiv_erkennen",
        "op": "variant",
        "value": "vorteil"
+      },
+      {
+       "target": "dunkelsicht",
+       "op": "set",
+       "value": "36"
       }
      ],
      "effect": "partial",
@@ -37928,6 +38027,10 @@
   ],
   "sight": {
    "value": "sichtweite",
+   "unit": "m"
+  },
+  "darkvision": {
+   "value": "dunkelsicht",
    "unit": "m"
   }
  },

@@ -1,7 +1,8 @@
 import { createHash } from 'crypto';
 import type { Pool } from 'mysql2/promise';
 import sharp from 'sharp';
-import { pointInPolygon, type FogMask, type MapFogMode } from '@tavern/shared';
+import { lightAlpha, NOTHING_SEEN, seenLayers, type Seen } from './sightRaster';
+import { viewSees, type FogMask, type MapFogMode } from '@tavern/shared';
 import { withTransaction, type Queryable } from '../db';
 import { notFound } from '../httpError';
 import logger from '../logger';
@@ -12,7 +13,8 @@ import { removeImage, storage } from './images';
  * - `mask`: Nebel; durchsichtig = vom DM aufgedeckt („sichtbar“, auch ohne Sicht einer Figur),
  * - `explored`: erkundet (Karte zu sehen, Markierungen des DM nicht) – malt der DM oder entsteht aus der Sicht der Figuren,
  * - `locked`: gesperrt (bleibt für Spieler Nebel, auch wenn eine Figur hinsieht).
- * Jede Stelle hat genau einen Zustand; die Pinsel-Arten setzen die Ebenen passend (`LAYER_OPS`).
+ * Jede Stelle hat genau einen dieser Zustände; die Pinsel-Arten setzen die Ebenen passend (`LAYER_OPS`).
+ * Dazu, unabhängig davon, `dark`: dunkle Bereiche (Licht; sonst ist alles hell), gemalt mit den Pinseln `dark` und `bright`.
  *
  * Verdecktes verlässt den Server für Spieler nicht: Sie bekommen statt des Originals ein Bild mit eingerechnetem Nebel
  * (`foggedImageKey`, entsteht nach jeder Änderung), und Markierungen außerhalb des Sichtbaren fehlen (`fogView`).
@@ -26,16 +28,18 @@ const FOGGED_EDGE = 3072;
 const OLD_IMAGE_GRACE_MS = 120_000;
 
 export interface FogStroke { mode: MapFogMode; width: number; points: number[] }
-export interface FogLayers { mask: Buffer; explored: Buffer | null; locked: Buffer | null }
+export interface FogLayers { mask: Buffer; explored: Buffer | null; locked: Buffer | null; dark: Buffer | null }
 export interface FogState extends FogLayers { version: number }
 
 type LayerOp = 'set' | 'clear' | null;
 /** Was ein Pinsel mit den Ebenen macht (null = unverändert). */
-const LAYER_OPS: Record<MapFogMode, { mask: LayerOp; explored: LayerOp; locked: LayerOp }> = {
-    cover: { mask: 'set', explored: 'clear', locked: 'clear' },
-    reveal: { mask: 'clear', explored: null, locked: 'clear' },
-    explore: { mask: 'set', explored: 'set', locked: 'clear' },
-    lock: { mask: 'set', explored: 'clear', locked: 'set' },
+const LAYER_OPS: Record<MapFogMode, Record<keyof FogLayers, LayerOp>> = {
+    cover: { mask: 'set', explored: 'clear', locked: 'clear', dark: null },
+    reveal: { mask: 'clear', explored: null, locked: 'clear', dark: null },
+    explore: { mask: 'set', explored: 'set', locked: 'clear', dark: null },
+    lock: { mask: 'set', explored: 'clear', locked: 'set', dark: null },
+    dark: { mask: null, explored: null, locked: null, dark: 'set' },
+    bright: { mask: null, explored: null, locked: null, dark: 'clear' },
 };
 
 const solid = (width: number, height: number, alpha: number) =>
@@ -59,16 +63,6 @@ function strokeSvg(width: number, height: number, stroke: FogStroke): Buffer {
         + `stroke="rgb(${FOG_COLOR.r},${FOG_COLOR.g},${FOG_COLOR.b})" stroke-width="${(stroke.width * width).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 }
 
-/** SVG von Vielecken (flach, Kartenkoordinaten 0–1) in Maskengröße. */
-function polygonSvg(width: number, height: number, polygons: number[][]): Buffer {
-    const paths = polygons.filter(p => p.length >= 6).map(p => {
-        let d = '';
-        for (let i = 0; i + 1 < p.length; i += 2) d += `${i === 0 ? 'M' : 'L'}${(p[i] * width).toFixed(1)} ${(p[i + 1] * height).toFixed(1)}`;
-        return `${d}Z`;
-    }).join('');
-    return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><path d="${paths || 'M0 0'}" fill="rgb(${FOG_COLOR.r},${FOG_COLOR.g},${FOG_COLOR.b})"/></svg>`);
-}
-
 async function applyOp(layer: Buffer | null, op: LayerOp, overlay: Buffer, width: number, height: number): Promise<Buffer | null> {
     if (!op) return layer;
     if (!layer) {
@@ -82,12 +76,13 @@ async function applyOverlay(layers: FogLayers, mode: MapFogMode, overlay: (width
     const { width, height } = await sizeOf(layers.mask);
     const shape = overlay(width, height);
     const ops = LAYER_OPS[mode];
-    const [mask, explored, locked] = await Promise.all([
+    const [mask, explored, locked, dark] = await Promise.all([
         applyOp(layers.mask, ops.mask, shape, width, height),
         applyOp(layers.explored, ops.explored, shape, width, height),
         applyOp(layers.locked, ops.locked, shape, width, height),
+        applyOp(layers.dark, ops.dark, shape, width, height),
     ]);
-    return { mask: mask!, explored, locked };
+    return { mask: mask!, explored, locked, dark };
 }
 
 /** Pinselstrich auf alle Ebenen anwenden. */
@@ -99,7 +94,7 @@ export const fillFogLayers = (layers: FogLayers, mode: MapFogMode) =>
 
 /** Nur die Nebel-Ebene: verdecken malt Nebel, aufdecken radiert ihn (ältere Aufrufer und Tests). */
 export async function applyFogStroke(mask: Buffer, stroke: FogStroke): Promise<Buffer> {
-    return (await applyFogLayers({ mask, explored: null, locked: null }, stroke)).mask;
+    return (await applyFogLayers({ mask, explored: null, locked: null, dark: null }, stroke)).mask;
 }
 
 /** Nur die Nebel-Ebene: alles verdecken oder alles aufdecken. */
@@ -126,16 +121,17 @@ const rowToState = (row: any): FogState => ({
     mask: Buffer.from(String(row.mask), 'base64'),
     explored: decodeLayer(row.explored),
     locked: decodeLayer(row.locked),
+    dark: decodeLayer(row.dark),
 });
 
 export async function loadFog(db: Queryable, mapId: string): Promise<FogState | null> {
-    const [rows]: any = await db.execute('SELECT mask, explored, locked, version FROM MapFog WHERE mapId = ?', [mapId]);
+    const [rows]: any = await db.execute('SELECT mask, explored, locked, dark, version FROM MapFog WHERE mapId = ?', [mapId]);
     return rows[0] ? rowToState(rows[0]) : null;
 }
 
 const saveState = (db: Queryable, mapId: string, state: FogState) => db.execute(
-    'UPDATE MapFog SET mask = ?, version = ?, explored = ?, locked = ? WHERE mapId = ?',
-    [state.mask.toString('base64'), state.version, state.explored?.toString('base64') ?? null, state.locked?.toString('base64') ?? null, mapId]);
+    'UPDATE MapFog SET mask = ?, version = ?, explored = ?, locked = ?, dark = ? WHERE mapId = ?',
+    [state.mask.toString('base64'), state.version, state.explored?.toString('base64') ?? null, state.locked?.toString('base64') ?? null, state.dark?.toString('base64') ?? null, mapId]);
 
 /** Änderungen am Nebel einer Karte nacheinander (ein Prozess). */
 const queues = new Map<string, Promise<unknown>>();
@@ -150,7 +146,7 @@ function inOrder<T>(mapId: string, work: () => Promise<T>): Promise<T> {
 export const changeFog = (pool: Pool, mapId: string, change: (layers: FogLayers) => Promise<FogLayers>): Promise<FogState> => inOrder(mapId, async () => {
     await saveExplored(mapId);
     const state = await withTransaction(pool, async connection => {
-        const [rows]: any = await connection.execute('SELECT mask, explored, locked, version FROM MapFog WHERE mapId = ? FOR UPDATE', [mapId]);
+        const [rows]: any = await connection.execute('SELECT mask, explored, locked, dark, version FROM MapFog WHERE mapId = ? FOR UPDATE', [mapId]);
         if (!rows[0]) throw notFound('This map has no fog.');
         const current = rowToState(rows[0]);
         const next = { ...(await change(current)), version: current.version + 1 };
@@ -169,12 +165,12 @@ async function alphaOf(png: Buffer | null, width: number, height: number): Promi
     return sharp(png).ensureAlpha().resize({ width, height, fit: 'fill' }).extractChannel(3).raw().toBuffer();
 }
 
-export interface FogAlpha { version: number; width: number; height: number; mask: Buffer; explored: Buffer | null; locked: Buffer | null }
+export interface FogAlpha { version: number; width: number; height: number; mask: Buffer; explored: Buffer | null; locked: Buffer | null; dark: Buffer | null }
 
 async function decodeAlpha(state: FogState): Promise<FogAlpha> {
     const { data: mask, info } = await sharp(state.mask).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
-    const [explored, locked] = await Promise.all([alphaOf(state.explored, info.width, info.height), alphaOf(state.locked, info.width, info.height)]);
-    return { version: state.version, width: info.width, height: info.height, mask, explored, locked };
+    const [explored, locked, dark] = await Promise.all([alphaOf(state.explored, info.width, info.height), alphaOf(state.locked, info.width, info.height), alphaOf(state.dark, info.width, info.height)]);
+    return { version: state.version, width: info.width, height: info.height, mask, explored, locked, dark };
 }
 
 /** Rohdaten als graue Fläche mit dieser Deckkraft. */
@@ -200,12 +196,6 @@ function playerFogAlpha(alpha: FogAlpha): Uint8Array {
         result[i] = locked ? Math.max(fog, locked[i]) : fog;
     }
     return result;
-}
-
-/** Vielecke als Deckkraft (1 Byte je Pixel) in Maskengröße. */
-async function polygonAlpha(polygons: number[][], width: number, height: number): Promise<Buffer> {
-    const base = await solid(width, height, 0);
-    return sharp(base).composite([{ input: polygonSvg(width, height, polygons) }]).ensureAlpha().extractChannel(3).raw().toBuffer();
 }
 
 /** Maske des Nebels für Spieler (PNG). */
@@ -234,28 +224,90 @@ export function playerFogImage(alpha: FogAlpha): Promise<Buffer> {
     return image;
 }
 
-/**
- * Erkundet, aber gerade nicht sichtbar (abgedunkelt; Markierungen fehlen dort) für einen Betrachter mit diesen Sichtflächen.
- * Sichtbar = nicht gesperrt und (vom DM aufgedeckt oder in Sicht). null = nichts abgedunkelt.
- */
-export async function dimPng(state: FogState, polygons: number[][]): Promise<Buffer | null> {
-    return dimImage(await decodeAlpha(state), polygons);
+/** Sicht je Stand und Betrachter nur einmal rechnen (Abdunkelung und Licht brauchen dieselbe). */
+const layerCache = new WeakMap<FogAlpha, WeakMap<Seen, ReturnType<typeof seenLayers>>>();
+function layersOf(alpha: FogAlpha, seen: Seen) {
+    let known = layerCache.get(alpha);
+    if (!known) { known = new WeakMap(); layerCache.set(alpha, known); }
+    let layers = known.get(seen);
+    if (!layers) { layers = seenLayers(seen, alpha.dark, alpha.width, alpha.height); known.set(seen, layers); }
+    return layers;
 }
 
-export async function dimImage(alpha: FogAlpha, polygons: number[][]): Promise<Buffer | null> {
-    const { width, height, mask, locked } = alpha;
+/** Gerade sichtbar für einen Betrachter (0–255): nicht gesperrt und (vom DM aufgedeckt oder in Sicht). */
+function visibleAlpha(alpha: FogAlpha, seen: Seen): Uint8Array {
+    const { mask, locked } = alpha;
+    const sight = seen.views.length ? layersOf(alpha, seen).seen : null;
+    const visible = new Uint8Array(alpha.width * alpha.height);
+    for (let i = 0; i < visible.length; i++) {
+        const open = Math.max(255 - mask[i], sight ? sight[i] : 0);
+        visible[i] = locked ? Math.min(255 - locked[i], open) : open;
+    }
+    return visible;
+}
+
+/**
+ * Erkundet, aber gerade nicht sichtbar (abgedunkelt; Markierungen fehlen dort) für einen Betrachter mit dieser Sicht.
+ * null = nichts abgedunkelt.
+ */
+export async function dimPng(state: FogState, seen: Seen): Promise<Buffer | null> {
+    return dimImage(await decodeAlpha(state), seen);
+}
+
+export async function dimImage(alpha: FogAlpha, seen: Seen): Promise<Buffer | null> {
     const fog = playerFogMask(alpha).data;
-    const sight = polygons.length ? await polygonAlpha(polygons, width, height) : null;
-    const dim = new Uint8Array(width * height);
+    const visible = visibleAlpha(alpha, seen);
+    const dim = new Uint8Array(alpha.width * alpha.height);
     let any = false;
     for (let i = 0; i < dim.length; i++) {
-        const open = Math.max(255 - mask[i], sight ? sight[i] : 0);
-        const visible = locked ? Math.min(255 - locked[i], open) : open;
         // Rest zwischen Nebel und Sichtbarem (weiche Kanten teilen sich auf, statt doppelt zu zählen)
-        dim[i] = Math.max(0, 255 - fog[i] - visible);
+        dim[i] = Math.max(0, 255 - fog[i] - visible[i]);
         if (dim[i] > 16) any = true;
     }
-    return any ? alphaWebp(dim, width, height) : null;
+    return any ? alphaWebp(dim, alpha.width, alpha.height) : null;
+}
+
+/**
+ * Licht für einen Spieler (beides null ohne dunkle Bereiche): `gray` = dunkle Bereiche ohne Farben (nur mit Dunkelsicht gesehen,
+ * vom DM aufgedeckt oder erkundet, nicht beleuchtet), `gold` = dunkle Bereiche, die eine Lichtquelle gerade sichtbar erhellt.
+ * Im Dämmerlicht gehen beide ineinander über.
+ */
+export async function shadeImages(alpha: FogAlpha, seen: Seen): Promise<{ gray: Buffer | null; gold: Buffer | null }> {
+    const { dark, width, height } = alpha;
+    if (!dark) return { gray: null, gold: null };
+    const fog = playerFogMask(alpha).data;
+    const visible = visibleAlpha(alpha, seen);
+    const color = seen.views.length ? layersOf(alpha, seen).color : null;
+    const light = seen.lit.length ? lightAlpha(seen.lit, width, height) : null;
+    const gray = new Uint8Array(width * height);
+    const gold = new Uint8Array(width * height);
+    let anyGray = false, anyGold = false;
+    for (let i = 0; i < gray.length; i++) {
+        const d = dark[i];
+        if (!d) continue;
+        const lit = light ? Math.min(visible[i], light[i]) : 0;
+        const colored = Math.max(lit, color ? color[i] : 0);
+        gray[i] = Math.round((255 - fog[i]) * d * (255 - colored) / 65025);
+        gold[i] = Math.round(lit * d / 255);
+        if (gray[i] > 8) anyGray = true;
+        if (gold[i] > 8) anyGold = true;
+    }
+    const [grayImage, goldImage] = await Promise.all([anyGray ? alphaWebp(gray, width, height) : null, anyGold ? alphaWebp(gold, width, height) : null]);
+    return { gray: grayImage, gold: goldImage };
+}
+
+/** Licht in dunklen Bereichen für den DM (ohne Rücksicht auf Sicht und Nebel); null = nichts beleuchtet. */
+export async function litImage(alpha: Pick<FogAlpha, 'width' | 'height' | 'dark'>, seen: Pick<Seen, 'lit'>): Promise<Buffer | null> {
+    const { dark, width, height } = alpha;
+    if (!dark || seen.lit.length === 0) return null;
+    const light = lightAlpha(seen.lit, width, height);
+    const result = new Uint8Array(width * height);
+    let any = false;
+    for (let i = 0; i < result.length; i++) {
+        result[i] = Math.round(light[i] * dark[i] / 255);
+        if (result[i] > 8) any = true;
+    }
+    return any ? alphaWebp(result, width, height) : null;
 }
 
 /**
@@ -263,8 +315,8 @@ export async function dimImage(alpha: FogAlpha, polygons: number[][]): Promise<B
  * danach gespeichert: beim Ziehen einer Figur käme sonst je Schritt ein Datenbankzugriff dazu. Liefert den neuen Stand
  * (Version + 1), wenn wirklich Neues dazukam, sonst null.
  */
-export const exploreFog = (pool: Pool, mapId: string, polygons: number[][]): Promise<FogAlpha | null> => inOrder(mapId, async () => {
-    if (polygons.length === 0) return null;
+export const exploreFog = (pool: Pool, mapId: string, seen: Seen): Promise<FogAlpha | null> => inOrder(mapId, async () => {
+    if (seen.views.length === 0) return null;
     let alpha = alphaCache.get(mapId);
     if (!alpha) {
         const state = await loadFog(pool, mapId);
@@ -272,7 +324,7 @@ export const exploreFog = (pool: Pool, mapId: string, polygons: number[][]): Pro
         alpha = await decodeAlpha(state);
     }
     const { width, height, mask, explored, locked } = alpha;
-    const sight = await polygonAlpha(polygons, width, height);
+    const sight = seenLayers(seen, alpha.dark, width, height).seen;
     const next = Buffer.from(explored ?? new Uint8Array(width * height));
     let changed = 0;
     for (let i = 0; i < next.length; i++) {
@@ -332,6 +384,12 @@ export function forgetFog(mapId: string): void {
 /** Version des Nebels: der gemerkte Stand kann der Datenbank kurz voraus sein. */
 export const fogVersionOf = (mapId: string, saved: number | null | undefined): number => Math.max(Number(saved ?? 0), unsaved.get(mapId)?.alpha.version ?? 0);
 
+/** Was die Figuren wirklich sehen (für den DM). */
+export const seenImage = (alpha: FogAlpha, seen: Seen): Promise<Buffer> => alphaWebp(layersOf(alpha, seen).seen, alpha.width, alpha.height);
+
+/** Ebene „dunkel“ (für den DM). */
+export const darkImage = (alpha: FogAlpha): Promise<Buffer | null> => (alpha.dark ? alphaWebp(alpha.dark, alpha.width, alpha.height) : Promise.resolve(null));
+
 /** Ebene „erkundet“ (für den DM). */
 export const exploredImage = (alpha: FogAlpha): Promise<Buffer | null> => (alpha.explored ? alphaWebp(alpha.explored, alpha.width, alpha.height) : Promise.resolve(null));
 
@@ -387,23 +445,26 @@ export async function fogAlpha(db: Queryable, map: FogMap): Promise<FogAlpha | n
 export interface FogView {
     /** Für Spieler Nebel (nie gesehen oder gesperrt): dort fehlt auch das Kartenbild. */
     fogged: (x: number, y: number) => boolean;
-    /** Sichtbar (alles zu sehen); mit `radius` (Anteil der Breite): irgendein Teil des Kreises. */
-    visible: (x: number, y: number, radius?: number) => boolean;
+    /** Sichtbar (alles zu sehen); mit `radius` (Anteil der Breite): irgendein Teil des Kreises; `height` (Meter) = so hoch ist, was dort steht. */
+    visible: (x: number, y: number, radius?: number, height?: number) => boolean;
 }
 
 const ALL_FOG: FogView = { fogged: () => true, visible: () => false };
 
-/** Sicht eines Betrachters: Ebenen und seine Sichtflächen (Vielecke, Kartenkoordinaten). */
-export function fogView(alpha: FogAlpha | null, polygons: number[][] = []): FogView {
+/** Sicht eines Betrachters: Ebenen und was seine Figuren sehen. */
+export function fogView(alpha: FogAlpha | null, seen: Seen = NOTHING_SEEN): FogView {
     if (!alpha) return ALL_FOG;
-    const { width, height, mask, explored, locked } = alpha;
+    const { width, height, mask, explored, locked, dark } = alpha;
     const index = (x: number, y: number) =>
         Math.min(height - 1, Math.max(0, Math.floor(y * height))) * width + Math.min(width - 1, Math.max(0, Math.floor(x * width)));
-    const inSight = (x: number, y: number) => polygons.some(p => pointInPolygon(x, y, p));
-    const visibleAt = (x: number, y: number) => {
+    const inSight = (x: number, y: number, tall = 0) => {
+        const inDark = !!dark && dark[index(x, y)] > 127;
+        return seen.views.some(view => viewSees(view, seen.lit, x, y, tall, inDark, seen.aspect));
+    };
+    const visibleAt = (x: number, y: number, tall: number) => {
         const i = index(x, y);
         if (locked && locked[i] > 127) return false;
-        return mask[i] <= 127 || inSight(x, y);
+        return mask[i] <= 127 || inSight(x, y, tall);
     };
     return {
         fogged: (x, y) => {
@@ -411,11 +472,11 @@ export function fogView(alpha: FogAlpha | null, polygons: number[][] = []): FogV
             if (locked && locked[i] > 127) return true;
             return mask[i] > 127 && !(explored && explored[i] > 127) && !inSight(x, y);
         },
-        visible: (x, y, radius = 0) => {
-            if (visibleAt(x, y)) return true;
+        visible: (x, y, radius = 0, tall = 0) => {
+            if (visibleAt(x, y, tall)) return true;
             for (const r of radius ? [radius * 0.5, radius] : []) for (let i = 0; i < 12; i++) {
                 const angle = i * Math.PI / 6;
-                if (visibleAt(x + Math.cos(angle) * r, y + Math.sin(angle) * r * width / height)) return true;
+                if (visibleAt(x + Math.cos(angle) * r, y + Math.sin(angle) * r * width / height, tall)) return true;
             }
             return false;
         },

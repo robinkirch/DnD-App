@@ -73,7 +73,7 @@ export function CombatSetupPanel({ campaignId, mapId, mapHidden, markers, combat
                 <button type="button" className="cb-ball" style={{ width: 34, height: 34 }} onClick={onClose} aria-label={t('Close')}><X className="h-4 w-4" /></button>
             </div>
             <p className="cb-soft">{t('Click figures on the map or drag a frame around them. Then give each one a side.')}</p>
-            {mapHidden && <p className="flex items-start gap-2 font-semibold text-[#8a2433]"><EyeOff className="mt-0.5 h-4 w-4 shrink-0" />{t('This map is hidden. Players will not see the combat until you show it.')}</p>}
+            {mapHidden && <p className="flex items-start gap-2 font-semibold text-[#8a2433]"><EyeOff className="mt-0.5 h-4 w-4 shrink-0" />{t('This map is hidden or locked. Players will not see the combat until you open it for them.')}</p>}
 
             <div className="cb-list">
                 {markers.map(m => {

@@ -1,19 +1,22 @@
 'use client';
 
 import { useRef, type ReactNode } from 'react';
-import { BoxSelect, CloudFog, Eraser, Hand, MapPin, Music, Pencil, Ruler, Users, X } from 'lucide-react';
+import { BoxSelect, CloudFog, Eraser, Hand, Lightbulb, MapPin, Music, Pencil, Ruler, Users, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import { shapeOfTool, type MapTool } from './drawing';
 import './tool-rail.css';
 
 /** Fächer neben der Leiste: Hinzufügen (Figuren/Symbole), Stift, Flächen, Radierer und (nur DM) Nebel, Sound. */
-export type RailPanel = 'figures' | 'pen' | 'shapes' | 'eraser' | 'fog' | 'sound';
+export type RailPanel = 'figures' | 'pen' | 'shapes' | 'eraser' | 'fog' | 'light' | 'sound';
 
 /** Kegel als Kreisausschnitt (kein passendes Lucide-Symbol). */
 export function ConeIcon({ className }: { className?: string }) {
     return <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden><path d="M4 12 19 5a10 10 0 0 1 0 14Z" /></svg>;
 }
+
+/** Werkzeuge im Fach „Licht“ (die Pinsel laufen über den Nebel-Endpunkt). */
+const LIGHT_TOOLS: readonly MapTool[] = ['fogDark', 'fogBright', 'lightPlace'];
 
 interface RailItem { key: string; label: string; hint?: string; icon: ReactNode; testId: string; tour?: string; pressed: boolean; dot?: boolean; onClick: () => void }
 
@@ -22,7 +25,7 @@ interface RailItem { key: string; label: string; hint?: string; icon: ReactNode;
  * Fächer daneben (`children` = Inhalt des offenen Fächers). Noch einmal auf das aktive Werkzeug = zurück zu „Bewegen“;
  * das X schließt nur den Fächer, das Werkzeug bleibt. Auf dem Handy liegt die Leiste waagerecht über der Karte.
  */
-export function ToolRail({ isDm, onTable, tool, onTool, panel, onPanel, canPlace, fogOn, soundOn, title, children }: {
+export function ToolRail({ isDm, onTable, tool, onTool, panel, onPanel, canPlace, fogOn, darkOn = false, soundOn, title, children }: {
     isDm: boolean;
     onTable: boolean;
     tool: MapTool;
@@ -32,6 +35,8 @@ export function ToolRail({ isDm, onTable, tool, onTool, panel, onPanel, canPlace
     /** Darf der Betrachter überhaupt etwas auf die Karte setzen? */
     canPlace: boolean;
     fogOn: boolean;
+    /** Es gibt dunkle Bereiche oder Lichtquellen. */
+    darkOn?: boolean;
     soundOn: boolean;
     title: string;
     children: ReactNode;
@@ -70,7 +75,8 @@ export function ToolRail({ isDm, onTable, tool, onTool, panel, onPanel, canPlace
             { key: 'measure', label: t('rail_measure'), hint: t('Measuring tape'), icon: <Ruler />, testId: 'map-tool-measure', ...plain('measure') },
         ],
         ...(isDm ? [[
-            { key: 'fog', label: t('Fog'), hint: t('Fog of war'), icon: <CloudFog />, testId: 'map-rail-fog', tour: 'map-fog', dot: fogOn, ...withPanel('fog', tool.startsWith('fog'), move) },
+            { key: 'fog', label: t('Fog'), hint: t('Fog of war'), icon: <CloudFog />, testId: 'map-rail-fog', tour: 'map-fog', dot: fogOn, ...withPanel('fog', tool.startsWith('fog') && !LIGHT_TOOLS.includes(tool), move) },
+            { key: 'light', label: t('Light'), hint: t('Dark areas and light sources'), icon: <Lightbulb />, testId: 'map-rail-light', tour: 'map-light', dot: darkOn, ...withPanel('light', LIGHT_TOOLS.includes(tool), move) },
             { key: 'sound', label: t('Sound'), hint: t('Soundboard'), icon: <Music />, testId: 'soundboard-toggle', tour: 'map-sound', dot: soundOn, ...withPanel('sound', false, move) },
         ]] : []),
     ];

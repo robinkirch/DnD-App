@@ -3,7 +3,7 @@
 import './tool-rail.css';
 import './map-picker.css';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, EyeOff, Folder, ImagePlus, ScrollText, Search, Star } from 'lucide-react';
+import { ChevronDown, EyeOff, Folder, ImagePlus, Lock, ScrollText, Search } from 'lucide-react';
 import type { LivePresenceEntry, MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { thumbnailUrl } from '@/lib/image-url';
@@ -48,13 +48,14 @@ function Thumb({ map }: { map: MapInfo }) {
 }
 
 /** Kartenauswahl: Knopf mit der offenen Karte, Klick klappt die Ordner auf. */
-export function MapPicker({ maps, boards, currentId, highlightedMapId, presenceByMap, onChoose, onAdd }: {
+export function MapPicker({ maps, boards, currentId, presenceByMap, isDm, onChoose, onAdd }: {
     maps: MapInfo[];
     /** Questbretter, die der Betrachter sehen darf (leer = Liste ohne Ordner). */
     boards: { id: string; cityName: string }[];
     currentId: string | null;
-    highlightedMapId: string | null;
     presenceByMap: Map<string, LivePresenceEntry[]>;
+    /** Spieler öffnen gesperrte Karten nicht. */
+    isDm: boolean;
     onChoose: (mapId: string) => void;
     /** Nur DM */
     onAdd?: () => void;
@@ -121,7 +122,7 @@ export function MapPicker({ maps, boards, currentId, highlightedMapId, presenceB
                     <b className="font-headline" data-testid="map-title">{current?.name ?? t('Choose a map')}</b>
                     {!flat && homes.length > 0 && <small>{homes.map(f => f.name).join(', ')}</small>}
                 </span>
-                {current && current.id === highlightedMapId && <Star className="mp-star" role="img" aria-label={t('Shown')} data-testid="map-highlighted" />}
+                {current?.locked && <Lock role="img" aria-label={t('Locked for players')} />}
                 {current?.hidden && <EyeOff role="img" aria-label={t('Hidden from players')} />}
                 <ChevronDown className="mp-chevron" aria-hidden />
             </button>
@@ -150,12 +151,13 @@ export function MapPicker({ maps, boards, currentId, highlightedMapId, presenceB
                                     {unfolded && (
                                         <div className={cn('mp-rows', !flat && 'is-inset')}>
                                             {folder.maps.map(m => (
-                                                <button key={m.id} type="button" className={cn('mp-row', m.hidden && 'is-hidden')} aria-pressed={m.id === currentId} title={m.name}
+                                                <button key={m.id} type="button" className={cn('mp-row', (m.hidden || m.locked) && 'is-hidden')} aria-pressed={m.id === currentId} disabled={m.locked && !isDm}
+                                                    title={m.locked && !isDm ? t('Locked by the DM') : m.name}
                                                     onClick={() => { onChoose(m.id); close(); }} data-testid="map-card" data-map-name={m.name}>
                                                     <Thumb map={m} />
                                                     <b>{m.name}</b>
                                                     <Avatars people={presenceByMap.get(m.id) ?? []} />
-                                                    {m.id === highlightedMapId && <Star className="mp-star" role="img" aria-label={t('Shown')} />}
+                                                    {m.locked && <Lock role="img" aria-label={isDm ? t('Locked for players') : t('Locked by the DM')} />}
                                                     {m.hidden && <EyeOff role="img" aria-label={t('Hidden from players')} />}
                                                 </button>
                                             ))}

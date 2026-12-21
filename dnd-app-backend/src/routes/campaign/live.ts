@@ -39,6 +39,7 @@ r.get('/live', {
             grimoireId: ctx.grimoireId,
             username: ctx.username,
             isDm: ctx.isDm,
+            observer: ctx.playerView,
             res,
             lastEventId: req.get('Last-Event-ID') ?? null,
             id: req.requestId,
@@ -72,7 +73,7 @@ r.put('/live/presence', {
 r.get('/live/presence', {
     summary: 'Wer ist gerade online und wo?',
     description: [
-        'Alle mit offener Live-Verbindung. Spieler sehen von anderen nur die offene Karte (`mapId`, nie eine verborgene);',
+        'Alle mit offener Live-Verbindung. Spieler sehen von anderen nur die offene Karte (`mapId`, nie eine verborgene oder gesperrte);',
         'der DM bekommt zusätzlich `where` (Reiter, Unterreiter, offener Bogen, Buch).',
     ].join(' '),
     response: { schema: schemas.LivePresence },
@@ -90,7 +91,7 @@ r.get('/live/presence', {
     const hidden = new Set<string>();
     if (mapIds.length > 0) {
         const [mapRows]: any = await ctx.pool.execute(
-            `SELECT id FROM Maps WHERE campaignId = ? AND hidden = 1 AND id IN (${mapIds.map(() => '?').join(',')})`, [ctx.campaignId, ...mapIds]);
+            `SELECT id FROM Maps WHERE campaignId = ? AND (hidden = 1 OR locked = 1) AND id IN (${mapIds.map(() => '?').join(',')})`, [ctx.campaignId, ...mapIds]);
         for (const row of mapRows as any[]) hidden.add(row.id);
     }
     res.json(entries.flatMap(entry => {

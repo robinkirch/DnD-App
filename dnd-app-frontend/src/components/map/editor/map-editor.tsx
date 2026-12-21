@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CircleHelp, Hand, Loader2, Magnet, Map as MapIcon, Minus, MousePointer2, Plus, Redo2, Ruler, Spline, Square, Trash2, Undo2, Waypoints, Grid3x3 } from 'lucide-react';
 import {
-    DEFAULT_GRID_COLOR, EMPTY_MAP_SCENE, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_WALL_KINDS, MAX_MAP_WALLS, defaultWallHeight,
-    type MapDoorState, type MapGrid, type MapScale, type MapScene, type MapUnit, type MapWall, type MapWallKind,
+    DEFAULT_GRID_COLOR, EMPTY_MAP_SCENE, MAP_PEEK_MODES, canBePeeked, MAP_STAMP_SIZE_MAX, MAP_STAMP_SIZE_MIN, MAP_WALL_KINDS, MAX_MAP_WALLS, defaultWallHeight,
+    type MapPeekMode, type MapDoorState, type MapGrid, type MapScale, type MapScene, type MapUnit, type MapWall, type MapWallKind,
 } from '@tavern/shared';
 import type { MapInfo } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
@@ -46,6 +46,8 @@ const KIND_STYLE: Record<MapWallKind, { color: string; dash?: string }> = {
 const SECRET_COLOR = '#8e4ec6';
 const KIND_LABEL: Record<MapWallKind, 'Wall' | 'Low wall' | 'Door' | 'Window'> = { wall: 'Wall', low: 'Low wall', door: 'Door', window: 'Window' };
 const DOOR_LABEL: Record<MapDoorState, 'Closed' | 'Open' | 'Locked'> = { closed: 'Closed', open: 'Open', locked: 'Locked' };
+
+const PEEK_LABEL: Record<MapPeekMode, 'Players and DM' | 'DM only' | 'Nobody'> = { players: 'Players and DM', dm: 'DM only', off: 'Nobody' };
 
 /** Fangradius und Trefferradius in Bildschirm-Pixeln. */
 const SNAP_PX = 12;
@@ -782,8 +784,8 @@ function SelectionSection({ walls, unit, length, onPatch, onDelete }: {
     const kind = allSame('kind') ? first.kind : null;
     const height = allSame('height') ? first.height ?? null : null;
     const setKind = (k: MapWallKind) => onPatch(w => {
-        const { door: _door, sill: _sill, ...rest } = w;
-        return { ...rest, kind: k, ...(k === 'door' ? { door: w.door ?? { state: 'closed', secret: false } } : {}), ...(k === 'window' && w.sill !== undefined ? { sill: w.sill } : {}) };
+        const { door: _door, sill: _sill, peek, ...rest } = w;
+        return { ...rest, kind: k, ...(k === 'door' ? { door: w.door ?? { state: 'closed', secret: false } } : {}), ...(k === 'window' && w.sill !== undefined ? { sill: w.sill } : {}), ...(peek && canBePeeked({ kind: k }) ? { peek } : {}) };
     });
     return (
         <Section title={walls.length === 1 ? t('Selected wall') : t('{{n}} walls selected', { n: walls.length })} testId="editor-selection" badge="optional">
@@ -798,15 +800,29 @@ function SelectionSection({ walls, unit, length, onPatch, onDelete }: {
             </div>
             <div className="space-y-1">
                 <Label htmlFor="editor-wall-height">{t('Height')} ({unit})</Label>
-                <NumberField id="editor-wall-height" value={height} testId="editor-wall-height" placeholder={kind ? String(defaultWallHeight(kind, unit)) : ''}
+                <NumberField id="editor-wall-height" value={height} testId="editor-wall-height" placeholder={kind === 'wall' || kind === 'door' ? t('Ceiling') : kind ? String(defaultWallHeight(kind, unit)) : ''}
                     onChange={n => onPatch(w => { const { height: _h, ...rest } = w; return n === null ? rest : { ...rest, height: n }; })} />
-                <p className="text-xs text-muted-foreground">{t('Empty = usual height. Counts later for sight: low walls can be looked over.')}</p>
+                <p className="text-xs text-muted-foreground">{kind === 'wall' || kind === 'door' ? t('Empty = up to the ceiling. With a height, tall or flying tokens can look over it.') : t('Empty = usual height. A strip of ground behind it stays hidden, wider the farther away the token stands.')}</p>
             </div>
             {kind === 'window' && (
                 <div className="space-y-1">
                     <Label htmlFor="editor-window-sill">{t('Sill height')} ({unit})</Label>
                     <NumberField id="editor-window-sill" value={allSame('sill') ? first.sill ?? null : null} testId="editor-window-sill" placeholder={String(defaultWallHeight('low', unit))}
                         onChange={n => onPatch(w => { const { sill: _s, ...rest } = w; return n === null ? rest : { ...rest, sill: n }; })} />
+                </div>
+            )}
+            {walls.every(canBePeeked) && (
+                <div className="space-y-1">
+                    <Label>{t('Who may peek here?')}</Label>
+                    <div className="grid grid-cols-3 gap-1">
+                        {MAP_PEEK_MODES.map(mode => {
+                            const active = walls.every(w => (w.peek ?? 'players') === mode);
+                            return (
+                                <button key={mode} type="button" aria-pressed={active} onClick={() => onPatch(w => { const { peek: _p, ...rest } = w; return mode === 'players' ? rest : { ...rest, peek: mode }; })} data-testid={`editor-peek-${mode}`}
+                                    className={cn('rounded-md border px-1 py-1 text-xs', active ? 'border-primary bg-primary/10' : 'hover:bg-muted')}>{t(PEEK_LABEL[mode])}</button>
+                            );
+                        })}
+                    </div>
                 </div>
             )}
             {kind === 'door' && (

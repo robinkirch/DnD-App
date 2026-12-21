@@ -397,6 +397,8 @@ export interface TemplateBody {
      * Ohne: Standard 18 m. Der Sichtkegel nach vorn reicht so weit, rundum ein Drittel davon.
      */
     sight?: { value: string; unit?: 'm' | 'ft' } | null;
+    /** Dunkelsicht: Zahlenwert der Vorlage (0 = keine) und seine Einheit; zählt auf dunklen und schwach beleuchteten Karten. */
+    darkvision?: { value: string; unit?: 'm' | 'ft' } | null;
 }
 
 /** Etwas, das man je Zug einmal tun kann (Aktion, Bonusaktion, Reaktion …). */

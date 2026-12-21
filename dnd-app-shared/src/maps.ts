@@ -16,6 +16,7 @@
  */
 
 import type { BodySize } from './templates/types';
+import type { MapLight, MapPeekMode } from './mapSight';
 
 export const MAP_STAMPS = ['flag', 'city', 'castle', 'camp', 'danger', 'battle', 'treasure', 'question', 'cave', 'ship', 'tower', 'star', 'icon'] as const;
 export type MapStamp = (typeof MAP_STAMPS)[number];
@@ -53,7 +54,8 @@ export const DEFAULT_MAP_STAMP_SIZE = 0.05;
  * - `reveal` = sichtbar (alles zu sehen, auch ohne Sicht einer Figur),
  * - `lock` = gesperrt (bleibt Nebel, auch wenn eine Figur hinsieht).
  */
-export const MAP_FOG_MODES = ['cover', 'reveal', 'explore', 'lock'] as const;
+/** Pinsel des Nebels; `dark`/`bright` malen nur die Ebene „dunkel“ (Licht), die übrigen Ebenen bleiben. */
+export const MAP_FOG_MODES = ['cover', 'reveal', 'explore', 'lock', 'dark', 'bright'] as const;
 export type MapFogMode = (typeof MAP_FOG_MODES)[number];
 export const MAP_FOG_BRUSH_MIN = 0.005;
 export const MAP_FOG_BRUSH_MAX = 0.4;
@@ -120,8 +122,6 @@ export const MAP_SHAPE_BREADTH_MAX = 0.5;
 export const DEFAULT_SHAPE_BREADTH = 0.01;
 
 export interface MapSettings {
-    /** Für alle hervorgehobene Karte (null = keine). */
-    highlightedMapId: string | null;
     /** Stempel, die Spieler setzen dürfen (leer = Spieler dürfen keine Markierungen setzen). */
     playerStamps: MapStamp[];
 }
@@ -132,13 +132,15 @@ const isStamp = (value: unknown): value is MapStamp => (MAP_STAMPS as readonly u
 export function normalizeMapSettings(raw: unknown): MapSettings {
     const value = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof MapSettings, unknown>>;
     return {
-        highlightedMapId: typeof value.highlightedMapId === 'string' && value.highlightedMapId ? value.highlightedMapId : null,
         playerStamps: Array.isArray(value.playerStamps) ? [...new Set(value.playerStamps.filter(isStamp))] : [...DEFAULT_PLAYER_STAMPS],
     };
 }
 
 /** Darf der Betrachter diesen Stempel setzen? DM immer, Spieler nur erlaubte (nie Spielerfiguren). */
 export const canPlaceStamp = (settings: MapSettings, stamp: MapMarkerType, isDm: boolean) => isDm || (isStamp(stamp) && settings.playerStamps.includes(stamp));
+
+/** Karte für Spieler geschlossen: verborgen (steht auch nicht in ihrer Liste) oder gesperrt (steht mit Schloss in der Liste, Inhalt bleibt zu). */
+export const isMapClosed = (map: { hidden: boolean | number; locked?: boolean | number | null }) => !!Number(map.hidden) || !!Number(map.locked ?? 0);
 
 // ----------------------------------------------------------------------------- Karteneditor (Maßstab, Raster, Wände)
 
@@ -218,16 +220,21 @@ export interface MapWall {
     b: MapPoint;
     /** Kontrollpunkt einer Kurve (quadratische Bézierkurve), fehlt = gerade. */
     c?: MapPoint;
-    /** Höhe in den Einheiten der Karte; fehlt = Standard der Art. */
+    /** Höhe in den Einheiten der Karte; fehlt = Wände und Türen bis zur Decke, sonst Standard der Art. */
     height?: number;
     /** Fenster: Höhe der Brüstung (Unterkante der Öffnung). */
     sill?: number;
     /** Türen: Zustand und Geheimtür (wirkt für Spieler wie eine Wand, bis der DM sie aufdeckt). */
     door?: { state: MapDoorState; secret: boolean };
+    /** Fenster und Halbwände: wer dort spähen darf (fehlt = jeder in Reichweite). */
+    peek?: MapPeekMode;
 }
 export interface MapScale { unit: MapUnit; widthUnits: number; aspect: number }
 export interface MapGrid { show: boolean; size: number; offsetX: number; offsetY: number; color: string; opacity: number }
-export interface MapScene { scale: MapScale | null; grid: MapGrid | null; walls: MapWall[] }
+export interface MapScene { scale: MapScale | null; grid: MapGrid | null; walls: MapWall[];
+    /** Lichtquellen (setzt der DM auf der Karte, nicht im Karteneditor). */
+    lights?: MapLight[];
+}
 
 export const DEFAULT_GRID_COLOR = '#000000';
 export const EMPTY_MAP_SCENE: MapScene = { scale: null, grid: null, walls: [] };
@@ -256,7 +263,7 @@ export function gridCell(scene: Pick<MapScene, 'scale' | 'grid'>): { w: number; 
 /**
  * Automatische Sicht je Karte (nur mit Kriegsnebel): Spielerfiguren decken auf, was sie sehen – nach vorn ein Kegel
  * (`VISION_CONE_DEG`) bis zur Sichtweite, rundum ein Kreis mit einem Drittel davon (`VISION_NEAR_FACTOR`). Wände, geschlossene
- * Türen und Geheimtüren halten die Sicht auf; Halbwände, Fenster und offene Türen nicht.
+ * Türen und Geheimtüren halten die Sicht auf; Höhen, Licht und Spähen siehe `mapSight.ts`.
  * - Sichtbar = was die Figuren gerade sehen (alle zusammen); `separated` = Spieler, die der DM abgetrennt hat: sie sehen nur ihre
  *   eigene Sicht, die anderen nicht ihre.
  * - Erkundet = alles, was je gesehen wurde, für alle gemeinsam (auch für Abgetrennte).
@@ -291,31 +298,21 @@ export function sightRange(scale: MapScale | null, distance: number, unit: MapUn
 /** Strecke in „Breiten-Einheiten“ (x wie gespeichert, y durch das Seitenverhältnis geteilt → Abstände stimmen in beide Richtungen). */
 export interface SightSegment { ax: number; ay: number; bx: number; by: number }
 
-/** Hält diese Wand die Sicht auf? */
-export function blocksSight(wall: MapWall): boolean {
-    if (wall.kind === 'low' || wall.kind === 'window') return false;
-    if (wall.kind === 'door') return wall.door?.state !== 'open';
-    return true;
-}
-
-/** Wände, die die Sicht aufhalten, als gerade Strecken (Kurven in 8 Stücken). */
-export function sightSegments(walls: MapWall[], aspect: number): SightSegment[] {
-    const result: SightSegment[] = [];
+/** Wand als gerade Strecken (Kurven in 8 Stücken). */
+export function wallPieces(wall: Pick<MapWall, 'a' | 'b' | 'c'>, aspect: number): SightSegment[] {
     const ya = (y: number) => y / aspect;
-    for (const wall of walls) {
-        if (!blocksSight(wall)) continue;
-        if (!wall.c) { result.push({ ax: wall.a[0], ay: ya(wall.a[1]), bx: wall.b[0], by: ya(wall.b[1]) }); continue; }
-        let px = wall.a[0];
-        let py = wall.a[1];
-        for (let i = 1; i <= 8; i++) {
-            const t = i / 8;
-            const u = 1 - t;
-            const x = u * u * wall.a[0] + 2 * u * t * wall.c[0] + t * t * wall.b[0];
-            const y = u * u * wall.a[1] + 2 * u * t * wall.c[1] + t * t * wall.b[1];
-            result.push({ ax: px, ay: ya(py), bx: x, by: ya(y) });
-            px = x;
-            py = y;
-        }
+    if (!wall.c) return [{ ax: wall.a[0], ay: ya(wall.a[1]), bx: wall.b[0], by: ya(wall.b[1]) }];
+    const result: SightSegment[] = [];
+    let px = wall.a[0];
+    let py = wall.a[1];
+    for (let i = 1; i <= 8; i++) {
+        const t = i / 8;
+        const u = 1 - t;
+        const x = u * u * wall.a[0] + 2 * u * t * wall.c[0] + t * t * wall.b[0];
+        const y = u * u * wall.a[1] + 2 * u * t * wall.c[1] + t * t * wall.b[1];
+        result.push({ ax: px, ay: ya(py), bx: x, by: ya(y) });
+        px = x;
+        py = y;
     }
     return result;
 }
@@ -326,11 +323,12 @@ const EPS = 1e-4;
 /**
  * Sichtfläche einer Figur als Vieleck (flach: x1, y1, x2, y2 … in Kartenkoordinaten 0–1).
  * `origin` in Kartenkoordinaten, `facing` in Grad, `range` als Anteil der Kartenbreite, `aspect` = Breite/Höhe des Bilds.
+ * `nearFactor` = Anteil der Weite rundum außerhalb des Kegels (1 = Vollkreis).
  */
-export function sightPolygon(origin: MapPoint, facing: number, range: number, segments: SightSegment[], aspect: number): number[] {
+export function sightPolygon(origin: MapPoint, facing: number, range: number, segments: SightSegment[], aspect: number, nearFactor = VISION_NEAR_FACTOR): number[] {
     const ox = origin[0];
     const oy = origin[1] / aspect;
-    const near = range * VISION_NEAR_FACTOR;
+    const near = range * nearFactor;
     const dir = facing * Math.PI / 180;
     const half = VISION_CONE_DEG * Math.PI / 360;
     // Nur Wände in Reichweite

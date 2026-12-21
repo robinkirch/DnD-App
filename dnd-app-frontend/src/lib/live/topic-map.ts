@@ -31,7 +31,7 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
         sessions: [{ key: queryKeys.sessions(id) }],
         log: [{ key: queryKeys.sessions(id) }],
         // Nur wenn sich an den Karten selbst etwas ändert (neu, umbenannt, verborgen, Karteneditor …); Türen hängen an der Szene
-        maps: [{ key: queryKeys.maps(id), exact: true }, { key: [...queryKeys.maps(id), 'doors'] }, combat],
+        maps: [{ key: queryKeys.maps(id), exact: true }, { key: [...queryKeys.maps(id), 'doors'] }, { key: [...queryKeys.maps(id), 'lighting'] }, combat],
         mapMarkers: [...maps('markers'), combat],
         mapStrokes: maps('strokes'),
         mapDoors: maps('doors'),

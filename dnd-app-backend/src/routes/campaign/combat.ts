@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import {
-    changeExtraAction, creatureIcon, creatureIconForPlayers, freeTurnAction, spendTurnAction, turnUse, MAX_COMBAT_PARTICIPANTS, PLAYER_MARKER, creatureHitPoints, applyHpDelta, combatHealth, currentTurn, initiativeDiceOf, initiativeValueOf, moveTurn, rollDice, turnRulesOf, TURN_MOVE,
+    changeExtraAction, creatureIcon, creatureIconForPlayers, freeTurnAction, isMapClosed, spendTurnAction, turnUse, MAX_COMBAT_PARTICIPANTS, PLAYER_MARKER, creatureHitPoints, applyHpDelta, combatHealth, currentTurn, initiativeDiceOf, initiativeValueOf, moveTurn, rollDice, turnRulesOf, TURN_MOVE,
 } from '@tavern/shared';
 import { combatAddSchema, combatParticipantUpdateSchema, combatSpendSchema, combatStartSchema, combatTurnSchema, type z } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
@@ -10,14 +10,14 @@ import { documentedRouter } from '../../http/documentedRouter';
 import { HttpError, badRequest, forbidden, notFound } from '../../httpError';
 import { customLogger, loadPeople, userRef } from '../../logService';
 import {
-    changeCharacterHp, changeSpent, convertLength, loadCombat, loadParticipants, loadSheetCombat, removeParticipants, resetTurn, sceneScale, type CombatRow, type ParticipantRow,
+    changeCharacterHp, changeSpent, convertLength, loadCombat, loadParticipants, loadSheetCombat, moveStart, removeParticipants, resetTurn, sceneScale, type CombatRow, type ParticipantRow,
 } from '../../services/combat';
 import { loadCreatures } from '../../services/creatures';
 import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { engine, performRoll } from '../../services/rolls';
 import { loadCampaignTemplate, serverRng } from '../../services/templates';
 import { generateId, getUsersByIds, parseJson } from '../../util';
-import { fogRules, getMap } from './maps';
+import { fogRules, getMap, returnMarker } from './maps';
 
 /**
  * Kampf auf einer Karte (Regeln: `@tavern/shared` → `combat.ts`, Datenbank: `services/combat.ts`).
@@ -55,19 +55,19 @@ async function loadMonsterRows(ctx: CampaignContext, markers: Iterable<MarkerRow
 const loadMarkerCreatures = (ctx: CampaignContext, markers: Iterable<MarkerRow>) =>
     loadCreatures(ctx.pool, [...markers].filter(m => m.refType === 'creature' && m.refId).map(m => String(m.refId)));
 
-/** Kampf mit Karte; für Spieler gibt es ihn auf verborgenen Karten nicht. */
+/** Kampf mit Karte; für Spieler gibt es ihn auf verborgenen und gesperrten Karten nicht. */
 async function findCombat(ctx: CampaignContext) {
     const combat = await loadCombat(ctx.pool, ctx.campaignId);
     if (!combat) return null;
-    const [rows]: any = await ctx.pool.execute('SELECT name, hidden, scene FROM Maps WHERE id = ? AND campaignId = ?', [combat.mapId, ctx.campaignId]);
-    const map = rows[0] as { name: string; hidden: number; scene: unknown } | undefined;
-    return map && (ctx.isDm || !map.hidden) ? { combat, map } : null;
+    const [rows]: any = await ctx.pool.execute('SELECT name, hidden, locked, scene FROM Maps WHERE id = ? AND campaignId = ?', [combat.mapId, ctx.campaignId]);
+    const map = rows[0] as { name: string; hidden: number; locked: number; scene: unknown } | undefined;
+    return map && (ctx.isDm || !isMapClosed(map)) ? { combat, map } : null;
 }
 
 async function requireCombat(ctx: CampaignContext, res: Response) {
     const found = await findCombat(ctx);
     if (!found) throw notFound('There is no combat.');
-    if (found.map.hidden) res.locals.liveDmOnly = true;
+    if (isMapClosed(found.map)) res.locals.liveDmOnly = true;
     return found;
 }
 
@@ -267,7 +267,7 @@ r.post('/combat', {
     assertCampaignDm(ctx);
     const input = req.body as z.output<typeof combatStartSchema>;
     const map = await getMap(ctx, input.mapId);
-    if (map.hidden) res.locals.liveDmOnly = true;
+    if (isMapClosed(map)) res.locals.liveDmOnly = true;
     if (await loadCombat(ctx.pool, ctx.campaignId)) throw new HttpError(409, 'There is already a combat in this campaign.');
     const { added } = await prepareParticipants(ctx, map.id, input.participants, [], input.rollHitPoints);
     const dice = input.dice ?? initiativeDiceOf((await loadCampaignTemplate(ctx)).template);
@@ -286,7 +286,7 @@ r.post('/combat', {
             [combat.id, ctx.campaignId, combat.mapId, combat.phase, combat.round, null, dice, combat.startedAt]);
         for (const p of added) await insertParticipant(conn, combat.id, p);
     });
-    if (!map.hidden) await combatLog(ctx, `Combat started on map "${map.name}" by ${userRef(ctx.user.id)}`);
+    if (!isMapClosed(map)) await combatLog(ctx, `Combat started on map "${map.name}" by ${userRef(ctx.user.id)}`);
     if (!input.playersRoll) for (const p of added.filter(a => a.userId)) await rollInitiative(ctx, res, combat, p);
     res.status(201).json(await combatState(req, ctx));
 });
@@ -389,7 +389,7 @@ r.post('/combat/participants/:participantId/roll', {
 r.patch('/combat/participants/:participantId/turn', {
     live: 'combat',
     summary: 'Aktion abhaken oder Bewegung zurücksetzen',
-    description: 'Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move` (`used: false` = ganz frei). `extra` gibt (1) oder nimmt (-1) eine zusätzliche Aktion in diesem Zug. Waffenangriffe und gewirkte Zauber hakt der Server beim Würfeln selbst ab. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.',
+    description: 'Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move` (`used: false` = ganz frei). `extra` gibt (1) oder nimmt (-1) eine zusätzliche Aktion in diesem Zug. Waffenangriffe und gewirkte Zauber hakt der Server beim Würfeln selbst ab. `resetMovement` setzt den gemessenen Weg auf 0 und stellt die Figur an die Stelle zurück, an der ihr Weg in diesem Zug begann (Sicht wird neu gerechnet). Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.',
     body: combatSpendSchema,
     response: { schema: schemas.CombatState },
     errors: [400, 403, 404, 409],
@@ -401,7 +401,10 @@ r.patch('/combat/participants/:participantId/turn', {
     if (combat.phase !== 'running') throw new HttpError(409, 'The combat has not begun yet.');
     const { action, used, extra, resetMovement } = req.body as z.output<typeof combatSpendSchema>;
     if (resetMovement) {
-        await ctx.pool.execute('UPDATE CombatParticipants SET moved = ? WHERE id = ?', [0, p.id]);
+        // Figur zurück an die Stelle, an der ihr Weg in diesem Zug begann (Wunsch des Users)
+        const start = combat.mapId ? await moveStart(ctx.pool, p.id) : null;
+        await ctx.pool.execute('UPDATE CombatParticipants SET moved = ?, startX = NULL, startY = NULL WHERE id = ?', [0, p.id]);
+        if (start && combat.mapId) await returnMarker(ctx, combat.mapId, p.markerId, start.x, start.y, res.locals);
     } else {
         const { actions } = turnRulesOf((await loadCampaignTemplate(ctx)).template);
         if (action !== TURN_MOVE && !actions.some(a => a.key === action)) throw badRequest('Unknown action.');
@@ -467,7 +470,7 @@ r.delete('/combat', {
     assertCampaignDm(ctx);
     const { combat, map } = await requireCombat(ctx, res);
     await ctx.pool.execute('DELETE FROM Combats WHERE id = ?', [combat.id]);
-    if (!map.hidden) {
+    if (!isMapClosed(map)) {
         await combatLog(ctx, `Combat on map "${map.name}" ended by ${userRef(ctx.user.id)}${combat.phase === 'running' ? ` in round ${combat.round}` : ''}`);
     }
     res.status(204).end();

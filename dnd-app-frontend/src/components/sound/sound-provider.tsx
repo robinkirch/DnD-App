@@ -89,7 +89,8 @@ function activeSources(state: SoundStateWithClock | undefined, listeners: SoundL
     return sources;
 }
 
-export function SoundProvider({ campaignId, enabled = true, children }: { campaignId: string; enabled?: boolean; children: ReactNode }) {
+/** `silent`: Stand für die Karte (Wellen der Geräuschquellen), aber keine Wiedergabe (Spielersicht des DMs). */
+export function SoundProvider({ campaignId, enabled = true, silent = false, children }: { campaignId: string; enabled?: boolean; silent?: boolean; children: ReactNode }) {
     const { data: loaded } = useSoundState(campaignId, enabled);
     const [listeners, setListeners] = useState<Record<string, SoundListener>>({});
     const [settings, setSettings] = useState(() => (typeof window === 'undefined' ? { volume: 0.8, muted: false } : readSettings()));
@@ -138,7 +139,7 @@ export function SoundProvider({ campaignId, enabled = true, children }: { campai
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* privat: egal */ }
     }, []);
 
-    const sources = useMemo(() => activeSources(state, Object.values(listeners)), [state, listeners]);
+    const sources = useMemo(() => (silent ? [] : activeSources(state, Object.values(listeners))), [silent, state, listeners]);
 
     const start = useCallback((audio: HTMLAudioElement) => {
         audio.play().then(() => setBlocked(false)).catch((error: unknown) => {

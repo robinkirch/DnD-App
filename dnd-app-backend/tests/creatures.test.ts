@@ -55,7 +55,7 @@ beforeEach(() => {
         [/DELETE FROM Creatures/, (p: unknown[]) => { creatures = creatures.filter(c => c.id !== p[0]); return { affectedRows: 1 }; }],
         [/SELECT name, hitPoints, description, imageKey FROM Monsters WHERE id = \?/, (p: unknown[]) => (p[0] === 'mon1' ? [{ name: 'Wolf', hitPoints: '11', description: 'Heult.', imageKey: null }] : [])],
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => (p[0] === 'm1' ? [{ id: 'm1', name: 'Mine', hidden: 0, imageKey: 'k', fog: 0, fogVersion: null }] : [])],
-        [/SELECT name, hidden, scene FROM Maps WHERE id = \?/, [{ name: 'Mine', hidden: 0, scene: null }]],
+        [/SELECT name, hidden, locked, scene FROM Maps WHERE id = \?/, [{ name: 'Mine', hidden: 0, scene: null }]],
         [/SELECT COUNT\(\*\) AS n FROM MapMarkers/, [{ n: 1 }]],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \? AND id IN/, (p: unknown[]) => markers.filter(k => p.slice(2).includes(k.id))],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \?/, (p: unknown[]) => markers.filter(k => p[2] === undefined || k.id === p[2])],

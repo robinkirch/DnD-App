@@ -79,7 +79,7 @@ const strokesOf = async (campaignId: string) => {
 test.describe('Karte (DM)', () => {
     asUser('dm');
 
-    test('DM lädt eine Karte hoch, zeigt sie allen und setzt Markierungen', async ({ page, seed }) => {
+    test('DM lädt eine Karte hoch, sperrt sie und nimmt Spieler mit und setzt Markierungen', async ({ page, seed }) => {
         await openMapTab(page, seed.campaignId);
         await expect(page.getByTestId('map-empty')).toBeVisible();
         await page.getByTestId('map-add').click();
@@ -110,9 +110,12 @@ test.describe('Karte (DM)', () => {
         await expect(page.getByTestId('map-editor')).toBeHidden();
         await expect(page.getByTestId('map-title')).toHaveText(MAP_NAME);
 
-        // Allen zeigen
-        await page.getByTestId('map-highlight').click();
-        await expect(page.getByTestId('map-highlighted')).toBeVisible();
+        // Sperren und wieder freigeben; gesperrt lässt sich niemand mitnehmen
+        await page.getByTestId('map-lock').click();
+        await expect(page.getByTestId('map-lock')).toHaveAttribute('data-state', 'checked');
+        await expect(page.getByTestId('map-bring')).toBeDisabled();
+        await page.getByTestId('map-lock').click();
+        await expect(page.getByTestId('map-bring')).toBeEnabled();
 
         // Stempel per Tastatur (Mitte) und per Ziehen
         await openRail(page, 'figures', 'symbols');
@@ -133,7 +136,7 @@ test.describe('Karte (DM)', () => {
         const dm = await Api.as('dm');
         const maps = await dm.get<any>(`campaigns/${seed.campaignId}/maps`);
         const map = maps.maps.find((m: any) => m.name === MAP_NAME);
-        expect(maps.highlightedMapId).toBe(map.id);
+        expect(map.locked).toBe(false);
         expect(map.stampSize).toBeCloseTo(0.1, 5);
         const markers = await dm.get<any[]>(`campaigns/${seed.campaignId}/maps/${map.id}/markers`);
         expect(markers.map(m => m.label).sort()).toEqual(['Kultistenversteck', 'Velmar']);

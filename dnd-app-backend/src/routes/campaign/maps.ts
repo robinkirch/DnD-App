@@ -1,11 +1,11 @@
 import type { Request } from 'express';
 import {
-    creatureIcon, creatureIconForPlayers, DEFAULT_FOG_STYLE, DOOR_REACH_FALLBACK, DOOR_REACH_M, FEET_PER_METER, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, MONSTER_MARKER, ICON_STAMP, isTokenMarker, campaignDmUsername, canPlaceStamp, isCampaignDm, logRef, normalizeMapSettings, normalizeMapVision, refKey, segmentDistance, doorSamples, SIGHT_DRAG_INTERVAL_MS, SIGHT_DRAG_MAX_SPEED_FALLBACK, SIGHT_DRAG_MAX_SPEED_M,
-    type FogStyle, type MapScene, type MapSettings, type RefTarget, type RefType,
+    creatureIcon, creatureIconForPlayers, DEFAULT_FOG_STYLE, DOOR_REACH_FALLBACK, DOOR_REACH_M, FEET_PER_METER, MAX_MARKERS_PER_MAP, MAX_STROKES_PER_MAP, PLAYER_MARKER, MONSTER_MARKER, ICON_STAMP, isTokenMarker, campaignDmUsername, canPlaceStamp, canBePeeked, isCampaignDm, isMapClosed, logRef, normalizeMapSettings, normalizeMapVision, refKey, segmentDistance, doorSamples, peekReach, peekSpots, tokenScale, SIGHT_DRAG_INTERVAL_MS, SIGHT_DRAG_MAX_SPEED_FALLBACK, SIGHT_DRAG_MAX_SPEED_M,
+    MAX_MAP_LIGHTS, type BodySize, type FogStyle, type MapLight, type MapScene, type MapSettings, type RefTarget, type RefType,
     strokeWidthOf,
 } from '@tavern/shared';
 import {
-    mapCreateSchema, mapDoorUpdateSchema, mapFogSchema, mapMarkerDragSchema, mapSelectSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapSceneSchema, mapSettingsSchema, mapStrokeEraseSchema, mapStrokeSchema, mapStrokeUpdateSchema, mapUpdateSchema, type z,
+    mapCreateSchema, mapDoorUpdateSchema, mapFogSchema, mapLightInputSchema, mapPeekSchema, mapMarkerDragSchema, mapSelectSchema, mapMarkerSchema, mapMarkerUpdateSchema, mapSceneSchema, mapSettingsSchema, mapStrokeEraseSchema, mapStrokeSchema, mapStrokeUpdateSchema, mapUpdateSchema, type z,
 } from '@tavern/shared/schemas';
 import { generateId, parseJson } from '../../util';
 import { placeholders, withTransaction } from '../../db';
@@ -15,26 +15,28 @@ import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAcc
 import { loadCreature, loadCreatures } from '../../services/creatures';
 import { baseUrlOf, cleanupReplacedImage, imageKeyOf, imageKeyPrefix, imageUrlFactory, processImageField, removeImage } from '../../services/images';
 import {
-    applyFogLayers, changeFog, dimImage, ensureFog, fillFogLayers, flushFog, fogAlpha, fogVersionOf, fogView, forgetFog, foggedImageKey, foggedPreviewKey, loadFog, playerFogImage, webpUri, type FogAlpha, type FogState,
+    applyFogLayers, changeFog, dimImage, ensureFog, fillFogLayers, flushFog, fogAlpha, fogVersionOf, fogView, forgetFog, foggedImageKey, foggedPreviewKey, litImage, loadFog, playerFogImage, seenImage, shadeImages, webpUri, type FogAlpha, type FogState,
 } from '../../services/mapFog';
 import { adoptUpload, parseTiles, queueTiles, receiveUpload, tileInfo } from '../../services/mapTiles';
-import { clearDragPositions, dragPosition, mapSight, parseScene, sceneOf, setDragPosition, sightDistances, tokenSight, viewerPolygons } from '../../services/mapVision';
-import { mapContent, refreshView, strokeCovered, viewRules, visionActive } from '../../services/mapView';
+import { NOTHING_SEEN } from '../../services/sightRaster';
+import { allSeen, clearDragPositions, dragPosition, mapSight, parseScene, preparedScene, sceneOf, setDragPosition, tokenDarkvision, tokenSenses, tokenSight, viewerSight } from '../../services/mapVision';
+import { mapContent, refreshView, sightOutlines, strokeCovered, viewRules, visionActive } from '../../services/mapView';
 import { resolveRefs } from '../../services/refs';
 import { countCombatMove, removeMarkerFromCombat } from '../../services/combat';
 import { documentedRouter } from '../../http/documentedRouter';
-import { publish, sendTransient } from '../../services/liveBus';
+import { publish, sendToEach, sendTransient } from '../../services/liveBus';
 import logger from '../../logger';
 import type { LiveSignalInput } from '../../services/liveBus';
 import { schemas } from '../../docs/openapi';
 
 /**
  * Karten einer Kampagne (Regeln: `@tavern/shared` → `maps.ts`).
- * - Karten anlegen, ändern, verbergen, löschen, hervorheben und Spieler-Stempel festlegen: nur der DM.
+ * - Karten anlegen, ändern, verbergen, sperren, löschen, Spieler mitnehmen und Spieler-Stempel festlegen: nur der DM.
  * - Markierungen: DM immer; Spieler mit erlaubtem Stempel, ändern nur eigene, nie „nur DM“-Sichtbarkeit.
  * - Spielerfiguren (`player`): nur der DM, mit Verweis auf einen Spieler der Kampagne (sonst 400).
  * - Monsterfiguren (`monster`): nur der DM, mit Verweis auf einen Eintrag im Bestiarium der Kampagne (sonst 400).
  * - Verborgene Karten und „nur DM“-Markierungen gibt es für Spieler nicht (404 bzw. nicht in der Liste).
+ * - Gesperrte Karten (`locked`) stehen bei Spielern nur mit Namen und Questbrettern in der Liste; alles andere wie bei verborgenen.
  * - Kriegsnebel (`services/mapFog.ts`): Spieler bekommen das Bild mit eingerechnetem Nebel. Darunter liegende Markierungen und
  *   Zeichnungen des DM fehlen für sie (Markierungen und Zeichnungen von Spielern bleiben sichtbar), ebenso ganz verdeckte Spielerfiguren, und stehen nicht im Protokoll.
  * - Questbretter: eine Karte kann mehrere Bretter haben, ein Brett mehrere Karten (`MapQuestBoards`, setzt der DM).
@@ -57,15 +59,15 @@ async function saveSettings(ctx: CampaignContext, settings: MapSettings) {
     await ctx.pool.execute('UPDATE Campaigns SET mapSettings = ? WHERE id = ?', [JSON.stringify(settings), ctx.campaignId]);
 }
 
-export interface MapRow { id: string; name: string; imageKey: string | null; hidden: number; sortOrder: number; fog: number; fogVersion: number | null; stampSize: number | null; vision?: unknown; tiles?: unknown }
+export interface MapRow { id: string; name: string; imageKey: string | null; hidden: number; locked: number; sortOrder: number; fog: number; fogVersion: number | null; stampSize: number | null; vision?: unknown; tiles?: unknown }
 
-/** Karte dieser Kampagne; verborgene nur für den DM (sonst 404). */
+/** Karte dieser Kampagne; verborgene und gesperrte nur für den DM (sonst 404). */
 export async function getMap(ctx: CampaignContext, mapId: string): Promise<MapRow> {
     const [rows]: any = await ctx.pool.execute(
-        `SELECT m.id, m.name, m.imageKey, m.hidden, m.sortOrder, m.stampSize, m.fog, m.vision, m.tiles, f.version AS fogVersion
+        `SELECT m.id, m.name, m.imageKey, m.hidden, m.locked, m.sortOrder, m.stampSize, m.fog, m.vision, m.tiles, f.version AS fogVersion
          FROM Maps m LEFT JOIN MapFog f ON f.mapId = m.id WHERE m.id = ? AND m.campaignId = ?`, [mapId, ctx.campaignId]);
     const map = rows[0] as MapRow | undefined;
-    if (!map || (map.hidden && !ctx.isDm)) throw notFound('Map not found.');
+    if (!map || (isMapClosed(map) && !ctx.isDm)) throw notFound('Map not found.');
     if (map.fogVersion != null) map.fogVersion = fogVersionOf(map.id, map.fogVersion);
     return map;
 }
@@ -77,14 +79,14 @@ export async function fogRules(ctx: CampaignContext, map: Pick<MapRow, 'id' | 'i
         ctx.pool.execute('SELECT id FROM Users WHERE username = ? AND campaignId = ?', [campaignDmUsername(ctx.campaign), ctx.campaignId]),
     ]);
     const sight = alpha ? await mapSight(ctx, map, alpha.width / alpha.height) : null;
-    const polygons = sight ? viewerPolygons(sight, viewer === 'group' ? 'group' : { username: ctx.username, isDm: ctx.isDm }) : [];
-    const view = fogView(alpha, polygons);
-    return { ...viewRules(map, view, rows[0]?.id ?? null), view, sight, polygons };
+    const seen = sight ? viewerSight(sight, viewer === 'group' ? 'group' : { username: ctx.username, isDm: ctx.isDm }) : NOTHING_SEEN;
+    const view = fogView(alpha, seen);
+    return { ...viewRules(map, view, rows[0]?.id ?? null), view, sight, seen };
 }
 
 /** Darf eine Markierung ins Protokoll (das alle sehen)? Nicht auf verborgenen Karten und nicht außerhalb der gemeinsamen Sicht. */
 const isLoggable = async (ctx: CampaignContext, map: MapRow, marker: { type: string; x: number; y: number; creatorId: string | null }) =>
-    !map.hidden && (await fogRules(ctx, map, 'group')).sees(marker);
+    !isMapClosed(map) && (await fogRules(ctx, map, 'group')).sees(marker);
 
 /**
  * Nach einer Änderung, die Sicht oder Nebel betrifft (Spielerfigur, Wände, Sicht an): neu rechnen, an alle mit offener Karte
@@ -96,6 +98,24 @@ async function updateSight(ctx: CampaignContext, mapId: string, locals: Record<s
     locals.live = [...(locals.live ?? []), ...signals];
 }
 
+/**
+ * Figur an eine Stelle zurücksetzen (Kampf: Bewegung zurücksetzen). Wie ein Verschieben durch den DM ohne Wegzählung:
+ * Spähen endet, eine eingefrorene oder abgeschaltete Sicht gilt wieder normal von der Stelle aus, die Sicht wird neu gerechnet.
+ * Hängt das Signal der Markierungen an `locals.live`.
+ */
+export async function returnMarker(ctx: CampaignContext, mapId: string, markerId: string, x: number, y: number, locals: Record<string, any>) {
+    const map = await getMap(ctx, mapId);
+    const marker = await findMarker(ctx, mapId, markerId);
+    const player = marker.type === PLAYER_MARKER;
+    await ctx.pool.execute(
+        `UPDATE MapMarkers SET x = ?, y = ?, updatedAt = ?${player ? ', peekWall = NULL, sightX = NULL, sightY = NULL, sightFacing = NULL, sightOff = 0' : ''} WHERE id = ? AND mapId = ?`,
+        [x, y, Date.now(), markerId, mapId]);
+    clearDragPositions(mapId, [markerId]);
+    const hidden = isMapClosed(map) || marker.visibility !== 'all';
+    locals.live = [...(locals.live ?? []), { topic: 'mapMarkers', scope: mapId, ...(hidden ? { dmOnly: true } : {}) }];
+    if (player) await updateSight(ctx, mapId, locals);
+}
+
 /** `maps` in den Signalen = Karte ohne Kacheln mit neuem Nebel. */
 function prerender(ctx: CampaignContext, mapId: string, signals: LiveSignalInput[]) {
     if (!signals.some(signal => signal.topic === 'maps' && !signal.dmOnly)) return;
@@ -104,12 +124,14 @@ function prerender(ctx: CampaignContext, mapId: string, signals: LiveSignalInput
 
 async function listMaps(req: Request, ctx: CampaignContext) {
     const [rows]: any = await ctx.pool.execute(
-        `SELECT m.id, m.name, m.imageKey, m.hidden, m.sortOrder, m.stampSize, m.fog, m.fogStyle, m.scene, m.vision, m.tiles, f.version AS fogVersion,
+        `SELECT m.id, m.name, m.imageKey, m.hidden, m.locked, m.sortOrder, m.stampSize, m.fog, m.fogStyle, m.scene, m.vision, m.tiles, f.version AS fogVersion,
                 (SELECT COUNT(*) FROM MapMarkers k WHERE k.mapId = m.id AND (k.visibility = 'all' OR ?)) AS markerCount
          FROM Maps m LEFT JOIN MapFog f ON f.mapId = m.id WHERE m.campaignId = ? ORDER BY m.sortOrder, m.createdAt`,
         [ctx.isDm ? 1 : 0, ctx.campaignId],
     );
     const visible = (rows as any[]).filter(row => ctx.isDm || !row.hidden);
+    // Gesperrt: Spieler bekommen nur Name und Questbretter
+    const shut = (row: any) => !ctx.isDm && !!row.locked;
     for (const row of visible) if (row.fogVersion != null) row.fogVersion = fogVersionOf(row.id, row.fogVersion);
     const boards = new Map<string, string[]>();
     const quests = new Map<string, Set<string>>();
@@ -129,7 +151,7 @@ async function listMaps(req: Request, ctx: CampaignContext) {
     // Spieler: Karten mit Nebel zeigen nur Aufgedecktes (Bild, Anzahl, markierte Aufträge)
     const foggedKeys = new Map<string, string | null>();
     const sightKeys = new Map<string, string>();
-    const fogged = ctx.isDm ? [] : visible.filter(row => row.fog);
+    const fogged = ctx.isDm ? [] : visible.filter(row => row.fog && !shut(row));
     // DM: Sicht nur für den Schlüssel (Anzeige der Sichtflächen)
     if (ctx.isDm) {
         for (const row of visible.filter(row => row.fog && normalizeMapVision(parseJson(row.vision, {})).enabled)) {
@@ -156,13 +178,20 @@ async function listMaps(req: Request, ctx: CampaignContext) {
     const baseUrl = baseUrlOf(req);
     const toUrl = imageUrlFactory(baseUrl);
     return visible.map(row => {
+        if (shut(row)) {
+            return {
+                tiles: null, id: row.id, name: row.name, image: null, fog: false, fogVersion: 0, fogStyle: DEFAULT_FOG_STYLE as FogStyle, hidden: false, locked: true,
+                sortOrder: Number(row.sortOrder), stampSize: null, markerCount: 0, questBoardIds: boards.get(row.id) ?? [], questIds: [],
+                scale: null, grid: null, wallCount: 0, vision: { enabled: false, separated: [] }, sightKey: '',
+            };
+        }
         const scene = parseScene(row.scene);
         const tiles = parseTiles(row.tiles);
         // Ältere Karten: Kacheln einmalig nachholen
         if (!tiles && row.imageKey) void queueTiles(ctx.pool, row, ctx.campaignId, !!row.hidden);
         return {
         tiles: tiles && row.imageKey ? tileInfo(baseUrl, tiles, row, ctx.grimoireId, !ctx.isDm && row.fog ? 'f' : 'a') : null,
-        id: row.id, name: row.name, image: toUrl(foggedKeys.has(row.id) ? foggedKeys.get(row.id) : row.imageKey), fog: !!row.fog, fogVersion: Number(row.fogVersion ?? 0), fogStyle: { ...DEFAULT_FOG_STYLE, ...parseJson(row.fogStyle, {}) } as FogStyle, hidden: !!row.hidden, sortOrder: Number(row.sortOrder), stampSize: row.stampSize == null ? null : Number(row.stampSize), markerCount: Number(row.markerCount),
+        id: row.id, name: row.name, image: toUrl(foggedKeys.has(row.id) ? foggedKeys.get(row.id) : row.imageKey), fog: !!row.fog, fogVersion: Number(row.fogVersion ?? 0), fogStyle: { ...DEFAULT_FOG_STYLE, ...parseJson(row.fogStyle, {}) } as FogStyle, hidden: !!row.hidden, locked: !!row.locked, sortOrder: Number(row.sortOrder), stampSize: row.stampSize == null ? null : Number(row.stampSize), markerCount: Number(row.markerCount),
         questBoardIds: boards.get(row.id) ?? [], questIds: [...(quests.get(row.id) ?? [])],
         scale: scene.scale, grid: scene.grid, wallCount: ctx.isDm ? scene.walls.length : 0,
         vision: visionFor(ctx, row.vision), sightKey: sightKeys.get(row.id) ?? '',
@@ -229,8 +258,7 @@ async function refLogText(ctx: CampaignContext, refType: string | null | undefin
 
 async function mapsResponse(req: Request, ctx: CampaignContext) {
     const [maps, settings] = await Promise.all([listMaps(req, ctx), loadSettings(ctx)]);
-    const highlighted = maps.some(m => m.id === settings.highlightedMapId) ? settings.highlightedMapId : null;
-    return { maps, highlightedMapId: highlighted, playerStamps: settings.playerStamps };
+    return { maps, playerStamps: settings.playerStamps };
 }
 
 // ----------------------------------------------------------------------------- Markierungen lesen
@@ -248,7 +276,7 @@ function freeToMove(marker: { type: string; playersMove?: number | boolean | nul
 async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, markerId?: string) {
     const mapId = map.id;
     const [rows]: any = await ctx.pool.execute(
-        `SELECT id, mapId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, size, hitPoints, sightOverride, updatedAt
+        `SELECT id, mapId, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, size, hitPoints, sightOverride, sightX, sightOff, darkvision, seesDark, peekWall, updatedAt
          FROM MapMarkers WHERE mapId = ? AND campaignId = ? ${markerId ? 'AND id = ?' : ''} ${ctx.isDm ? '' : "AND visibility = 'all'"}
          ORDER BY updatedAt`,
         markerId ? [mapId, ctx.campaignId, markerId] : [mapId, ctx.campaignId],
@@ -268,16 +296,23 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
             `SELECT id, cityName FROM QuestBoards WHERE campaignId = ? AND id IN (${placeholders(boardIds)})`, [ctx.campaignId, ...boardIds]);
         for (const row of boardRows as any[]) boards.set(String(row.id), String(row.cityName));
     }
-    // Sichtweite der Spielerfiguren (nur DM): Bogen, Standard oder Überschreibung, in der Einheit der Karte
+    // Sichtweite und Dunkelsicht der Spielerfiguren (nur DM): Bogen, Standard oder Überschreibung, in der Einheit der Karte
     const tokens = ctx.isDm ? list.filter(row => row.type === PLAYER_MARKER && row.refType === 'user' && row.refId) : [];
-    let sightOf: (row: any) => ReturnType<typeof tokenSight> | null = () => null;
-    if (tokens.length > 0) {
-        const [[sceneRows], ranges] = await Promise.all([
-            ctx.pool.execute('SELECT scene FROM Maps WHERE id = ?', [mapId]) as Promise<any>,
-            sightDistances(ctx, [...new Set(tokens.map(row => String(row.refId)))]),
+    let sensesOf: (row: any) => { sight: ReturnType<typeof tokenSight> | null; darkvision: ReturnType<typeof tokenSight> | null } = () => ({ sight: null, darkvision: null });
+    // Spähen: Spieler nur mit der eigenen Figur
+    const peekers = visionActive(map) ? (ctx.isDm ? tokens : list.filter(row => isOwnToken(ctx, row))) : [];
+    let peeksOf: (row: any) => { wallId: string; x: number; y: number; active: boolean }[] = () => [];
+    if (tokens.length > 0 || peekers.length > 0) {
+        const [scene, senses] = await Promise.all([
+            loadScene(ctx, mapId), tokens.length > 0 ? tokenSenses(ctx, [...new Set(tokens.map(row => String(row.refId)))]) : null,
         ]);
-        const unit = parseScene(sceneRows[0]?.scene).scale?.unit ?? 'm';
-        sightOf = row => tokenSight(ranges, String(row.refId), row.sightOverride == null ? null : Number(row.sightOverride), unit);
+        const unit = scene.scale?.unit ?? 'm';
+        const meters = (value: unknown) => (value == null ? null : Number(value));
+        sensesOf = row => ({
+            sight: tokenSight(senses?.get(String(row.refId)), meters(row.sightOverride), unit),
+            darkvision: tokenDarkvision(senses?.get(String(row.refId)), meters(row.darkvision), unit),
+        });
+        peeksOf = row => peekSpotsOf(ctx, map, scene, row).map(spot => ({ wallId: spot.wallId, x: spot.x, y: spot.y, active: spot.wallId === row.peekWall }));
     }
     // Monsterfiguren zeigen das Bild aus der Sammlung bzw. dem Bestiarium
     const creatures = await loadCreatures(ctx.pool, list.filter(row => row.refType === 'creature' && row.refId).map(row => String(row.refId)));
@@ -315,7 +350,7 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         return ctx.isDm ? creatureIcon(creature?.name || ref?.name || row.label, creature?.kind) : creatureIconForPlayers(row.label || (creature ? null : ref?.name), creature);
     };
 
-    return list.map(row => { const ref = refOf(row); return {
+    return list.map(row => { const ref = refOf(row); const senses = tokens.includes(row) ? sensesOf(row) : null; return {
         id: row.id,
         mapId: row.mapId,
         type: row.type,
@@ -330,23 +365,40 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         editable: ctx.isDm || row.creatorId === ctx.user.id,
         movable: ctx.isDm || row.creatorId === ctx.user.id || freeToMove(row),
         playersMove: freeToMove(row),
-        underFog: !!rules && !rules.playerMade(row),
+        underFog: !!rules && !rules.playerMade(row) && (ctx.isDm || !rules.peeksOut(row)),
         facing: row.type === PLAYER_MARKER && row.facing != null ? Number(row.facing) : null,
         size: isTokenMarker(row.type) ? row.size ?? null : null,
         hitPoints: ctx.isDm && row.type === MONSTER_MARKER && row.hitPoints != null ? Number(row.hitPoints) : null,
-        sight: tokens.includes(row) ? sightOf(row) : null,
+        sight: senses?.sight ?? null,
+        darkvision: senses?.darkvision ?? null,
+        seesDark: tokens.includes(row) && !!Number(row.seesDark ?? 0),
+        peeks: peekers.includes(row) ? peeksOf(row) : [],
         ref,
         updatedAt: Number(row.updatedAt),
     }; });
 }
 
+/** Szene einer Karte aus der Datenbank (nur lesen). */
+async function loadScene(ctx: CampaignContext, mapId: string): Promise<MapScene> {
+    const [rows]: any = await ctx.pool.execute('SELECT scene FROM Maps WHERE id = ?', [mapId]);
+    return sceneOf(String(rows[0]?.scene ?? ''));
+}
+
+/** Wo kann diese Spielerfigur spähen? Nicht mit stehen gebliebener oder ausgeschalteter Sicht, sonst zeigte es, was sie übersprungen hat. */
+function peekSpotsOf(ctx: CampaignContext, map: MapRow, scene: MapScene, token: { x: number; y: number; size?: string | null; sightX?: number | null; sightOff?: number | null }) {
+    if (token.sightX != null || Number(token.sightOff)) return [];
+    const radius = (Number(map.stampSize) || 0) / 2 * tokenScale((token.size ?? null) as BodySize | null);
+    return peekSpots(scene.walls, [Number(token.x), Number(token.y)], peekReach(scene.scale, radius), ctx.isDm, preparedScene(scene, scene.scale?.aspect ?? 1).scene);
+}
+
 async function findMarker(ctx: CampaignContext, mapId: string, markerId: string) {
     const [rows]: any = await ctx.pool.execute(
-        'SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightX, sightY, sightFacing, sightOff FROM MapMarkers WHERE id = ? AND mapId = ? AND campaignId = ?', [markerId, mapId, ctx.campaignId]);
+        'SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightX, sightY, sightFacing, sightOff, size, peekWall FROM MapMarkers WHERE id = ? AND mapId = ? AND campaignId = ?', [markerId, mapId, ctx.campaignId]);
     const marker = rows[0] as {
         id: string; type: string; x: number; y: number; label: string | null; color: string | null; icon: string | null;
         refType: string | null; refId: string | null; visibility: string; creatorId: string | null; playersMove?: number | null;
         facing?: number | null; sightX?: number | null; sightY?: number | null; sightFacing?: number | null; sightOff?: number | null;
+        size?: string | null; peekWall?: string | null;
     } | undefined;
     // „Nur DM“-Markierungen gibt es für Spieler nicht
     if (!marker || (marker.visibility === 'dm' && !ctx.isDm)) throw notFound('Marker not found.');
@@ -449,7 +501,7 @@ async function logMarkerChange(
 
 r.get('/maps', {
     summary: 'Karten der Kampagne',
-    description: 'Mit hervorgehobener Karte und den Stempeln, die Spieler setzen dürfen. Verborgene Karten nur für den DM.',
+    description: 'Mit den Stempeln, die Spieler setzen dürfen. Verborgene Karten nur für den DM; gesperrte (`locked`) sehen Spieler nur mit Namen und Questbrettern.',
     response: { schema: schemas.MapsResponse },
 }, async (req, res) => {
     res.json(await mapsResponse(req, ctxOf(req)));
@@ -458,26 +510,15 @@ r.get('/maps', {
 r.patch('/maps/settings', {
     live: 'maps',
     summary: 'Karten-Einstellungen ändern',
-    description: 'Nur der DM. `highlightedMapId`: Karte für alle hervorheben (null = keine; verborgene Karten → 400). `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).',
+    description: 'Nur der DM. `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).',
     body: mapSettingsSchema,
     response: { schema: schemas.MapsResponse },
-    errors: [400, 403],
+    errors: [403],
 }, async (req, res) => {
     const ctx = ctxOf(req);
     assertCampaignDm(ctx);
     const input = req.body as z.output<typeof mapSettingsSchema>;
     const settings = await loadSettings(ctx);
-    if (input.highlightedMapId !== undefined && input.highlightedMapId !== settings.highlightedMapId) {
-        if (input.highlightedMapId) {
-            const map = await getMap(ctx, input.highlightedMapId);
-            if (map.hidden) throw badRequest('Hidden maps cannot be highlighted.');
-            await mapLog(ctx, 'info', `Map "${map.name}" highlighted for everyone by ${userRef(ctx.user.id)}`);
-        } else if (settings.highlightedMapId) {
-            const [rows]: any = await ctx.pool.execute('SELECT name, hidden FROM Maps WHERE id = ? AND campaignId = ?', [settings.highlightedMapId, ctx.campaignId]);
-            if (rows[0] && !rows[0].hidden) await mapLog(ctx, 'info', `Map "${rows[0].name}" is no longer highlighted (${userRef(ctx.user.id)})`);
-        }
-        settings.highlightedMapId = input.highlightedMapId;
-    }
     if (input.playerStamps) {
         const stamps = [...new Set(input.playerStamps)];
         if (stamps.join() !== settings.playerStamps.join()) {
@@ -544,7 +585,7 @@ r.post('/maps', {
 r.patch('/maps/:mapId', {
     live: 'maps',
     summary: 'Karte ändern',
-    description: 'Nur der DM. Name, Bild (`uploadId` oder Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`). Verbergen hebt eine Hervorhebung auf.',
+    description: 'Nur der DM. Name, Bild (`uploadId` oder Data-URI ersetzt), verborgen, gesperrt (`locked`: Spieler können die Karte nicht öffnen, sie bleibt mit Namen in ihrer Liste), Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`).',
     body: mapUpdateSchema,
     response: { schema: schemas.MapInfo },
     errors: [403, 404],
@@ -558,6 +599,7 @@ r.patch('/maps/:mapId', {
     const params: any[] = [];
     if (input.name !== undefined) { sets.push('name = ?'); params.push(input.name); }
     if (input.hidden !== undefined) { sets.push('hidden = ?'); params.push(input.hidden ? 1 : 0); }
+    if (input.locked !== undefined) { sets.push('locked = ?'); params.push(input.locked ? 1 : 0); }
     if (input.sortOrder !== undefined) { sets.push('sortOrder = ?'); params.push(input.sortOrder); }
     if (input.stampSize !== undefined) { sets.push('stampSize = ?'); params.push(input.stampSize); }
     if (input.fogStyle !== undefined) { sets.push('fogStyle = ?'); params.push(JSON.stringify(input.fogStyle)); }
@@ -572,10 +614,6 @@ r.patch('/maps/:mapId', {
     if (newKey && newKey !== map.imageKey) { sets.push('imageKey = ?', 'tiles = NULL'); params.push(newKey); }
     if (sets.length > 0) await ctx.pool.execute(`UPDATE Maps SET ${sets.join(', ')} WHERE id = ? AND campaignId = ?`, [...params, mapId, ctx.campaignId]);
     if (newKey && newKey !== map.imageKey) await removeImage(map.imageKey);
-    if (input.hidden) {
-        const settings = await loadSettings(ctx);
-        if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
-    }
 
     // Protokoll: nur was Spieler sehen (verborgene Karten nicht; Verbergen/Aufdecken selbst schon)
     const name = input.name ?? map.name;
@@ -584,9 +622,12 @@ r.patch('/maps/:mapId', {
     const isHidden = input.hidden ?? wasHidden;
     res.locals.liveDmOnly = wasHidden && isHidden;
     if (wasHidden && !isHidden) await mapLog(ctx, 'info', `Map "${name}" revealed to players by ${by}`);
+    // Gesperrt und wieder frei steht nicht im Protokoll (reine Vorbereitung), Änderungen an einer gesperrten Karte auch nicht
+    const wasClosed = isMapClosed(map);
+    const isClosed = isHidden || (input.locked ?? !!map.locked);
     if (!isHidden) {
         if (!wasHidden && input.name !== undefined && input.name !== map.name) await mapLog(ctx, 'info', `Map "${map.name}" renamed to "${input.name}" by ${by}`);
-        if (!wasHidden && newKey) await mapLog(ctx, 'info', `Map "${name}": image replaced by ${by}`);
+        if (!wasClosed && !isClosed && newKey) await mapLog(ctx, 'info', `Map "${name}": image replaced by ${by}`);
         if (links?.added.length) await mapLog(ctx, 'info', `Map "${name}" linked to questboard ${quoted(links.added)} by ${by}`);
         if (links?.removed.length) await mapLog(ctx, 'info', `Map "${name}" unlinked from questboard ${quoted(links.removed)} by ${by}`);
     }
@@ -596,7 +637,41 @@ r.patch('/maps/:mapId', {
         // Sicht an/aus ändert, was Spieler im Nebel sehen
         res.locals.live = [...(res.locals.live ?? []), ...(['mapMarkers', 'mapStrokes', 'mapDoors'] as const).map(topic => ({ topic, scope: mapId }))];
     }
+    if (wasClosed !== isClosed) {
+        // Kampf, Geräusche und „wer ist wo“ hängen daran, ob Spieler die Karte sehen; beim Öffnen auch ihr Inhalt
+        res.locals.live = [
+            ...(res.locals.live ?? []), { topic: 'combat' }, { topic: 'sounds' }, { topic: 'presence' },
+            ...(isClosed ? [] : (['mapMarkers', 'mapStrokes', 'mapDoors'] as const).map(topic => ({ topic, scope: mapId }))),
+        ];
+    }
     res.json((await listMaps(req, ctx)).find(m => m.id === mapId));
+});
+
+r.post('/maps/:mapId/bring', {
+    live: null, // geht als flüchtige Nachricht direkt an die Spieler
+    summary: 'Spieler auf diese Karte mitnehmen',
+    description: 'Nur der DM. Wer gerade eine andere Karte offen hat, wechselt ohne Rückfrage hierher (`event: transient` mit `kind: map-bring`); alle anderen bleiben, wo sie sind. Antwort: Namen der Mitgenommenen. Verborgene und gesperrte Karten → 400.',
+    response: { schema: schemas.MapBring },
+    errors: [400, 403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const map = await getMap(ctx, (req.params as { mapId: string }).mapId);
+    if (isMapClosed(map)) throw badRequest('Players cannot open this map.');
+    const message = { kind: 'map-bring' as const, mapId: map.id, by: ctx.username };
+    const brought = new Set<string>();
+    sendToEach(ctx.campaignId, c => {
+        if (c.isDm || !c.where.mapId || c.where.mapId === map.id) return null;
+        if (!c.observer) brought.add(c.username); // die Spielersicht des DMs folgt, zählt aber nicht
+        return message;
+    });
+    if (brought.size === 0) return void res.json({ players: [] });
+    const [rows]: any = await ctx.pool.execute(
+        `SELECT id, username FROM Users WHERE campaignId = ? AND username IN (${placeholders([...brought])})`, [ctx.campaignId, ...brought]);
+    const people = await loadPeople(ctx.pool, (rows as any[]).map(row => String(row.id)), baseUrlOf(req));
+    const refs = (rows as any[]).map(row => userRef(String(row.id)));
+    if (refs.length > 0) await mapLog(ctx, 'info', `${refs.join(', ')} taken to map "${map.name}" by ${userRef(ctx.user.id)}`);
+    res.json({ players: (rows as any[]).map(row => people.get(String(row.id))?.name ?? String(row.username)) });
 });
 
 r.delete('/maps/:mapId', {
@@ -622,18 +697,16 @@ r.delete('/maps/:mapId', {
     await ctx.pool.execute('DELETE FROM Maps WHERE id = ? AND campaignId = ?', [mapId, ctx.campaignId]);
     await removeImage(imageKey);
     await removeImage(fogRows[0]?.renderedKey);
-    const settings = await loadSettings(ctx);
-    if (settings.highlightedMapId === mapId) await saveSettings(ctx, { ...settings, highlightedMapId: null });
-    res.locals.liveDmOnly = !!map.hidden;
+    res.locals.liveDmOnly = isMapClosed(map);
     res.locals.live = [{ topic: 'sounds' }, { topic: 'combat' }];
-    if (!map.hidden) await mapLog(ctx, 'warn', `Map "${map.name}" deleted by ${userRef(ctx.user.id)}`);
+    if (!isMapClosed(map)) await mapLog(ctx, 'warn', `Map "${map.name}" deleted by ${userRef(ctx.user.id)}`);
     res.status(204).end();
 });
 
 // ----------------------------------------------------------------------------- Karteneditor
 
 r.get('/maps/:mapId/scene', {
-    summary: 'Szene einer Karte (Maßstab, Raster, Wände)',
+    summary: 'Szene einer Karte (Maßstab, Raster, Wände, Lichtquellen)',
     description: 'Nur der DM. Maßstab und Raster stehen für alle auch in der Kartenliste; die Wände bekommen Spieler nicht.',
     response: { schema: schemas.MapScene },
     errors: [403, 404],
@@ -648,7 +721,7 @@ r.get('/maps/:mapId/scene', {
 r.put('/maps/:mapId/scene', {
     live: 'maps',
     summary: 'Szene einer Karte speichern (Karteneditor)',
-    description: 'Nur der DM. Ersetzt Maßstab, Raster und alle Wände. Ein Raster braucht einen Maßstab (sonst 400). Nicht im Protokoll.',
+    description: 'Nur der DM. Ersetzt Maßstab, Raster und alle Wände; Lichtquellen bleiben, wie sie sind (`lights` wird ignoriert, siehe `PUT …/lights/:lightId`). Wände und Türen ohne `height` reichen bis zur Decke, über alles andere kann man mit genug Augenhöhe schauen. Ein Raster braucht einen Maßstab (sonst 400). Nicht im Protokoll.',
     body: mapSceneSchema,
     response: { schema: schemas.MapScene },
     errors: [400, 403, 404],
@@ -661,6 +734,8 @@ r.put('/maps/:mapId/scene', {
     if (new Set(input.walls.map(w => w.id)).size !== input.walls.length) throw badRequest('Wall ids must be unique.');
     const round = (n: number) => Math.round(n * 100_000) / 100_000;
     const point = (p: [number, number]): [number, number] => [round(p[0]), round(p[1])];
+    // Lichtquellen setzt der DM auf der Karte: die gespeicherten bleiben
+    const lights = (await loadScene(ctx, map.id)).lights ?? [];
     const scene: MapScene = {
         scale: input.scale,
         grid: input.grid ? { ...input.grid, color: input.grid.color.toLowerCase() } : null,
@@ -670,12 +745,93 @@ r.put('/maps/:mapId/scene', {
             ...(w.height !== undefined ? { height: w.height } : {}),
             ...(w.kind === 'window' && w.sill !== undefined ? { sill: w.sill } : {}),
             ...(w.kind === 'door' ? { door: w.door ?? { state: 'closed' as const, secret: false } } : {}),
+            ...(canBePeeked(w) && w.peek && w.peek !== 'players' ? { peek: w.peek } : {}),
         })),
+        ...(lights.length > 0 ? { lights } : {}),
     };
     await ctx.pool.execute('UPDATE Maps SET scene = ? WHERE id = ? AND campaignId = ?', [JSON.stringify(scene), map.id, ctx.campaignId]);
-    res.locals.liveDmOnly = !!map.hidden;
+    res.locals.liveDmOnly = isMapClosed(map);
     await updateSight(ctx, map.id, res.locals);
+    // Spähen hängt an der Szene
+    res.locals.live = [...res.locals.live, { topic: 'mapMarkers', scope: map.id }];
     res.json(scene);
+});
+
+/** Lichtquellen und ihr Licht in dunklen Bereichen (für den DM). */
+async function lightingOut(ctx: CampaignContext, map: MapRow) {
+    const lights = (await loadScene(ctx, map.id)).lights ?? [];
+    const alpha = map.fog ? await fogAlpha(ctx.pool, map) : null;
+    const sight = alpha ? await mapSight(ctx, map, alpha.width / alpha.height) : null;
+    const lit = alpha && sight ? await litImage(alpha, sight) : null;
+    return { lights, lit: lit ? webpUri(lit) : null };
+}
+
+/** Lichtquellen der Szene ändern (Zeile gesperrt, damit gleichzeitige Änderungen nicht verloren gehen). */
+async function changeLights(ctx: CampaignContext, mapId: string, change: (lights: MapLight[]) => MapLight[]) {
+    await withTransaction(ctx.pool, async conn => {
+        const [rows]: any = await conn.execute('SELECT scene FROM Maps WHERE id = ? AND campaignId = ? FOR UPDATE', [mapId, ctx.campaignId]);
+        const scene = parseScene(rows[0]?.scene);
+        const lights = change(scene.lights ?? []);
+        const { lights: _old, ...rest } = scene;
+        await conn.execute('UPDATE Maps SET scene = ? WHERE id = ?', [JSON.stringify(lights.length > 0 ? { ...rest, lights } : rest), mapId]);
+    });
+}
+
+r.get('/maps/:mapId/lighting', {
+    summary: 'Lichtquellen einer Karte',
+    description: 'Nur der DM: Lichtquellen (Radien in Einheiten der Karte, ohne Maßstab Meter) und `lit` = Bild, wie hell sie die dunklen Bereiche machen (Wände werfen Schatten). Dunkle Bereiche malt der DM mit dem Nebelpinsel (`mode: dark|bright`). Spieler sehen die Lichtquellen nie.',
+    response: { schema: schemas.MapLighting },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const map = await getMap(ctx, (req.params as { mapId: string }).mapId);
+    res.json(await lightingOut(ctx, map));
+});
+
+r.put('/maps/:mapId/lights/:lightId', {
+    live: req => ({ topic: 'maps', scope: (req.params as { mapId: string }).mapId, dmOnly: true }),
+    summary: 'Lichtquelle setzen oder ändern',
+    description: `Nur der DM. Neue ID = neue Lichtquelle (höchstens ${MAX_MAP_LIGHTS} je Karte). \`bright\`/\`dim\` = Radius des hellen bzw. dämmrigen Lichts in Einheiten der Karte (\`dim\` ≥ \`bright\`), \`on\` = brennt. Wirkt nur in dunklen Bereichen; die Sicht rechnet danach neu. Nicht im Protokoll.`,
+    body: mapLightInputSchema,
+    response: { schema: schemas.MapLighting },
+    errors: [400, 403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const { mapId, lightId } = req.params as { mapId: string; lightId: string };
+    if (!/^[\w-]{1,32}$/.test(lightId)) throw badRequest('Invalid light id.');
+    const map = await getMap(ctx, mapId);
+    const input = req.body as z.output<typeof mapLightInputSchema>;
+    const round = (n: number) => Math.round(n * 100_000) / 100_000;
+    const light: MapLight = { id: lightId, x: round(input.x), y: round(input.y), bright: input.bright, dim: input.dim, on: input.on };
+    await changeLights(ctx, mapId, lights => {
+        const known = lights.some(l => l.id === lightId);
+        if (!known && lights.length >= MAX_MAP_LIGHTS) throw badRequest(`A map can have at most ${MAX_MAP_LIGHTS} lights.`);
+        return known ? lights.map(l => (l.id === lightId ? light : l)) : [...lights, light];
+    });
+    res.locals.liveDmOnly = true;
+    await updateSight(ctx, mapId, res.locals);
+    res.json(await lightingOut(ctx, map));
+});
+
+r.delete('/maps/:mapId/lights/:lightId', {
+    live: req => ({ topic: 'maps', scope: (req.params as { mapId: string }).mapId, dmOnly: true }),
+    summary: 'Lichtquelle entfernen',
+    description: 'Nur der DM. Nicht im Protokoll.',
+    response: { schema: schemas.MapLighting },
+    errors: [403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    assertCampaignDm(ctx);
+    const { mapId, lightId } = req.params as { mapId: string; lightId: string };
+    const map = await getMap(ctx, mapId);
+    let found = false;
+    await changeLights(ctx, mapId, lights => { found = lights.some(l => l.id === lightId); return lights.filter(l => l.id !== lightId); });
+    if (!found) throw notFound('Light not found.');
+    res.locals.liveDmOnly = true;
+    await updateSight(ctx, mapId, res.locals);
+    res.json(await lightingOut(ctx, map));
 });
 
 // ----------------------------------------------------------------------------- Markierungen
@@ -717,7 +873,7 @@ r.post('/maps/:mapId/markers', {
             ctx.isDm && input.playersMove ? 1 : 0, ctx.isDm && isTokenMarker(input.type) ? input.size ?? null : null,
             ctx.isDm && input.type === MONSTER_MARKER ? input.hitPoints ?? null : null],
     );
-    res.locals.liveDmOnly = !!map.hidden || (ctx.isDm && (input.visibility ?? 'all') !== 'all');
+    res.locals.liveDmOnly = isMapClosed(map) || (ctx.isDm && (input.visibility ?? 'all') !== 'all');
     if ((!ctx.isDm || (input.visibility ?? 'all') === 'all') && await isLoggable(ctx, map, { ...input, creatorId: ctx.user.id })) {
         const ref = await refLogText(ctx, input.ref?.type, input.ref?.id);
         await mapLog(ctx, 'info', `Marker ${markerName(input)} placed on map "${map.name}" by ${userRef(ctx.user.id)}${ref ? `, linked to ${ref}` : ''}`);
@@ -729,7 +885,7 @@ r.post('/maps/:mapId/markers', {
 r.patch('/maps/:mapId/markers/:markerId', {
     live: mapScope('mapMarkers'),
     summary: 'Markierung ändern oder verschieben',
-    description: 'DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). `sightOverride` nur DM und nur an Spielerfiguren (null = wieder aus der Spielvorlage). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit. Spielerfiguren und vom DM freigegebene Markierungen (`playersMove`, setzt nur der DM) dürfen alle Spieler verschieben (nur `x`/`y`, sonst 403).',
+    description: 'DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). `sightOverride`, `darkvisionOverride` (null = wieder aus der Spielvorlage) und `seesDark` (sieht im Dunkeln normal) nur DM und nur an Spielerfiguren. Verschieben beendet das Spähen. Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit. Spielerfiguren und vom DM freigegebene Markierungen (`playersMove`, setzt nur der DM) dürfen alle Spieler verschieben (nur `x`/`y`, sonst 403).',
     body: mapMarkerUpdateSchema,
     response: { schema: schemas.MapMarker },
     errors: [400, 403, 404],
@@ -740,7 +896,7 @@ r.patch('/maps/:mapId/markers/:markerId', {
     const marker = await findMarker(ctx, mapId, markerId);
     const input = req.body as z.output<typeof mapMarkerUpdateSchema>;
     const moveOnly = Object.keys(input).every(key => key === 'x' || key === 'y' || key === 'facing');
-    if (input.sightOverride !== undefined) {
+    if (input.sightOverride !== undefined || input.darkvisionOverride !== undefined || input.seesDark !== undefined) {
         assertCampaignDm(ctx);
         if ((input.type ?? marker.type) !== PLAYER_MARKER) throw badRequest('Only player tokens have a sight range.');
     }
@@ -769,10 +925,16 @@ r.patch('/maps/:mapId/markers/:markerId', {
         const o = input.sightOverride;
         set('sightOverride', o == null ? null : Math.round((o.unit === 'ft' ? o.distance / FEET_PER_METER : o.distance) * 1000) / 1000);
     }
+    if (input.darkvisionOverride !== undefined) {
+        const o = input.darkvisionOverride;
+        set('darkvision', o == null ? null : Math.round((o.unit === 'ft' ? o.distance / FEET_PER_METER : o.distance) * 1000) / 1000);
+    }
+    if (input.seesDark !== undefined) set('seesDark', input.seesDark ? 1 : 0);
     if (input.facing !== undefined) set('facing', input.facing == null ? null : Math.round(((input.facing % 360) + 360) % 360 * 10) / 10);
     // Spielerfigur verschoben: zu schnell gezogen und außerhalb der Sicht losgelassen → Sicht bleibt stehen (eingefroren)
     const moved = input.x !== undefined || input.y !== undefined;
     if (moved && marker.type === PLAYER_MARKER) {
+        set('peekWall', null);
         const frozen = await frozenSightAfterMove(ctx, map, marker, input.x ?? Number(marker.x), input.y ?? Number(marker.y));
         const fixed = frozen && frozen !== 'off' ? frozen : null;
         set('sightX', fixed?.x ?? null);
@@ -782,7 +944,7 @@ r.patch('/maps/:mapId/markers/:markerId', {
     }
     set('updatedAt', Date.now());
     await ctx.pool.execute(`UPDATE MapMarkers SET ${sets.join(', ')} WHERE id = ? AND mapId = ?`, [...params, markerId, mapId]);
-    res.locals.liveDmOnly = !!map.hidden || (marker.visibility !== 'all' && (ctx.isDm ? input.visibility ?? marker.visibility : marker.visibility) !== 'all');
+    res.locals.liveDmOnly = isMapClosed(map) || (marker.visibility !== 'all' && (ctx.isDm ? input.visibility ?? marker.visibility : marker.visibility) !== 'all');
     if (moved) clearDragPositions(mapId, [markerId]);
     // Unabhängig voneinander, deshalb gleichzeitig: die Spieler warten auf die neue Sicht
     await Promise.all([
@@ -814,7 +976,7 @@ r.post('/maps/:mapId/markers/:markerId/drag', {
     assertMayMoveMarker(ctx, marker);
     for (const row of otherRows) assertMayMoveMarker(ctx, row);
     const known = new Set(otherRows.map(row => row.id));
-    const dmOnly = !!map.hidden || marker.visibility !== 'all' || otherRows.some(row => row.visibility !== 'all');
+    const dmOnly = isMapClosed(map) || marker.visibility !== 'all' || otherRows.some(row => row.visibility !== 'all');
     sendTransient(ctx.campaignId, input.connectionId, {
         kind: 'marker-drag', mapId, markerId, x: input.x, y: input.y, ...(input.end ? { end: true } : {}),
         ...(others.length > 0 ? { others: others.filter(o => known.has(o.markerId)) } : {}), by: ctx.username,
@@ -932,7 +1094,7 @@ async function frozenSightAfterMove(ctx: CampaignContext, map: MapRow, marker: A
         const alpha = await fogAlpha(ctx.pool, map);
         if (!alpha) return null;
         const sight = await mapSight(ctx, map, alpha.width / alpha.height);
-        return fogView(alpha, viewerPolygons(sight, { username: String(marker.refId), isDm: false })).fogged(x, y) ? 'off' as const : null;
+        return fogView(alpha, viewerSight(sight, { username: String(marker.refId), isDm: false })).fogged(x, y) ? 'off' as const : null;
     }
     {
         if (!track || Date.now() - track.at > DRAG_TRACK_TTL_MS) return null;
@@ -942,7 +1104,7 @@ async function frozenSightAfterMove(ctx: CampaignContext, map: MapRow, marker: A
         const alpha = await fogAlpha(ctx.pool, map);
         if (!alpha) return null;
         const sight = await mapSight(ctx, map, alpha.width / alpha.height);
-        if (fogView(alpha, viewerPolygons(sight, { username: String(marker.refId), isDm: false })).visible(x, y)) return null;
+        if (fogView(alpha, viewerSight(sight, { username: String(marker.refId), isDm: false })).visible(x, y)) return null;
     }
     const live = dragPosition(map.id, marker.id);
     if (!live && Number(marker.sightOff)) return 'off' as const; // vom DM in den Nebel gestellt: bleibt ohne Sicht
@@ -973,8 +1135,37 @@ r.post('/maps/:mapId/select', {
     sendTransient(ctx.campaignId, input.connectionId, {
         kind: 'marker-select', mapId, markerId: input.markerId && markers.some(m => m.id === input.markerId) ? input.markerId : markers.at(-1)?.id ?? null,
         ...(markerIds ? { markerIds } : {}), by: ctx.username,
-    }, { dmOnly: !!map.hidden || markers.some(m => m.visibility !== 'all') });
+    }, { dmOnly: isMapClosed(map) || markers.some(m => m.visibility !== 'all') });
     res.status(204).end();
+});
+
+r.post('/maps/:mapId/markers/:markerId/peek', {
+    live: mapScope('mapMarkers'),
+    summary: 'Durch ein Fenster oder über eine Halbwand spähen',
+    description: [
+        '`wallId` = eine Stelle aus `peeks` der Markierung, null = beenden. Die Figur sieht zusätzlich, was man von dort aus sieht, bis sie sich bewegt.',
+        'Spieler nur mit der eigenen Spielerfigur, nur in Reichweite, nicht durch Wände und nur, wo der DM es erlaubt (sonst 403); der DM mit jeder Spielerfigur.',
+        'Nur mit automatischer Sicht. Nicht im Protokoll.',
+    ].join(' '),
+    body: mapPeekSchema,
+    response: { schema: schemas.MapMarker },
+    errors: [400, 403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { mapId, markerId } = req.params as { mapId: string; markerId: string };
+    const { wallId } = req.body as z.output<typeof mapPeekSchema>;
+    const map = await getMap(ctx, mapId);
+    const marker = await findMarker(ctx, mapId, markerId);
+    if (marker.type !== PLAYER_MARKER) throw badRequest('Only player tokens can peek.');
+    if (!ctx.isDm && !isOwnToken(ctx, marker)) throw forbidden('You can only peek with your own token.');
+    if (wallId) {
+        if (!visionActive(map)) throw badRequest('This map has no automatic sight.');
+        if (!peekSpotsOf(ctx, map, await loadScene(ctx, mapId), marker).some(spot => spot.wallId === wallId)) throw forbidden('Your token cannot peek there.');
+    }
+    await ctx.pool.execute('UPDATE MapMarkers SET peekWall = ?, updatedAt = ? WHERE id = ? AND mapId = ?', [wallId, Date.now(), markerId, mapId]);
+    res.locals.liveDmOnly = isMapClosed(map) || marker.visibility !== 'all';
+    await updateSight(ctx, mapId, res.locals);
+    res.json((await loadMarkers(req, ctx, map, markerId))[0]);
 });
 
 r.delete('/maps/:mapId/markers/:markerId', {
@@ -991,7 +1182,7 @@ r.delete('/maps/:mapId/markers/:markerId', {
     assertMayEditMarker(ctx, marker);
     if (await removeMarkerFromCombat(ctx, markerId)) res.locals.live = [{ topic: 'combat' }];
     await ctx.pool.execute('DELETE FROM MapMarkers WHERE id = ? AND mapId = ?', [markerId, mapId]);
-    res.locals.liveDmOnly = !!map.hidden || marker.visibility !== 'all';
+    res.locals.liveDmOnly = isMapClosed(map) || marker.visibility !== 'all';
     if (marker.type === PLAYER_MARKER) await updateSight(ctx, mapId, res.locals);
     if (marker.visibility === 'all' && await isLoggable(ctx, map, marker)) await mapLog(ctx, 'warn', `Marker ${markerName(marker)} removed from map "${map.name}" by ${userRef(ctx.user.id)}`);
     res.status(204).end();
@@ -1042,7 +1233,7 @@ r.post('/maps/:mapId/doors/:wallId', {
     const { mapId, wallId } = req.params as { mapId: string; wallId: string };
     const map = await getMap(ctx, mapId);
     const input = req.body as z.output<typeof mapDoorUpdateSchema>;
-    res.locals.liveDmOnly = !!map.hidden;
+    res.locals.liveDmOnly = isMapClosed(map);
     // Spieler: Sichtbarkeit und Reichweite vorher prüfen (außerhalb der Transaktion, braucht den Nebel)
     if (!ctx.isDm) {
         if (input.state === 'locked' || input.secret !== undefined) throw forbidden('Only the DM can lock doors or make them secret.');
@@ -1088,6 +1279,7 @@ const pngUri = (png: Buffer) => `data:image/png;base64,${png.toString('base64')}
 /** Antwort für den DM: alle Ebenen. */
 const fogResponse = (fog: FogState) => ({
     version: fog.version, image: pngUri(fog.mask), explored: fog.explored ? pngUri(fog.explored) : null, locked: fog.locked ? pngUri(fog.locked) : null,
+    dark: fog.dark ? pngUri(fog.dark) : null,
 });
 
 r.get('/maps/:mapId/fog', {
@@ -1111,14 +1303,17 @@ r.get('/maps/:mapId/fog', {
     }
     const alpha = map.fogVersion == null ? null : await fogAlpha(ctx.pool, map);
     if (!alpha) throw notFound('This map has no fog.');
-    const { polygons, sight } = await fogRules(ctx, { ...map, fogVersion: alpha.version });
-    const [image, dim] = await Promise.all([playerFogImage(alpha), alpha.explored || polygons.length ? dimImage(alpha, polygons) : null]);
-    res.json({ version: alpha.version, image: webpUri(image), dim: dim ? webpUri(dim) : null, sightKey: sight?.key ?? '' });
+    const { seen, sight } = await fogRules(ctx, { ...map, fogVersion: alpha.version });
+    const [image, dim, shade] = await Promise.all([playerFogImage(alpha), alpha.explored || seen.views.length ? dimImage(alpha, seen) : null, shadeImages(alpha, seen)]);
+    res.json({
+        version: alpha.version, image: webpUri(image), dim: dim ? webpUri(dim) : null, sightKey: sight?.key ?? '',
+        gray: shade.gray ? webpUri(shade.gray) : null, gold: shade.gold ? webpUri(shade.gold) : null,
+    });
 });
 
 r.get('/maps/:mapId/vision', {
     summary: 'Sichtflächen der Spielerfiguren (nur DM)',
-    description: 'Je Spielerfigur ein Vieleck (Kartenkoordinaten, flach) und ob der Spieler abgetrennt ist. Ohne Nebel oder ohne automatische Sicht leer.',
+    description: 'Je Spielerfigur ein Vieleck (Kartenkoordinaten, flach) und ob der Spieler abgetrennt ist; `seen` = Bild mit Höhen, Licht und Spähen, wenn es davon abweicht. Ohne Nebel oder ohne automatische Sicht leer.',
     response: { schema: schemas.MapVision },
     errors: [403, 404],
 }, async (req, res) => {
@@ -1127,14 +1322,18 @@ r.get('/maps/:mapId/vision', {
     const map = await getMap(ctx, (req.params as { mapId: string }).mapId);
     const alpha = map.fog ? await fogAlpha(ctx.pool, map) : null;
     const sight = alpha ? await mapSight(ctx, map, alpha.width / alpha.height) : null;
-    res.json({ enabled: !!sight?.enabled, tokens: sight?.tokens ?? [] });
+    res.json({
+        enabled: !!sight?.enabled, tokens: sight ? sightOutlines(sight) : [],
+        seen: alpha && sight?.enabled && (!sight.simple || alpha.dark) ? webpUri(await seenImage(alpha, allSeen(sight))) : null,
+    });
 });
 
 r.post('/maps/:mapId/fog', {
     live: null, // die Signale folgen nach dem Rechnen (unten)
     summary: 'Kriegsnebel malen (nur DM)',
     description: [
-        '`mode`: `cover` = Nebel, `explore` = erkundet (Karte sichtbar, Markierungen nicht), `reveal` = sichtbar, `lock` = gesperrt (bleibt Nebel, auch in Sicht einer Figur).',
+        '`mode`: `cover` = Nebel, `explore` = erkundet (Karte sichtbar, Markierungen nicht), `reveal` = sichtbar, `lock` = gesperrt (bleibt Nebel, auch in Sicht einer Figur);',
+        '`dark` bzw. `bright` malen nur die Ebene „dunkel“ (Licht): Im Dunkeln sehen Figuren nur mit Dunkelsicht (ohne Farben) und was eine Lichtquelle erhellt.',
         'Mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.',
     ].join(' '),
     body: mapFogSchema,
@@ -1209,7 +1408,7 @@ r.post('/maps/:mapId/strokes', {
     const ctx = ctxOf(req);
     const { mapId } = req.params as { mapId: string };
     const map = await getMap(ctx, mapId);
-    res.locals.liveDmOnly = !!map.hidden;
+    res.locals.liveDmOnly = isMapClosed(map);
     const input = req.body as z.output<typeof mapStrokeSchema>;
     const [countRows]: any = await ctx.pool.execute('SELECT COUNT(*) AS n FROM MapStrokes WHERE mapId = ?', [mapId]);
     if (Number(countRows[0]?.n ?? 0) >= MAX_STROKES_PER_MAP) throw badRequest(`A map can have at most ${MAX_STROKES_PER_MAP} drawings. Erase some first.`);
@@ -1234,7 +1433,7 @@ r.patch('/maps/:mapId/strokes/:strokeId', {
     const ctx = ctxOf(req);
     const { mapId, strokeId } = req.params as { mapId: string; strokeId: string };
     const map = await getMap(ctx, mapId);
-    res.locals.liveDmOnly = !!map.hidden;
+    res.locals.liveDmOnly = isMapClosed(map);
     const input = req.body as z.output<typeof mapStrokeUpdateSchema>;
     // Nur Striche, die der Betrachter überhaupt sieht
     const current = (await loadStrokes(req, ctx, map, strokeId))[0];
@@ -1267,7 +1466,7 @@ r.post('/maps/:mapId/strokes/erase', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const { mapId } = req.params as { mapId: string };
-    res.locals.liveDmOnly = !!(await getMap(ctx, mapId)).hidden;
+    res.locals.liveDmOnly = isMapClosed(await getMap(ctx, mapId));
     const { ids } = req.body as z.output<typeof mapStrokeEraseSchema>;
     const unique = [...new Set(ids)];
     await ctx.pool.execute(
@@ -1286,9 +1485,9 @@ r.delete('/maps/:mapId/strokes', {
     assertCampaignDm(ctx);
     const { mapId } = req.params as { mapId: string };
     const map = await getMap(ctx, mapId);
-    res.locals.liveDmOnly = !!map.hidden;
+    res.locals.liveDmOnly = isMapClosed(map);
     const [result]: any = await ctx.pool.execute('DELETE FROM MapStrokes WHERE mapId = ? AND campaignId = ?', [mapId, ctx.campaignId]);
-    if (!map.hidden && Number(result?.affectedRows ?? 0) > 0) await mapLog(ctx, 'warn', `All drawings on map "${map.name}" cleared by ${userRef(ctx.user.id)}`);
+    if (!isMapClosed(map) && Number(result?.affectedRows ?? 0) > 0) await mapLog(ctx, 'warn', `All drawings on map "${map.name}" cleared by ${userRef(ctx.user.id)}`);
     res.status(204).end();
 });
 

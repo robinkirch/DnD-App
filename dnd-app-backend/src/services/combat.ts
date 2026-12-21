@@ -48,7 +48,14 @@ export async function loadParticipants(db: Queryable, combatId: string): Promise
 
 /** Zug beginnt: Weg und Aktionen wieder frei. */
 export const resetTurn = (db: Queryable, participantId: string) =>
-    db.execute('UPDATE CombatParticipants SET moved = ?, spent = ? WHERE id = ?', [0, null, participantId]);
+    db.execute('UPDATE CombatParticipants SET moved = ?, spent = ?, startX = NULL, startY = NULL WHERE id = ?', [0, null, participantId]);
+
+/** Stelle, an der der gemessene Weg im laufenden Zug begann (null = noch nicht bewegt). */
+export async function moveStart(db: Queryable, participantId: string): Promise<{ x: number; y: number } | null> {
+    const [rows]: any = await db.execute('SELECT startX, startY FROM CombatParticipants WHERE id = ?', [participantId]);
+    const row = rows[0];
+    return row && row.startX != null && row.startY != null ? { x: Number(row.startX), y: Number(row.startY) } : null;
+}
 
 /** Maßstab aus der gespeicherten Szene (ohne die Wände zu prüfen). */
 export function sceneScale(raw: unknown): MapScale | null {
@@ -73,7 +80,9 @@ export async function countCombatMove(ctx: CampaignContext, mapId: string, marke
     const scale = sceneScale(rows[0]?.scene);
     const distance = mapDistance(scale, from, to);
     if (!scale || !distance) return false;
-    await ctx.pool.execute('UPDATE CombatParticipants SET moved = moved + ? WHERE id = ?', [convertLength(distance, scale.unit, 'm'), current.id]);
+    // Erste Bewegung im Zug: Startstelle merken (Bewegung zurücksetzen stellt die Figur dorthin zurück)
+    await ctx.pool.execute('UPDATE CombatParticipants SET moved = moved + ?, startX = COALESCE(startX, ?), startY = COALESCE(startY, ?) WHERE id = ?',
+        [convertLength(distance, scale.unit, 'm'), from[0], from[1], current.id]);
     return true;
 }
 

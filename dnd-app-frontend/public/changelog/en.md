@@ -5,6 +5,39 @@
   Keep the same versions as de.md.
 -->
 
+## 1.90.4 – 2026-12-21
+
+### New
+- **Light, rebuilt (DM):** In the new "Light" panel next to the fog you paint areas dark or bright again; everything else stays bright. A map can now have bright and dark parts.
+- **Light sources:** Place one with a click on the map, drag it into place and set how far it shines bright and how far dim. Players do not see them; you switch them on and off.
+- **Seeing in the dark:** In the dark, tokens with darkvision see in gray. A lit spot within their sight range is visible even beyond their darkvision, highlighted in warm gold. Dim light fades from gray to gold.
+- **"Sees normally in the dark":** A switch on the player token (DM), e.g. for truesight or a torch.
+- **Sliders for light sources:** Set bright and dim with a slider too; the circles on the map follow right away.
+
+### Improved
+- **Reset movement** in combat puts your token back where your turn began.
+
+### Fixed
+- On phones your name shows in the top bar again, and on small screens everything still fits.
+- The book in the combat bar reliably opens "In combat" on phones too. Character sheet windows move back on screen when you rotate or shrink the screen.
+
+### Changed
+- Ambient light, light kinds like candle and torch, and carrying light on a token are gone. You now place light sources directly on the map instead of in the map editor.
+
+## 1.89.0 – 2026-12-20
+
+### New
+- **Darkvision:** Comes from the character sheet (D&D: elves, dwarves and others after the template update) and the DM can override it per token.
+- **Peeking:** When your token stands at a window or a low wall, an eye appears. One click shows what you see from there until you move the token. The DM decides in the editor where this works.
+- **Wall heights count:** You can look over low walls and obstacles, the ground right behind them stays hidden. Large and flying tokens see more.
+- **Take players along (DM):** One click brings everyone who has a map open to your map right away. The button replaces "Show to everyone".
+- **Where is the DM?** If you open the maps and the DM is on another one, you are asked whether you want to go there too. The same applies when there is a fight somewhere.
+- **Lock a map (DM):** A switch on the map takes it out of the players' sight. They see it in the list with a lock. Whoever is on it waits and returns automatically once it is unlocked.
+- **Player view (DM):** A separate browser tab shows live what your group sees on the map, for viewing only.
+
+### Improved
+- **Rolling initiative:** The prompt only appears while you have the maps open.
+
 ## 1.87.0 – 2026-12-18
 
 ### New

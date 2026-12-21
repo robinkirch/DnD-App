@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Brush, CloudFog, Eye, Footprints, Lock, Map as MapIcon, Palette, ScanEye, Square, SquareDashed, Sun, Unlink } from 'lucide-react';
+import { Brush, CloudFog, Eye, Flame, Footprints, Lock, Map as MapIcon, Moon, Palette, ScanEye, Square, SquareDashed, Sun, Unlink } from 'lucide-react';
 import { MAX_STROKE_POINTS, type FogStyle, type MapFogMode, type MapVision } from '@tavern/shared';
 import type { MapFog, MapFogInput, MapInfo, MapVisionInfo, MapsResponse } from '@tavern/shared/schemas';
 import { useQueryClient } from '@tanstack/react-query';
@@ -13,19 +13,26 @@ import { cn } from '@/lib/utils';
 import type { MapTool } from './drawing';
 import { FogStylePanel } from './player-fog';
 
-/** Kriegsnebel für die DM-Ansicht: letzter Serverstand (drei Ebenen) und eigene, noch nicht bestätigte Änderungen darüber. */
-export interface FogState { image: HTMLImageElement | null; explored: HTMLImageElement | null; locked: HTMLImageElement | null; ops: MapFogInput[] }
+/**
+ * Kriegsnebel für die DM-Ansicht: letzter Serverstand (vier Ebenen) und eigene, noch nicht bestätigte Änderungen darüber.
+ * `dark` = dunkle Bereiche (Licht), unabhängig vom Nebel; nicht Bemaltes ist hell.
+ */
+export interface FogState { image: HTMLImageElement | null; explored: HTMLImageElement | null; locked: HTMLImageElement | null; dark: HTMLImageElement | null; ops: MapFogInput[] }
 
 type LayerOp = 'set' | 'clear' | null;
 /** Wie auf dem Server (`services/mapFog.ts`): was ein Pinsel mit den Ebenen macht. */
-const LAYER_OPS: Record<MapFogMode, { mask: LayerOp; explored: LayerOp; locked: LayerOp }> = {
-    cover: { mask: 'set', explored: 'clear', locked: 'clear' },
-    reveal: { mask: 'clear', explored: null, locked: 'clear' },
-    explore: { mask: 'set', explored: 'set', locked: 'clear' },
-    lock: { mask: 'set', explored: 'clear', locked: 'set' },
+const LAYER_OPS: Record<MapFogMode, { mask: LayerOp; explored: LayerOp; locked: LayerOp; dark: LayerOp }> = {
+    cover: { mask: 'set', explored: 'clear', locked: 'clear', dark: null },
+    reveal: { mask: 'clear', explored: null, locked: 'clear', dark: null },
+    explore: { mask: 'set', explored: 'set', locked: 'clear', dark: null },
+    lock: { mask: 'set', explored: 'clear', locked: 'set', dark: null },
+    dark: { mask: null, explored: null, locked: null, dark: 'set' },
+    bright: { mask: null, explored: null, locked: null, dark: 'clear' },
 };
 const EXPLORED_COLOR = '#6f9fc4';
 const LOCKED_COLOR = '#5b1420';
+/** Dunkle Bereiche für den DM: nachtblau abgedunkelt (die Spieler sehen dort nur mit Dunkelsicht oder Licht). */
+const DARK_COLOR = '#0a1430';
 
 const FOG_COLOR = 'rgb(107,110,116)';
 /** Längste Kante der Nebel-Zeichenfläche (wie die Maske auf dem Server). */
@@ -43,9 +50,10 @@ const decode = async (fog: MapFog) => ({
     image: await decodeUri(fog.image),
     explored: fog.explored ? await decodeUri(fog.explored) : null,
     locked: fog.locked ? await decodeUri(fog.locked) : null,
+    dark: fog.dark ? await decodeUri(fog.dark) : null,
 });
 
-interface Base { mapId: string; version: number; image: HTMLImageElement; explored: HTMLImageElement | null; locked: HTMLImageElement | null }
+interface Base { mapId: string; version: number; image: HTMLImageElement; explored: HTMLImageElement | null; locked: HTMLImageElement | null; dark: HTMLImageElement | null }
 interface Op { id: number; mapId: string; input: MapFogInput }
 
 /** Gleiche Art und Breite, beides Striche: das neue Stück kann an das wartende angehängt werden. */
@@ -147,6 +155,7 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
             image: base?.mapId === mapId ? base.image : null,
             explored: base?.mapId === mapId ? base.explored : null,
             locked: base?.mapId === mapId ? base.locked : null,
+            dark: base?.mapId === mapId ? base.dark : null,
             ops: ops.filter(o => o.mapId === mapId).map(o => o.input),
         }
         : null;
@@ -154,18 +163,18 @@ export function useMapFog(campaignId: string, map: MapInfo | null, isDm: boolean
 }
 
 /** Sichtflächen der Figuren für den DM: beim Ziehen direkt über die Live-Verbindung, sonst per Abruf. */
-export function useLiveSight(campaignId: string, map: MapInfo | null, enabled: boolean, show: boolean): SightTokens | undefined {
+export function useLiveSight(campaignId: string, map: MapInfo | null, enabled: boolean, show: boolean): LiveSight | undefined {
     const mapId = map?.id ?? null;
     const queryClient = useQueryClient();
     const { subscribe, subscribeTransient } = useLive();
-    const [pushed, setPushed] = useState<{ mapId: string; sightKey: string; tokens: SightTokens } | null>(null);
+    const [pushed, setPushed] = useState<{ mapId: string; sightKey: string; tokens: SightTokens; seen: string | null } | null>(null);
     const told = useRef('');
     useEffect(() => {
         if (!mapId || !enabled) return;
         const stopPush = subscribeTransient(message => {
             if (message.kind !== 'map-fog' || message.mapId !== mapId || !message.tokens) return;
             told.current = message.sightKey;
-            setPushed({ mapId, sightKey: message.sightKey, tokens: message.tokens });
+            setPushed({ mapId, sightKey: message.sightKey, tokens: message.tokens, seen: message.seen ?? null });
         });
         const stopSignal = subscribe(signal => {
             if (signal.topic !== 'mapFog' || (signal.scope && signal.scope !== mapId) || !signal.id) return;
@@ -180,9 +189,11 @@ export function useLiveSight(campaignId: string, map: MapInfo | null, enabled: b
     }, [campaignId, mapId, enabled, queryClient, subscribe, subscribeTransient]);
     const live = enabled && pushed?.mapId === mapId ? pushed : null;
     const query = useMapVision(campaignId, mapId, map?.sightKey ?? '', enabled && show && !live);
-    return enabled && show ? live?.tokens ?? query.data?.tokens : undefined;
+    return enabled && show ? live ?? query.data : undefined;
 }
 type SightTokens = MapVisionInfo['tokens'];
+/** `seen` = Bild dessen, was bei Licht, Wandhöhen und Spähen wirklich zu sehen ist (null = die Flächen genügen). */
+interface LiveSight { tokens: SightTokens; seen?: string | null }
 
 /** Pinselstrich bzw. ganze Fläche auf eine Ebene anwenden. */
 function applyOp(ctx: CanvasRenderingContext2D, op: MapFogInput, how: LayerOp, w: number, h: number) {
@@ -214,6 +225,7 @@ export function FogLayer({ fog, live, width, height }: { fog: FogState; live: Ma
     const maskBuf = useRef<HTMLCanvasElement | null>(null);
     const exploredBuf = useRef<HTMLCanvasElement | null>(null);
     const lockedBuf = useRef<HTMLCanvasElement | null>(null);
+    const darkBuf = useRef<HTMLCanvasElement | null>(null);
     const tintBuf = useRef<HTMLCanvasElement | null>(null);
     const scale = FOG_EDGE / Math.max(width, height);
     const w = Math.max(1, Math.round(width * scale));
@@ -221,12 +233,13 @@ export function FogLayer({ fog, live, width, height }: { fog: FogState; live: Ma
 
     useEffect(() => {
         const target = canvas.current?.getContext('2d');
-        const layers = { mask: canvasOf(maskBuf, w, h), explored: canvasOf(exploredBuf, w, h), locked: canvasOf(lockedBuf, w, h) };
-        const contexts = { mask: layers.mask.getContext('2d'), explored: layers.explored.getContext('2d'), locked: layers.locked.getContext('2d') };
-        if (!target || !contexts.mask || !contexts.explored || !contexts.locked) return;
+        const layers = { mask: canvasOf(maskBuf, w, h), explored: canvasOf(exploredBuf, w, h), locked: canvasOf(lockedBuf, w, h), dark: canvasOf(darkBuf, w, h) };
+        const contexts = { mask: layers.mask.getContext('2d'), explored: layers.explored.getContext('2d'), locked: layers.locked.getContext('2d'), dark: layers.dark.getContext('2d') };
+        if (!target || !contexts.mask || !contexts.explored || !contexts.locked || !contexts.dark) return;
         if (fog.image) contexts.mask.drawImage(fog.image, 0, 0, w, h);
         if (fog.explored) contexts.explored.drawImage(fog.explored, 0, 0, w, h);
         if (fog.locked) contexts.locked.drawImage(fog.locked, 0, 0, w, h);
+        if (fog.dark) contexts.dark.drawImage(fog.dark, 0, 0, w, h);
         for (const ctx of Object.values(contexts)) {
             ctx!.fillStyle = ctx!.strokeStyle = FOG_COLOR;
             ctx!.lineCap = ctx!.lineJoin = 'round';
@@ -236,6 +249,7 @@ export function FogLayer({ fog, live, width, height }: { fog: FogState; live: Ma
             applyOp(contexts.mask, op, how.mask, w, h);
             applyOp(contexts.explored, op, how.explored, w, h);
             applyOp(contexts.locked, op, how.locked, w, h);
+            applyOp(contexts.dark, op, how.dark, w, h);
         }
         const shape = layers.mask;
         // Grenzlinie: Nebelform ringsum versetzt, einfärben, Form selbst ausstanzen
@@ -269,6 +283,7 @@ export function FogLayer({ fog, live, width, height }: { fog: FogState; live: Ma
         paintLayer(layers.mask, null, 0.6, [layers.explored, layers.locked]);
         paintLayer(layers.explored, EXPLORED_COLOR, 0.38);
         paintLayer(layers.locked, LOCKED_COLOR, 0.62);
+        paintLayer(layers.dark, DARK_COLOR, 0.42);
         target.globalAlpha = 1;
     });
 
@@ -369,6 +384,55 @@ export function FogToolbar({ mode, onMode, tool, onTool, brush, onBrush, onAll, 
                     {styling && <FogStylePanel style={style} image={image} onSave={onStyle} />}
                 </>
             )}
+        </div>
+    );
+}
+
+/**
+ * Licht (nur DM): Bereiche hell oder dunkel malen wie den Nebel (nicht Bemaltes ist hell) und Lichtquellen setzen.
+ * Im Dunkeln sehen Figuren nur mit Dunkelsicht (grau) oder im Licht einer Lichtquelle (warm hervorgehoben).
+ * Wirkt nur mit Nebel (auch wenn der DM selbst aufdeckt).
+ */
+export function LightToolbar({ fogOn, tool, onTool, brush, onBrush, onAll, lights }: {
+    fogOn: boolean;
+    tool: MapTool;
+    onTool: (tool: MapTool) => void;
+    brush: number;
+    onBrush: (brush: number) => void;
+    onAll: (mode: 'dark' | 'bright') => void;
+    /** Anzahl der Lichtquellen auf der Karte. */
+    lights: number;
+}) {
+    const { t } = useI18n();
+    const button = 'tr-btn !px-2 !text-[13px]';
+    if (!fogOn) return <p className="text-xs text-muted-foreground" data-testid="map-light-needs-fog">{t('Light only works with fog. Choose in the fog panel who reveals the map.')}</p>;
+    return (
+        <div className="flex flex-col gap-2.5" data-testid="map-light-toolbar">
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('Brush')}>
+                <button type="button" onClick={() => onTool('fogDark')} aria-pressed={tool === 'fogDark'} className={button} data-testid="map-light-dark" title={t('Players only see here with darkvision or in the light of a light source')}>
+                    <Moon className="h-4 w-4" />{t('Dark')}
+                </button>
+                <button type="button" onClick={() => onTool('fogBright')} aria-pressed={tool === 'fogBright'} className={button} data-testid="map-light-bright" title={t('Bright again (everything not painted is bright)')}>
+                    <Sun className="h-4 w-4" />{t('Bright')}
+                </button>
+            </div>
+            <label className="flex items-center gap-2 font-semibold">
+                {t('Brush size')}
+                <input type="range" min={1} max={40} step={1} value={Math.round(brush * 100)} onChange={e => onBrush(Number(e.target.value) / 100)} className="min-w-0 flex-1 accent-primary" data-testid="map-light-brush" />
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+                <button type="button" onClick={() => onAll('dark')} className={button} data-testid="map-light-dark-all"><Moon className="h-4 w-4 fill-current" />{t('All dark')}</button>
+                <button type="button" onClick={() => onAll('bright')} className={button} data-testid="map-light-bright-all"><Sun className="h-4 w-4 fill-current" />{t('All bright')}</button>
+            </div>
+            <div className="flex flex-col gap-1 border-t pt-2.5">
+                <button type="button" onClick={() => onTool(tool === 'lightPlace' ? 'move' : 'lightPlace')} aria-pressed={tool === 'lightPlace'} className={button} data-testid="map-light-place"
+                    title={t('Click on the map to place a light source. Players do not see light sources.')}>
+                    <Flame className="h-4 w-4" />{t('Place light source')}
+                </button>
+                <span className="text-xs text-muted-foreground">
+                    {lights > 0 ? t('{{count}} light sources. Click one to switch it, change its radii or drag it.', { count: lights }) : t('Light sources only help in dark areas, within the sight range of a token.')}
+                </span>
+            </div>
         </div>
     );
 }

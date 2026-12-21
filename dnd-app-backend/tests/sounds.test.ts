@@ -71,7 +71,7 @@ beforeEach(() => {
         [/DELETE FROM SoundPlaybacks WHERE campaignId = \? AND id IN/, (p: unknown[]) => { playbacks = playbacks.filter(x => !p.slice(1).includes(x.id)); return { affectedRows: 1 }; }],
         [/DELETE FROM SoundPlaybacks WHERE campaignId = \?$/, () => { playbacks = []; return { affectedRows: 1 }; }],
         [/FROM MapSoundEmitters e JOIN Maps m/, () => emitters.map(e => ({ ...withSound(e), hidden: MAPS.find(m => m.id === e.mapId)!.hidden }))],
-        [/SELECT id, name, hidden FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
+        [/SELECT id, name, hidden, locked FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
         [/SELECT COUNT\(\*\) AS n FROM MapSoundEmitters/, () => [{ n: emitters.length }]],
         [/INSERT INTO MapSoundEmitters/, (p: unknown[]) => {
             const [id, mapId, campaignId, soundId, x, y, label, radius, volume, looping, playing, startedAt, updatedAt] = p;

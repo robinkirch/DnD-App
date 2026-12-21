@@ -21,7 +21,7 @@ export const LIVE_TOPICS = [
     'questboards',
     'sessions',      // Sessions und Session-Notizen
     'log',           // neuer Eintrag im Kampagnenprotokoll
-    'maps',          // Karten, Hervorhebung, Spieler-Stempel, Questbrett-Verknüpfung
+    'maps',          // Karten (auch verbergen, sperren), Spieler-Stempel, Questbrett-Verknüpfung
     'mapMarkers',    // Markierungen (`scope` = Karte)
     'mapStrokes',    // Zeichnungen (`scope` = Karte)
     'mapDoors',      // Türen (`scope` = Karte)
@@ -128,13 +128,26 @@ export interface LiveMapFog {
     image?: string;
     /** Spieler: Erkundetes, das gerade nicht sichtbar ist (null = nichts). */
     dim?: string | null;
+    /** Spieler: dunkle Bereiche ohne Farben bzw. vom Licht warm hervorgehoben (null = nichts). */
+    gray?: string | null;
+    gold?: string | null;
     /** DM: Ebene „erkundet“, gilt für den Stand `version - 1`. */
     explored?: string;
     /** DM: Sichtflächen der Figuren. */
     tokens?: { markerId: string; username: string; separated: boolean; polygon: number[] }[];
+    /** DM: was die Figuren wirklich sehen (wie `seen` bei `GET …/vision`), null = `tokens` genügen. */
+    seen?: string | null;
     by: string;
 }
-export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect | LiveMapFog;
+/** Der DM nimmt alle Spieler, die gerade eine Karte offen haben, auf eine andere mit (ohne Rückfrage). */
+export interface LiveMapBring { kind: 'map-bring'; mapId: string; by: string }
+export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect | LiveMapFog | LiveMapBring;
+
+/**
+ * Header für die Spielersicht des DMs (`player`): Der Server antwortet auf Anfragen einer Kampagne wie einem Spieler, schreibende
+ * lehnt er ab. Für alle anderen ohne Wirkung.
+ */
+export const VIEW_AS_HEADER = 'X-View-As';
 
 /** Höchstens so oft schickt der Browser Zwischenstände beim Ziehen (der Server verwirft schnellere). */
 export const LIVE_TRANSIENT_INTERVAL_MS = 100;

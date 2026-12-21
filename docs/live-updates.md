@@ -386,3 +386,8 @@ Nach jedem Paket: Typecheck, `npm test`, E2E Chromium, `dev:seed`, Changelogs, R
 ## Ausnahme: Nebel wird mitgeschickt (2026-12-18, Backend 3.54.0)
 
 Beim Ziehen einer Figur ist ein Abruf je Schritt zu langsam. Deshalb enthält `transient` mit `kind: map-fog` den fertig gerechneten Nebel, je Empfänger nach seiner Sicht, und nur für Verbindungen, die die Karte offen haben. Das folgende Signal `mapFog` nennt in `id` den Stand (`<Version>:<sightKey>`); wer ihn nicht hat, holt ihn über die API. Alles andere bleibt bei Signalen ohne Inhalte.
+
+## Mitnehmen und Beobachter (2026-12-20, Backend 3.56.0)
+
+- `transient` mit `kind: map-bring` (`mapId`) geht nur an Spieler-Verbindungen, deren Präsenz eine Karte nennt (`playerViewers`). Wer keine Karte offen hat, bekommt nichts und wird beim Öffnen gefragt.
+- Verbindungen mit `X-View-As: player` (Spielersicht des DM) sind Beobachter: Sie bekommen die Daten eines Spielers, zählen aber nicht als anwesend.

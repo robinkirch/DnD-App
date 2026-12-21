@@ -311,8 +311,8 @@ function BodySettings({ template, readOnly, onChange }: { template: GameTemplate
     const { t, language } = useI18n();
     const body: TemplateBody = template.body ?? {};
     const setBody = (next: TemplateBody) => {
-        const clean = { ...next, sizeCatalog: next.sizeCatalog || undefined, movement: next.movement?.length ? next.movement : undefined, sight: next.sight?.value ? next.sight : undefined };
-        onChange({ ...template, body: clean.sizeCatalog || clean.movement || clean.sight ? clean : undefined });
+        const clean = { ...next, sizeCatalog: next.sizeCatalog || undefined, movement: next.movement?.length ? next.movement : undefined, sight: next.sight?.value ? next.sight : undefined, darkvision: next.darkvision?.value ? next.darkvision : undefined };
+        onChange({ ...template, body: clean.sizeCatalog || clean.movement || clean.sight || clean.darkvision ? clean : undefined });
     };
     const numbers = (template.values ?? []).filter(v => (v.type ?? 'number') === 'number');
     const movementValue = (mode: MovementMode) => body.movement?.find(m => m.mode === mode)?.value;
@@ -345,26 +345,28 @@ function BodySettings({ template, readOnly, onChange }: { template: GameTemplate
                         </Select>
                     </label>
                 ))}
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">{t('Sight range on maps')}
-                    <div className="flex gap-1">
-                        <Select value={body.sight?.value ?? NONE} onValueChange={v => setBody({ ...body, sight: v === NONE ? undefined : { value: v, unit: body.sight?.unit ?? 'm' } })} disabled={readOnly}>
-                            <SelectTrigger className="h-8" data-testid="body-sight"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={NONE}>{t('none (18 m)')}</SelectItem>
-                                {numbers.map(v => <SelectItem key={v.key} value={v.key}>{labelText(v.label, language) || v.key} ({v.key})</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={body.sight?.unit ?? 'm'} onValueChange={v => body.sight && setBody({ ...body, sight: { ...body.sight, unit: v as 'm' | 'ft' } })} disabled={readOnly || !body.sight}>
-                            <SelectTrigger className="h-8 w-20" data-testid="body-sight-unit"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="m">m</SelectItem>
-                                <SelectItem value="ft">ft</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </label>
+                {(['sight', 'darkvision'] as const).map(sense => (
+                    <label key={sense} className="flex flex-col gap-1 text-xs text-muted-foreground">{sense === 'sight' ? t('Sight range on maps') : t('Darkvision on maps')}
+                        <div className="flex gap-1">
+                            <Select value={body[sense]?.value ?? NONE} onValueChange={v => setBody({ ...body, [sense]: v === NONE ? undefined : { value: v, unit: body[sense]?.unit ?? 'm' } })} disabled={readOnly}>
+                                <SelectTrigger className="h-8" data-testid={`body-${sense}`}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NONE}>{sense === 'sight' ? t('none (18 m)') : t('none')}</SelectItem>
+                                    {numbers.map(v => <SelectItem key={v.key} value={v.key}>{labelText(v.label, language) || v.key} ({v.key})</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Select value={body[sense]?.unit ?? 'm'} onValueChange={v => body[sense] && setBody({ ...body, [sense]: { ...body[sense], unit: v as 'm' | 'ft' } })} disabled={readOnly || !body[sense]}>
+                                <SelectTrigger className="h-8 w-20" data-testid={`body-${sense}-unit`}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="m">m</SelectItem>
+                                    <SelectItem value="ft">ft</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </label>
+                ))}
             </div>
-            <span className="text-xs text-muted-foreground">{t('The size buttons appear at the entries of the chosen catalog. A movement switch appears on the sheet only while its value is above 0, e.g. set by a species feature (default 0 = cannot).')} {t('Sight range: how far player tokens see on maps with automatic sight (cone ahead, a third of it all around).')}</span>
+            <span className="text-xs text-muted-foreground">{t('The size buttons appear at the entries of the chosen catalog. A movement switch appears on the sheet only while its value is above 0, e.g. set by a species feature (default 0 = cannot).')} {t('Sight range: how far player tokens see on maps with automatic sight (cone ahead, a third of it all around).')} {t('Darkvision: up to this distance darkness counts as dim light and dim light as bright.')}</span>
         </div>
     );
 }

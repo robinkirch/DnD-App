@@ -20,9 +20,12 @@ export function CombatNoticeButton({ combat, onOpen }: { combat: Combat; onOpen:
     );
 }
 
-/** Kampagnenseite: unten in der Mitte, solange ein Kampf läuft und die Karte nicht offen ist. */
+/**
+ * Kampagnenseite: unten in der Mitte, solange ein Kampf läuft und die Karte nicht offen ist. Solange nur Initiative gewürfelt wird,
+ * erscheint nichts: Das gehört auf die Karte (Wunsch des Users), wer sie öffnet, wird dort gefragt.
+ */
 export function CampaignCombatNotice({ campaignId, enabled, onOpen }: { campaignId: string; enabled: boolean; onOpen: (mapId: string) => void }) {
     const combat = useCombat(campaignId, enabled).data?.combat;
-    if (!enabled || !combat) return null;
+    if (!enabled || !combat || combat.phase === 'initiative') return null;
     return <div className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-20 pointer-events-none [&>*]:pointer-events-auto"><CombatNoticeButton combat={combat} onOpen={() => onOpen(combat.mapId)} /></div>;
 }

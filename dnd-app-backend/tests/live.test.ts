@@ -45,10 +45,10 @@ beforeEach(() => {
     state.grimoire = fakeDb([
         [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => (p[0] === 'm1' ? [MAP] : [])],
-        [/SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightX, sightY, sightFacing, sightOff FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
+        [/SELECT id, type, x, y, label, color, icon, refType, refId, visibility, creatorId, playersMove, facing, sightX, sightY, sightFacing, sightOff, size, peekWall FROM MapMarkers WHERE id = \?/, (p: unknown[]) => MARKERS.filter(k => k.id === p[0])],
         [/SELECT id, username FROM Users WHERE campaignId = \? AND username IN/, (p: unknown[]) => (p.slice(1) as string[]).map(u => ({ id: `u-${u}`, username: u }))],
         [/SELECT id, username, characterName, characterImageKey FROM Users WHERE id IN/, (p: unknown[]) => (p as string[]).map(id => ({ id, username: id.slice(2), characterName: null, characterImageKey: null }))],
-        [/SELECT id FROM Maps WHERE campaignId = \? AND hidden = 1/, (p: unknown[]) => (p.slice(1).includes('m2') ? [{ id: 'm2' }] : [])],
+        [/SELECT id FROM Maps WHERE campaignId = \? AND \(hidden = 1 OR locked = 1\)/, (p: unknown[]) => (p.slice(1).includes('m2') ? [{ id: 'm2' }] : [])],
     ]);
 });
 afterEach(() => resetLiveBus());

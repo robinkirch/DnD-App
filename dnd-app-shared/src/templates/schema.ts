@@ -171,6 +171,7 @@ export const gameTemplateSchema = z.object({
         sizeCatalog: z.string().max(64).nullish(),
         movement: z.array(z.object({ mode: z.enum(MOVEMENT_MODES), value: z.string().max(64) }).loose()).max(MOVEMENT_MODES.length).optional(),
         sight: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),
+        darkvision: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),
     }).loose().nullish(),
     combat: z.object({
         speed: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),

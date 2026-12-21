@@ -15,8 +15,6 @@
 .mp svg { flex: none; width: 18px; height: 18px; }
 .mp-chevron { transition: transform .15s; }
 [aria-expanded='true'] > .mp-chevron { transform: rotate(180deg); }
-.mp-star { color: #a8640a; fill: #f0a92f; }
-.tv-top .mp-open .mp-star { color: #f0a92f; }
 
 .tr-panel.mp-panel { position: absolute; z-index: 44; top: calc(100% + 8px); left: 0; width: min(410px, calc(100vw - 24px)); gap: 0; padding: 0; overflow: hidden; }
 .mp-find { display: flex; align-items: center; gap: 8px; margin: 12px; padding: 0 12px; border: 2px solid #a67b49; border-radius: 9px; background: #fffaea; }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Eye, Link2, Link2Off, RotateCcw, ScrollText, Trash2 } from 'lucide-react';
+import { Eye, Link2, Link2Off, Moon, RotateCcw, ScrollText, Trash2 } from 'lucide-react';
 import { BODY_SIZES, BODY_SIZE_LABELS, MAP_MARKER_COLORS, MAP_STAMPS, isTokenMarker, type BodySize, type MapStamp } from '@tavern/shared';
 import type { MapMarker, MapMarkerSight, MapMarkerUpdate } from '@tavern/shared/schemas';
 import type { ResolvedRef } from '@tavern/shared';
@@ -12,12 +12,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RefChip } from '@/components/refs/ref-chip';
 import { RefPickerDialog } from '@/components/refs/ref-picker-dialog';
 import { MarkerIcon, STAMP_LABELS, StampIcon } from './stamps';
 import { IconPickerDialog } from './icon-picker';
 import { gameIcon } from './game-icons';
+
 
 /**
  * Details der ausgewählten Markierung: Text, Stempel, Farbe, Verweis (Kampagnen-Inhalt oder Questbrett), Sichtbarkeit.
@@ -188,7 +190,16 @@ export function MarkerPanel({ campaignId, marker, isDm, allowedStamps, onChange,
                     </label>
                 ))}
 
-            {isDm && marker.sight && <SightOverride marker={marker} sight={marker.sight} onChange={onChange} />}
+            {isDm && marker.sight && (
+                <label className="flex items-start gap-2 text-sm" title={t('For example truesight or a torch: dark areas count as bright for this token.')}>
+                    <Switch checked={marker.seesDark} onCheckedChange={v => onChange(marker.id, { seesDark: v })} data-testid="marker-sees-dark" className="mt-0.5" />
+                    <span><span className="flex items-center gap-1.5"><Moon className="h-4 w-4" />{t('Sees normally in the dark')}</span>
+                        <span className="block text-xs text-muted-foreground">{t('Without it, only darkvision and light sources help in dark areas.')}</span></span>
+                </label>
+            )}
+
+            {isDm && marker.sight && <SenseOverride sense="sight" marker={marker} sight={marker.sight} onChange={onChange} />}
+            {isDm && marker.darkvision && <SenseOverride sense="darkvision" marker={marker} sight={marker.darkvision} onChange={onChange} />}
 
             {edit
                 ? <Button variant="outline" className="w-full text-destructive" onClick={() => onDelete(marker)} data-testid="marker-delete"><Trash2 className="mr-2 h-4 w-4" />{t('Delete marker')}</Button>
@@ -219,30 +230,33 @@ function TokenHitPoints({ marker, onChange }: { marker: MapMarker; onChange: (ma
     );
 }
 
-/** Sichtweite einer Spielerfigur (nur DM): aktueller Wert mit Herkunft, vorübergehend überschreiben oder zurücksetzen. */
-function SightOverride({ marker, sight, onChange }: { marker: MapMarker; sight: MapMarkerSight; onChange: (markerId: string, patch: MapMarkerUpdate) => void }) {
+/** Sichtweite oder Dunkelsicht einer Spielerfigur (nur DM): aktueller Wert mit Herkunft, vorübergehend überschreiben oder zurücksetzen. */
+function SenseOverride({ sense, marker, sight, onChange }: { sense: 'sight' | 'darkvision'; marker: MapMarker; sight: MapMarkerSight; onChange: (markerId: string, patch: MapMarkerUpdate) => void }) {
     const { t } = useI18n();
+    const title = sense === 'sight' ? t('Sight range') : t('Darkvision');
+    const Icon = sense === 'sight' ? Eye : Moon;
+    const override = (next: MapMarkerUpdate['sightOverride']) => onChange(marker.id, sense === 'sight' ? { sightOverride: next } : { darkvisionOverride: next });
     const format = (n: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(n);
     const [draft, setDraft] = useState(format(sight.distance));
     useEffect(() => { setDraft(format(sight.distance)); }, [sight.distance, marker.id]);
     const value = Number(draft.replace(',', '.'));
     const valid = draft.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100_000;
-    const apply = () => { if (valid) onChange(marker.id, { sightOverride: { distance: value, unit: sight.unit } }); };
+    const apply = () => { if (valid) override({ distance: value, unit: sight.unit }); };
     const source = sight.source === 'override' ? t('temporarily overridden') : sight.source === 'template' ? t('from the character sheet') : t('default');
     return (
-        <div className="space-y-1.5 rounded-md border p-2 text-sm" data-testid="marker-sight" data-source={sight.source}>
-            <p className="flex items-center gap-1.5 font-medium"><Eye className="h-4 w-4" />{t('Sight range')}</p>
-            <p className="text-xs text-muted-foreground" data-testid="marker-sight-current">
+        <div className="space-y-1.5 rounded-md border p-2 text-sm" data-testid={`marker-${sense}`} data-source={sight.source}>
+            <p className="flex items-center gap-1.5 font-medium"><Icon className="h-4 w-4" />{title}</p>
+            <p className="text-xs text-muted-foreground" data-testid={`marker-${sense}-current`}>
                 {format(sight.distance)} {sight.unit} · {source}
                 {sight.source === 'override' && <> ({t('normally {{value}}', { value: `${format(sight.base.distance)} ${sight.base.unit}` })})</>}
             </p>
             <div className="flex items-center gap-1.5">
                 <Input value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') apply(); }} inputMode="decimal"
-                    className="h-8 w-20" aria-label={t('Sight range')} data-testid="marker-sight-input" />
+                    className="h-8 w-20" aria-label={title} data-testid={`marker-${sense}-input`} />
                 <span className="text-xs">{sight.unit}</span>
-                <Button size="sm" variant="outline" className="h-8" disabled={!valid} onClick={apply} data-testid="marker-sight-apply">{t('Override')}</Button>
+                <Button size="sm" variant="outline" className="h-8" disabled={!valid} onClick={apply} data-testid={`marker-${sense}-apply`}>{t('Override')}</Button>
                 {sight.source === 'override' && (
-                    <Button size="sm" variant="ghost" className="h-8" onClick={() => onChange(marker.id, { sightOverride: null })} data-testid="marker-sight-reset"
+                    <Button size="sm" variant="ghost" className="h-8" onClick={() => override(null)} data-testid={`marker-${sense}-reset`}
                         title={t('Back to the value from the character sheet')}><RotateCcw className="h-4 w-4" /></Button>
                 )}
             </div>

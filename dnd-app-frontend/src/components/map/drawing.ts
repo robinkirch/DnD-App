@@ -6,13 +6,13 @@ import { MAP_CONE_DEG, MAX_STROKE_POINTS, mapDistance, type MapScale, type MapSh
  */
 
 /** `fog…`: Kriegsnebel-Pinsel (nur DM); `shape…`: Flächen (Wirkungsbereiche) einzeichnen. */
-export type MapTool = 'move' | 'select' | 'pen' | 'eraser' | 'measure' | 'fogCover' | 'fogReveal' | 'fogExplore' | 'fogLock' | 'shapeCone' | 'shapeCircle' | 'shapeTriangle' | 'shapeLine';
+export type MapTool = 'move' | 'select' | 'pen' | 'eraser' | 'measure' | 'fogCover' | 'fogReveal' | 'fogExplore' | 'fogLock' | 'fogDark' | 'fogBright' | 'lightPlace' | 'shapeCone' | 'shapeCircle' | 'shapeTriangle' | 'shapeLine';
 /** `breadth`: Breite des Streifens bei der Linie (Anteil der Kartenbreite). */
 export interface PenSettings { color: string; /** Strichstärke als Anteil der Kartenbreite. */ width: number; breadth: number }
 
 export const SHAPE_TOOLS = { shapeCone: 'cone', shapeCircle: 'circle', shapeTriangle: 'triangle', shapeLine: 'line' } as const satisfies Record<string, MapShape>;
 export const shapeOfTool = (tool: MapTool): MapShape | null => (tool in SHAPE_TOOLS ? SHAPE_TOOLS[tool as keyof typeof SHAPE_TOOLS] : null);
-export const FOG_TOOLS = { fogCover: 'cover', fogReveal: 'reveal', fogExplore: 'explore', fogLock: 'lock' } as const;
+export const FOG_TOOLS = { fogCover: 'cover', fogReveal: 'reveal', fogExplore: 'explore', fogLock: 'lock', fogDark: 'dark', fogBright: 'bright' } as const;
 export const fogModeOfTool = (tool: MapTool) => (tool in FOG_TOOLS ? FOG_TOOLS[tool as keyof typeof FOG_TOOLS] : null);
 
 /**

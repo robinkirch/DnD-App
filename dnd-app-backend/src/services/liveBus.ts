@@ -30,6 +30,8 @@ interface Connection {
     id: string;
     username: string;
     isDm: boolean;
+    /** Spielersicht des DMs: bekommt alles wie ein Spieler, zählt aber nicht als anwesend. */
+    observer: boolean;
     res: Response;
     /** Präsenz: wo diese Verbindung gerade ist und wann sich das zuletzt geändert hat. */
     where: LivePresenceWhere;
@@ -110,6 +112,7 @@ export function openConnection(options: {
     grimoireId: string | null;
     username: string;
     isDm: boolean;
+    observer?: boolean;
     res: Response;
     lastEventId?: string | null;
     /** Kennung der Verbindung (Request-ID des Streams = Zeile im Request-Log); sonst zufällig. */
@@ -122,7 +125,7 @@ export function openConnection(options: {
     if (sameUser >= LIVE_LIMITS.perUser || openTotal >= LIVE_LIMITS.total) throw new LiveLimitError('Too many live connections.');
 
     const connection: Connection = {
-        id: options.id || randomBytes(8).toString('hex'), username: options.username, isDm: options.isDm, res: options.res,
+        id: options.id || randomBytes(8).toString('hex'), username: options.username, isDm: options.isDm, observer: !!options.observer, res: options.res,
         where: {}, whereAt: 0, transientAt: 0,
     };
     const before = presenceSnapshot(channel, options.username);
@@ -148,7 +151,7 @@ export function openConnection(options: {
         write(connection, eventText(LIVE_EVENTS.resync, { reason: last.boot === LIVE_BOOT ? 'gap' : 'restart' }));
     }
 
-    if (!before.online) publish(options.campaignId, { topic: 'presence' }, options.username);
+    if (!before.online && !connection.observer) publish(options.campaignId, { topic: 'presence' }, options.username);
 
     let closed = false;
     return () => {
@@ -170,7 +173,7 @@ interface PresenceSnapshot { online: boolean; isDm: boolean; where: LivePresence
 function presenceSnapshot(channel: Channel, username: string): PresenceSnapshot {
     let latest: Connection | null = null;
     for (const connection of channel.connections) {
-        if (connection.username !== username) continue;
+        if (connection.username !== username || connection.observer) continue;
         if (!latest || connection.whereAt >= latest.whereAt) latest = connection;
     }
     return latest ? { online: true, isDm: latest.isDm, where: latest.where } : { online: false, isDm: false, where: {} };
@@ -211,11 +214,17 @@ export function setPresence(campaignId: string, connectionId: string, username: 
 export function presenceOf(campaignId: string): Array<{ username: string; isDm: boolean; where: LivePresenceWhere }> {
     const channel = channels.get(campaignId);
     if (!channel) return [];
-    const names = new Set([...channel.connections].map(c => c.username));
+    const names = new Set([...channel.connections].filter(c => !c.observer).map(c => c.username));
     return [...names].map(username => {
         const snapshot = presenceSnapshot(channel, username);
         return { username, isDm: snapshot.isDm, where: snapshot.where };
     });
+}
+
+/** Wer gerade mit den Augen eines Spielers zuschaut (Spieler und die Spielersicht des DMs); mit `mapId` nur, wer diese Karte offen hat. */
+export function playerViewers(campaignId: string, mapId?: string): string[] {
+    const connections = [...channels.get(campaignId)?.connections ?? []];
+    return [...new Set(connections.filter(c => !c.isDm && (!mapId || c.where.mapId === mapId)).map(c => c.username))];
 }
 
 // ----------------------------------------------------------------------------- Flüchtige Nachrichten
@@ -243,7 +252,7 @@ export function sendTransient(campaignId: string, fromConnectionId: string, mess
 }
 
 /** Nachricht je Verbindung zusammenstellen (null = nichts senden); nicht gepuffert. */
-export function sendToEach(campaignId: string, messageFor: (connection: { username: string; isDm: boolean; where: LivePresenceWhere }) => LiveTransient | null): void {
+export function sendToEach(campaignId: string, messageFor: (connection: { username: string; isDm: boolean; observer: boolean; where: LivePresenceWhere }) => LiveTransient | null): void {
     const texts = new Map<LiveTransient, string>();
     for (const connection of channels.get(campaignId)?.connections ?? []) {
         const message = messageFor(connection);

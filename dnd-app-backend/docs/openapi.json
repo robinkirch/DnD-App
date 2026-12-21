@@ -5366,6 +5366,9 @@
           "hidden": {
             "type": "boolean"
           },
+          "locked": {
+            "type": "boolean"
+          },
           "sortOrder": {
             "type": "number"
           },
@@ -5541,6 +5544,7 @@
           "image",
           "tiles",
           "hidden",
+          "locked",
           "sortOrder",
           "stampSize",
           "fog",
@@ -5554,6 +5558,20 @@
           "wallCount",
           "vision",
           "sightKey"
+        ]
+      },
+      "MapBring": {
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "players"
         ]
       },
       "MapsResponse": {
@@ -5612,6 +5630,9 @@
                   ]
                 },
                 "hidden": {
+                  "type": "boolean"
+                },
+                "locked": {
                   "type": "boolean"
                 },
                 "sortOrder": {
@@ -5789,6 +5810,7 @@
                 "image",
                 "tiles",
                 "hidden",
+                "locked",
                 "sortOrder",
                 "stampSize",
                 "fog",
@@ -5804,12 +5826,6 @@
                 "sightKey"
               ]
             }
-          },
-          "highlightedMapId": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "playerStamps": {
             "type": "array",
@@ -5835,7 +5851,6 @@
         },
         "required": [
           "maps",
-          "highlightedMapId",
           "playerStamps"
         ]
       },
@@ -6003,6 +6018,94 @@
               "base"
             ]
           },
+          "darkvision": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "distance": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "ft"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "template",
+                  "default",
+                  "override"
+                ]
+              },
+              "base": {
+                "type": "object",
+                "properties": {
+                  "distance": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "m",
+                      "ft"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "template",
+                      "default"
+                    ]
+                  }
+                },
+                "required": [
+                  "distance",
+                  "unit",
+                  "source"
+                ]
+              }
+            },
+            "required": [
+              "distance",
+              "unit",
+              "source",
+              "base"
+            ]
+          },
+          "seesDark": {
+            "type": "boolean"
+          },
+          "peeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "wallId": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "wallId",
+                "x",
+                "y",
+                "active"
+              ]
+            }
+          },
           "ref": {
             "type": [
               "object",
@@ -6072,6 +6175,9 @@
           "size",
           "hitPoints",
           "sight",
+          "darkvision",
+          "seesDark",
+          "peeks",
           "ref",
           "updatedAt"
         ]
@@ -6098,6 +6204,24 @@
             ]
           },
           "dim": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gray": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gold": {
             "type": [
               "string",
               "null"
@@ -6146,6 +6270,12 @@
                 "polygon"
               ]
             }
+          },
+          "seen": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -6281,6 +6411,65 @@
           "c",
           "state",
           "secret"
+        ]
+      },
+      "MapLighting": {
+        "type": "object",
+        "properties": {
+          "lights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "bright": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "dim": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "on": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "x",
+                "y",
+                "bright",
+                "dim",
+                "on"
+              ]
+            }
+          },
+          "lit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lights",
+          "lit"
         ]
       },
       "MapScene": {
@@ -6452,6 +6641,14 @@
                     "state",
                     "secret"
                   ]
+                },
+                "peek": {
+                  "type": "string",
+                  "enum": [
+                    "players",
+                    "dm",
+                    "off"
+                  ]
                 }
               },
               "required": [
@@ -6462,6 +6659,51 @@
               ]
             },
             "maxItems": 4000
+          },
+          "lights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "bright": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "dim": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "on": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "x",
+                "y",
+                "bright",
+                "dim",
+                "on"
+              ]
+            },
+            "maxItems": 200
           }
         },
         "required": [
@@ -16406,7 +16648,7 @@
           "Maps"
         ],
         "summary": "Karten der Kampagne",
-        "description": "Mit hervorgehobener Karte und den Stempeln, die Spieler setzen dürfen. Verborgene Karten nur für den DM.",
+        "description": "Mit den Stempeln, die Spieler setzen dürfen. Verborgene Karten nur für den DM; gesperrte (`locked`) sehen Spieler nur mit Namen und Questbrettern.",
         "security": [
           {
             "bearerAuth": []
@@ -16585,7 +16827,7 @@
           "Maps"
         ],
         "summary": "Karten-Einstellungen ändern",
-        "description": "Nur der DM. `highlightedMapId`: Karte für alle hervorheben (null = keine; verborgene Karten → 400). `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).",
+        "description": "Nur der DM. `playerStamps`: Stempel, die Spieler setzen dürfen (leer = keine).",
         "security": [
           {
             "bearerAuth": []
@@ -16607,13 +16849,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "highlightedMapId": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "maxLength": 255
-                  },
                   "playerStamps": {
                     "type": "array",
                     "items": {
@@ -16787,7 +17022,7 @@
           "Maps"
         ],
         "summary": "Karte ändern",
-        "description": "Nur der DM. Name, Bild (`uploadId` oder Data-URI ersetzt), verborgen, Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`). Verbergen hebt eine Hervorhebung auf.",
+        "description": "Nur der DM. Name, Bild (`uploadId` oder Data-URI ersetzt), verborgen, gesperrt (`locked`: Spieler können die Karte nicht öffnen, sie bleibt mit Namen in ihrer Liste), Reihenfolge, verknüpfte Questbretter (`questBoardIds` ersetzt alle), Stempelgröße (`stampSize`, null = feste Größe), Kriegsnebel an/aus (`fog`, beim ersten Mal alles verdeckt), Aussehen des Nebels für Spieler (`fogStyle`).",
         "security": [
           {
             "bearerAuth": []
@@ -16830,6 +17065,9 @@
                     "format": "uuid"
                   },
                   "hidden": {
+                    "type": "boolean"
+                  },
+                  "locked": {
                     "type": "boolean"
                   },
                   "sortOrder": {
@@ -17040,12 +17278,96 @@
         }
       }
     },
+    "/campaigns/{campaignId}/maps/{mapId}/bring": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Spieler auf diese Karte mitnehmen",
+        "description": "Nur der DM. Wer gerade eine andere Karte offen hat, wechselt ohne Rückfrage hierher (`event: transient` mit `kind: map-bring`); alle anderen bleiben, wo sie sind. Antwort: Namen der Mitgenommenen. Verborgene und gesperrte Karten → 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapBring"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/maps/{mapId}/scene": {
       "get": {
         "tags": [
           "Maps"
         ],
-        "summary": "Szene einer Karte (Maßstab, Raster, Wände)",
+        "summary": "Szene einer Karte (Maßstab, Raster, Wände, Lichtquellen)",
         "description": "Nur der DM. Maßstab und Raster stehen für alle auch in der Kartenliste; die Wände bekommen Spieler nicht.",
         "security": [
           {
@@ -17118,7 +17440,7 @@
           "Maps"
         ],
         "summary": "Szene einer Karte speichern (Karteneditor)",
-        "description": "Nur der DM. Ersetzt Maßstab, Raster und alle Wände. Ein Raster braucht einen Maßstab (sonst 400). Nicht im Protokoll.",
+        "description": "Nur der DM. Ersetzt Maßstab, Raster und alle Wände; Lichtquellen bleiben, wie sie sind (`lights` wird ignoriert, siehe `PUT …/lights/:lightId`). Wände und Türen ohne `height` reichen bis zur Decke, über alles andere kann man mit genug Augenhöhe schauen. Ein Raster braucht einen Maßstab (sonst 400). Nicht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -17314,6 +17636,14 @@
                             "state",
                             "secret"
                           ]
+                        },
+                        "peek": {
+                          "type": "string",
+                          "enum": [
+                            "players",
+                            "dm",
+                            "off"
+                          ]
                         }
                       },
                       "required": [
@@ -17324,6 +17654,51 @@
                       ]
                     },
                     "maxItems": 4000
+                  },
+                  "lights": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 32
+                        },
+                        "x": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "bright": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "dim": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "on": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "x",
+                        "y",
+                        "bright",
+                        "dim",
+                        "on"
+                      ]
+                    },
+                    "maxItems": 200
                   }
                 },
                 "required": [
@@ -17352,6 +17727,293 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/lighting": {
+      "get": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Lichtquellen einer Karte",
+        "description": "Nur der DM: Lichtquellen (Radien in Einheiten der Karte, ohne Maßstab Meter) und `lit` = Bild, wie hell sie die dunklen Bereiche machen (Wände werfen Schatten). Dunkle Bereiche malt der DM mit dem Nebelpinsel (`mode: dark|bright`). Spieler sehen die Lichtquellen nie.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLighting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/maps/{mapId}/lights/{lightId}": {
+      "put": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Lichtquelle setzen oder ändern",
+        "description": "Nur der DM. Neue ID = neue Lichtquelle (höchstens 200 je Karte). `bright`/`dim` = Radius des hellen bzw. dämmrigen Lichts in Einheiten der Karte (`dim` ≥ `bright`), `on` = brennt. Wirkt nur in dunklen Bereichen; die Sicht rechnet danach neu. Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "lightId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "bright": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "dim": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "on": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "bright",
+                  "dim",
+                  "on"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLighting"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Lichtquelle entfernen",
+        "description": "Nur der DM. Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "lightId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLighting"
                 }
               }
             }
@@ -17627,6 +18289,33 @@
                       null
                     ]
                   },
+                  "seesDark": {
+                    "type": "boolean"
+                  },
+                  "darkvisionOverride": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distance",
+                      "unit"
+                    ]
+                  },
                   "hitPoints": {
                     "type": [
                       "integer",
@@ -17705,7 +18394,7 @@
           "Maps"
         ],
         "summary": "Markierung ändern oder verschieben",
-        "description": "DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). `sightOverride` nur DM und nur an Spielerfiguren (null = wieder aus der Spielvorlage). Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit. Spielerfiguren und vom DM freigegebene Markierungen (`playersMove`, setzt nur der DM) dürfen alle Spieler verschieben (nur `x`/`y`, sonst 403).",
+        "description": "DM oder Ersteller. Nur gesendete Felder ändern sich (`ref: null` entfernt den Verweis). `sightOverride`, `darkvisionOverride` (null = wieder aus der Spielvorlage) und `seesDark` (sieht im Dunkeln normal) nur DM und nur an Spielerfiguren. Verschieben beendet das Spähen. Spieler: nur erlaubte Stempel, keine „nur DM“-Sichtbarkeit. Spielerfiguren und vom DM freigegebene Markierungen (`playersMove`, setzt nur der DM) dürfen alle Spieler verschieben (nur `x`/`y`, sonst 403).",
         "security": [
           {
             "bearerAuth": []
@@ -17878,6 +18567,33 @@
                       "huge",
                       "gargantuan",
                       null
+                    ]
+                  },
+                  "seesDark": {
+                    "type": "boolean"
+                  },
+                  "darkvisionOverride": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "m",
+                          "ft"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distance",
+                      "unit"
                     ]
                   },
                   "hitPoints": {
@@ -18275,6 +18991,120 @@
         }
       }
     },
+    "/campaigns/{campaignId}/maps/{mapId}/markers/{markerId}/peek": {
+      "post": {
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Durch ein Fenster oder über eine Halbwand spähen",
+        "description": "`wallId` = eine Stelle aus `peeks` der Markierung, null = beenden. Die Figur sieht zusätzlich, was man von dort aus sieht, bis sie sich bewegt. Spieler nur mit der eigenen Spielerfigur, nur in Reichweite, nicht durch Wände und nur, wo der DM es erlaubt (sonst 403); der DM mit jeder Spielerfigur. Nur mit automatischer Sicht. Nicht im Protokoll.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "mapId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "markerId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "wallId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "wallId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapMarker"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/maps/{mapId}/doors": {
       "get": {
         "tags": [
@@ -18527,7 +19357,7 @@
           "Maps"
         ],
         "summary": "Kriegsnebel malen (nur DM)",
-        "description": "`mode`: `cover` = Nebel, `explore` = erkundet (Karte sichtbar, Markierungen nicht), `reveal` = sichtbar, `lock` = gesperrt (bleibt Nebel, auch in Sicht einer Figur). Mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.",
+        "description": "`mode`: `cover` = Nebel, `explore` = erkundet (Karte sichtbar, Markierungen nicht), `reveal` = sichtbar, `lock` = gesperrt (bleibt Nebel, auch in Sicht einer Figur); `dark` bzw. `bright` malen nur die Ebene „dunkel“ (Licht): Im Dunkeln sehen Figuren nur mit Dunkelsicht (ohne Farben) und was eine Lichtquelle erhellt. Mit Pinselstrich (`width` als Anteil der Kartenbreite, `points` wie bei Zeichnungen) oder `all: true` für die ganze Karte. Nicht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -18563,7 +19393,9 @@
                       "cover",
                       "reveal",
                       "explore",
-                      "lock"
+                      "lock",
+                      "dark",
+                      "bright"
                     ]
                   },
                   "all": {
@@ -18652,7 +19484,7 @@
           "Maps"
         ],
         "summary": "Sichtflächen der Spielerfiguren (nur DM)",
-        "description": "Je Spielerfigur ein Vieleck (Kartenkoordinaten, flach) und ob der Spieler abgetrennt ist. Ohne Nebel oder ohne automatische Sicht leer.",
+        "description": "Je Spielerfigur ein Vieleck (Kartenkoordinaten, flach) und ob der Spieler abgetrennt ist; `seen` = Bild mit Höhen, Licht und Spähen, wenn es davon abweicht. Ohne Nebel oder ohne automatische Sicht leer.",
         "security": [
           {
             "bearerAuth": []
@@ -20832,7 +21664,7 @@
           "Combat"
         ],
         "summary": "Aktion abhaken oder Bewegung zurücksetzen",
-        "description": "Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move` (`used: false` = ganz frei). `extra` gibt (1) oder nimmt (-1) eine zusätzliche Aktion in diesem Zug. Waffenangriffe und gewirkte Zauber hakt der Server beim Würfeln selbst ab. `resetMovement` setzt den gemessenen Weg auf 0. Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.",
+        "description": "Spieler nur für die eigene Figur (auch außerhalb ihres Zugs, z. B. Reaktion), der DM für alle. `action` = Schlüssel aus `combat.actions` mit `used`, auf Karten ohne Maßstab auch `move` (`used: false` = ganz frei). `extra` gibt (1) oder nimmt (-1) eine zusätzliche Aktion in diesem Zug. Waffenangriffe und gewirkte Zauber hakt der Server beim Würfeln selbst ab. `resetMovement` setzt den gemessenen Weg auf 0 und stellt die Figur an die Stelle zurück, an der ihr Weg in diesem Zug begann (Sicht wird neu gerechnet). Mit dem nächsten eigenen Zug ist alles wieder frei. Den Weg zählt der Server selbst, wenn die Figur im eigenen Zug verschoben wird.",
         "security": [
           {
             "bearerAuth": []
@@ -22417,7 +23249,7 @@
           "Live"
         ],
         "summary": "Wer ist gerade online und wo?",
-        "description": "Alle mit offener Live-Verbindung. Spieler sehen von anderen nur die offene Karte (`mapId`, nie eine verborgene); der DM bekommt zusätzlich `where` (Reiter, Unterreiter, offener Bogen, Buch).",
+        "description": "Alle mit offener Live-Verbindung. Spieler sehen von anderen nur die offene Karte (`mapId`, nie eine verborgene oder gesperrte); der DM bekommt zusätzlich `where` (Reiter, Unterreiter, offener Bogen, Buch).",
         "security": [
           {
             "bearerAuth": []

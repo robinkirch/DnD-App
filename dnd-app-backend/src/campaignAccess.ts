@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { Pool } from 'mysql2/promise';
-import { isCampaignDm } from '@tavern/shared';
+import { VIEW_AS_HEADER, isCampaignDm } from '@tavern/shared';
 import { getGrimoirePoolUnchecked, mainPool } from './grimoirePoolManager';
 import { getUserByName, type User } from './util';
 import { badRequest, forbidden, HttpError, notFound } from './httpError';
@@ -33,6 +33,8 @@ export interface CampaignContext {
     user: User;
     username: string;
     isDm: boolean;
+    /** Der DM schaut mit den Augen eines Spielers (`isDm` ist dann false), nur lesend. */
+    playerView?: boolean;
 }
 
 declare global {
@@ -107,7 +109,14 @@ export function campaignContext(options: { campaignParam?: string; grimoireParam
         const params = req.params as Record<string, string | undefined>;
         const campaignId = params[campaignParam];
         if (!campaignId) throw badRequest('Campaign id is required.');
-        req.campaignCtx = await getCampaignContext(req.user!.username, campaignId, params[grimoireParam]);
+        const ctx = await getCampaignContext(req.user!.username, campaignId, params[grimoireParam]);
+        if (ctx.isDm && req.get(VIEW_AS_HEADER) === 'player') {
+            // Nur herabstufen, nie erhöhen. Schreiben geht nicht: Es geschähe sonst im Namen des DMs mit den Regeln eines Spielers
+            if (req.method !== 'GET' && req.method !== 'HEAD' && req.path !== '/live/presence') throw forbidden('The player view is read-only.');
+            ctx.isDm = false;
+            ctx.playerView = true;
+        }
+        req.campaignCtx = ctx;
         next();
     };
 }

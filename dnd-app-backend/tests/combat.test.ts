@@ -60,7 +60,7 @@ beforeEach(() => {
         [/SELECT data, templateVersion, updatedAt FROM Characters/, (p: unknown[]) => (characters[String(p[0])] ? [{ data: characters[String(p[0])], templateVersion: 1, updatedAt: 5 }] : [])],
         [/INSERT INTO Characters/, (p: unknown[]) => { characters[String(p[0])] = String(p[2]); return { affectedRows: 1 }; }],
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0]).map(m => ({ ...m, imageKey: 'k', fog: 0, fogVersion: null }))],
-        [/SELECT name, hidden, scene FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
+        [/SELECT name, hidden, locked, scene FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
         [/FROM MapMarkers WHERE mapId = \? AND campaignId = \? AND id IN/, (p: unknown[]) => markers.filter(k => k.mapId === p[0] && p.slice(2).includes(k.id))],
         [/FROM Monsters WHERE campaignId = \? AND id IN/, [{ id: 'gob', name: 'Goblin', hitPoints: 7, imageKey: null }]],
         [/FROM Combats WHERE campaignId = \?/, () => (combat ? [combat] : [])],
@@ -71,7 +71,14 @@ beforeEach(() => {
         [/SELECT scene FROM Maps WHERE id = \?/, (p: unknown[]) => MAPS.filter(m => m.id === p[0])],
         [/FROM MapMarkers WHERE id = \? AND mapId = \?/, (p: unknown[]) => markers.filter(k => k.id === p[0])],
         [/SELECT spent FROM CombatParticipants WHERE id = \?/, (p: unknown[]) => participants.filter(x => x.id === p[0])],
-        [/UPDATE CombatParticipants SET moved = moved \+/, (p: unknown[]) => { const row = participants.find(x => x.id === p[1]); row.moved = (row.moved ?? 0) + Number(p[0]); return { affectedRows: 1 }; }],
+        [/UPDATE CombatParticipants SET moved = moved \+/, (p: unknown[]) => {
+            const row = participants.find(x => x.id === p[3]);
+            row.moved = (row.moved ?? 0) + Number(p[0]); row.startX ??= p[1]; row.startY ??= p[2];
+            return { affectedRows: 1 };
+        }],
+        [/SELECT startX, startY FROM CombatParticipants WHERE id = \?/, (p: unknown[]) => participants.filter(x => x.id === p[0])],
+        [/UPDATE CombatParticipants SET moved = \?, startX = NULL/, (p: unknown[]) => { const row = participants.find(x => x.id === p[1]); Object.assign(row, { moved: p[0], startX: null, startY: null }); return { affectedRows: 1 }; }],
+        [/UPDATE MapMarkers SET x = \?, y = \?, updatedAt/, (p: unknown[]) => { const k = markers.find(x => x.id === p[3]); Object.assign(k, { x: p[0], y: p[1] }); return { affectedRows: 1 }; }],
         [/FROM CombatParticipants WHERE combatId = \?/, (p: unknown[]) => {
             if (/^\s*DELETE/.test(grimoire.calls.at(-1)!.sql)) { participants = participants.filter(x => !p.slice(1).includes(x.id)); return { affectedRows: 1 }; }
             return participants;
@@ -82,9 +89,10 @@ beforeEach(() => {
             return { affectedRows: 1 };
         }],
         [/UPDATE CombatParticipants SET/, (p: unknown[]) => {
-            const columns = grimoire.calls.at(-1)!.sql.match(/SET (.*) WHERE/)![1].split(', ').map(part => part.split(' ')[0]);
+            const parts = grimoire.calls.at(-1)!.sql.match(/SET (.*) WHERE/)![1].split(', ');
             const row = participants.find(x => x.id === p.at(-1));
-            columns.forEach((column, i) => { row[column] = p[i]; });
+            let i = 0;
+            for (const part of parts) row[part.split(' ')[0]] = /= NULL$/.test(part) ? null : p[i++];
             return { affectedRows: 1 };
         }],
     ]);
@@ -249,6 +257,7 @@ describe('Laufender Kampf', () => {
 
         await call('post', '/combat/turn', dm, {});
         expect(find((await call('get', '/combat', player)).body, 'k-player').budget.used).toEqual([]);
+        const startOfTurn = markers.find(k => k.id === 'k-player')!.x;
         await move('k-player', 0.6); // 0,1 von 40 m
         await spend(player, 'k-player', { action: 'aktion' });
         expect(find((await call('get', '/combat', player)).body, 'k-player').budget).toMatchObject({ moved: 4, used: ['aktion'] });
@@ -260,7 +269,11 @@ describe('Laufender Kampf', () => {
         expect(once.uses[0]).toEqual({ key: 'aktion', used: 1, max: 2, attacks: 0, attacksMax: 1 });
         expect(find((await spend(player, 'k-player', { action: 'aktion', extra: -1 })).body, 'k-player').budget.used).toEqual(['aktion']);
         await spend(player, 'k-player', { action: 'aktion', used: false });
+        await move('k-player', 0.7);
+        markers.find(k => k.id === 'k-player')!.x = 0.7; // die Attrappe speichert das Verschieben nicht
         expect(find((await spend(player, 'k-player', { resetMovement: true })).body, 'k-player').budget.moved).toBe(0);
+        // Zurück an die Stelle, an der der Weg in diesem Zug begann (vor dem ersten gezählten Verschieben)
+        expect(markers.find(k => k.id === 'k-player')!.x).toBe(startOfTurn);
         // Weiter und zurück: der Stand bleibt stehen
         await spend(player, 'k-player', { action: 'bonusaktion' });
         await call('post', '/combat/turn', dm, {});

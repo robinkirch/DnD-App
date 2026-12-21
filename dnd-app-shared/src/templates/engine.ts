@@ -223,6 +223,13 @@ export function characterSight(template: GameTemplate, values: Record<string, Co
     return distance > 0 ? { distance, unit: sight.unit === 'ft' ? 'ft' : 'm' } : null;
 }
 
+/** Dunkelsicht des Charakters laut Vorlage (`body.darkvision`, 0 = keine); null = die Vorlage kennt keine. */
+export function characterDarkvision(template: GameTemplate, values: Record<string, ComputedValue>): { distance: number; unit: 'm' | 'ft' } | null {
+    const darkvision = template.body?.darkvision;
+    if (!darkvision?.value) return null;
+    return { distance: Math.max(0, num(values[darkvision.value]?.value)), unit: darkvision.unit === 'ft' ? 'ft' : 'm' };
+}
+
 // ============================================================================= Auswahlen (Talente, Kampfstil, Expertise …)
 
 /** Präfixe der Auswahl-IDs in `CharacterData.choices` (siehe dort). */
@@ -2239,9 +2246,10 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
         const def = idx.values.get(m.value);
         if (!def || (def.type ?? 'number') !== 'number') error(`body.movement[${i}]`, `"${m.value}" must be a number value`);
     });
-    if (template.body?.sight?.value) {
-        const def = idx.values.get(template.body.sight.value);
-        if (!def || (def.type ?? 'number') !== 'number') error('body.sight', `"${template.body.sight.value}" must be a number value`);
+    for (const key of ['sight', 'darkvision'] as const) {
+        const value = template.body?.[key]?.value;
+        const def = value ? idx.values.get(value) : undefined;
+        if (value && (!def || (def.type ?? 'number') !== 'number')) error(`body.${key}`, `"${value}" must be a number value`);
     }
     if (template.combat?.speed?.value) {
         const def = idx.values.get(template.combat.speed.value);
