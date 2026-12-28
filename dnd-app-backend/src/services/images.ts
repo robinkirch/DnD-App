@@ -73,7 +73,26 @@ export function verifyImageSignature(key: string, exp: number, sig: string): boo
 
 /** Data-URI → beide Varianten speichern; liefert den neuen Schlüssel. Wirft bei unlesbaren Bildern. */
 export async function storeDataUri(dataUri: string, prefix: string, kind: ImageKind): Promise<string> {
-    const buffer = Buffer.from(dataUri.replace(/^data:image\/[\w.+-]+;base64,/, ''), 'base64');
+    return storeImageBuffer(Buffer.from(dataUri.replace(/^data:image\/[\w.+-]+;base64,/, ''), 'base64'), prefix, kind);
+}
+
+/**
+ * Fertiges WebP (z. B. aus einem Monster-Paket, schon klein genug) unverändert als große Variante ablegen,
+ * nur die Vorschau wird gerechnet; liefert den neuen Schlüssel.
+ */
+export async function storePreparedWebp(full: Buffer, prefix: string, kind: ImageKind): Promise<string> {
+    const thumb = await sharp(full)
+        .resize({ width: IMAGE_PRESETS[kind].thumb, height: IMAGE_PRESETS[kind].thumb, fit: sharp.fit.inside, withoutEnlargement: true })
+        .webp({ quality: 75 })
+        .toBuffer();
+    const key = `${prefix}-${createHash('sha256').update(full).digest('hex').slice(0, 16)}`;
+    assertValidKey(key);
+    await storage.put(key, { full, thumb });
+    return key;
+}
+
+/** Bilddaten → beide Varianten speichern; liefert den neuen Schlüssel. */
+export async function storeImageBuffer(buffer: Buffer, prefix: string, kind: ImageKind): Promise<string> {
     const preset = IMAGE_PRESETS[kind];
     const render = (size: number, quality: number) => sharp(buffer)
         .rotate() // EXIF-Ausrichtung übernehmen

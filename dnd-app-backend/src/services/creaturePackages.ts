@@ -7,10 +7,12 @@ import { withTransaction } from '../db';
 import { badRequest, notFound } from '../httpError';
 import logger from '../logger';
 import { creatureData } from './creatures';
+import { imageKeyPrefix, removeImage, storePreparedWebp } from './images';
 
 /**
  * Monster-Pakete: vorgefertigte Wertekästen für die Monstersammlung.
  * Mitgeliefert: jede `monster-packages/<key>.json` (neue Datei = neues Paket, keine Code-Änderung).
+ * Bilder (optional): `monster-packages/<key>/<monster>.webp`, beim Import ins Grimoire kopiert.
  */
 const PACKAGE_DIR = path.join(__dirname, '../../monster-packages');
 
@@ -68,26 +70,73 @@ export function packageCreature(key: string, creatureKey: string): CreatureValue
 
 const BATCH = 50;
 
+/** Pfad des mitgelieferten Bildes eines Monsters oder null. */
+function packageImagePath(key: string, creatureKey: string): string | null {
+    const file = path.join(PACKAGE_DIR, key, `${creatureKey}.webp`);
+    return fs.existsSync(file) ? file : null;
+}
+
+/** Bilder, die gleichzeitig verarbeitet werden. */
+const IMAGE_PARALLEL = 4;
+
+/** Legt die Bilder der neuen Monster ab; ein kaputtes Bild wird nur geloggt (Monster kommt dann ohne Bild). */
+async function storePackageImages(grimoireId: string, key: string, creatures: CreaturePackage['creatures']): Promise<Map<string, string>> {
+    const keys = new Map<string, string>();
+    const queue = creatures.flatMap(c => {
+        const file = packageImagePath(key, c.key);
+        return file ? [{ creatureKey: c.key, file }] : [];
+    });
+    const work = async () => {
+        for (let next = queue.shift(); next; next = queue.shift()) {
+            try {
+                const prefix = imageKeyPrefix.creature(grimoireId, packageCreatureId(key, next.creatureKey));
+                keys.set(next.creatureKey, await storePreparedWebp(await fs.promises.readFile(next.file), prefix, 'monster'));
+            } catch (error) {
+                logger.warn('Monster package image not usable', { key, creature: next.creatureKey, error });
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: IMAGE_PARALLEL }, work));
+    return keys;
+}
+
 /** Übernimmt Monster in die Sammlung; vorhandene (gleiche ID oder gleicher Name) bleiben unverändert. */
-export async function importCreaturePackage(pool: Pool, key: string, creatureKeys?: string[]): Promise<CreatureImportResult> {
+export async function importCreaturePackage(pool: Pool, grimoireId: string, key: string, creatureKeys?: string[]): Promise<CreatureImportResult> {
     const pkg = packageOf(key);
     const wanted = new Set(creatureKeys ?? pkg.creatures.map(c => c.key));
     const chosen = pkg.creatures.filter(c => wanted.has(c.key));
     if (chosen.length !== wanted.size) throw badRequest('Unknown creature keys.');
-    return withTransaction(pool, async conn => {
-        const [rows]: any = await conn.execute('SELECT id, name FROM Creatures');
-        const isPresent = packageCreaturePresence(key, rows as { id: string; name: string }[]);
-        const fresh = chosen.filter(c => !isPresent({ key: c.key, name: c.creature.name }));
-        const now = Date.now();
-        let created = 0;
-        for (let start = 0; start < fresh.length; start += BATCH) {
-            const batch = fresh.slice(start, start + BATCH);
-            // IGNORE: zwei Importe gleichzeitig legen nichts doppelt an
-            const [result]: any = await conn.execute(
-                `INSERT IGNORE INTO Creatures (id, name, alias, size, data, imageKey, updatedAt) VALUES ${batch.map(() => '(?, ?, ?, ?, ?, NULL, ?)').join(', ')}`,
-                batch.flatMap(c => [packageCreatureId(key, c.key), c.creature.name, c.creature.alias, c.creature.size, creatureData(c.creature), now]));
-            created += Number(result.affectedRows);
-        }
-        return { created, skipped: chosen.length - created };
-    });
+    const freshOf = (rows: { id: string; name: string }[]) => {
+        const isPresent = packageCreaturePresence(key, rows);
+        return chosen.filter(c => !isPresent({ key: c.key, name: c.creature.name }));
+    };
+    // Bilder vor der Transaktion ablegen (dauert), nur für Monster, die noch fehlen
+    const [before]: any = await pool.execute('SELECT id, name FROM Creatures');
+    const images = await storePackageImages(grimoireId, key, freshOf(before));
+    const used = new Set<string>();
+    try {
+        return await withTransaction(pool, async conn => {
+            const [rows]: any = await conn.execute('SELECT id, name FROM Creatures');
+            const fresh = freshOf(rows);
+            const now = Date.now();
+            let created = 0;
+            for (let start = 0; start < fresh.length; start += BATCH) {
+                const batch = fresh.slice(start, start + BATCH);
+                // IGNORE: zwei Importe gleichzeitig legen nichts doppelt an
+                const [result]: any = await conn.execute(
+                    `INSERT IGNORE INTO Creatures (id, name, alias, size, data, imageKey, updatedAt) VALUES ${batch.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+                    batch.flatMap(c => [packageCreatureId(key, c.key), c.creature.name, c.creature.alias, c.creature.size, creatureData(c.creature), images.get(c.key) ?? null, now]));
+                created += Number(result.affectedRows);
+            }
+            if (images.size > 0 && fresh.length > 0) {
+                // nur Bilder behalten, die wirklich an einem neuen Monster hängen
+                const ids = fresh.map(c => packageCreatureId(key, c.key));
+                const [saved]: any = await conn.execute(`SELECT id, imageKey FROM Creatures WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
+                for (const row of saved as { imageKey: string | null }[]) if (row.imageKey) used.add(row.imageKey);
+            }
+            return { created, skipped: chosen.length - created };
+        });
+    } finally {
+        await Promise.all([...images.values()].filter(k => !used.has(k)).map(removeImage));
+    }
 }

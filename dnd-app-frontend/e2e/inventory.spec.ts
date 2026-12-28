@@ -18,6 +18,8 @@ async function openInventory(page: Page, campaignId: string) {
 }
 
 const item = (page: Page, name: string) => page.locator(`[data-testid="inventory-item"][data-item-name="${name}"]`);
+/** Beutel im Hauptinventar (Standard: `general`, `food`, `keys`). */
+const bag = (page: Page, id: string) => page.getByTestId(`inventory-bag-${id}`);
 
 /** Inventar über die API lesen (Quelle der Wahrheit für die Prüfungen). */
 async function annaInventory(campaignId: string) {
@@ -37,14 +39,10 @@ test.describe('Inventar als Spielerin', () => {
         // Nahrung: Honig 2×3 + Omelett 10 = 16
         await expect(page.getByTestId('inventory-food')).toContainText('16');
         await expect(item(page, RECIPES.quellwasser.name)).toHaveAttribute('data-quantity', '3');
-        // Ein einzelner Schlüssel liegt als eigener Slot im Grid
-        await expect(item(page, RECIPES.schluessel.name)).toBeVisible();
-        // Zwei Essens-Items → Sammel-Block „Nahrung“ im Grid, Items im Nahrungsbeutel
-        await expect(item(page, T('Food'))).toBeVisible();
-        await expect(item(page, RECIPES.honig.name)).toHaveCount(0);
-        await page.getByRole('button', { name: new RegExp(T('Food') + '.*\\(2\\)') }).click();
-        await expect(item(page, RECIPES.honig.name)).toBeVisible();
-        await expect(item(page, RECIPES.omelett.name)).toBeVisible();
+        // Standard-Beutel: Essen im Nahrungsbeutel, Schlüssel im Schlüsselbeutel
+        await expect(bag(page, 'keys').locator(item(page, RECIPES.schluessel.name))).toBeVisible();
+        await expect(bag(page, 'food').locator(item(page, RECIPES.honig.name))).toBeVisible();
+        await expect(bag(page, 'food').locator(item(page, RECIPES.omelett.name))).toBeVisible();
     });
 
     test('belegte Slots stimmen mit der Kapazität des Backends überein', async ({ page, seed }) => {
@@ -124,13 +122,12 @@ test.describe('Inventar als Spielerin', () => {
     test('Drag & Drop verschiebt ein Item in einen freien Slot', async ({ page, seed }) => {
         await openInventory(page, seed.campaignId);
         const source = item(page, RECIPES.feuerbluete.name);
-        // Letzter freier Slot des Hauptinventars
-        const freeSlots = page.locator('[data-testid^="inventory-slot-"]:not([data-testid="inventory-slot-temporary"])')
-            .filter({ hasNot: page.getByTestId('inventory-item') });
+        // Letzter freier Platz im Beutel für alles
+        const freeSlots = bag(page, 'general').locator('[data-testid^="inventory-slot-"]').filter({ hasNot: page.getByTestId('inventory-item') });
         // Erst wenn die Kapazität vom Backend da ist, steht die endgültige Zahl der Slots fest
         await expect(page.getByTestId('inventory-capacity')).toHaveText(/ \/ 12$/);
         const targetSlot = Number((await freeSlots.last().getAttribute('data-testid'))!.replace('inventory-slot-', ''));
-        const target = page.getByTestId(`inventory-slot-${targetSlot}`);
+        const target = bag(page, 'general').getByTestId(`inventory-slot-${targetSlot}`);
         await source.scrollIntoViewIfNeeded();
 
         const from = (await source.boundingBox())!;
@@ -183,34 +180,18 @@ test.describe('Inventar als Spielerin', () => {
     });
 });
 
-test.describe('Essen & Schlüssel teilen sich einen Slot', () => {
+test.describe('Beutel', () => {
     asUser('anna');
     test.use({ viewport: { width: 1280, height: 1600 } });
 
-    const slotsOf = (items: any[], names: string[]) => items.filter(i => names.includes(i.name)).map(i => Number(i.slotNumber));
-
-    test('Rechtsklick auf den Nahrungs-Block öffnet kein Browser-Menü', async ({ page, seed }) => {
-        await openInventory(page, seed.campaignId);
-        const block = item(page, T('Food'));
-        await expect(block).toBeVisible();
-        const prevented = await block.evaluate(el => {
-            const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
-            el.dispatchEvent(ev);
-            return ev.defaultPrevented;
-        });
-        expect(prevented).toBe(true);
-    });
-
-    test('alle Essens-Items liegen im Backend auf demselben Slot', async ({ seed }) => {
+    test('Essen liegt im Nahrungsbeutel, Schlüssel im Schlüsselbeutel', async ({ seed }) => {
         const items = await annaInventory(seed.campaignId);
-        const foodSlots = slotsOf(items, [RECIPES.honig.name, RECIPES.omelett.name]);
-        expect(foodSlots).toHaveLength(2);
-        expect(new Set(foodSlots).size).toBe(1);
+        expect(items.filter(i => [RECIPES.honig.name, RECIPES.omelett.name].includes(i.name)).map(i => i.bagId)).toEqual(['food', 'food']);
+        expect(items.find(i => i.name === RECIPES.schluessel.name)?.bagId).toBe('keys');
     });
 
-    test('ein zweiter Schlüssel bildet einen Schlüsselbund und belegt keinen weiteren Slot', async ({ page, seed }) => {
+    test('ein zweiter Schlüssel kommt in den Schlüsselbeutel und belegt keinen weiteren Platz', async ({ page, seed }) => {
         await openInventory(page, seed.campaignId);
-        // Erst lesen, wenn Inventar und Kapazität geladen sind
         await expect(page.getByTestId('inventory-capacity')).toHaveText(/^[1-9]\d* \/ 12$/);
         const before = await page.getByTestId('inventory-capacity').textContent();
 
@@ -222,26 +203,28 @@ test.describe('Essen & Schlüssel teilen sich einen Slot', () => {
 
         await page.reload();
         await openCharacterSection(page, 'inventory');
-        await expect(item(page, T('Key ring'))).toBeVisible({ timeout: 20_000 });
+        await expect(bag(page, 'keys').locator(item(page, 'E2E Truhenschlüssel'))).toBeVisible({ timeout: 20_000 });
         await expect(page.getByTestId('inventory-capacity')).toHaveText(before!);
-
-        const items = await annaInventory(seed.campaignId);
-        expect(new Set(slotsOf(items, [RECIPES.schluessel.name, 'E2E Truhenschlüssel'])).size).toBe(1);
-
-        const anna = await Api.as('anna');
-        const cap = await anna.get(`campaigns/${seed.campaignId}/inventory/players/${USERS.anna.username}/capacity`);
-        await anna.dispose();
-        await expect(page.getByTestId('inventory-capacity')).toHaveText(`${cap.usedSlots} / ${cap.capacity}`);
     });
 
-    test('den Nahrungs-Block verschieben bewegt alle Essens-Items', async ({ page, seed }) => {
+    test('Beutel umbenennen gilt nur für die Spielerin', async ({ page, seed }) => {
+        await openInventory(page, seed.campaignId);
+        await page.getByTestId('bag-rename-food').click();
+        await page.getByTestId('bag-name-input').fill('Proviant');
+        await page.getByTestId('bag-name-input').press('Enter');
+        await expect(bag(page, 'food')).toContainText('Proviant');
+        const anna = await Api.as('anna');
+        const cap = await anna.get(`campaigns/${seed.campaignId}/inventory/players/${USERS.anna.username}/capacity`);
+        await anna.put(`campaigns/${seed.campaignId}/inventory/players/${USERS.anna.username}/bags/food`, { name: null });
+        await anna.dispose();
+        expect(cap.bags.find((b: any) => b.id === 'food').ownName).toBe('Proviant');
+    });
+
+    test('Honig in den Beutel für alles ziehen', async ({ page, seed }) => {
         await openInventory(page, seed.campaignId);
         await expect(page.getByTestId('inventory-capacity')).toHaveText(/ \/ 12$/);
-        const source = item(page, T('Food'));
-        const freeSlots = page.locator('[data-testid^="inventory-slot-"]:not([data-testid="inventory-slot-temporary"])')
-            .filter({ hasNot: page.getByTestId('inventory-item') });
-        const targetSlot = Number((await freeSlots.first().getAttribute('data-testid'))!.replace('inventory-slot-', ''));
-        const target = page.getByTestId(`inventory-slot-${targetSlot}`);
+        const source = bag(page, 'food').locator(item(page, RECIPES.honig.name));
+        const target = bag(page, 'general').locator('[data-testid^="inventory-slot-"]').filter({ hasNot: page.getByTestId('inventory-item') }).first();
 
         const from = (await source.boundingBox())!;
         const to = (await target.boundingBox())!;
@@ -250,13 +233,12 @@ test.describe('Essen & Schlüssel teilen sich einen Slot', () => {
         await page.waitForTimeout(100);
         await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2, { steps: 5 });
         await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 });
-        // Kurz verweilen wie ein Mensch: WebKit verarbeitet das Loslassen sonst vor der letzten Bewegung
         await page.waitForTimeout(150);
         await page.mouse.up();
 
         await expect(page.getByText(T('Item moved')).first()).toBeVisible();
         const items = await annaInventory(seed.campaignId);
-        expect(slotsOf(items, [RECIPES.honig.name, RECIPES.omelett.name])).toEqual([targetSlot, targetSlot]);
+        expect(items.find(i => i.name === RECIPES.honig.name)?.bagId).toBe('general');
     });
 });
 

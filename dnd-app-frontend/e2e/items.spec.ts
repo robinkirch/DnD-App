@@ -16,7 +16,7 @@ async function openInventory(page: Page, campaignId: string) {
 }
 
 const item = (page: Page, name: string) => page.locator(`[data-testid="inventory-item"][data-item-name="${name}"]`);
-const freeSlot = (page: Page) => page.locator('[data-testid^="inventory-slot-"]:not([data-testid="inventory-slot-temporary"])')
+const freeSlot = (page: Page) => page.locator('[data-testid^="inventory-slot-"]:not([data-testid="inventory-slot-temporary"]):not([data-overweight])')
     .filter({ hasNot: page.getByTestId('inventory-item') }).first();
 
 async function inventoryOf(user: 'anna' | 'ben', campaignId: string) {
@@ -202,7 +202,7 @@ test.describe('Gruppeninventar (DM)', () => {
         const addVia = async (subject: string, name: string) => {
             await selectSubject(page, subject);
             await expect(page.getByTestId('subtab-inventory')).toHaveAttribute('data-state', 'active');
-            await expect(page.getByTestId('inventory-slot-0')).toBeVisible();
+            await expect(page.getByTestId('inventory-slot-0').first()).toBeVisible();
             await waitForApiIdle(page);
             await freeSlot(page).click();
             const dialog = page.getByRole('dialog');
@@ -241,7 +241,7 @@ test.describe('Überlauf: volles Inventar', () => {
     asUser('ben');
     test.use({ viewport: { width: 1280, height: 1600 } });
 
-    test('Items über der Kapazität erscheinen als temporär', async ({ page, seed }) => {
+    test('Items über der Kapazität erscheinen rot markiert im Beutel', async ({ page, seed }) => {
         // ben: Kapazität 10, hat Pergament + Seil → 12 weitere freie Items vom DM erzeugen Überlauf
         const dm = await Api.as('dm');
         for (let i = 1; i <= 12; i++) {
@@ -250,9 +250,10 @@ test.describe('Überlauf: volles Inventar', () => {
         await dm.dispose();
 
         await openInventory(page, seed.campaignId);
-        await expect(page.getByTestId('inventory-slot-temporary').first()).toBeVisible({ timeout: 20_000 });
+        const over = page.locator('[data-overweight="true"]');
+        await expect(over.first()).toBeVisible({ timeout: 20_000 });
         const temporary = (await inventoryOf('ben', seed.campaignId)).filter(i => i.isTemporary);
         expect(temporary.length).toBeGreaterThan(0);
-        await expect(page.getByTestId('inventory-slot-temporary')).toHaveCount(temporary.length);
+        await expect(over).toHaveCount(temporary.length);
     });
 });

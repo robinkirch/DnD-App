@@ -304,8 +304,13 @@ export async function updateItemInInventory(campaignId: string, item: InventoryI
  * Item verschieben. Ziel: Hauptinventar eines Spielers (`{ kind: 'player', username }`, auch das eigene)
  * oder Gruppeninventar (`{ kind: 'group', name }`). `slot` nur innerhalb desselben Containers.
  */
-export async function moveItem(campaignId: string, itemId: string, target: InventoryTarget, slot?: number | null): Promise<MoveResult> {
-    return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/move`), { target, slot: slot ?? null })).data;
+export async function moveItem(campaignId: string, itemId: string, target: InventoryTarget, slot?: number | null, bagId?: string | null): Promise<MoveResult> {
+    return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/move`), { target, slot: slot ?? null, ...(bagId ? { bagId } : {}) })).data;
+}
+
+/** Eigener Name eines Beutels (`null` = Name aus den Einstellungen). Spieler selbst oder DM. */
+export async function renameBag(campaignId: string, username: string, bagId: string, name: string | null): Promise<void> {
+    await api.put(campaignPath(campaignId, `/inventory/players/${enc(username)}/bags/${enc(bagId)}`), { name });
 }
 
 /** Item auf einen Munitionsplatz legen (`slot` fehlt: gleiche Munition, sonst erster freier Platz). `username` nur für den DM. */

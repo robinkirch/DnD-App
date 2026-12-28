@@ -1,3 +1,4 @@
+import type { BagDef, PlayerBagSettings } from './bags';
 import type { LogPart, ResolvedRef } from './refs';
 import type { TabSettings } from './tabs';
 import type { CampaignDesign } from './designs';
@@ -104,6 +105,8 @@ export interface InventoryItem {
     isCustom: boolean;
     inventoryName: string | null;
     slotNumber: number | null;
+    /** Beutel im Hauptinventar eines Spielers (siehe bags.ts); null in Gruppeninventaren. */
+    bagId?: string | null;
     isLocked: boolean;
     isTemporary: boolean;
     image: string | null;
@@ -191,6 +194,10 @@ export interface Campaign {
     playerWeights?: Record<string, number>;
     /** Dürfen Spieler einen Rucksack anlegen? Nur `false` schaltet es ab. */
     backpack?: boolean;
+    /** Beutel im Hauptinventar (Standard für alle Spieler), fehlt = `DEFAULT_BAGS`. */
+    bags?: BagDef[];
+    /** Abweichungen je Spieler (Key = Username). */
+    playerBags?: Record<string, PlayerBagSettings>;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;
@@ -248,6 +255,10 @@ export interface CreateCampaign {
     playerWeights?: Record<string, number>;
     /** Dürfen Spieler einen Rucksack anlegen? Nur `false` schaltet es ab. */
     backpack?: boolean;
+    /** Beutel im Hauptinventar (Standard für alle Spieler), fehlt = `DEFAULT_BAGS`. */
+    bags?: BagDef[];
+    /** Abweichungen je Spieler (Key = Username). */
+    playerBags?: Record<string, PlayerBagSettings>;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;

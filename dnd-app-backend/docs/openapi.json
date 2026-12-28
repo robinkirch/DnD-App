@@ -2871,6 +2871,13 @@
           "slotNumber": {
             "type": "number"
           },
+          "bagId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Beutel im Hauptinventar eines Spielers"
+          },
           "isCustom": {
             "type": "boolean"
           },
@@ -2986,6 +2993,96 @@
               "unit",
               "overweight"
             ]
+          },
+          "bags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name des DM, leer = Standardname"
+                },
+                "ownName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Vom Spieler vergebener Name"
+                },
+                "accepts": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "food",
+                    "key",
+                    "categories"
+                  ]
+                },
+                "categoryIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "size": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "count": {
+                  "type": "string",
+                  "enum": [
+                    "yes",
+                    "no",
+                    "flat"
+                  ]
+                },
+                "flat": {
+                  "type": "number"
+                },
+                "overridden": {
+                  "type": "boolean"
+                },
+                "own": {
+                  "type": "boolean"
+                },
+                "used": {
+                  "type": "number"
+                },
+                "counted": {
+                  "type": "number"
+                },
+                "free": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "So viel passt noch hinein, null = unbegrenzt"
+                },
+                "extent": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "ownName",
+                "accepts",
+                "categoryIds",
+                "size",
+                "count",
+                "flat",
+                "used",
+                "counted",
+                "free",
+                "extent"
+              ]
+            }
           }
         },
         "required": [
@@ -3050,6 +3147,9 @@
           },
           "slot": {
             "type": "number"
+          },
+          "bagId": {
+            "type": "string"
           }
         },
         "required": [
@@ -11854,6 +11954,112 @@
         }
       }
     },
+    "/campaigns/{campaignId}/inventory/players/{username}/bags/{bagId}": {
+      "put": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Eigenen Namen eines Beutels setzen",
+        "description": "Nur der Spieler selbst oder der DM. `name: null` oder leer = Name aus den Einstellungen.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "bagId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{campaignId}/inventory/money": {
       "get": {
         "tags": [
@@ -12178,6 +12384,13 @@
                       "null"
                     ]
                   },
+                  "bagId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 40
+                  },
                   "isLocked": {
                     "type": [
                       "boolean",
@@ -12340,6 +12553,13 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "bagId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 40
                   },
                   "isLocked": {
                     "type": [
@@ -12595,7 +12815,7 @@
           "Inventory"
         ],
         "summary": "Item verschieben",
-        "description": "`target`: `{ kind: \"player\", username }` (Hauptinventar, auch das eigene) oder `{ kind: \"group\", name }`. Gleicher Container: `slot` ist Pflicht – leerer Slot = verschieben, gleiches Item = stapeln, sonst tauschen. Anderer Container: stapeln, sonst nächster freier Slot (403 wenn voll).",
+        "description": "`target`: `{ kind: \"player\", username }` (Hauptinventar, auch das eigene) oder `{ kind: \"group\", name }`. Gleicher Container: `slot` ist Pflicht (außer im Hauptinventar: ohne `slot` erster freier Platz im Beutel) – leerer Slot = verschieben, gleiches Item = stapeln, sonst tauschen. Hauptinventar eines Spielers: `bagId` = Beutel (Standard: der bisherige), `slot` = Platz im Beutel; 400, wenn der Beutel das Item nicht nimmt. Anderer Container: stapeln, sonst Gruppeninventar: nächster freier Slot (403 wenn voll), Hauptinventar: passender Beutel (ist alles voll, ist das Item zu viel).",
         "security": [
           {
             "bearerAuth": []
@@ -12675,6 +12895,13 @@
                       "null"
                     ],
                     "minimum": 0
+                  },
+                  "bagId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -13008,7 +13235,7 @@
           "Inventory"
         ],
         "summary": "Rucksack anlegen, wechseln oder ablegen",
-        "description": "Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Danach werden die Slots neu verteilt (Überhang wird temporär).",
+        "description": "Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Ein abgelegter Rucksack kommt in einen Beutel; was danach zu viel ist, berechnet das Lesen.",
         "security": [
           {
             "bearerAuth": []
@@ -22445,7 +22672,7 @@
           "Creatures"
         ],
         "summary": "Monster-Paket in die Sammlung übernehmen",
-        "description": "Nur der DM. Pakete siehe `GET /creature-packages`. `creatureKeys` fehlt = alle. Vorhandene Monster (schon importiert oder gleicher Name) werden übersprungen.",
+        "description": "Nur der DM. Pakete siehe `GET /creature-packages`. `creatureKeys` fehlt = alle. Vorhandene Monster (schon importiert oder gleicher Name) werden übersprungen. Liegt dem Paket ein Bild bei, bekommt das Monster es mit.",
         "security": [
           {
             "bearerAuth": []

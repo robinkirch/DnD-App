@@ -262,11 +262,18 @@ describe('Kapazität für die DM-Ansicht', () => {
             userRule,
             [/SELECT inventorySettings/, [{ inventorySettings: '{"type":"limited","defaultSize":8}' }]],
             [/isCurrentBackpack = 1/, [{ metadata: '{"slots":2}' }]],
-            [/SELECT slotNumber/, [{ slotNumber: 0 }, { slotNumber: 1 }]],
+            [/SELECT i\.id, i\.bagId/, [
+                { id: 'a', bagId: 'general', slotNumber: 0, quantity: 1 },
+                { id: 'b', bagId: 'general', slotNumber: 1, quantity: 1 },
+                { id: 'f', bagId: 'food', slotNumber: 0, quantity: 3, isFood: 1 },
+            ]],
         ]);
         const res = await request(app).get('/api/campaigns/c1/inventory/players/player/capacity').set('Authorization', tokenFor('dm', 'dm'));
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ capacity: 10, freeMode: false, usedSlots: 2, backpackSlots: 2, backpackWeight: 0, mode: 'slots' });
+        const { bags, ...rest } = res.body;
+        // Nahrung zählt pauschal einen Platz (Standard-Beutel)
+        expect(rest).toEqual({ capacity: 10, freeMode: false, usedSlots: 3, backpackSlots: 2, backpackWeight: 0, mode: 'slots' });
+        expect(bags.map((b: any) => [b.id, b.used, b.counted, b.free])).toEqual([['general', 2, 2, 7], ['food', 1, 1, null], ['keys', 0, 0, null]]);
     });
 });
 

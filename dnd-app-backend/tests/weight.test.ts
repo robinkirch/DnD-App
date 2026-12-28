@@ -55,7 +55,7 @@ beforeEach(() => {
 function rules(): any {
     return [
         [/FROM Users WHERE username = \? AND campaignId = \?/, (p: unknown[]) => [{ id: `u-${p[0]}`, username: p[0], campaignId: p[1] }]],
-        [/SELECT username FROM Users WHERE id = \?/, (p: unknown[]) => [{ username: String(p[0]).replace(/^u-/, '') }]],
+        [/SELECT username(, bagNames)? FROM Users WHERE id = \?/, (p: unknown[]) => [{ username: String(p[0]).replace(/^u-/, '') }]],
         [/SELECT templateId, templateVersion, templateSettings FROM Campaigns/, [{ templateId: 'builtin-dnd5e', templateVersion: 1, templateSettings: '{}' }]],
         [/SELECT inventorySettings/, () => [{ inventorySettings: JSON.stringify(settings) }]],
         [/SELECT id, recipeId, slotNumber, quantity FROM InventoryItems/, ITEMS],
@@ -66,12 +66,12 @@ function rules(): any {
 }
 
 describe('Gewichtsmodus', () => {
-    it('Items über dem Tragegewicht sind beim Lesen temporär (Reihenfolge nach Slot, freie Items wiegen nichts)', async () => {
+    it('Items über dem Tragegewicht sind beim Lesen temporär (Reihenfolge nach Platz, was danach noch passt, bleibt; freie Items wiegen nichts)', async () => {
         const res = await request(app).get('/api/campaigns/c1/inventory').set('Authorization', tokenFor('player'));
         expect(res.status).toBe(200);
         const temporary = Object.fromEntries(res.body.map((i: any) => [i.id, i.isTemporary]));
-        // 5 → 34,5 (> 30: Plattenpanzer temporär) → Brief 0 → Pfeile 36,5 (temporär)
-        expect(temporary).toEqual({ 'i-rope': false, 'i-plate': true, 'i-free': false, 'i-arrows': true });
+        // 5 → 34,5 (> 30: Plattenpanzer zu viel) → Brief 0 → Pfeile 2 passen noch (7 kg)
+        expect(temporary).toEqual({ 'i-rope': false, 'i-plate': true, 'i-free': false, 'i-arrows': false });
     });
 
     it('eigener Wert je Spieler überschreibt den Standard; Kapazität meldet Gewicht statt Plätzen', async () => {

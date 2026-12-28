@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { SPECIAL_ITEM_IDS } from '@tavern/shared';
 import type { InventoryItem } from '@/lib/types';
 import {
-    addItemToInventory, addItemToInventoryToPlayer, changeAmountInventoryItem, craftItem, deleteInventoryItem, moveItem, moveItemToAmmo,
+    addItemToInventory, addItemToInventoryToPlayer, changeAmountInventoryItem, craftItem, deleteInventoryItem, moveItem, moveItemToAmmo, renameBag,
     splitInventoryItem, updateBackPack, updateItemInInventory, type InventoryTarget,
 } from '@/lib/data-service';
 import { queryKeys, useInvalidate } from '@/lib/queries';
@@ -62,10 +62,15 @@ export function useInventoryActions({ campaignId, username, otherInventories, na
         addItemForPlayer: (item: InventoryItem, targetPlayer: string) =>
             run(() => addItemToInventoryToPlayer(campaignId, item, targetPlayer), { title: t('Item Added') }),
 
-        moveItem: async (item: InventoryItem, newSlot: number, inventoryName: string) => {
-            if (item.slotNumber == newSlot) return false;
-            return run(() => moveItem(campaignId, item.id, targetFor(inventoryName), newSlot), { title: t('Item moved') }, t('Error while moving'));
+        /** `bagId`: Beutel im Hauptinventar; `newSlot` < 0 = erster freier Platz (wählt das Backend). */
+        moveItem: async (item: InventoryItem, newSlot: number, inventoryName: string, bagId?: string) => {
+            if (item.slotNumber == newSlot && (!bagId || item.bagId === bagId)) return false;
+            return run(() => moveItem(campaignId, item.id, targetFor(inventoryName), newSlot < 0 ? null : newSlot, bagId), { title: t('Item moved') }, t('Error while moving'));
         },
+
+        /** Eigener Name eines Beutels (`null` = Name aus den Einstellungen). */
+        renameBag: (bagId: string, name: string | null, owner = username) =>
+            run(() => renameBag(campaignId, owner, bagId, name), { title: t('Bag renamed') }),
 
         /** Auf einen Munitionsplatz von `owner` (Standard: eigener) legen; ohne `slot` sucht das Backend den Platz. */
         moveToAmmo: (item: InventoryItem, areaName: string, slot?: number, owner?: string) =>

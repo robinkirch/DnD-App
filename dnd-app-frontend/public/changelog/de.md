@@ -5,6 +5,24 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.93.0 – 2026-12-28
+
+### Neu
+- **Rezept-Ausnahmen für mehrere Spieler (Spielleiter):** Unter „Grimoire & Spieler“ führt „Rezept-Ausnahmen festlegen“ in drei Schritten durch: Spieler wählen, Einträge in einer durchsuchbaren und filterbaren Tabelle anhaken, Zugriffsstufe wählen. Die Ausnahme gilt vor der Kategorie und bleibt, wenn du die Kategorie später änderst. Die bisherige Ausnahmeliste je Spieler entfällt.
+- **Aktuelles Datum in den Einstellungen (Spielleiter):** Unter „Kalender“ stellst du Tag, Monat und Jahr der Kampagne direkt ein, statt im Tracker Tag für Tag weiterzuschalten.
+
+## 1.91.1 – 2026-12-27
+
+### Neu
+- **Monsterbilder:** Monster aus dem D&D-Monsterpaket kommen beim Import mit Bild in deine Sammlung (fast alle). Schon importierte Monster behalten, was sie haben.
+- **Beutel im Inventar:** Dein Inventar besteht jetzt aus Beuteln, zum Beispiel Allgemein, Nahrung und Schlüssel. Jeder Beutel nimmt nur, was zu ihm passt; eigene Gegenstände passen überall. Ziehe Items zwischen den Beuteln hin und her.
+- **Eigene Namen:** Über den Stift gibst du deinen Beuteln eigene Namen.
+- **Beutel einstellen (Spielleiter):** In den Einstellungen unter „Inventar“ legst du Beutel für alle an: was hinein darf (alles, Nahrung, Schlüssel oder bestimmte Kategorien), eine eigene Grenze und ob der Beutel zur gemeinsamen Grenze zählt, pauschal zählt oder gar nicht. Unter „Grimoire & Spieler“ änderst du das für einzelne Spieler oder gibst ihnen eigene Beutel.
+
+### Verbessert
+- **Was zu viel ist,** bleibt an seinem Platz im Beutel und ist rot markiert, statt in einer eigenen Reihe zu landen.
+- Die Sammelfelder für Nahrung und Schlüsselbund gibt es nicht mehr, Essen und Schlüssel liegen in ihren Beuteln.
+
 ## 1.90.4 – 2026-12-21
 
 ### Neu

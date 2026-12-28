@@ -9,6 +9,24 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.61.0 – 2026-12-27 (Frontend 1.91.1)
+
+- 🟢 **Monsterbilder im Paket:** `POST …/creatures/import` übernimmt das Bild, wenn das Paket eins mitbringt (`monster-packages/<paket>/<monster>.webp`, höchstens 640 px). Das D&D-Paket hat Bilder für 316 der 330 Monster (Quelle: dnd5eapi.co, SRD 2014; Varianten wie Goblin-Boss tragen das Bild des Grundmonsters). Schon importierte Monster bekommen nichts nachträglich. Keine Frontend-Änderung nötig, `image` ist wie bei eigenen Monstern gesetzt.
+
+## 3.60.0 – 2026-12-27 (Shared 0.82.0, Frontend 1.91.0)
+
+Beutel im Hauptinventar der Spieler (Konzept und Antworten des Users 2026-12-21). Ersetzt die Sonderregel „Essen und Schlüssel teilen sich je einen Platz“.
+
+- 🔴 **Essen/Schlüssel-Platz entfernt:** `normalizeBags`, `bagKindOf`, `bagItems`, `countUsedSlots` gibt es nicht mehr. Im Hauptinventar eines Spielers liegt jedes Item in einem Beutel (`InventoryItem.bagId`), `slotNumber` ist der Platz **im Beutel**. Gruppeninventare, Munition (negative Slots), Geld und der getragene Rucksack bleiben wie bisher.
+- 🟢 **Beutel einstellen:** `inventorySettings.bags` (Liste `BagDef`: `id`, `name`, `accepts` = `all|food|key|categories`, `categoryIds`, `size` = eigene Grenze oder null, `count` = `yes|no|flat`, `flat`) und `inventorySettings.playerBags` (Username → `{ rules?: { <bagId>: { size, count, flat } }, extra?: BagDef[] }`). Der Server bereinigt beides (`sanitizeBagList`/`sanitizePlayerBags` in Shared). Ohne `bags` gelten die Standard-Beutel `general`/`food`/`keys` (`defaultBags`): im Platzmodus zählen Nahrung und Schlüssel pauschal je 1 Platz (wie früher), im Gewichtsmodus mit ihrem Gewicht.
+- 🟡 **Was zu viel ist, rechnet der Server beim Lesen:** `isTemporary` im Hauptinventar = passt nicht in seinen Beutel, über dessen eigene Grenze oder über die gemeinsame Grenze (Plätze bzw. Tragegewicht inkl. Rucksack). Gespeichert wird es nicht mehr. Im Gewichtsmodus zählt, was noch passt (ein schweres Item macht leichtere dahinter nicht mehr temporär).
+- 🟡 **Einsortieren:** Items ohne gültigen Beutel (Altdaten, gelöschter/geänderter Beutel) sortiert der Server beim ersten Lesen ein: passendster Beutel mit Platz, sonst der für alles, sonst zu viel. Neue Items (anlegen, herstellen, teilen, senden, Munition zurück, Rucksack ablegen) ebenso; `bagId` beim Anlegen = Wunsch-Beutel.
+- 🟡 **Senden an einen Spieler** antwortet nicht mehr mit 403, wenn sein Inventar voll ist; das Item ist dann zu viel. Gruppeninventare behalten die 403.
+- 🟢 **Verschieben:** `POST …/move` nimmt im Hauptinventar `bagId` (Standard: bisheriger Beutel); `slot` darf fehlen (erster freier Platz). 400 `This bag does not take this item.`, `Unknown bag.`, `This slot is outside the bag.`; Tausch nur, wenn beide in den anderen Beutel passen. Antwort enthält `bagId`.
+- 🟢 **`GET …/capacity`** liefert `bags` (je Beutel Regel, `ownName`, `used`, `counted`, `free` (null = unbegrenzt), `extent`). `usedSlots` = angerechnete Plätze, im Gewichtsmodus `weight.total` = angerechnetes Gewicht.
+- 🟢 **`PUT /inventory/players/:username/bags/:bagId`** `{ name }` = eigener Name des Beutels (Spieler selbst oder DM, `null` = Name aus den Einstellungen; 404 bei unbekanntem Beutel). Gespeichert in `Users.bagNames`.
+- ⚙️ **Grimoire-Migration 041** (`InventoryItems.bagId`, `Users.bagNames`) → vorher Grimoire-DB sichern.
+
 ## 3.59.0 – 2026-12-21 (Frontend 1.90.2)
 
 - 🟡 **Bewegung zurücksetzen stellt die Figur zurück:** `PATCH /combat/participants/:id/turn` mit `resetMovement: true` setzt den Weg auf 0 und die Figur an die Stelle, an der ihr gezählter Weg in diesem Zug begann (Wunsch des Users). Spähen endet, eine eingefrorene/abgeschaltete Sicht gilt wieder normal, die Sicht wird neu gerechnet; Signal `mapMarkers` (bei verborgenen Karten/„nur DM“ nur an den DM). Keine Frontend-Änderung nötig.

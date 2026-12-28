@@ -5,6 +5,24 @@
   Keep the same versions as de.md.
 -->
 
+## 1.93.0 – 2026-12-28
+
+### New
+- **Recipe exceptions for several players (DM):** Under "Grimoire & Players", "Set recipe exceptions" guides you in three steps: choose players, tick entries in a searchable, filterable table, choose the access level. The exception takes precedence over the category and stays when you change the category later. The old exception list per player is gone.
+- **Current date in the settings (DM):** Under "Calendar" you set the day, month and year of the campaign directly instead of stepping through days in the tracker.
+
+## 1.91.1 – 2026-12-27
+
+### New
+- **Monster images:** Monsters from the D&D monster package now come with a picture when you import them into your collection (almost all). Monsters you imported earlier keep what they have.
+- **Bags in the inventory:** Your inventory now consists of bags, for example General, Food and Keys. Each bag only takes what fits; your own items fit everywhere. Drag items between the bags.
+- **Your own names:** Use the pencil to name your bags.
+- **Set up bags (DM):** In the settings under "Inventory" you create bags for everyone: what goes in (everything, food, keys or certain categories), an own limit, and whether the bag counts towards the shared limit, counts as a flat amount or not at all. Under "Grimoire & Players" you change this for single players or give them their own bags.
+
+### Improved
+- **What is too much** stays in its place in the bag, marked red, instead of moving to a separate row.
+- The collective fields for food and the key ring are gone; food and keys lie in their bags.
+
 ## 1.90.4 – 2026-12-21
 
 ### New

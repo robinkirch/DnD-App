@@ -22,8 +22,10 @@ import {
   ContextMenuSubTrigger
 } from "./ui/context-menu";
 import { InventoryItem, Recipe, Grimoire, User, Rarity } from '@/lib/types';
-import { Archive, BowArrow, CircleHelp, Plus, Tag, User as UserIcon } from 'lucide-react';
-import { MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex } from '@tavern/shared';
+import { Archive, BowArrow, Check, CircleHelp, Pencil, Plus, Tag, User as UserIcon, X } from 'lucide-react';
+import { MAX_BAG_SLOTS, MAX_BAG_NAME, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, bagAccepts } from '@tavern/shared';
+import type { BagInfo } from './inventory/inventory-utils';
+import { bagItemOf, isOnAmmoSlot } from './inventory/inventory-utils';
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { CardSelection } from './recipe-card';
 import {
@@ -119,10 +121,10 @@ function NonDraggableItem({ item, recipe, rarities, showFoodInfo }: { item: Inve
 interface InventoryGridProps {
   capacity: number;
   items: InventoryItem[];
-  /** `null`: Platz wählt das Backend (Essens- und Schlüsselbeutel). */
-  onAddClick: (slot: number | null) => void;
+  /** `null`: Platz wählt das Backend. `bagId`: Beutel im Hauptinventar eines Spielers. */
+  onAddClick: (slot: number | null, bagId?: string) => void;
   onSplitClick: (item: InventoryItem, inventoryName: string) => void;
-  onMoveItem: (item: InventoryItem, newSlot: number, inventoryName: string) => void;
+  onMoveItem: (item: InventoryItem, newSlot: number, inventoryName: string, bagId?: string) => void;
   onSendToPlayer: (item: InventoryItem, targetPlayerName: string) => void;
   onSendToInventory: (item: InventoryItem, targetInvName: string | null) => void;
   onDeleteItem: (item: InventoryItem) => void;
@@ -136,6 +138,17 @@ interface InventoryGridProps {
   hasDraggableItems: boolean
   /** Munitionsplätze („Köcher“) unter dem Raster – im selben Drag-&-Drop-Bereich. Nur Spieler-Hauptinventare. */
   ammo?: GridAmmo;
+  /** Hauptinventar eines Spielers: ein Abschnitt je Beutel statt eines Rasters. */
+  bags?: GridBags;
+}
+
+export interface GridBags {
+  list: { info: BagInfo; title: string }[];
+  /** Gewicht statt Plätze (Grenzen in `unit`). */
+  weight: boolean;
+  unit?: string;
+  /** Eigenen Namen setzen (`null` = Name aus den Einstellungen); fehlt = nicht umbenennbar. */
+  onRename?: (bagId: string, name: string | null) => void;
 }
 
 export interface GridAmmo {
@@ -153,7 +166,7 @@ export interface GridAmmo {
 
 
 // --- Grid Komponente ---
-export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitClick, onMoveItem, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, otherInventories, campaignPlayers, grimoire, hasDraggableItems, currentInventory = "default", inventoryType = "normal", ammo}: InventoryGridProps) {
+export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitClick, onMoveItem, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, otherInventories, campaignPlayers, grimoire, hasDraggableItems, currentInventory = "default", inventoryType = "normal", ammo, bags}: InventoryGridProps) {
   const { t } = useI18n();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(null);
   const [activeDetailItem, setActiveDetailItem] = useState<InventoryItem | null>(null);
@@ -211,6 +224,13 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
 
     const item = active.data.current as InventoryItem;
     const overId = over.id.toString();
+
+    if (overId.startsWith('bag:')) {
+      const [, bagId, slotText] = overId.split(':');
+      const slot = parseInt(slotText, 10);
+      if (!isNaN(slot) && !(item.bagId === bagId && Number(item.slotNumber) === slot)) onMoveItem(item, slot, currentInventory, bagId);
+      return;
+    }
 
     if (overId.startsWith('ammo-')) {
       const index = parseInt(overId.replace('ammo-', ''), 10);
@@ -287,6 +307,12 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
             ))}
           </div>
 
+          {bags ? (
+            <BagSections bags={bags} items={items} grimoire={grimoire} activeItem={activeItem}
+              cell={{ campaignPlayers, otherInventories, onSendToPlayer, onSendToInventory, onDeleteItem, onSplitClick, onChangeAmount, onEditItem,
+                onModalOpen: setIsItemModalOpen, onDetailItem: setActiveDetailItem, currentInventory, rarities: grimoire.rarities, ammo, hasDraggableItems }}
+              onAddClick={onAddClick} />
+          ) : (
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
             {Array.from({ length: displaySize }).map((_, i) => (
               <GridCell
@@ -334,8 +360,9 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
                 hasDraggableItems={hasDraggableItems}  />
             }
           </div>
+          )}
         </div>
-        <div className="space-y-4">
+        {!bags && <div className="space-y-4">
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
             {items.filter((it: any) => it.isTemporary === 1 || it.isTemporary === true || it.slotNumber >= gridLimit).map((item: any) => (
               <GridCell
@@ -362,7 +389,7 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
             ))
           }
           </div>
-        </div>
+        </div>}
 
         {ammo && ammo.slots > 0 && (
           <AmmoBar
@@ -372,8 +399,9 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
             onDetail={item => { setActiveDetailItem(item); setIsItemModalOpen(true); }}
             onChangeAmount={onChangeAmount}
             onDeleteItem={onDeleteItem}
-            freeSlot={firstFreeSlot}
-            onBackToInventory={(item, slot) => onMoveItem(item, slot, currentInventory)}
+            freeSlot={bags ? () => 0 : firstFreeSlot}
+            // Beutel: Platz wählt das Backend (passender Beutel, erster freier Platz)
+            onBackToInventory={(item, slot) => onMoveItem(item, bags ? -1 : slot, currentInventory)}
           />
         )}
 
@@ -413,14 +441,19 @@ interface InventoryGridCellProps {
   showFoodInfo?: boolean;
   hasDraggableItems: boolean;
   ammo?: GridAmmo;
+  /** Beutel: eigene Drop-ID (`bag:<id>:<platz>`), gesperrt (nimmt das gezogene Item nicht), zu viel („zu viel“/„zu schwer“). */
+  dropId?: string;
+  dropDisabled?: boolean;
+  overLabel?: string;
 }
 
-function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSendToInventory, onDeleteItem, onEditItem, campaignPlayers, otherInventories, onModalOpen, onDetailItem, onChangeAmount, currentInventory, recipe, rarities, hasDraggableItems, isTemporary = false, showFoodInfo=  false, ammo }: InventoryGridCellProps) {
+function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSendToInventory, onDeleteItem, onEditItem, campaignPlayers, otherInventories, onModalOpen, onDetailItem, onChangeAmount, currentInventory, recipe, rarities, hasDraggableItems, isTemporary = false, showFoodInfo=  false, ammo, dropId, dropDisabled = false, overLabel }: InventoryGridCellProps) {
   const { t } = useI18n();
   const { setNodeRef, isOver } = useDroppable({
-    id: index.toString(),
-    disabled: isTemporary
+    id: dropId ?? index.toString(),
+    disabled: isTemporary || dropDisabled
   });
+  const over = overLabel ?? ((item as any)?.isOverweight ? t('too heavy') : undefined);
   // Eigenes Kontextmenü nur für echte Items (virtuelle Sammel-Blöcke haben negative IDs)
   const menuDisabled = !item || Number(item.id) < -100;
 
@@ -435,8 +468,8 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
             ${item ? 'border-input bg-card' : onAddClick != null ? 'border-input border-dashed cursor-pointer hover:border-primary/50 hover:bg-primary/5' : 'border-input border-dashed hover:border-primary/50 hover:bg-primary/5'}
             ${isOver && !isTemporary ? 'bg-primary/20 border-primary' : ''}
             ${isTemporary ? 'border-input bg-muted/60' : ''}
-            ${(item as any)?.isOverweight ? 'border-red-500/70 border-dashed' : ''}`}
-            data-overweight={(item as any)?.isOverweight ? 'true' : undefined}
+            ${over ? 'border-red-500/70 border-dashed' : ''}`}
+            data-overweight={over ? 'true' : undefined}
             onClick={() => (!item && !isTemporary && onAddClick) && onAddClick(index)}>
 
             {item ? (
@@ -448,9 +481,9 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
               </div> ) :
               (!isTemporary && onAddClick != null && <Plus size={16} className="text-muted-foreground" />)}
 
-                {(item as any)?.isOverweight && (
-                  <span className="absolute bottom-0 inset-x-0 z-[60] bg-red-700/85 text-xs leading-tight text-white text-center pointer-events-none" title={t('Too heavy: beyond the carrying capacity, counts as temporary')}>
-                    {t('too heavy')}
+                {over && (
+                  <span className="absolute bottom-0 inset-x-0 z-[60] bg-red-700/85 text-xs leading-tight text-white text-center pointer-events-none" title={t('Too much: beyond the limit, counts as temporary')}>
+                    {over}
                   </span>
                 )}
                 {isTemporary && (
@@ -525,6 +558,99 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
         )}
       </ContextMenu>
     </>
+  );
+}
+
+// --- Beutel (Hauptinventar eines Spielers) ---
+
+type CellProps = Omit<InventoryGridCellProps, 'index' | 'item' | 'onAddClick' | 'recipe' | 'dropId' | 'dropDisabled' | 'overLabel' | 'isTemporary' | 'showFoodInfo'>;
+
+/** Angezeigte Plätze eines Beutels: eigene Größe (Plätze), sonst so viele wie belegt + frei (höchstens `MAX_BAG_SLOTS`). */
+function bagCells(info: BagInfo, weight: boolean, extent: number): number {
+  const base = !weight && info.size !== null ? info.size
+    : !weight && info.free !== null ? info.used + info.free
+    : extent + 1;
+  return Math.min(MAX_BAG_SLOTS, Math.max(base, extent, 1));
+}
+
+/** Grenze eines Beutels als Text: „3 / 5“, „unbegrenzt“, „pauschal 1“. */
+function useBagLimit() {
+  const { t } = useI18n();
+  return (info: BagInfo, weight: boolean, unit?: string) => {
+    const fmt = (n: number) => (weight ? `${n.toLocaleString()} ${unit ?? ''}`.trim() : n.toLocaleString());
+    const own = info.size !== null ? `${weight ? info.used.toLocaleString() : info.used} / ${fmt(info.size)}` : null;
+    if (info.count === 'flat') return [own, t('counts as {{n}}', { n: fmt(info.flat) })].filter(Boolean).join(' · ');
+    if (info.count === 'no') return own ?? t('unlimited');
+    return own ?? (weight ? fmt(info.used) : t('{{n}} used', { n: info.used }));
+  };
+}
+
+function BagSections({ bags, items, grimoire, activeItem, cell, onAddClick }: {
+  bags: GridBags;
+  items: InventoryItem[];
+  grimoire: Grimoire;
+  activeItem: InventoryItem | null;
+  cell: CellProps;
+  onAddClick: (slot: number | null, bagId?: string) => void;
+}) {
+  const { t } = useI18n();
+  const limit = useBagLimit();
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const recipeOf = (item: InventoryItem | null | undefined) => (item ? grimoire.recipes.find(r => r.id === item.recipeId) : undefined);
+  const firstId = bags.list[0]?.info.id;
+  const placed = items.filter(it => !isOnAmmoSlot(it) && !it.isCurrentBackpack && Number(it.slotNumber) >= 0);
+  const activeInfo = activeItem ? bagItemOf(activeItem, recipeOf(activeItem)) : null;
+  const overText = bags.weight ? t('too heavy') : t('too much');
+
+  return (
+    <div className="space-y-4" data-testid="inventory-bags">
+      {bags.list.map(({ info, title }) => {
+        const own = placed.filter(it => (it.bagId && bags.list.some(b => b.info.id === it.bagId) ? it.bagId : firstId) === info.id);
+        const extent = own.reduce((max, it) => Math.max(max, Number(it.slotNumber) + 1), 0);
+        const cells = bagCells(info, bags.weight, extent);
+        const takes = !activeInfo || bagAccepts(info, activeInfo);
+        const name = info.ownName || title;
+        return (
+          <section key={info.id} data-testid={`inventory-bag-${info.id}`}
+            className={`rounded-lg border border-input/60 p-2 transition-opacity ${takes ? '' : 'opacity-40'}`}>
+            <header className="flex flex-wrap items-center gap-2 mb-2 text-xs">
+              {editing?.id === info.id ? (
+                <form className="flex items-center gap-1" onSubmit={e => { e.preventDefault(); bags.onRename?.(info.id, editing.name.trim() || null); setEditing(null); }}>
+                  <input autoFocus maxLength={MAX_BAG_NAME} value={editing.name} placeholder={title} data-testid="bag-name-input"
+                    onChange={e => setEditing({ id: info.id, name: e.target.value })}
+                    onKeyDown={e => { if (e.key === 'Escape') setEditing(null); }}
+                    className="h-7 rounded border border-input bg-background px-2 text-xs" />
+                  <button type="submit" className="p-1 hover:text-primary" aria-label={t('Save')}><Check size={14} /></button>
+                  <button type="button" className="p-1 hover:text-primary" aria-label={t('Cancel')} onClick={() => setEditing(null)}><X size={14} /></button>
+                </form>
+              ) : (
+                <>
+                  <h4 className="font-bold uppercase tracking-wider" title={info.ownName ? title : undefined}>{name}</h4>
+                  {bags.onRename && (
+                    <button type="button" className="p-0.5 opacity-60 hover:opacity-100" data-testid={`bag-rename-${info.id}`}
+                      title={t('Rename bag')} aria-label={t('Rename bag')} onClick={() => setEditing({ id: info.id, name: info.ownName ?? '' })}>
+                      <Pencil size={12} />
+                    </button>
+                  )}
+                </>
+              )}
+              <span className="ml-auto font-mono opacity-80" data-testid={`bag-limit-${info.id}`}>{limit(info, bags.weight, bags.unit)}</span>
+            </header>
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+              {Array.from({ length: cells }).map((_, slot) => {
+                const item = own.find(it => Number(it.slotNumber) === slot) ?? null;
+                return (
+                  <GridCell key={slot} index={slot} item={item} recipe={recipeOf(item)} {...cell}
+                    dropId={`bag:${info.id}:${slot}`} dropDisabled={!takes}
+                    overLabel={item?.isTemporary ? overText : undefined}
+                    onAddClick={s => onAddClick(s, info.id)} />
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

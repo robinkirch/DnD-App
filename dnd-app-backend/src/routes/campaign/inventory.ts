@@ -1,8 +1,8 @@
 import type { Request } from 'express';
 import type { PoolConnection } from 'mysql2/promise';
-import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, ingredientTotal, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
+import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, bagAccepts, freeBagSlot, MAX_BAG_SLOTS, pickBag, ingredientTotal, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
 import {
-    ammoMoveSchema, backpackSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
+    ammoMoveSchema, backpackSchema, bagNameSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
     splitItemSchema, updateInventoryItemSchema, type FormerPlayer, type InventoryTarget, type z,
 } from '@tavern/shared/schemas';
 import { getUserByName } from '../../util';
@@ -14,9 +14,9 @@ import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { campaignMemberNames } from '../../services/campaignMembers';
 import { loadPlayerPermissions } from '../../services/permissions';
 import {
-    ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, backpackBonus, changeBackpack, containerWhere, findSlot, firstFreeSlot,
-    bagItems, bagKindOf, countUsedSlots, formatMoney, getCapacity, getOccupiedSlots, getWeightStatus, INVENTORY_SELECT, normalizeBags, isFreeInventory, loadInventorySettings, loadItem,
-    normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings,
+    ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, bagStates, changeBackpack, containerWhere, ensureBags, findSlot, firstFreeSlot,
+    bagItemInfo, formatMoney, getCapacity, getOccupiedSlots, INVENTORY_SELECT, isFreeInventory, loadInventorySettings, loadItem, loadPlayerBags, placeItemInBag,
+    normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings, type PlayerBags,
 } from '../../services/inventory';
 import { documentedRouter } from '../../http/documentedRouter';
 import { templateAmmoDefault } from '../../services/templates';
@@ -34,17 +34,35 @@ const r = documentedRouter('/campaigns/:campaignId', { tags: ['Inventory'] });
 const recipeImageUrls = (req: Request, _ctx: CampaignContext) => imageUrlFactory(baseUrlOf(req));
 
 /**
+ * Beutel des Hauptinventars eines Spielers; sortiert vorher Items ohne gültigen Platz ein (nur dann mit Transaktion).
+ */
+async function playerBagsOf(ctx: CampaignContext, userId: string, settings?: InventorySettings): Promise<PlayerBags> {
+    const pb = await loadPlayerBags(ctx.pool, ctx.campaignId, userId, settings);
+    const seen = new Set<string>();
+    const clean = pb.items.every(item => {
+        const bag = pb.bags.find(b => b.id === item.bagId);
+        const key = `${item.bagId}:${item.slot}`;
+        const ok = !!bag && !seen.has(key) && bagAccepts(bag, item) && (pb.weight || bag.size === null || item.slot < bag.size);
+        seen.add(key);
+        return ok;
+    });
+    if (clean) return pb;
+    return withTransaction(ctx.pool, connection => ensureBags(connection, ctx.campaignId, userId, settings));
+}
+
+/**
  * Items eines Containers inkl. Rezeptdaten (ohne Geld-Item).
- * Gewichtsmodus (Spielerinventar): `isTemporary` = Item liegt über dem Tragegewicht (wird beim Lesen berechnet, nicht gespeichert).
+ * Hauptinventar eines Spielers: `isTemporary` = zu viel (passt nicht in den Beutel, über dessen Größe oder über die
+ * Gesamtgrenze an Plätzen bzw. Gewicht); wird beim Lesen berechnet, nicht gespeichert.
  */
 async function listItems(req: Request, ctx: CampaignContext, container: Container) {
+    const pb = container.kind === 'player' ? await playerBagsOf(ctx, container.userId) : null;
     const where = containerWhere(container, 'i');
     const [rows]: any = await ctx.pool.execute(`${INVENTORY_SELECT} WHERE i.campaignId = ? AND ${where.sql}`, [ctx.campaignId, ...where.params]);
     const toUrl = recipeImageUrls(req, ctx);
     const items = rows.filter((item: any) => !isMoneyItemId(item.id)).map((item: any) => transformItem(item, toUrl));
-    if (container.kind !== 'player') return items;
-    const weight = await getWeightStatus(ctx.pool, ctx.campaignId, container.userId);
-    return weight ? items.map((item: any) => ({ ...item, isTemporary: weight.overweight.has(item.id) })) : items;
+    if (!pb) return items;
+    return items.map((item: any) => ({ ...item, isTemporary: pb.layout.over.has(String(item.id)) }));
 }
 
 /** Grimoire-User zu einem Username dieser Kampagne (eigener User ohne Abfrage). */
@@ -134,20 +152,41 @@ r.get('/inventory/players/:username/capacity', {
     assertSelfOrDm(ctx, username);
 
     const user = await userOf(ctx.pool, ctx, username);
-    const container = playerContainer(user.id);
     const settings = await loadInventorySettings(ctx.pool, ctx.campaignId);
-    const capacity = await getCapacity(ctx.pool, ctx.campaignId, container, settings);
-    const weight = await getWeightStatus(ctx.pool, ctx.campaignId, user.id, settings);
-    const backpack = await backpackBonus(ctx.pool, ctx.campaignId, user.id);
+    const pb = await playerBagsOf(ctx, user.id, settings);
     res.json({
-        capacity: Number.isFinite(capacity) ? capacity : null,
+        capacity: pb.weight ? null : pb.total,
         freeMode: isFreeInventory(settings),
-        usedSlots: countUsedSlots(await getOccupiedSlots(ctx.pool, ctx.campaignId, container)),
-        backpackSlots: backpack.slots,
-        backpackWeight: backpack.weight,
-        mode: weight ? 'weight' : 'slots',
-        ...(weight ? { weight: { total: weight.total, limit: weight.limit, unit: weight.unit, overweight: weight.overweight.size } } : {}),
+        usedSlots: pb.weight ? pb.items.length : pb.layout.used,
+        backpackSlots: pb.backpack.slots,
+        backpackWeight: pb.backpack.weight,
+        mode: pb.weight ? 'weight' : 'slots',
+        ...(pb.weight ? { weight: { total: pb.layout.used, limit: pb.total, unit: pb.unit, overweight: pb.layout.over.size } } : {}),
+        bags: bagStates(pb),
     });
+});
+
+r.put('/inventory/players/:username/bags/:bagId', {
+    live: 'inventory',
+    summary: 'Eigenen Namen eines Beutels setzen',
+    description: 'Nur der Spieler selbst oder der DM. `name: null` oder leer = Name aus den Einstellungen.',
+    body: bagNameSchema,
+    response: { status: 204 },
+    errors: [403],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { username, bagId } = req.params as { username: string; bagId: string };
+    assertSelfOrDm(ctx, username);
+    const { name } = req.body as z.output<typeof bagNameSchema>;
+    await withTransaction(ctx.pool, async connection => {
+        const user = await userOf(connection, ctx, username);
+        const pb = await loadPlayerBags(connection, ctx.campaignId, user.id);
+        if (!pb.bags.some(bag => bag.id === bagId)) throw notFound('Bag not found.');
+        const names = Object.fromEntries(Object.entries(pb.names).filter(([id]) => id !== bagId && pb.bags.some(bag => bag.id === id)));
+        if (name) names[bagId] = name;
+        await connection.execute('UPDATE Users SET bagNames = ? WHERE id = ?', [Object.keys(names).length > 0 ? JSON.stringify(names) : null, user.id]);
+    });
+    res.status(204).end();
 });
 
 // ============================================================================= Geld
@@ -413,8 +452,8 @@ r.patch('/inventory/items/:itemId/quantity', {
     res.json({ itemId });
 });
 
-/** Verschieben in einen anderen Container: stapeln oder nächster freier Slot. */
-async function transfer(connection: PoolConnection, ctx: CampaignContext, item: InventoryItemRow, container: Container, ownerUserId: string, label: string, settings: InventorySettings) {
+/** Verschieben in einen anderen Container: stapeln, sonst Gruppe: nächster freier Slot (403 wenn voll), Spieler: passender Beutel. */
+async function transfer(connection: PoolConnection, ctx: CampaignContext, item: InventoryItemRow, container: Container, ownerUserId: string, label: string, settings: InventorySettings, wish: { bagId?: string | null; slot?: number | null } = {}) {
     if (item.isCurrentBackpack) throw badRequest('Unequip the backpack before moving it.');
     const where = containerWhere(container);
     const match = item.recipeId
@@ -434,16 +473,20 @@ async function transfer(connection: PoolConnection, ctx: CampaignContext, item: 
         return { result: 'stacked' as const };
     }
 
+    if (container.kind === 'player') {
+        // Hauptinventar: in den passenden Beutel (Wunsch-Beutel/-Platz, wenn er passt); ist alles voll, ist es zu viel
+        await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = NULL, slotNumber = ?, bagId = NULL, isTemporary = 0, equipSlot = NULL WHERE id = ?',
+            [ownerUserId, MAX_BAG_SLOTS, item.id]);
+        const place = await placeItemInBag(connection, ctx.campaignId, ownerUserId, item.id, wish, settings);
+        await log();
+        return { result: 'transferred' as const, slot: place.slot, bagId: place.bagId };
+    }
     const capacity = await getCapacity(connection, ctx.campaignId, container, settings);
-    // Essen/Schlüssel in einen vorhandenen Beutel brauchen keinen freien Slot
-    const kind = container.kind === 'player' ? await bagKindOf(connection, item.id) : null;
-    const bag = kind && container.kind === 'player' ? await bagItems(connection, ctx.campaignId, container.userId, kind) : [];
-    const slot = bag.length > 0 ? bag[0].slotNumber : firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), capacity);
+    const slot = firstFreeSlot(await getOccupiedSlots(connection, ctx.campaignId, container), capacity);
     if (slot === undefined) throw new HttpError(403, 'Target inventory full.');
-    await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = ?, slotNumber = ?, isTemporary = 0, equipSlot = NULL WHERE id = ?',
-        [ownerUserId, container.kind === 'group' ? container.name : null, slot, item.id]);
+    await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = ?, slotNumber = ?, bagId = NULL, isTemporary = 0, equipSlot = NULL WHERE id = ?',
+        [ownerUserId, container.name, slot, item.id]);
     await log();
-    if (container.kind === 'player') await normalizeBags(connection, ctx.campaignId, ownerUserId);
     return { result: 'transferred' as const, slot };
 }
 
@@ -452,8 +495,9 @@ r.post('/inventory/items/:itemId/move', {
     summary: 'Item verschieben',
     description: [
         '`target`: `{ kind: "player", username }` (Hauptinventar, auch das eigene) oder `{ kind: "group", name }`.',
-        'Gleicher Container: `slot` ist Pflicht – leerer Slot = verschieben, gleiches Item = stapeln, sonst tauschen.',
-        'Anderer Container: stapeln, sonst nächster freier Slot (403 wenn voll).',
+        'Gleicher Container: `slot` ist Pflicht (außer im Hauptinventar: ohne `slot` erster freier Platz im Beutel) – leerer Slot = verschieben, gleiches Item = stapeln, sonst tauschen.',
+        'Hauptinventar eines Spielers: `bagId` = Beutel (Standard: der bisherige), `slot` = Platz im Beutel; 400, wenn der Beutel das Item nicht nimmt.',
+        'Anderer Container: stapeln, sonst Gruppeninventar: nächster freier Slot (403 wenn voll), Hauptinventar: passender Beutel (ist alles voll, ist das Item zu viel).',
     ].join(' '),
     body: moveItemSchema,
     response: { schema: schemas.MoveResult },
@@ -461,7 +505,7 @@ r.post('/inventory/items/:itemId/move', {
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const { itemId } = req.params as { itemId: string };
-    const { target, slot } = req.body as z.output<typeof moveItemSchema>;
+    const { target, slot, bagId } = req.body as z.output<typeof moveItemSchema>;
 
     const result = await withTransaction(ctx.pool, async connection => {
         const item = await loadItem(connection, ctx.campaignId, itemId, true);
@@ -470,53 +514,82 @@ r.post('/inventory/items/:itemId/move', {
         const resolved = await resolveTarget(connection, ctx, target, settings, item.userId);
 
         if (!sameContainer(item, resolved.container)) {
-            return transfer(connection, ctx, item, resolved.container, resolved.ownerUserId, resolved.label, settings);
+            return transfer(connection, ctx, item, resolved.container, resolved.ownerUserId, resolved.label, settings, { bagId, slot });
         }
 
+        if (resolved.container.kind === 'player') return moveInBags(connection, ctx, item, resolved.ownerUserId, settings, bagId ?? null, slot ?? null);
         if (slot === null || slot === undefined) throw badRequest('slot is required when moving within the same inventory.');
+
         const where = containerWhere(resolved.container);
-        // Alle Items auf dem Ziel-Slot (ein Beutel kann mehrere enthalten)
         const [targetRows]: any = await connection.execute(
             `SELECT * FROM InventoryItems WHERE campaignId = ? AND ${where.sql} AND slotNumber = ? AND isCurrentBackpack = 0`,
             [ctx.campaignId, ...where.params, slot],
         );
         if (targetRows.some((row: InventoryItemRow) => row.id === item.id)) return { result: 'unchanged' as const };
-
-        // Essen/Schlüssel im Hauptinventar: der ganze Beutel wandert mit
-        const kind = resolved.container.kind === 'player' ? await bagKindOf(connection, item.id) : null;
-        const movingIds = kind && resolved.container.kind === 'player'
-            ? (await bagItems(connection, ctx.campaignId, resolved.container.userId, kind)).map(i => i.id)
-            : [item.id];
-        const setSlot = (ids: string[], value: number) => connection.execute(
-            `UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id IN (${ids.map(() => '?').join(',')})`, [value, ...ids]);
-
         if (targetRows.length === 0) {
-            await setSlot(movingIds, slot);
+            await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, item.id]);
             return { result: 'moved' as const, slot };
         }
-
         const other = targetRows[0];
-        if (movingIds.length === 1 && targetRows.length === 1) {
-            const sameRecipe = !!item.recipeId && other.recipeId === item.recipeId;
-            const sameCustom = !!item.isCustom && !!other.isCustom && other.name === item.name && other.value === item.value;
-            if (sameRecipe || sameCustom) {
-                await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);
-                await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [item.quantity, other.id]);
-                return { result: 'merged' as const };
-            }
+        if (sameKind(item, other)) {
+            await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);
+            await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [item.quantity, other.id]);
+            return { result: 'merged' as const };
         }
         if (item.isTemporary) throw new HttpError(403, 'Temporary items cannot swap.');
-        // Tausch mit einem Munitionsplatz: das andere Item landet im Köcher – nur Munition erlaubt
-        if (ammoSlotIndex(item.slotNumber) !== null) {
-            if (targetRows.length !== 1) throw badRequest('Only ammunition fits here.');
-            await assertAmmoItem(connection, targetRows[0], settings);
-        }
-        await setSlot(targetRows.map((row: InventoryItemRow) => row.id), item.slotNumber);
-        await setSlot(movingIds, slot);
+        await connection.execute('UPDATE InventoryItems SET slotNumber = ? WHERE id = ?', [item.slotNumber, other.id]);
+        await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slot, item.id]);
         return { result: 'swapped' as const, slot };
     });
     res.json(result);
 });
+
+/** Gleiches Grimoire-Item bzw. gleiches freies Item (stapelbar). */
+const sameKind = (a: Pick<InventoryItemRow, 'recipeId' | 'isCustom' | 'name' | 'value'>, b: Pick<InventoryItemRow, 'recipeId' | 'isCustom' | 'name' | 'value'>) =>
+    (!!a.recipeId && b.recipeId === a.recipeId) || (!!a.isCustom && !!b.isCustom && b.name === a.name && b.value === a.value);
+
+/**
+ * Verschieben im Hauptinventar eines Spielers: in Beutel `bagId` (Standard: der eigene) auf Platz `slot`.
+ * Leer = verschieben, gleiches Item = stapeln, sonst tauschen (beide müssen in den jeweils anderen Beutel passen).
+ * Kommt das Item von einem Munitionsplatz, darf das getauschte Item nur Munition sein.
+ */
+async function moveInBags(connection: PoolConnection, ctx: CampaignContext, item: InventoryItemRow, userId: string, settings: InventorySettings, wishedBag: string | null, wishedSlot: number | null) {
+    const pb = await ensureBags(connection, ctx.campaignId, userId, settings);
+    const self = pb.items.find(i => i.id === item.id);
+    const info = self ?? await bagItemInfo(connection, ctx.campaignId, item.id);
+    // Ohne Beutel (z. B. vom Munitionsplatz): der passendste
+    const bag = wishedBag ? pb.bags.find(b => b.id === wishedBag)
+        : pb.bags.find(b => b.id === self?.bagId) ?? pickBag(pb.bags, pb.layout, info, pb.weight);
+    if (!bag) throw badRequest('Unknown bag.');
+    if (!bagAccepts(bag, info)) throw badRequest('This bag does not take this item.');
+    // Ohne Platz (z. B. zurück vom Munitionsplatz): erster freier Platz im Beutel
+    const slot = wishedSlot ?? freeBagSlot(bag, pb.items.filter(i => i.id !== item.id && i.bagId === bag.id).map(i => i.slot), pb.weight);
+    if (slot >= MAX_BAG_SLOTS || (!pb.weight && bag.size !== null && slot >= bag.size)) throw badRequest('This slot is outside the bag.');
+    if (self && self.bagId === bag.id && self.slot === slot) return { result: 'unchanged' as const };
+
+    const other = pb.items.find(i => i.id !== item.id && i.bagId === bag.id && i.slot === slot);
+    if (!other) {
+        await connection.execute('UPDATE InventoryItems SET bagId = ?, slotNumber = ?, isTemporary = 0 WHERE id = ?', [bag.id, slot, item.id]);
+        return { result: 'moved' as const, slot, bagId: bag.id };
+    }
+    const otherRow = await loadItem(connection, ctx.campaignId, other.id, true);
+    if (sameKind(item, otherRow)) {
+        await connection.execute('DELETE FROM InventoryItems WHERE id = ?', [item.id]);
+        await connection.execute('UPDATE InventoryItems SET quantity = quantity + ? WHERE id = ?', [item.quantity, other.id]);
+        return { result: 'merged' as const };
+    }
+    if (ammoSlotIndex(item.slotNumber) !== null) {
+        // Tausch mit einem Munitionsplatz: das andere Item landet im Köcher – nur Munition erlaubt
+        await assertAmmoItem(connection, otherRow, settings);
+        await connection.execute('UPDATE InventoryItems SET bagId = NULL, slotNumber = ? WHERE id = ?', [item.slotNumber, other.id]);
+    } else {
+        const back = pb.bags.find(b => b.id === self?.bagId);
+        if (!self || !back || !bagAccepts(back, other)) throw badRequest('This bag does not take this item.');
+        await connection.execute('UPDATE InventoryItems SET bagId = ?, slotNumber = ? WHERE id = ?', [back.id, self.slot, other.id]);
+    }
+    await connection.execute('UPDATE InventoryItems SET bagId = ?, slotNumber = ?, isTemporary = 0 WHERE id = ?', [bag.id, slot, item.id]);
+    return { result: 'swapped' as const, slot, bagId: bag.id };
+}
 
 r.post('/inventory/items/:itemId/ammo', {
     live: 'inventory',
@@ -561,7 +634,7 @@ r.post('/inventory/items/:itemId/ammo', {
 
         if (target?.id === item.id) return { result: 'unchanged' as const };
         if (!target) {
-            await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = NULL, slotNumber = ?, isTemporary = 0 WHERE id = ?', [owner.id, slotNumber, item.id]);
+            await connection.execute('UPDATE InventoryItems SET userId = ?, inventoryName = NULL, slotNumber = ?, bagId = NULL, isTemporary = 0 WHERE id = ?', [owner.id, slotNumber, item.id]);
             await log();
             return { result: 'moved' as const, slot: slotNumber };
         }
@@ -572,9 +645,10 @@ r.post('/inventory/items/:itemId/ammo', {
             return { result: 'merged' as const };
         }
         // Tauschen nur innerhalb des Hauptinventars desselben Spielers (das verdrängte Item bekommt den alten Platz)
-        if (item.inventoryName !== null || item.userId !== owner.id || item.isTemporary) throw new HttpError(409, 'This ammunition slot is occupied.');
-        await connection.execute('UPDATE InventoryItems SET slotNumber = ? WHERE id = ?', [item.slotNumber, target.id]);
-        await connection.execute('UPDATE InventoryItems SET slotNumber = ?, isTemporary = 0 WHERE id = ?', [slotNumber, item.id]);
+        if (item.inventoryName !== null || item.userId !== owner.id) throw new HttpError(409, 'This ammunition slot is occupied.');
+        await connection.execute('UPDATE InventoryItems SET slotNumber = ?, bagId = ? WHERE id = ?', [item.slotNumber, item.bagId ?? null, target.id]);
+        await connection.execute('UPDATE InventoryItems SET slotNumber = ?, bagId = NULL, isTemporary = 0 WHERE id = ?', [slotNumber, item.id]);
+        // Passt die verdrängte Munition nicht in den Beutel, sortiert sie das nächste Lesen ein
         await log();
         return { result: 'swapped' as const, slot: slotNumber };
     });
@@ -603,7 +677,9 @@ r.post('/inventory/items/:itemId/split', {
             ? await resolveTarget(connection, ctx, target, settings, source.userId)
             : { container: containerOfItem(source), ownerUserId: source.userId };
 
-        const slot = await findSlot(connection, ctx.campaignId, resolved.container, settings);
+        const toPlayer = resolved.container.kind === 'player';
+        const sameBag = toPlayer && sameContainer(source, resolved.container) && source.slotNumber >= 0;
+        const slot = toPlayer ? { slot: null, isTemporary: false } : await findSlot(connection, ctx.campaignId, resolved.container, settings);
         const newItemId = await saveItem(connection, ctx.campaignId, resolved.ownerUserId, {
             recipeId: source.recipeId,
             name: source.name,
@@ -615,12 +691,14 @@ r.post('/inventory/items/:itemId/split', {
             isTemporary: slot.isTemporary,
             isLocked: Boolean(source.isLocked),
             metadata: source.customMetadata,
-        });
+            // Im selben Hauptinventar bleibt der neue Stapel im Beutel des alten (wenn dort Platz ist)
+            bagId: sameBag ? source.bagId ?? null : null,
+        }, settings);
         await connection.execute('UPDATE InventoryItems SET quantity = quantity - ? WHERE id = ?', [amount, source.id]);
-        // Im Hauptinventar kann der neue Stapel in den Beutel-Slot gewandert sein (saveItem → normalizeBags)
-        const [createdRows]: any = await connection.execute('SELECT slotNumber, isTemporary FROM InventoryItems WHERE id = ?', [newItemId]);
-        const created = createdRows[0];
-        return { newItemId, slot: Number(created?.slotNumber ?? slot.slot), isTemporary: Boolean(created?.isTemporary ?? slot.isTemporary) };
+        if (!toPlayer) return { newItemId, slot: slot.slot as number, isTemporary: slot.isTemporary };
+        const pb = await loadPlayerBags(connection, ctx.campaignId, resolved.ownerUserId, settings);
+        const created = pb.items.find(i => i.id === newItemId);
+        return { newItemId, slot: created?.slot ?? 0, isTemporary: pb.layout.over.has(newItemId) };
     });
     res.status(201).json(result);
 });
@@ -630,7 +708,7 @@ r.post('/inventory/items/:itemId/split', {
 r.put('/inventory/players/:username/backpack', {
     live: 'inventory',
     summary: 'Rucksack anlegen, wechseln oder ablegen',
-    description: 'Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Danach werden die Slots neu verteilt (Überhang wird temporär).',
+    description: 'Nur der Spieler selbst oder der DM. `itemId: null` legt den aktuellen Rucksack ab. Anlegen: 403, wenn der DM Rucksäcke abgeschaltet hat (`inventorySettings.backpack: false`). Ein abgelegter Rucksack kommt in einen Beutel; was danach zu viel ist, berechnet das Lesen.',
     body: backpackSchema,
     response: { status: 204 },
     errors: [403],

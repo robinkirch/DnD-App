@@ -98,20 +98,22 @@ describe('Munition: Hilfsfunktionen (@tavern/shared)', () => {
                 { id: 'b', userId: 'u1', slotNumber: -102, username: 'ranger' },
                 { id: 'c', userId: 'u2', slotNumber: -100, username: 'paladin' },
             ]],
-            [/SELECT slotNumber FROM InventoryItems/, [{ slotNumber: 0 }]],
+            [/SELECT i\.id, i\.bagId/, [{ id: 'x', bagId: 'general', slotNumber: 0, recipeId: null, quantity: 1 }]],
         ]);
         const moved = await releaseAmmoOverflow(db as any, 'c1', { type: 'free', ammo: { name: 'Köcher', categoryIds: ['pfeil'], slots: { ranger: 2 } } });
         expect(moved).toBe(2);
-        expect(db.callsMatching(/^UPDATE InventoryItems SET slotNumber/).map(c => c.params)).toEqual([[1, 0, 'b'], [1, 0, 'c']]);
+        // In den Beutel für alles auf den ersten freien Platz
+        expect(db.callsMatching(/^UPDATE InventoryItems SET bagId/).map(c => c.params)).toEqual([['general', 1, 'b'], ['general', 1, 'c']]);
     });
 
     it('releaseAmmoOverflow: volles Inventar → zurück als temporäres Item', async () => {
         const db = fakeDb([
             [/JOIN Users u/, [{ id: 'a', userId: 'u1', slotNumber: -100, username: 'ranger' }]],
-            [/SELECT slotNumber FROM InventoryItems/, [{ slotNumber: 0 }, { slotNumber: 1 }]],
+            [/SELECT i\.id, i\.bagId/, [{ id: 'x', bagId: 'general', slotNumber: 0, quantity: 1 }, { id: 'y', bagId: 'general', slotNumber: 1, quantity: 1 }]],
         ]);
         await releaseAmmoOverflow(db as any, 'c1', { type: 'limited', defaultSize: 2, ammo: { name: 'Köcher', categoryIds: ['pfeil'], slots: {} } });
-        expect(db.callsMatching(/^UPDATE InventoryItems SET slotNumber/)[0].params).toEqual([2, 1, 'a']);
+        // Hinter den letzten Platz; über der Gesamtgrenze → beim Lesen zu viel (temporär)
+        expect(db.callsMatching(/^UPDATE InventoryItems SET bagId/)[0].params).toEqual(['general', 2, 'a']);
     });
 });
 
@@ -136,7 +138,7 @@ describe('POST /inventory/items/:itemId/ammo', () => {
         setup({ placed: [{ id: 'x', recipeId: 'eispfeil', slotNumber: -100, quantity: 3 }] });
         const res = await post({ slot: 0 });
         expect(res.body).toEqual({ result: 'swapped', slot: -100 });
-        expect(updates().map(u => u.params)).toEqual([[3, 'x'], [-100, 'i1']]);
+        expect(updates().map(u => u.params)).toEqual([[3, null, 'x'], [-100, 'i1']]);
     });
 
     it('belegter Platz und Item aus einem Gruppeninventar → 409', async () => {
@@ -179,16 +181,18 @@ describe('POST /inventory/items/:itemId/move aus dem Köcher', () => {
     it('auf einen freien Slot: wieder normales Inventar', async () => {
         setup({ moving: { slotNumber: -100 } });
         const res = await move(4);
-        expect(res.body).toEqual({ result: 'moved', slot: 4 });
+        expect(res.body).toEqual({ result: 'moved', slot: 4, bagId: 'general' });
     });
 
     it('Tausch mit einem Nicht-Munitions-Item wird verhindert', async () => {
         setup({ moving: { slotNumber: -100 } });
         const rules = grimoire.execute.getMockImplementation()!;
         grimoire.execute.mockImplementation(async (sql: string, params: unknown[] = []) =>
-            /AND slotNumber = \? AND isCurrentBackpack = 0/.test(sql)
-                ? [[item({ id: 'seil1', recipeId: 'seil', name: 'Seil', slotNumber: 4, quantity: 1 })], []]
-                : rules(sql, params));
+            /SELECT i\.id, i\.bagId/.test(sql)
+                ? [[{ id: 'seil1', bagId: 'general', slotNumber: 4, recipeId: 'seil', quantity: 1 }], []]
+                : /SELECT \* FROM InventoryItems WHERE id = \?/.test(sql) && params[0] === 'seil1'
+                    ? [[item({ id: 'seil1', recipeId: 'seil', name: 'Seil', slotNumber: 4, quantity: 1, bagId: 'general' })], []]
+                    : rules(sql, params));
         const res = await move(4);
         expect(res.status).toBe(400);
         expect(updates()).toHaveLength(0);
@@ -228,5 +232,34 @@ describe('Inventargröße pro Spieler (inventorySettings.playerSizes)', () => {
         const saved = JSON.parse(String(db.callsMatching(/^UPDATE Campaigns SET inventorySettings/)[0].params[0]));
         expect(saved.playerSizes).toEqual({ other: 5, neu: 20 });
         expect(saved.ammo.slots).toEqual({ neu: 2 });
+    });
+});
+
+describe('POST /inventory/items/:itemId/move zwischen Beuteln', () => {
+    const move = (body: object) => request(app).post('/api/campaigns/c1/inventory/items/i1/move')
+        .set('Authorization', tokenFor('player')).send({ target: { kind: 'player', username: 'player' }, ...body });
+    const withBags = () => grimoire.on(/SELECT i\.id, i\.bagId/, [{ id: 'i1', bagId: 'general', slotNumber: 3, recipeId: 'feuerpfeil', quantity: 5, categoryIds: 'pfeil' }]);
+
+    it('Nahrungsbeutel nimmt keine Pfeile → 400, Beutel für alles schon', async () => {
+        withBags();
+        const res = await move({ bagId: 'food', slot: 0 });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toBe('This bag does not take this item.');
+        expect(updates()).toHaveLength(0);
+        expect((await move({ bagId: 'general', slot: 0 })).body).toEqual({ result: 'moved', slot: 0, bagId: 'general' });
+    });
+
+    it('unbekannter Beutel → 400', async () => {
+        withBags();
+        expect((await move({ bagId: 'gibtsnicht', slot: 0 })).status).toBe(400);
+    });
+
+    it('eigener Name eines Beutels: gespeichert je Spieler, fremder Spieler 403', async () => {
+        const rename = (bagId: string, name: string | null, user = 'player') => request(app).put(`/api/campaigns/c1/inventory/players/player/bags/${bagId}`)
+            .set('Authorization', tokenFor(user)).send({ name });
+        expect((await rename('food', 'Proviant')).status).toBe(204);
+        expect(grimoire.callsMatching(/UPDATE Users SET bagNames/)[0].params).toEqual(['{"food":"Proviant"}', 'u-player']);
+        expect((await rename('gibtsnicht', 'X')).status).toBe(404);
+        expect((await rename('food', 'X', 'other')).status).toBe(403);
     });
 });

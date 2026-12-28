@@ -17,6 +17,7 @@ import { useI18n } from '@/context/i18n-context';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { InlineUserPermissions } from '../InlineUserPermissions';
+import { RecipePermissionSection } from './recipe-permission-wizard';
 import { Label } from '../ui/label';
 import { Switch } from '../ui/switch';
 import { toast } from '@/hooks/use-toast';
@@ -25,6 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Image from 'next/image';
 import { useCampaignTemplate, useGrimoire } from '@/lib/queries';
+import { BagSettings } from './bag-settings';
 
 const regionWeatherConditionSchema = z.object({
     conditionId: z.string().min(1, 'Please select a condition'),
@@ -88,6 +90,9 @@ const formSchema = z.object({
     weightMode: z.boolean().default(false),
     weightDefault: carryWeightField,
     playerWeights: z.record(z.string(), carryWeightField).default({}),
+    // Beutel im Hauptinventar (null = Standard-Beutel), Abweichungen je Spieler; bereinigt der Server
+    bags: z.array(z.any()).nullable().default(null),
+    playerBags: z.record(z.string(), z.any()).default({}),
     // Kalender-Einstellungen
     daysPerMonth: z.coerce.number().min(1),
     monthsPerYear: z.coerce.number().min(1),
@@ -164,6 +169,8 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             weightMode: false,
             weightDefault: c.inventorySettings?.weightDefault,
             playerWeights: c.inventorySettings?.playerWeights ?? {},
+            bags: c.inventorySettings?.bags ?? null,
+            playerBags: c.inventorySettings?.playerBags ?? {},
             daysPerMonth: c.calendarSettings?.daysPerMonth || 30,
             monthsPerYear: c.calendarSettings?.monthsPerYear || 12,
             yearName: c.calendarSettings?.yearName || '',
@@ -262,6 +269,8 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 weightDefault: values.weightDefault,
                 backpack: values.backpack ? undefined : false,
                 playerWeights: Object.fromEntries(Object.entries(values.playerWeights).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && typeof n === 'number')) as Record<string, number>,
+                bags: values.bags ?? undefined,
+                playerBags: Object.fromEntries(Object.entries(values.playerBags).filter(([name]) => invitedUsernames.includes(name) && name !== dm)),
                 ammo: values.ammoCategoryIds.length > 0 ? {
                     categoryIds: values.ammoCategoryIds,
                     slots: Object.fromEntries(Object.entries(values.ammoSlots).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && typeof n === 'number')) as Record<string, number>,
@@ -338,13 +347,13 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   value="inventory"
                   icon={<Box className="h-4 w-4" />}
                   label={t("Inventory Settings")}
-                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights', 'backpack'])}
+                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights', 'backpack', 'bags', 'playerBags'])}
                 />
                 <NavTrigger
                   value="calendar"
                   icon={<Calendar className="h-4 w-4" />}
                   label={t("Calendar Settings")}
-                  status={getTabStatus(['daysPerMonth', 'monthsPerYear'])}
+                  status={getTabStatus(['daysPerMonth', 'monthsPerYear', 'tracking'])}
                 />
                 <NavTrigger
                   value="weather"
@@ -541,6 +550,13 @@ export function PlayerPermissions({ form, campaign, currentGrimoire }: { form: a
                         grimoire={currentGrimoire}
                     />
                 ))}
+                {currentGrimoire && uniqueUsernames.length > 0 && (
+                    <RecipePermissionSection
+                        control={form.control}
+                        grimoire={currentGrimoire}
+                        players={uniqueUsernames.map(name => ({ username: name, label: characterOf(name)?.characterName || name }))}
+                    />
+                )}
             </div>
             {campaign.id && <PlayerPasswordReset campaignId={campaign.id} />}
         </div>
@@ -638,6 +654,8 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
         />
       )}
       </>)}
+
+      <BagSettings control={control} grimoire={grimoire} weightMode={weightMode} unit={unit} />
 
       <FormField control={control} name="backpack" render={({ field }) => (
         <FormItem className="flex items-center justify-between gap-4 space-y-0 rounded-lg border p-4">
@@ -800,7 +818,46 @@ export function CalendarSettings({ control }: { control: any }) {
                     )}
                 />
             </div>
+            <CurrentDateFields control={control} />
         </div>
+    );
+}
+
+/** Aktuelles Datum der Kampagne (wie im Tracker), Tag und Monat höchstens bis zur Länge aus dem Kalender. */
+function CurrentDateFields({ control }: { control: any }) {
+    const { t } = useI18n();
+    const daysPerMonth = Number(useWatch({ control, name: 'daysPerMonth' })) || 1;
+    const monthsPerYear = Number(useWatch({ control, name: 'monthsPerYear' })) || 1;
+    const parts = [
+        { key: 'day', label: t('Day'), max: daysPerMonth },
+        { key: 'month', label: t('Month'), max: monthsPerYear },
+        { key: 'year', label: t('Year'), max: undefined },
+    ] as const;
+    return (
+        <fieldset className="col-span-2 space-y-2" data-testid="calendar-current-date">
+            <legend className="text-sm font-medium">{t('Current Date')}</legend>
+            <div className="grid grid-cols-3 gap-4">
+                {parts.map(({ key, label, max }) => (
+                    <FormField
+                        key={key}
+                        control={control}
+                        name={`tracking.currentDate.${key}`}
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-xs text-muted-foreground">{label}</FormLabel>
+                                <FormControl>
+                                    <Input type="number" min={1} max={max} data-testid={`calendar-current-${key}`} {...field}
+                                        onChange={e => {
+                                            const n = parseInt(e.target.value, 10) || 1;
+                                            field.onChange(Math.max(1, max ? Math.min(n, max) : n));
+                                        }} />
+                                </FormControl>
+                            </FormItem>
+                        )}
+                    />
+                ))}
+            </div>
+        </fieldset>
     );
 }
 

@@ -1,5 +1,9 @@
 import type { InventoryItem, Recipe } from '@/lib/types';
-import { ammoSlotIndex, ingredientTotal, ingredientUses } from '@tavern/shared';
+import { ammoSlotIndex, ingredientTotal, ingredientUses, type BagItem } from '@tavern/shared';
+import type { CapacityResponse } from '@tavern/shared/schemas';
+
+/** Beutel eines Spielers, wie ihn `…/capacity` liefert. */
+export type BagInfo = NonNullable<CapacityResponse['bags']>[number];
 
 /** Ein weiteres Inventar neben dem eigenen: Gruppeninventar oder (DM-Ansicht) Hauptinventar eines Spielers. */
 export interface OtherInventory {
@@ -13,6 +17,9 @@ export interface OtherInventory {
     weight?: { total: number; limit: number | null; unit: string; overweight: number };
     /** Nur Spielerinventare: Rucksäcke samt „Kein Rucksack“. */
     backpacks?: InventoryItem[];
+    /** Nur Spielerinventare: Beutel (vom Server) und ob das Gewicht gilt. */
+    bags?: BagInfo[];
+    weightMode?: boolean;
 }
 
 /** Munitionsplätze eines Spielers („Köcher“): Anzahl und die Items darauf (Slot -100, -101, …). */
@@ -64,42 +71,14 @@ export function totalFood(items: InventoryItem[]): number {
         .reduce((sum, item) => sum + ((Number(item.quantity) || 1) * Number(parseMeta(item).food) || 0), 0);
 }
 
-/** Virtuelles Item „Schlüsselbund“ (nur im Client, wie die Nahrungsanzeige). */
-export const KEYRING_ITEM_ID = '-9997';
-
 export const isFoodItem = (item: InventoryItem) => Boolean(item.isFood || parseMeta(item).isFood);
 export const isKeyItem = (item: InventoryItem) => !isFoodItem(item) && Boolean(parseMeta(item).isKey);
 
-/**
- * Hauptinventar aufteilen (aktiver Rucksack fehlt).
- *
- * Regel für Essen und Schlüssel (gleich im Backend, `normalizeBags`): alle Items einer Art teilen sich
- * **einen** Slot. Ein einzelnes Item liegt normal im Grid; bei mehreren zeigt das Grid einen Sammel-Block
- * (Nahrung bzw. Schlüsselbund) und die Items liegen im Beutel (`food`/`keys`, nur dann `bagged`).
- */
-export function categorize(items: InventoryItem[]) {
-    const food: InventoryItem[] = [];
-    const keys: InventoryItem[] = [];
-    const normal: InventoryItem[] = [];
-    for (const item of items) {
-        if (!isInMainInventory(item) || item.isCurrentBackpack || isOnAmmoSlot(item)) continue;
-        if (isFoodItem(item)) food.push(item);
-        else if (isKeyItem(item)) keys.push(item);
-        else normal.push(item);
-    }
-    const byName = (a: InventoryItem, b: InventoryItem) => a.name.localeCompare(b.name);
-    return {
-        food: food.sort(byName),
-        keys: keys.sort(byName),
-        normal,
-        foodBagged: food.length > 1,
-        keysBagged: keys.length > 1,
-    };
-}
-
-/** Belegte Slots wie im Backend: eindeutige Slot-Nummern der Grid-Einträge (ein Beutel zählt einmal). */
-export const countUsedSlots = (gridItems: InventoryItem[]) =>
-    new Set(gridItems.map(i => Number(i.slotNumber)).filter(slot => Number.isInteger(slot) && slot >= 0)).size;
+/** Was ein Beutel über ein Item wissen muss (Regeln in `@tavern/shared`, gleich im Backend). */
+export const bagItemOf = (item: InventoryItem, recipe: Pick<Recipe, 'categoryIds'> | undefined): BagItem => ({
+    id: item.id, bagId: item.bagId ?? null, slot: Number(item.slotNumber) || 0, recipeId: item.recipeId ?? null,
+    categoryIds: recipe?.categoryIds ?? [], food: isFoodItem(item), key: isKeyItem(item), weight: 0,
+});
 
 /** Doppelte Slots (Altdaten) auf den nächsten freien Slot schieben, damit kein Item verdeckt wird. */
 export function spreadDuplicateSlots(items: InventoryItem[]): InventoryItem[] {

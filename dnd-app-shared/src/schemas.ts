@@ -323,6 +323,8 @@ const inventoryItemFields = {
     /** Gruppeninventar; leer/null = Hauptinventar */
     inventoryName: z.string().max(255).nullish(),
     slotNumber: z.preprocess(v => (v === '' ? null : v), z.coerce.number().int().nullable()).optional(),
+    /** Beutel im Hauptinventar; fehlt/passt nicht = der Server wählt den passendsten. */
+    bagId: z.string().max(40).nullish(),
     isLocked: z.boolean().nullish(),
     metadata: z.unknown().optional(),
 };
@@ -345,7 +347,12 @@ export const moveItemSchema = z.object({
     target: inventoryTargetSchema,
     /** Nur beim Verschieben im selben Container: Ziel-Slot (stapeln/tauschen). Sonst nächster freier Slot. */
     slot: z.coerce.number().int().min(0).nullish(),
+    /** Hauptinventar: Ziel-Beutel (mit `slot`); fehlt = derselbe Beutel bzw. der passendste. */
+    bagId: z.string().max(40).nullish(),
 });
+
+/** PUT /inventory/players/:username/bags/:bagId – eigener Name eines Beutels (leer/null = Name des DM). */
+export const bagNameSchema = z.object({ name: z.string().trim().max(40).nullable() });
 
 /** POST /inventory/items/:itemId/ammo – Item auf einen Munitionsplatz legen. */
 export const ammoMoveSchema = z.object({
@@ -703,6 +710,7 @@ export const inventoryItemResponseSchema = z.object({
     image: z.string().describe('Signierte Bild-URL des Rezepts oder ""'),
     inventoryName: z.string().nullable(),
     slotNumber: z.number(),
+    bagId: z.string().nullable().optional().describe('Beutel im Hauptinventar eines Spielers'),
     isCustom: z.boolean(),
     isLocked: z.boolean(),
     isTemporary: z.boolean(),
@@ -725,6 +733,23 @@ export const capacityResponseSchema = z.object({
     mode: z.enum(['slots', 'weight']).optional(),
     /** Nur im Gewichtsmodus: Gesamtgewicht, Limit (null = unbegrenzt), Einheit, Anzahl Items über dem Limit. */
     weight: z.object({ total: z.number(), limit: z.number().nullable(), unit: z.string(), overweight: z.number() }).optional(),
+    /** Beutel des Spielers in Reihenfolge, mit Belegung (Plätze bzw. Gewicht, je nach `mode`). */
+    bags: z.array(z.object({
+        id: z.string(),
+        name: z.string().describe('Name des DM, leer = Standardname'),
+        ownName: z.string().nullable().describe('Vom Spieler vergebener Name'),
+        accepts: z.enum(['all', 'food', 'key', 'categories']),
+        categoryIds: z.array(z.string()),
+        size: z.number().nullable(),
+        count: z.enum(['yes', 'no', 'flat']),
+        flat: z.number(),
+        overridden: z.boolean().optional(),
+        own: z.boolean().optional(),
+        used: z.number(),
+        counted: z.number(),
+        free: z.number().nullable().describe('So viel passt noch hinein, null = unbegrenzt'),
+        extent: z.number(),
+    })).optional(),
 });
 
 /** Entfernter Spieler, der noch Items oder Geld hat (`GET /campaigns/:id/inventory/former-players`). */
@@ -739,6 +764,8 @@ export const itemIdResponseSchema = z.object({ itemId: z.string() });
 export const moveResultSchema = z.object({
     result: z.enum(['moved', 'merged', 'swapped', 'stacked', 'transferred', 'unchanged']),
     slot: z.number().optional(),
+    /** Beutel im Hauptinventar eines Spielers. */
+    bagId: z.string().optional(),
 });
 export const splitResultSchema = z.object({ newItemId: z.string(), slot: z.number(), isTemporary: z.boolean() });
 

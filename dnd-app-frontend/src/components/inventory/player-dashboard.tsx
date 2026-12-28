@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Backpack, KeySquare, Package, UserIcon, UtensilsCrossed } from 'lucide-react';
+import { Backpack, Package, UserIcon } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { campaignDmUsername, isAmmoRecipe, isCampaignDm } from '@tavern/shared';
 import type { Campaign, Grimoire, InventoryItem, User } from '@/lib/types';
@@ -9,9 +9,8 @@ import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 import { Button } from '../ui/button';
-import { InventoryGrid, type GridAmmo } from '../InventoryGrid';
+import { InventoryGrid, type GridAmmo, type GridBags } from '../InventoryGrid';
 import { AddAdminInventoryItemDialog, AddInventoryItemDialog } from '../dialogs/add-inventory-item-dialog';
 import { SplitItemDialog } from '../dialogs/split-item-dialog';
 import { ChangeAmountItemDialog } from '../dialogs/change-amount-dialog';
@@ -22,8 +21,7 @@ import { InventoryStatusBar } from './inventory-status-bar';
 import { CraftingPanel } from './crafting-panel';
 import { EquipmentPanel } from './equipment-panel';
 import { BackpackSlot } from './backpack-slot';
-import { FREE_ITEM_SPACES, KEYRING_ITEM_ID, type AmmoSlots } from './inventory-utils';
-import { SPECIAL_ITEM_IDS } from '@tavern/shared';
+import type { AmmoSlots, BagInfo } from './inventory-utils';
 import { thumbnailUrl } from '@/lib/image-url';
 import { useTourPage } from '../tour/tour-provider';
 
@@ -43,13 +41,19 @@ interface PlayerDashboardProps {
 type Preset = 'food' | 'key' | 'normal';
 /** Offener Dialog samt Item bzw. Ziel-Slot. */
 type DialogState =
-    /** `owner`: DM-Ansicht, Hauptinventar dieses Spielers (statt Gruppeninventar `inventoryName`). */
-    | { kind: 'add'; inventoryName: string | null; owner?: string; slotNumber: number | null; preset: Preset }
+    /** `owner`: DM-Ansicht, Hauptinventar dieses Spielers (statt Gruppeninventar `inventoryName`); `bagId`: Beutel im Hauptinventar. */
+    | { kind: 'add'; inventoryName: string | null; owner?: string; slotNumber: number | null; preset: Preset; bagId?: string }
     | { kind: 'adminAdd' }
     | { kind: 'split'; item: InventoryItem }
     | { kind: 'amount'; item: InventoryItem }
     | { kind: 'edit'; item: InventoryItem }
     | null;
+
+/** Vorbelegung des Dialogs „Item hinzufügen“ nach dem Beutel (Nahrung/Schlüssel). */
+const presetOf = (bags: BagInfo[] | null | undefined, bagId?: string): Preset => {
+    const accepts = bags?.find(b => b.id === bagId)?.accepts;
+    return accepts === 'food' ? 'food' : accepts === 'key' ? 'key' : 'normal';
+};
 
 /**
  * Inventar (Unterreiter im Charakter-Reiter): eigenes Inventar (Spieler), Gruppeninventare, Spielerinventar (DM) bzw. die Werkbank.
@@ -106,52 +110,37 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
         );
     };
 
-    /** Sammel-Blöcke (Nahrung/Schlüsselbund) sind virtuell: verschoben wird über ein echtes Item, das Backend zieht den Beutel mit. */
-    const moveItem = (item: InventoryItem, newSlot: number, inventoryName: string) => {
-        const member = item.id === SPECIAL_ITEM_IDS.Food ? data.categorized.food[0]
-            : item.id === KEYRING_ITEM_ID ? data.categorized.keys[0]
-            : item;
-        return member ? actions.moveItem({ ...member, slotNumber: item.slotNumber }, newSlot, inventoryName) : Promise.resolve(false);
+    /** Name eines Beutels ohne eigenen Namen: nach Art bzw. den Kategorien aus dem Grimoire. */
+    const bagTitle = (bag: BagInfo) => {
+        if (bag.name) return bag.name;
+        if (bag.accepts === 'food') return t('Food');
+        if (bag.accepts === 'key') return t('Keys');
+        if (bag.accepts === 'categories') {
+            const names = bag.categoryIds.map(id => grimoire?.categories?.find(c => c.id === id)?.name).filter(Boolean);
+            return names.length > 0 ? names.join(', ') : t('Bag');
+        }
+        return t('General');
     };
+    /** Beutel für ein Raster (eigenes Hauptinventar oder DM-Ansicht eines Spielers). */
+    const gridBags = (bags: BagInfo[] | null | undefined, weight: boolean, owner?: string): GridBags | undefined => bags ? {
+        list: bags.map(info => ({ info, title: bagTitle(info) })),
+        weight,
+        unit: data.weight?.unit,
+        onRename: (bagId, name) => { actions.renameBag(bagId, name, owner); },
+    } : undefined;
 
     /** Gemeinsame Props aller Inventar-Grids. */
     const gridProps = {
         onChangeAmount: (item: InventoryItem) => open({ kind: 'amount', item }),
         onEditItem: (item: InventoryItem) => open({ kind: 'edit', item }),
         onSplitClick: (item: InventoryItem) => open({ kind: 'split', item }),
-        onMoveItem: moveItem,
+        onMoveItem: actions.moveItem,
         onDeleteItem: handleDeleteItem,
         onSendToPlayer: actions.sendToPlayer,
         onSendToInventory: actions.sendToInventory,
         otherInventories: groupInventories,
         grimoire,
     };
-
-    const bag = (key: 'food' | 'key', items: InventoryItem[], icon: React.ReactNode, label: string) => items.length > 0 && (
-        <Accordion type="single" collapsible className="w-full">
-            <AccordionItem value={`${key}-bag`} className="border-b">
-                <AccordionTrigger className="hover:no-underline py-5">
-                    <div className="flex items-center gap-2">
-                        {icon}
-                        <h4 className="text-xs font-bold uppercase tracking-wider">{label} {t('Bag')} ({items.length})</h4>
-                    </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                    <div className="text-sm">
-                        <InventoryGrid
-                            {...gridProps}
-                            capacity={FREE_ITEM_SPACES}
-                            items={items}
-                            onAddClick={slot => open({ kind: 'add', inventoryName: null, slotNumber: slot, preset: key })}
-                            campaignPlayers={otherPlayers}
-                            inventoryType={key}
-                            hasDraggableItems={false}
-                        />
-                    </div>
-                </AccordionContent>
-            </AccordionItem>
-        </Accordion>
-    );
 
     const firstTab = hasOwnInventory ? 'main' : shownInventories[0]?.name ?? '';
     const activeTab = tab && (tab === 'main' ? hasOwnInventory : shownInventories.some(inv => inv.name === tab)) ? tab : firstTab;
@@ -175,8 +164,8 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                     const slotNumber = addTarget?.slotNumber ?? null;
                     const ok = addTarget?.owner
                         // DM fügt direkt in das Hauptinventar eines Spielers ein
-                        ? await actions.addItemForPlayer({ ...item, inventoryName: null, slotNumber }, addTarget.owner)
-                        : await actions.addItem({ ...item, inventoryName: addTarget?.inventoryName ?? null, slotNumber });
+                        ? await actions.addItemForPlayer({ ...item, inventoryName: null, slotNumber, bagId: addTarget.bagId }, addTarget.owner)
+                        : await actions.addItem({ ...item, inventoryName: addTarget?.inventoryName ?? null, slotNumber, bagId: addTarget?.bagId });
                     if (ok) setDialog(null);
                 }}
                 grimoire={grimoire}
@@ -265,17 +254,16 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                     {...gridProps}
                                     capacity={data.capacity}
                                     items={data.gridItems}
-                                    onAddClick={slot => open({ kind: 'add', inventoryName: null, slotNumber: slot, preset: 'normal' })}
+                                    onAddClick={(slot, bagId) => open({ kind: 'add', inventoryName: null, slotNumber: slot, preset: presetOf(data.bags, bagId), bagId })}
                                     campaignPlayers={otherPlayers}
                                     inventoryType="normal"
                                     hasDraggableItems
                                     ammo={ammoFor(data.ammo)}
+                                    bags={gridBags(data.bags, data.weightMode)}
                                 />
                             </div></section>
 
-                                                        <section className="cr-pan"><div className="cr-in space-y-3">
-                            {data.categorized.foodBagged && bag('food', data.categorized.food, <UtensilsCrossed size={14} />, t('Food'))}
-                            {data.categorized.keysBagged && bag('key', data.categorized.keys, <KeySquare size={14} />, t('Key'))}
+                            <section className="cr-pan"><div className="cr-in space-y-3">
                             <EquipmentPanel campaignId={campaign.id} username={username}
                                 backpack={backpackEnabled && <BackpackSlot backpacks={data.backpacks} unit={data.weight?.unit} onSelect={actions.selectBackpack} />} />
                             </div></section>
@@ -293,14 +281,15 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                 {...gridProps}
                                 capacity={inv.size}
                                 items={inv.items}
-                                onAddClick={slot => open(inv.type === 'player'
+                                onAddClick={(slot, bagId) => open(inv.type === 'player'
                                     // Spielerinventar (DM-Ansicht): Hauptinventar des Spielers, kein Gruppeninventar
-                                    ? { kind: 'add', inventoryName: null, owner: inv.name, slotNumber: slot, preset: 'normal' }
+                                    ? { kind: 'add', inventoryName: null, owner: inv.name, slotNumber: slot, preset: presetOf(inv.bags, bagId), bagId }
                                     : { kind: 'add', inventoryName: inv.name, slotNumber: slot, preset: 'normal' })}
                                 campaignPlayers={[...(isDm ? [] : [campaign.invitedUsernames.find(p => p.username === user!.username) ?? user!]), ...otherPlayers]}
                                 currentInventory={inv.name}
                                 hasDraggableItems
                                 ammo={inv.type === 'player' ? ammoFor(inv.ammo, inv.name) : undefined}
+                                bags={inv.type === 'player' ? gridBags(inv.bags, !!inv.weightMode, inv.name) : undefined}
                             />
                             {/* DM-Ansicht eines Spielers: dessen Ausrüstung */}
                             {inv.type === 'player' && <EquipmentPanel campaignId={campaign.id} username={inv.name}

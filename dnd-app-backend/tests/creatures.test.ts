@@ -47,8 +47,8 @@ beforeEach(() => {
         [/^SELECT .* FROM Creatures WHERE id IN/, (p: unknown[]) => creatures.filter(c => p.includes(c.id))],
         [/SELECT id, name FROM Creatures/, () => creatures],
         [/INSERT IGNORE INTO Creatures/, (p: any[]) => {
-            for (let i = 0; i < p.length; i += 6) creatures.push({ id: p[i], name: p[i + 1], alias: p[i + 2], size: p[i + 3], data: p[i + 4], imageKey: null, updatedAt: p[i + 5] });
-            return { affectedRows: p.length / 6 };
+            for (let i = 0; i < p.length; i += 7) creatures.push({ id: p[i], name: p[i + 1], alias: p[i + 2], size: p[i + 3], data: p[i + 4], imageKey: p[i + 5], updatedAt: p[i + 6] });
+            return { affectedRows: p.length / 7 };
         }],
         [/INSERT INTO Creatures/, ([id, name, alias, size, data, imageKey, updatedAt]: any[]) => { creatures.push({ id, name, alias, size, data, imageKey, updatedAt }); return { affectedRows: 1 }; }],
         [/UPDATE Creatures SET/, ([name, alias, size, data, imageKey, updatedAt, id]: any[]) => { Object.assign(creatures.find(c => c.id === id), { name, alias, size, data, imageKey, updatedAt }); return { affectedRows: 1 }; }],
@@ -264,13 +264,13 @@ describe('Monster-Pakete', () => {
         const wolf = body.creatures.find((c: any) => c.key === 'wolf');
         const first = await call('post', '/creatures/import', dm, { packageKey: KEY, creatureKeys: ['wolf', 'ogre'] });
         expect(first.body).toEqual({ created: 2, skipped: 0 });
-        expect(creatures.find(c => c.id === `${KEY}--wolf`)).toMatchObject({ name: wolf.name, imageKey: null });
+        expect(creatures.find(c => c.id === `${KEY}--wolf`)).toMatchObject({ name: wolf.name, imageKey: expect.stringMatching(new RegExp(`/creatures/${KEY}--wolf-[0-9a-f]{16}$`)) });
         creatures.find(c => c.id === `${KEY}--wolf`).name = 'Grauer Wolf';
         creatures.push({ id: 'eigen', name: body.creatures.find((c: any) => c.key === 'lich').name.toUpperCase(), alias: null, size: null, data: '{}', imageKey: null, updatedAt: 1 });
         expect((await call('post', '/creatures/import', dm, { packageKey: KEY })).body).toEqual({ created: 326, skipped: 4 } /* Wolf, Oger, Lich, Goblin-Boss (c1) */);
         expect((await call('post', '/creatures/import', dm, { packageKey: KEY })).body).toEqual({ created: 0, skipped: 330 });
         expect((await call('get', `/creatures/${KEY}--ogre`, dm)).body.sections.length).toBeGreaterThan(0);
-    });
+    }, 60_000 /* legt die Bilder des Pakets ab */);
 
     it('lehnt Unbekanntes ab', async () => {
         expect((await call('post', '/creatures/import', dm, { packageKey: KEY, creatureKeys: ['gibtsnicht'] })).status).toBe(400);

@@ -6,9 +6,8 @@ import type { Campaign, InventoryItem, User } from '@/lib/types';
 import { useCampaignTemplate, useGroupInventories, useMoney, useOwnInventory, usePlayerCapacity, usePlayerInventories } from '@/lib/queries';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/context/i18n-context';
-import foodImage from '@/images/food.jpg';
 import {
-    FREE_ITEM_SPACES, KEYRING_ITEM_ID, backpackSlots, categorize, countUsedSlots, isOnAmmoSlot, parseCoins, spreadDuplicateSlots, totalFood,
+    FREE_ITEM_SPACES, backpackSlots, isOnAmmoSlot, parseCoins, spreadDuplicateSlots, totalFood,
     type AmmoSlots, type OtherInventory,
 } from './inventory-utils';
 
@@ -27,8 +26,6 @@ function markOverweight(items: InventoryItem[], weightMode: boolean): InventoryI
     return items.map(item => (item.isTemporary ? { ...item, isTemporary: false, isOverweight: true } as InventoryItem : item));
 }
 
-const foodImageSrc: string | null = (foodImage as any)?.src ?? (foodImage as any) ?? null;
-
 /** Virtuelles Item „Kein Rucksack“ für die Rucksack-Auswahl. */
 const noBackpackItem = (isCurrent: boolean): InventoryItem => ({
     id: SPECIAL_ITEM_IDS.StandardBag, name: 'No Backpack', isBackpack: true, isCurrentBackpack: isCurrent, image: null,
@@ -38,20 +35,6 @@ const noBackpackItem = (isCurrent: boolean): InventoryItem => ({
 
 /** Rucksäcke eines Inventars samt „Kein Rucksack“. */
 const backpackChoices = (items: InventoryItem[]) => [...items.filter(i => i.isBackpack || i.isCurrentBackpack), noBackpackItem(!items.some(i => i.isCurrentBackpack))];
-
-/** Virtueller Sammel-Block für mehrere Essens-Items (zeigt den Nahrungsvorrat). */
-const foodSummaryItem = (name: string, food: number, slotNumber: number | null): InventoryItem => ({
-    id: SPECIAL_ITEM_IDS.Food, name, isBackpack: false, isCurrentBackpack: false, image: foodImageSrc,
-    metadata: JSON.stringify({ isFood: false, food: String(food) }), recipeId: null, description: '',
-    quantity: '1', value: '0', isCustom: true, inventoryName: 'default', slotNumber, isLocked: true, isTemporary: false, isFood: false,
-});
-
-/** Virtueller Sammel-Block „Schlüsselbund“ für mehrere Schlüssel. */
-const keyRingItem = (name: string, count: number, slotNumber: number | null): InventoryItem => ({
-    id: KEYRING_ITEM_ID, name, isBackpack: false, isCurrentBackpack: false, image: null,
-    metadata: '{}', recipeId: null, description: '',
-    quantity: String(count), value: '0', isCustom: true, inventoryName: 'default', slotNumber, isLocked: true, isTemporary: false, isFood: false,
-});
 
 /**
  * Lädt alle Inventare des Inventar-Tabs über TanStack Query und bereitet sie für die Anzeige auf.
@@ -89,22 +72,14 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         if (othersFailed) toast({ title: t('Error'), description: t('Error when scanning other bags'), variant: 'destructive' });
     }, [othersFailed]);
 
-    // Gewichtsmodus: Der Server meldet überladene Items als temporär. Sie bleiben an ihrem Platz und bedienbar
-    // (`isOverweight` = Markierung im Raster), statt im Bereich „temporär“ zu landen.
+    // Hauptinventar: Was zu viel ist (Beutel, Gesamtgrenze, Gewicht), meldet der Server als temporär.
+    // Es bleibt im Beutel an seinem Platz und bedienbar (rot markiert).
     const ownWeightMode = ownCapacity.data?.mode === 'weight';
-    const ownItems = useMemo(() => markOverweight(own.data ?? [], ownWeightMode), [own.data, ownWeightMode]);
+    const ownItems = own.data ?? [];
     const foodLevel = useMemo(() => totalFood(ownItems), [ownItems]);
     const playerInventory = ownItems;
-
-    const categorized = useMemo(() => categorize(ownItems), [ownItems]);
-
-    /** Einträge im Haupt-Grid: normale Items, einzelnes Essen/einzelner Schlüssel oder deren Sammel-Block. */
-    const gridItems = useMemo(() => {
-        const { normal, food, keys, foodBagged, keysBagged } = categorized;
-        const foodEntry = foodBagged ? [foodSummaryItem(t('Food'), foodLevel, food[0].slotNumber)] : food;
-        const keyEntry = keysBagged ? [keyRingItem(t('Key ring'), keys.length, keys[0].slotNumber)] : keys;
-        return [...normal, ...foodEntry, ...keyEntry];
-    }, [categorized, foodLevel, t]);
+    /** Items in Beuteln (ohne Munition und getragenen Rucksack). */
+    const gridItems = useMemo(() => ownItems.filter(i => !isOnAmmoSlot(i) && !i.isCurrentBackpack), [ownItems]);
 
     /** Eigene Munitionsplätze (0 = ausgeblendet). Standard und Name kommen aus der Spielvorlage. */
     const ammo = useMemo<AmmoSlots>(
@@ -133,22 +108,26 @@ export function useInventoryData({ campaign, username, hasOwnInventory, playerIn
         const playerInventories = players.flatMap(query => {
             if (!query.data) return [];
             const weightMode = query.data.capacity?.mode === 'weight';
-            const items = spreadDuplicateSlots(markOverweight(query.data.items, weightMode).filter(i => !isOnAmmoSlot(i)));
+            const bags = query.data.capacity?.bags;
+            // Mit Beuteln zeigt das Raster die Items an ihrem Platz im Beutel; ohne (alter Server) wie bisher
+            const items = bags ? query.data.items.filter(i => !isOnAmmoSlot(i)) : spreadDuplicateSlots(markOverweight(query.data.items, weightMode).filter(i => !isOnAmmoSlot(i)));
             const ammo = { slots: ammoSlotsFor(settings?.ammo, query.data.username, ammoDefault), items: query.data.items.filter(isOnAmmoSlot) };
             const maxSlot = items.reduce((max, i) => Math.max(max, Number(i.slotNumber)), 0);
             const limit = query.data.capacity?.capacity;
             // Begrenzt: echte Kapazität (temporäre Items dahinter bleiben sichtbar); "free": belegte Slots plus etwas Platz.
             const size = limit != null ? Math.max(limit, maxSlot + 1) : maxSlot + 3;
-            return [{ name: query.data.username, size, items, type: 'player' as const, ammo, weight: query.data.capacity?.weight, backpacks: backpackChoices(query.data.items) }];
+            return [{ name: query.data.username, size, items, type: 'player' as const, ammo, weight: query.data.capacity?.weight, backpacks: backpackChoices(query.data.items), bags, weightMode }];
         });
         return [...groupInventories, ...playerInventories];
     }, [groupDefs, groups, players, settings?.ammo, ammoDefault]);
 
     return {
         playerInventory,
-        categorized,
         gridItems,
-        usedSlots: countUsedSlots(gridItems),
+        /** Beutel des eigenen Hauptinventars (vom Server), Gewicht oder Plätze. */
+        bags: ownCapacity.data?.bags ?? null,
+        weightMode: ownWeightMode,
+        usedSlots: ownCapacity.data?.usedSlots ?? 0,
         foodLevel,
         backpacks,
         currentBackpack,

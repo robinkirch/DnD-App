@@ -50,7 +50,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'inventory-money', title: 'Money', description: 'Gold, silver and copper. Changes are saved automatically.' },
         { anchor: 'inventory-food', title: 'Food', description: 'Your food supply. 30 points are one long rest.' },
         { anchor: 'inventory-grid', title: 'Your items', description: 'Drag items to move, stack or swap them (on touch devices: press and hold). Click an empty slot to add an item.', side: 'top' },
-        { anchor: 'inventory-grid', title: 'Item menu', description: 'Right-click (or long press) an item to edit, split, send or delete it. Food and keys share one slot each. Gold frame = quest item, green frame with tag = for sale.', side: 'top' },
+        { anchor: 'inventory-grid', title: 'Item menu', description: 'Right-click (or long press) an item to edit, split, send or delete it. Items lie in bags; drag them between bags, the pencil renames a bag. Red = too much. Gold frame = quest item, green frame with tag = for sale.', side: 'top' },
         { anchor: 'crafting-tab', title: 'Workbench', description: 'Shows recipes you have ingredients for and lets you craft them.' },
         { anchor: 'equipment-panel', title: 'Equipment', description: 'Equip items on the slots of the game template. Armor, shields and rings change your values on the character sheet.', side: 'top' },
     ],

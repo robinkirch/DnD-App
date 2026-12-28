@@ -1,4 +1,5 @@
 export * from './constants';
+export * from './bags';
 export * from './types';
 export * from './permissions';
 export * from './refs';

@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, KeyRound, Package, Shield, Trash2, Wrench, ScrollText } from 'lucide-react';
+import { useState } from 'react';
+import { Briefcase, ChevronDown, ChevronRight, KeyRound, Package, Shield, Wrench } from 'lucide-react';
 import { Control, useController, useWatch } from 'react-hook-form';
-import { emptyPlayerPermissions, playerWeightLimit, recipePermission } from '@tavern/shared';
+import { emptyPlayerPermissions, inventoryRuleOf, playerWeightLimit } from '@tavern/shared';
+import { useCampaignTemplate } from '@/lib/queries';
+import { PlayerBagSettings } from './dialogs/bag-settings';
 import type { Campaign, Grimoire, PermissionLevel, PlayerPermissions } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -39,6 +41,7 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
     const [weightMode, weightDefault, playerWeights] = useWatch({ control, name: ['weightMode', 'weightDefault', 'playerWeights'] });
     const showSlots = inventoryType === 'limited' && !(weightMode && playerWeightLimit({ weightDefault, playerWeights }, username) !== null);
     const { field } = useController({ control, name: 'userPermissions' });
+    const unit = inventoryRuleOf(useCampaignTemplate(campaign.id, !!campaign.id).data?.template).unit ?? 'kg';
     const [isOpen, setIsOpen] = useState(false);
 
     const all = (field.value ?? {}) as Record<string, PlayerPermissions>;
@@ -111,6 +114,15 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
 
                 {showSlots && <Separator />}
 
+                {/* Beutel: Abweichungen und eigene Beutel dieses Spielers */}
+                <div className="space-y-2">
+                    <h3 className="text-md font-medium flex items-center gap-2"><Briefcase className="h-4 w-4 text-muted-foreground" /> {t('Bags of this player')}</h3>
+                    <FormDescription>{t('Change the limits of the default bags for this player or give them their own bags.')}</FormDescription>
+                    <PlayerBagSettings control={control} username={username} grimoire={grimoire} unit={unit} />
+                </div>
+
+                <Separator />
+
                 {grimoire ? (
                     <>
                         {/* Kategorien */}
@@ -146,7 +158,6 @@ export const InlineUserPermissions = ({ username, displayName, control, campaign
 
                         <Separator />
 
-                        <RecipeExceptions grimoire={grimoire} perms={perms} labels={levelLabel} onChange={recipes => update({ recipes })} />
                     </>
                 ) : (
                     <p className="text-sm text-amber-500">{t('Link a grimoire to manage category permissions.')}</p>
@@ -168,101 +179,5 @@ function LevelSelect({ value, onChange, labels, ariaLabel }: {
                 {LEVELS.map(level => <SelectItem key={level} value={level}>{labels[level]}</SelectItem>)}
             </SelectContent>
         </Select>
-    );
-}
-
-/** Ausnahmen je Rezept: Vorrang vor der Kategorie (z. B. Relikte gesperrt, ein Relikt teilweise sichtbar). */
-function RecipeExceptions({ grimoire, perms, labels, onChange }: {
-    grimoire: Grimoire;
-    perms: PlayerPermissions;
-    labels: Record<PermissionLevel, string>;
-    onChange: (recipes: Record<string, PermissionLevel>) => void;
-}) {
-    const { t } = useI18n();
-    const [search, setSearch] = useState('');
-    const recipes = grimoire.recipes ?? [];
-    const byId = useMemo(() => new Map(recipes.map(r => [r.id, r])), [recipes]);
-
-    const exceptions = Object.entries(perms.recipes ?? {}).filter(([id]) => byId.has(id))
-        .sort(([a], [b]) => (byId.get(a)?.name ?? '').localeCompare(byId.get(b)?.name ?? ''));
-    const term = search.trim().toLowerCase();
-    const matches = term
-        ? recipes.filter(r => !perms.recipes?.[r.id] && r.name.toLowerCase().includes(term)).slice(0, 8)
-        : [];
-
-    /** Stufe nur nach Kategorien (ohne Ausnahme) – Hinweis, was die Ausnahme überschreibt. */
-    const categoryLevel = (id: string) => recipePermission(byId.get(id)!, { categories: perms.categories, recipes: {} });
-
-    const add = (id: string) => {
-        // Vorschlag: eine Stufe großzügiger bzw. strenger als die Kategorie
-        const base = categoryLevel(id);
-        onChange({ ...perms.recipes, [id]: base === 'full' ? 'none' : base === 'none' ? 'partial' : 'full' });
-        setSearch('');
-    };
-    const remove = (id: string) => {
-        const next = { ...perms.recipes };
-        delete next[id];
-        onChange(next);
-    };
-
-    return (
-        <div className="space-y-4" data-testid="recipe-exceptions">
-            <h3 className="text-md font-medium flex items-center gap-2"><ScrollText className="h-4 w-4 text-muted-foreground" />{t('Recipe exceptions')}</h3>
-            <FormDescription>{t('Individual recipes with a different access level than their category. Exceptions take precedence.')}</FormDescription>
-
-            {exceptions.length > 0 && (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>{t('Recipe')}</TableHead>
-                            <TableHead className="w-[190px] text-right">{t('Access Level')}</TableHead>
-                            <TableHead className="w-[48px]"><span className="sr-only">{t('Delete')}</span></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {exceptions.map(([id, level]) => (
-                            <TableRow key={id}>
-                                <TableCell className="font-medium">
-                                    {byId.get(id)?.name}
-                                    <span className="block text-xs text-muted-foreground">{t('Category')}: {labels[categoryLevel(id)]}</span>
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <div className="flex justify-end">
-                                        <LevelSelect value={level} labels={labels} ariaLabel={`${t('Access Level')}: ${byId.get(id)?.name}`}
-                                            onChange={next => onChange({ ...perms.recipes, [id]: next })} />
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(id)} aria-label={`${t('Remove exception')}: ${byId.get(id)?.name}`}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            )}
-
-            <div className="space-y-2">
-                <Input
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder={t('Search recipe to add an exception...')}
-                    aria-label={t('Search recipe to add an exception...')}
-                />
-                {matches.length > 0 && (
-                    <ul className="rounded-md border divide-y">
-                        {matches.map(recipe => (
-                            <li key={recipe.id}>
-                                <button type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-muted" onClick={() => add(recipe.id)}>
-                                    {recipe.name}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {term && matches.length === 0 && <p className="text-xs text-muted-foreground">{t('No matching recipes.')}</p>}
-            </div>
-        </div>
     );
 }
