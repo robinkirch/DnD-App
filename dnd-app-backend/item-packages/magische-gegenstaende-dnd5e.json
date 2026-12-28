@@ -8,8 +8,8 @@
    "en": "Magic Items DnD5e"
   },
   "description": {
-   "de": "Alle magischen Gegenstände aus dem SRD 5.2.1 (278 Items, Varianten einzeln), mit Seltenheit und Wert. Systemwerte (Platz, RK, Rettungswürfe, Attributswerte, Angriffe) überall dort, wo sie eindeutig und ohne Bedingung gelten.",
-   "en": "All magic items from SRD 5.2.1 (278 items, variants separate) with rarity and value. System values (slot, AC, saving throws, ability scores, attacks) wherever they apply unambiguously and unconditionally."
+   "de": "Magische Gegenstände aus dem SRD 5.2.1 (219 Items, Varianten einzeln), mit Seltenheit und Wert. Magische Waffen und Rüstungen: in den Paketen Waffen und Rüstungen. Systemwerte (Platz, RK, Rettungswürfe, Attributswerte, Angriffe) überall dort, wo sie eindeutig und ohne Bedingung gelten.",
+   "en": "Magic items from SRD 5.2.1 (219 items, variants separate) with rarity and value. Magic weapons and armor are in the Weapons and Armor packages, per base item. System values (slot, AC, saving throws, ability scores, attacks) wherever they apply unambiguously and unconditionally."
   },
   "system": "D&D 5e",
   "templateId": "builtin-dnd5e",
@@ -21,14 +21,6 @@
   {
    "key": "magische_gegenstaende",
    "name": "Magische Gegenstände"
-  },
-  {
-   "key": "magische_waffen",
-   "name": "Magische Waffen"
-  },
-  {
-   "key": "magische_ruestungen",
-   "name": "Magische Rüstungen"
   },
   {
    "key": "wundersame_gegenstaende",
@@ -98,54 +90,6 @@
  ],
  "items": [
   {
-   "key": "ammunition_1",
-   "name": "Munition +1",
-   "aliases": "Ammunition, +1",
-   "description": "Waffe (jede Munition). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Munition. Sobald sie ein Ziel trifft, ist die Munition nicht mehr magisch.\n\nDiese Munition wird meist in Mengen von zehn oder zwanzig Stück gefunden oder verkauft. Zehn Stück entsprechen im Wert einem Trank derselben Seltenheit.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "uncommon"
-  },
-  {
-   "key": "ammunition_2",
-   "name": "Munition +2",
-   "aliases": "Ammunition, +2",
-   "description": "Waffe (jede Munition). Du erhältst einen Bonus von +2 auf Angriffs- und Schadenswürfe mit dieser magischen Munition. Sobald sie ein Ziel trifft, ist die Munition nicht mehr magisch.\n\nDiese Munition wird meist in Mengen von zehn oder zwanzig Stück gefunden oder verkauft. Zehn Stück entsprechen im Wert einem Trank derselben Seltenheit.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare"
-  },
-  {
-   "key": "ammunition_3",
-   "name": "Munition +3",
-   "aliases": "Ammunition, +3",
-   "description": "Waffe (jede Munition). Du erhältst einen Bonus von +3 auf Angriffs- und Schadenswürfe mit dieser magischen Munition. Sobald sie ein Ziel trifft, ist die Munition nicht mehr magisch.\n\nDiese Munition wird meist in Mengen von zehn oder zwanzig Stück gefunden oder verkauft. Zehn Stück entsprechen im Wert einem Trank derselben Seltenheit.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare"
-  },
-  {
-   "key": "ammunition_of_slaying",
-   "name": "Munition des Tötens",
-   "aliases": "Ammunition of Slaying",
-   "description": "Waffe (jede Munition). Diese magische Munition soll Kreaturen eines bestimmten Typs töten, den die SL wählt oder mit der folgenden Tabelle auswürfelt. Erleidet eine Kreatur dieses Typs Schaden durch die Munition, legt sie einen Konstitutionsrettungswurf gegen SG 17 ab. Bei einem Misserfolg erleidet sie zusätzlich 6W10 Energieschaden, bei einem Erfolg die Hälfte des zusätzlichen Schadens. Nachdem sie ihren zusätzlichen Schaden verursacht hat, wird die Munition nichtmagisch.\n\n1W100 – Kreaturentyp: 01–10 Aberrationen · 11–15 Tiere · 16–20 Himmlische · 21–25 Konstrukte · 26–35 Drachen · 36–45 Elementare · 46–50 Humanoide · 51–60 Feenwesen · 61–70 Unholde · 71–75 Riesen · 76–80 Monstrositäten · 81–85 Schlicke · 86–90 Pflanzen · 91–00 Untote",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare"
-  },
-  {
    "key": "amulet_of_health",
    "name": "Amulett der Gesundheit",
    "aliases": "Amulet of Health",
@@ -207,31 +151,6 @@
    }
   },
   {
-   "key": "animated_shield",
-   "name": "Belebter Schild",
-   "aliases": "Animated Shield",
-   "description": "Erfordert Einstimmung. Rüstung (Schild). Solange du diesen Schild hältst, kannst du eine Bonusaktion ausführen, um ihn zu beleben. Der Schild springt in die Luft und schwebt in deinem Bereich, um dich zu schützen, als würdest du ihn führen, sodass deine Hände frei bleiben. Der Schild bleibt 1 Minute lang belebt, bis du den Effekt mit einer Bonusaktion beendest oder bis du stirbst oder den Zustand Kampfunfähig hast; dann fällt der Schild zu Boden oder in deine Hand, falls du eine frei hast.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "apparatus_of_the_crab",
    "name": "Krebsapparat",
    "aliases": "Apparatus of the Crab",
@@ -242,158 +161,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "legendary"
-  },
-  {
-   "key": "armor_1",
-   "name": "Rüstung +1",
-   "aliases": "Armor, +1",
-   "description": "Rüstung (jede leichte, mittelschwere oder schwere). Solange du diese Rüstung trägst, erhältst du einen Bonus von +1 auf die Rüstungsklasse.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "1"
-     }
-    ]
-   }
-  },
-  {
-   "key": "armor_2",
-   "name": "Rüstung +2",
-   "aliases": "Armor, +2",
-   "description": "Rüstung (jede leichte, mittelschwere oder schwere). Solange du diese Rüstung trägst, erhältst du einen Bonus von +2 auf die Rüstungsklasse.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ]
-   }
-  },
-  {
-   "key": "armor_3",
-   "name": "Rüstung +3",
-   "aliases": "Armor, +3",
-   "description": "Rüstung (jede leichte, mittelschwere oder schwere). Solange du diese Rüstung trägst, erhältst du einen Bonus von +3 auf die Rüstungsklasse.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "3"
-     }
-    ]
-   }
-  },
-  {
-   "key": "armor_of_invulnerability",
-   "name": "Rüstung der Unverwundbarkeit",
-   "aliases": "Armor of Invulnerability",
-   "description": "Erfordert Einstimmung. Rüstung (Plattenpanzer). Solange du diese Rüstung trägst, hast du Resistenz gegen Wucht-, Stich- und Hiebschaden.\n\nMetallhülle. Du kannst eine Magie-Aktion ausführen, um dir 10 Minuten lang oder bis du die Rüstung nicht mehr trägst Immunität gegen Wucht-, Stich- und Hiebschaden zu verleihen. Danach kann diese Eigenschaft erst wieder ab dem nächsten Morgengrauen genutzt werden.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_basis",
-      "op": "set",
-      "value": "18"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "armor_of_resistance",
-   "name": "Rüstung der Resistenz",
-   "aliases": "Armor of Resistance",
-   "description": "Erfordert Einstimmung. Rüstung (jede leichte, mittelschwere oder schwere). Solange du diese Rüstung trägst, hast du Resistenz gegen eine Schadensart. Die SL wählt sie oder würfelt sie mit der folgenden Tabelle aus.\n\n1W10 – Schadensart: 1 Säure · 2 Kälte · 3 Feuer · 4 Energie · 5 Blitz · 6 Nekrotisch · 7 Gift · 8 Psychisch · 9 Gleißend · 10 Schall",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "armor_of_vulnerability",
-   "name": "Rüstung der Verwundbarkeit",
-   "aliases": "Armor of Vulnerability",
-   "description": "Erfordert Einstimmung. Rüstung (jede leichte, mittelschwere oder schwere). Solange du diese Rüstung trägst, hast du Resistenz gegen eine der folgenden Schadensarten: Wucht, Stich oder Hieb. Die SL wählt die Art oder bestimmt sie zufällig.\n\nFluch. Diese Rüstung ist verflucht, was sich erst zeigt, wenn der Zauber Identifizieren auf sie gewirkt wird oder du dich auf sie einstimmst. Die Einstimmung verflucht dich, bis du Ziel des Zaubers Fluch brechen oder ähnlicher Magie wirst; das Ablegen der Rüstung beendet den Fluch nicht. Solange du verflucht bist, hast du Verwundbarkeit gegen zwei der drei Schadensarten der Rüstung (nicht gegen die, gegen die sie Resistenz gewährt).",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "arrow_catching_shield",
-   "name": "Pfeilfangender Schild",
-   "aliases": "Arrow-Catching Shield",
-   "description": "Erfordert Einstimmung. Rüstung (Schild). Solange du diesen Schild führst, erhältst du gegen Fernkampf-Angriffswürfe einen Bonus von +2 auf die RK, zusätzlich zum normalen RK-Bonus des Schildes. Immer wenn ein Angreifer einen Fernkampf-Angriffswurf gegen ein Ziel im Umkreis von 1,5 m um dich ausführt, kannst du eine Reaktion nutzen, um stattdessen selbst zum Ziel des Angriffs zu werden.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "bag_of_beans",
@@ -605,24 +372,6 @@
       "value": "29"
      }
     ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "berserker_axe",
-   "name": "Berserkeraxt",
-   "aliases": "Berserker Axe",
-   "description": "Erfordert Einstimmung. Waffe (Streitaxt, Zweihandaxt oder Hellebarde). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Solange du auf sie eingestimmt bist, steigt außerdem dein Trefferpunktemaximum um 1 pro erreichter Stufe.\n\nFluch. Diese Waffe ist verflucht, und die Einstimmung überträgt den Fluch auf dich. Solange du verflucht bist, willst du dich nicht von der Waffe trennen und behältst sie stets in Reichweite. Außerdem hast du Nachteil bei Angriffswürfen mit anderen Waffen. Immer wenn dir eine andere Kreatur Schaden zufügt, während du die Waffe besitzt, musst du einen Weisheitsrettungswurf gegen SG 15 bestehen, sonst wirst du zum Berserker. Dieser Zustand endet, wenn du deinen Zug beginnst und keine Kreatur im Umkreis von 18 m sehen oder hören kannst.\n\nAls Berserker betrachtest du die nächste Kreatur, die du sehen oder hören kannst, als deinen Feind (bei mehreren wähle zufällig). In jedem deiner Züge musst du dich so nah wie möglich an sie bewegen und die Aktion Angriff gegen sie ausführen. Kommst du nicht nah genug heran, endet dein Zug, nachdem du deine gesamte Bewegung verbraucht hast. Stirbt die Kreatur oder kannst du sie nicht mehr sehen oder hören, wird die nächste Kreatur, die du sehen oder hören kannst, dein neues Ziel.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1154,51 +903,6 @@
    "rarity": "legendary"
   },
   {
-   "key": "dagger_of_venom",
-   "name": "Giftdolch",
-   "aliases": "Dagger of Venom",
-   "description": "Waffe (Dolch). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.\n\nMit einer Bonusaktion kannst du die Klinge magisch mit Gift überziehen. Das Gift hält 1 Minute lang oder bis ein Angriff mit der Waffe eine Kreatur trifft. Diese Kreatur muss einen Konstitutionsrettungswurf gegen SG 15 bestehen, sonst erleidet sie 2W10 Giftschaden und hat 1 Minute lang den Zustand Vergiftet. Die Waffe kann erst ab dem nächsten Morgengrauen wieder so genutzt werden.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + max(mod(str), mod(ges)) + 1",
-      "damage": "1d4+{max(mod(str), mod(ges)) + 1}",
-      "damageType": "Stich"
-     }
-    ]
-   }
-  },
-  {
-   "key": "dancing_sword",
-   "name": "Tanzendes Schwert",
-   "aliases": "Dancing Sword",
-   "description": "Erfordert Einstimmung. Waffe (Zweihandschwert, Langschwert, Rapier, Krummsäbel oder Kurzschwert). Mit einer Bonusaktion kannst du diese magische Waffe in die Luft werfen. Sie beginnt zu schweben, fliegt bis zu 9 m weit und greift eine Kreatur deiner Wahl im Umkreis von 1,5 m um sich an. Die Waffe nutzt deinen Angriffswurf und addiert deinen Attributsmodifikator zum Schaden.\n\nSolange die Waffe schwebt, kannst du sie mit einer Bonusaktion bis zu 9 m weit an eine andere Stelle im Umkreis von 9 m um dich fliegen lassen und als Teil derselben Bonusaktion eine Kreatur im Umkreis von 1,5 m um die Waffe angreifen lassen.\n\nNach ihrem vierten Angriff fliegt die schwebende Waffe zu dir zurück und versucht, in deine Hand zurückzukehren. Hast du keine Hand frei, fällt sie in deinem Bereich zu Boden. Hat sie keinen freien Weg zu dir, kommt sie so nah wie möglich und fällt dann zu Boden. Sie hört auch auf zu schweben, wenn du sie ergreifst oder mehr als 9 m von ihr entfernt bist.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "decanter_of_endless_water",
    "name": "Karaffe des endlosen Wassers",
    "aliases": "Decanter of Endless Water",
@@ -1221,49 +925,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "uncommon"
-  },
-  {
-   "key": "defender",
-   "name": "Verteidiger",
-   "aliases": "Defender",
-   "description": "Erfordert Einstimmung. Waffe (jede Nahkampfwaffe). Du erhältst einen Bonus von +3 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.\n\nBeim ersten Angriff mit der Waffe in jedem deiner Züge kannst du einen Teil des Bonus oder den ganzen Bonus auf deine Rüstungsklasse übertragen. Du könntest etwa den Bonus auf Angriff und Schaden auf +1 senken und +2 auf die RK erhalten. Die angepassten Boni gelten bis zum Beginn deines nächsten Zuges; für den RK-Bonus musst du die Waffe halten.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "demon_armor",
-   "name": "Dämonenrüstung",
-   "aliases": "Demon Armor",
-   "description": "Erfordert Einstimmung. Rüstung (jede leichte, mittelschwere oder schwere). Solange du diese Rüstung trägst, erhältst du einen Bonus von +1 auf die Rüstungsklasse und beherrschst Abyssisch. Außerdem verursachen deine waffenlosen Angriffe dank der Krallenhandschuhe 1W8 Hiebschaden statt des üblichen Wuchtschadens, und du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe deiner waffenlosen Angriffe.\n\nFluch. Hast du diese verfluchte Rüstung einmal angelegt, kannst du sie erst ablegen, wenn du Ziel des Zaubers Fluch brechen oder ähnlicher Magie wirst. Solange du sie trägst, hast du Nachteil bei Angriffswürfen gegen Dämonen und bei Rettungswürfen gegen ihre Zauber und besonderen Fähigkeiten.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "1"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "dimensional_shackles",
@@ -1292,56 +953,6 @@
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
-   }
-  },
-  {
-   "key": "dragon_scale_mail",
-   "name": "Drachenschuppenpanzer",
-   "aliases": "Dragon Scale Mail",
-   "description": "Erfordert Einstimmung. Rüstung (Schuppenpanzer). Ein Drachenschuppenpanzer wird aus den Schuppen einer Drachenart gefertigt. Manchmal sammeln Drachen ihre abgeworfenen Schuppen und verschenken sie, manchmal bewahren Jäger die Haut eines toten Drachen sorgfältig auf. In jedem Fall ist er sehr begehrt.\n\nSolange du diese Rüstung trägst, erhältst du einen Bonus von +1 auf die Rüstungsklasse, hast Vorteil bei Rettungswürfen gegen die Odemwaffen von Drachen und Resistenz gegen eine Schadensart, die von der Drachenart abhängt (siehe Tabelle). Außerdem kannst du mit einer Magie-Aktion deine Sinne schärfen und Entfernung und Richtung zum nächsten Drachen derselben Art im Umkreis von 45 km bestimmen. Das geht erst ab dem nächsten Morgengrauen wieder.\n\nDrache – Resistenz: Schwarz Säure · Blau Blitz · Messing Feuer · Bronze Blitz · Kupfer Säure · Gold Feuer · Grün Gift · Rot Feuer · Silber Kälte · Weiß Kälte",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_basis",
-      "op": "set",
-      "value": "14 + min(mod(ges), 2)"
-     },
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "1"
-     },
-     {
-      "target": "fertigkeiten.heimlichkeit",
-      "op": "variant",
-      "value": "nachteil"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "dragon_slayer",
-   "name": "Drachentöter",
-   "aliases": "Dragon Slayer",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Ist das Ziel ein Drache, verursacht die Waffe zusätzlich 3W6 Schaden ihrer Art.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand"
    }
   },
   {
@@ -1379,68 +990,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "uncommon"
-  },
-  {
-   "key": "dwarven_plate",
-   "name": "Zwergische Platte",
-   "aliases": "Dwarven Plate",
-   "description": "Rüstung (Halbplattenrüstung oder Plattenpanzer). Solange du diese Rüstung trägst, erhältst du einen Bonus von +2 auf die Rüstungsklasse. Bewegt dich ein Effekt gegen deinen Willen über den Boden, kannst du außerdem eine Reaktion nutzen, um die Strecke um bis zu 3 m zu verringern.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ]
-   }
-  },
-  {
-   "key": "dwarven_thrower",
-   "name": "Zwergenwerfer",
-   "aliases": "Dwarven Thrower",
-   "description": "Waffe (Kriegshammer). Erfordert Einstimmung durch einen Zwerg oder eine Kreatur, die auf einen Gürtel des Zwergenvolks eingestimmt ist. Du erhältst einen Bonus von +3 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Sie hat die Eigenschaft Wurfwaffe mit einer normalen Reichweite von 6 m und einer großen Reichweite von 18 m. Triffst du mit einem Fernkampfangriff, verursacht sie zusätzlich 1W8 Energieschaden, gegen Riesen zusätzlich 2W8 Energieschaden. Unmittelbar nach Treffer oder Fehlschlag fliegt die Waffe in deine Hand zurück.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Einhändig",
-       "en": "One-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str) + 3",
-      "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Wucht"
-     },
-     {
-      "label": {
-       "de": "Zweihändig",
-       "en": "Two-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str) + 3",
-      "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Wucht"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "efficient_quiver",
@@ -1490,46 +1039,6 @@
    ],
    "rarity": "rare",
    "isFood": false
-  },
-  {
-   "key": "elven_chain",
-   "name": "Elfenkette",
-   "aliases": "Elven Chain",
-   "description": "Rüstung (Kettenpanzer oder Kettenhemd). Solange du diese Rüstung trägst, erhältst du einen Bonus von +1 auf die Rüstungsklasse. Du giltst im Umgang mit dieser Rüstung als ausgebildet, auch wenn dir die Ausbildung für mittelschwere oder schwere Rüstungen fehlt.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "1"
-     }
-    ]
-   }
-  },
-  {
-   "key": "energy_bow",
-   "name": "Energiebogen",
-   "aliases": "Energy Bow",
-   "description": "Erfordert Einstimmung. Waffe (Langbogen oder Kurzbogen). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe, die keine Sehne hat. Jedes Mal, wenn du den Arm wie zum Schuss zurückziehst, erscheint ein magischer Pfeil aus goldener Energie, eingelegt und schussbereit. Ein solcher Pfeil verursacht bei einem Treffer Energie- statt Stichschaden und verschwindet nach Treffer oder Fehlschlag. Bis dahin spendet er helles Licht im Radius von 6 m und dämmriges Licht für weitere 6 m.\n\nPfeil der Fesselung. Wenn du mit dieser Waffe einen Fernkampfangriff gegen eine Kreatur ausführst, kannst du versuchen, sie zu fesseln, statt Schaden zu verursachen. Trifft der Pfeil, muss das Ziel einen Stärkerettungswurf gegen SG 15 bestehen, sonst hat es 1 Minute lang den Zustand Festgesetzt. Eine so festgesetzte Kreatur kann als Aktion einen Stärkewurf (Athletik) gegen SG 20 ablegen und beendet den Effekt bei einem Erfolg für sich.\n\nPfeil des Transports. Als Magie-Aktion kannst du einen Energiepfeil auf ein Ziel abfeuern, das du im Umkreis von 18 m sehen kannst: eine bereitwillige, höchstens mittelgroße Kreatur oder einen nicht getragenen Gegenstand, der in einen Würfel mit 1,5 m Kantenlänge passt. Der Pfeil teleportiert das Ziel in einen freien Bereich im Umkreis von 3 m um dich, den du sehen kannst.\n\nEnergieleiter. Als Magie-Aktion kannst du einen Hagel von Energiepfeilen auf eine Wand in bis zu 18 m Entfernung abschießen. Die Pfeile werden zu leuchtenden Sprossen, die aus der Wand ragen und eine bis zu 18 m lange magische Leiter bilden. Sie verschwindet nach 1 Minute.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "eversmoking_bottle",
@@ -1616,24 +1125,6 @@
    "rarity": "varies"
   },
   {
-   "key": "flame_tongue",
-   "name": "Flammenzunge",
-   "aliases": "Flame Tongue",
-   "description": "Erfordert Einstimmung. Waffe (jede Nahkampfwaffe). Solange du diese magische Waffe hältst, kannst du mit einer Bonusaktion und einem Befehlswort Flammen um ihren schadenverursachenden Teil auflodern lassen. Sie spenden helles Licht im Radius von 12 m und dämmriges Licht für weitere 12 m. Solange die Waffe brennt, verursacht sie bei einem Treffer zusätzlich 2W6 Feuerschaden. Die Flammen halten, bis du den Befehl mit einer Bonusaktion wiederholst oder die Waffe fallen lässt, verstaust oder in die Scheide steckst.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "folding_boat",
    "name": "Faltboot",
    "aliases": "Folding Boat",
@@ -1644,24 +1135,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "rare"
-  },
-  {
-   "key": "frost_brand",
-   "name": "Frostbrand",
-   "aliases": "Frost Brand",
-   "description": "Erfordert Einstimmung. Waffe (Glefe, Zweihandschwert, Langschwert, Rapier, Krummsäbel oder Kurzschwert). Triffst du mit einem Angriffswurf mit dieser magischen Waffe, erleidet das Ziel zusätzlich 1W6 Kälteschaden. Solange du die Waffe hältst, hast du außerdem Resistenz gegen Feuerschaden.\n\nBei Frost spendet die Waffe helles Licht im Radius von 3 m und dämmriges Licht für weitere 3 m.\n\nZiehst du die Waffe, kannst du alle nichtmagischen Flammen im Umkreis von 9 m löschen. Diese Eigenschaft kann erst nach 1 Stunde wieder genutzt werden.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "gauntlets_of_ogre_power",
@@ -1715,48 +1188,6 @@
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
-   }
-  },
-  {
-   "key": "giant_slayer",
-   "name": "Riesentöter",
-   "aliases": "Giant Slayer",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Triffst du damit einen Riesen, erleidet er zusätzlich 2W6 Schaden der Waffenart und muss einen Stärkerettungswurf gegen SG 15 bestehen, sonst erhält er den Zustand Liegend.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand"
-   }
-  },
-  {
-   "key": "glamoured_studded_leather",
-   "name": "Verzauberte beschlagene Lederrüstung",
-   "aliases": "Glamoured Studded Leather",
-   "description": "Rüstung (beschlagene Lederrüstung). Solange du diese Rüstung trägst, erhältst du einen Bonus von +1 auf die Rüstungsklasse. Mit einer Bonusaktion kannst du sie wie normale Kleidung oder eine andere Rüstung aussehen lassen. Du bestimmst das Aussehen – Farbe, Stil und Zubehör –, Umfang und Gewicht bleiben jedoch gleich. Das illusionäre Aussehen hält, bis du die Eigenschaft erneut nutzt oder die Rüstung ablegst.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ruestung",
-    "modifiers": [
-     {
-      "target": "rk_basis",
-      "op": "set",
-      "value": "12 + mod(ges)"
-     },
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "1"
-     }
-    ]
    }
   },
   {
@@ -1823,24 +1254,6 @@
    "rarity": "uncommon",
    "systemValues": {
     "slot": "kopf"
-   }
-  },
-  {
-   "key": "hammer_of_thunderbolts",
-   "name": "Donnerkeilhammer",
-   "aliases": "Hammer of Thunderbolts",
-   "description": "Erfordert Einstimmung. Waffe (Zweihandhammer oder Kriegshammer). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.\n\nDie Waffe hat 5 Ladungen. Du kannst 1 Ladung verbrauchen und einen Fernkampfangriff mit ihr ausführen, als hätte sie die Eigenschaft Wurfwaffe mit einer normalen Reichweite von 6 m und einer großen Reichweite von 18 m. Trifft der Angriff, entfesselt sie einen Donnerschlag, der im Umkreis von 90 m zu hören ist. Das Ziel und jede andere Kreatur außer dir im Umkreis von 9 m darum muss einen Konstitutionsrettungswurf gegen SG 17 bestehen, sonst hat sie bis zum Ende deines nächsten Zuges den Zustand Betäubt. Unmittelbar nach Treffer oder Fehlschlag fliegt die Waffe in deine Hand zurück. Sie erhält täglich beim Morgengrauen 1W4 + 1 verbrauchte Ladungen zurück.\n\nFluch der Riesen. Bist du auf die Waffe eingestimmt und trägst einen Gürtel der Riesenstärke oder Panzerhandschuhe der Ogerkraft, auf die du ebenfalls eingestimmt bist, erhältst du folgende Vorteile:\nRiesenfluch: Würfelst du bei einem Angriff mit dieser Waffe gegen einen Riesen eine 20 auf dem W20, muss die Kreatur einen Konstitutionsrettungswurf gegen SG 17 bestehen, sonst stirbt sie.\nMacht der Riesen: Der Stärkewert durch deinen Gürtel der Riesenstärke oder deine Panzerhandschuhe der Ogerkraft steigt um 4, bis höchstens 30.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
    }
   },
   {
@@ -1986,24 +1399,6 @@
    }
   },
   {
-   "key": "holy_avenger",
-   "name": "Heiliger Rächer",
-   "aliases": "Holy Avenger",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Erfordert Einstimmung durch einen Paladin. Du erhältst einen Bonus von +3 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Triffst du damit einen Unhold oder Untoten, erleidet er zusätzlich 2W10 gleißenden Schaden.\n\nSolange du die gezogene Waffe hältst, erzeugt sie eine Ausstrahlung von 3 m um dich. Du und alle dir freundlich gesinnten Kreaturen darin haben Vorteil bei Rettungswürfen gegen Zauber und andere magische Effekte. Hast du 17 oder mehr Stufen als Paladin, wächst die Ausstrahlung auf 9 m.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "horn_of_blasting",
    "name": "Horn der Zerstörung",
    "aliases": "Horn of Blasting",
@@ -2125,33 +1520,6 @@
    "rarity": "legendary"
   },
   {
-   "key": "javelin_of_lightning",
-   "name": "Blitzwurfspeer",
-   "aliases": "Javelin of Lightning",
-   "description": "Waffe (Wurfspeer). Triffst du mit einem Angriffswurf mit dieser magischen Waffe, kannst du Blitz- statt Stichschaden verursachen.\n\nBlitzstrahl. Wirfst du die Waffe auf ein Ziel in höchstens 36 m Entfernung, kannst du auf den Fernkampf-Angriffswurf verzichten und die Waffe stattdessen in einen Blitz verwandeln. Er bildet eine 1,5 m breite Linie zwischen dir und dem Ziel. Das Ziel und jede andere Kreatur in der Linie (außer dir) legt einen Geschicklichkeitsrettungswurf gegen SG 13 ab. Bei einem Misserfolg erleidet sie 4W6 Blitzschaden, bei einem Erfolg die Hälfte. Unmittelbar danach erscheint die Waffe wieder in deiner Hand. Diese Eigenschaft kann erst ab dem nächsten Morgengrauen wieder genutzt werden.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str)",
-      "damage": "1d6+{mod(str)}",
-      "damageType": "Stich"
-     }
-    ]
-   }
-  },
-  {
    "key": "lantern_of_revealing",
    "name": "Laterne der Enthüllung",
    "aliases": "Lantern of Revealing",
@@ -2162,111 +1530,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "uncommon"
-  },
-  {
-   "key": "luck_blade",
-   "name": "Glücksklinge",
-   "aliases": "Luck Blade",
-   "description": "Erfordert Einstimmung. Waffe (Glefe, Zweihandschwert, Langschwert, Rapier, Krummsäbel, Sichel oder Kurzschwert). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Solange du die Waffe bei dir trägst, erhältst du außerdem einen Bonus von +1 auf Rettungswürfe.\n\nGlück. Trägst du die Waffe bei dir, kannst du ihr Glück anrufen (keine Aktion nötig), um eine misslungene W20-Prüfung zu wiederholen, sofern du nicht den Zustand Kampfunfähig hast. Du musst den zweiten Wurf nehmen. Danach erst ab dem nächsten Morgengrauen wieder.\n\nWunsch. Die Waffe hat 1W3 Ladungen. Solange du sie hältst, kannst du 1 Ladung verbrauchen und mit ihr Wunsch wirken. Danach erst ab dem nächsten Morgengrauen wieder. Ohne Ladungen verliert die Waffe diese Eigenschaft.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "mace_of_disruption",
-   "name": "Streitkolben der Zerstörung",
-   "aliases": "Mace of Disruption",
-   "description": "Erfordert Einstimmung. Waffe (Streitkolben). Triffst du mit dieser magischen Waffe einen Unhold oder Untoten, erleidet er zusätzlich 2W6 gleißenden Schaden. Hat das Ziel danach höchstens 25 Trefferpunkte, muss es einen Weisheitsrettungswurf gegen SG 15 bestehen, sonst wird es vernichtet. Bei einem Erfolg hat es bis zum Ende deines nächsten Zuges den Zustand Verängstigt.\n\nLicht. Solange du die Waffe hältst, spendet sie helles Licht im Radius von 6 m und dämmriges Licht für weitere 6 m.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str)",
-      "damage": "1d6+{mod(str)}",
-      "damageType": "Wucht"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "mace_of_smiting",
-   "name": "Streitkolben des Niederstreckens",
-   "aliases": "Mace of Smiting",
-   "description": "Waffe (Streitkolben). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe, gegen Konstrukte +3.\n\nWürfelst du bei einem Angriffswurf mit dieser Waffe eine 20, erleidet das Ziel zusätzlich 7 Wuchtschaden, ein Konstrukt 14. Hat ein Konstrukt danach höchstens 25 Trefferpunkte, wird es zerstört.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str) + 1",
-      "damage": "1d6+{mod(str) + 1}",
-      "damageType": "Wucht"
-     }
-    ]
-   }
-  },
-  {
-   "key": "mace_of_terror",
-   "name": "Streitkolben des Schreckens",
-   "aliases": "Mace of Terror",
-   "description": "Erfordert Einstimmung. Waffe (Streitkolben). Diese magische Waffe hat 3 Ladungen und erhält täglich beim Morgengrauen 1W3 verbrauchte Ladungen zurück. Solange du sie hältst, kannst du mit einer Magie-Aktion 1 Ladung verbrauchen und eine Welle des Schreckens aussenden. Jede Kreatur deiner Wahl im Umkreis von 9 m muss einen Weisheitsrettungswurf gegen SG 15 bestehen, sonst hat sie 1 Minute lang den Zustand Verängstigt.\n\nSo verängstigt, muss eine Kreatur ihre Züge damit verbringen, sich so weit wie möglich von dir zu entfernen, und kann keine Gelegenheitsangriffe ausführen. Als Aktion kann sie nur Spurt nutzen oder versuchen, einem Effekt zu entkommen, der sie an der Bewegung hindert. Kann sie sich nirgendwohin bewegen, kann sie die Aktion Ausweichen ausführen. Am Ende jedes ihrer Züge wiederholt sie den Rettungswurf und beendet den Effekt bei einem Erfolg für sich.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str)",
-      "damage": "1d6+{mod(str)}",
-      "damageType": "Wucht"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "mantle_of_spell_resistance",
@@ -2377,21 +1640,6 @@
    "rarity": "very_rare"
   },
   {
-   "key": "mithral_armor",
-   "name": "Mithralrüstung",
-   "aliases": "Mithral Armor",
-   "description": "Rüstung (jede mittelschwere oder schwere außer Fellrüstung). Mithral ist ein leichtes, biegsames Metall. Rüstungen daraus lassen sich unter normaler Kleidung tragen. Verursacht die Rüstung normalerweise Nachteil auf Geschicklichkeitswürfe (Heimlichkeit) oder hat sie eine Stärke-Voraussetzung, gilt das für die Mithralversion nicht.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "ruestung"
-   }
-  },
-  {
    "key": "mysterious_deck",
    "name": "Geheimnisvolles Kartenspiel",
    "aliases": "Mysterious Deck",
@@ -2449,42 +1697,6 @@
    "rarity": "rare",
    "systemValues": {
     "slot": "hals",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "nine_lives_stealer",
-   "name": "Neun-Leben-Räuber",
-   "aliases": "Nine Lives Stealer",
-   "description": "Erfordert Einstimmung. Waffe (jede einfache Waffe oder Kriegswaffe). Du erhältst einen Bonus von +2 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.\n\nLebensraub. Die Waffe hat 1W8 + 1 Ladungen. Greifst du damit eine Kreatur mit weniger als 100 Trefferpunkten an und würfelst eine 20 auf dem W20, muss sie einen Konstitutionsrettungswurf gegen SG 15 bestehen, sonst wird sie sofort getötet, weil die Klinge ihr die Lebenskraft entreißt. Konstrukte und Untote bestehen automatisch. Stirbt die Kreatur, verliert die Waffe 1 Ladung. Ohne Ladungen verliert sie diese Eigenschaft.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "oathbow",
-   "name": "Schwurbogen",
-   "aliases": "Oathbow",
-   "description": "Erfordert Einstimmung. Waffe (Langbogen oder Kurzbogen). Legst du einen Pfeil auf, flüstert der Bogen auf Elfisch: „Rasche Niederlage meinen Feinden.“ Führst du einen Fernkampfangriff mit ihm aus, kannst du die Befehlsworte sprechen oder gebärden: „Raschen Tod dir, der du mir Unrecht tatest.“ Das Ziel wird dein geschworener Feind, bis es stirbt oder bis zum Morgengrauen 7 Tage später. Du kannst immer nur einen geschworenen Feind haben; stirbt er, kannst du nach dem nächsten Morgengrauen einen neuen wählen.\n\nBei Fernkampf-Angriffswürfen mit dieser Waffe gegen deinen geschworenen Feind hast du Vorteil, das Ziel erhält keinen Vorteil durch halbe oder Dreiviertel-Deckung, und du hast keinen Nachteil durch große Reichweite. Trifft der Angriff, erleidet er zusätzlich 3W6 Stichschaden. Solange dein geschworener Feind lebt, hast du Nachteil bei Angriffswürfen mit allen anderen Waffen.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2633,24 +1845,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "plate_armor_of_etherealness",
-   "name": "Plattenpanzer der Körperlosigkeit",
-   "aliases": "Plate Armor of Etherealness",
-   "description": "Erfordert Einstimmung. Rüstung (Halbplattenrüstung oder Plattenpanzer). Solange du diese Rüstung trägst, kannst du mit einer Magie-Aktion und einem Befehlswort die Wirkung des Zaubers Körperlosigkeit erhalten. Der Zauber endet sofort, wenn du die Rüstung ablegst oder das Befehlswort mit einer Magie-Aktion wiederholst. Diese Eigenschaft kann erst ab dem nächsten Morgengrauen wieder genutzt werden.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "ruestung",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2983,46 +2177,6 @@
     "traenke"
    ],
    "rarity": "uncommon"
-  },
-  {
-   "key": "quarterstaff_of_the_acrobat",
-   "name": "Kampfstab des Akrobaten",
-   "aliases": "Quarterstaff of the Acrobat",
-   "description": "Erfordert Einstimmung. Waffe (Kampfstab). Du erhältst einen Bonus von +2 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.\n\nSolange du sie hältst, kannst du sie mit einer Bonusaktion oder nach deinem Initiativewurf grünes dämmriges Licht im Umkreis von 3 m spenden lassen oder es mit einer Bonusaktion löschen. Mit einer Bonusaktion kannst du ihre Form ändern: ein 15 cm langer Stab (zum Verstauen), eine 3 m lange Stange oder wieder ein Kampfstab; sie wird nur so lang, wie der Platz zulässt. In bestimmten Formen hat sie zusätzliche Eigenschaften:\n\nAkrobatische Hilfe (nur Kampfstab und 3-m-Stange). Solange du die Waffe hältst, hast du Vorteil bei Geschicklichkeitswürfen (Akrobatik).\n\nAngriffsabwehr (nur Kampfstab). Wirst du von einem Angriff getroffen, während du die Waffe hältst, kannst du sie mit einer Reaktion um dich wirbeln und erhältst gegen diesen Angriff +5 auf die RK, sodass er dich womöglich verfehlt. Danach erst nach einer kurzen oder langen Rast wieder.\n\nFernkampfwaffe (nur Kampfstab). Die Waffe hat die Eigenschaft Wurfwaffe mit einer normalen Reichweite von 9 m und einer großen Reichweite von 36 m. Unmittelbar nach einem Fernkampfangriff fliegt sie in deine Hand zurück.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Einhändig",
-       "en": "One-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
-      "damage": "1d6+{mod(str) + 2}",
-      "damageType": "Wucht"
-     },
-     {
-      "label": {
-       "de": "Zweihändig",
-       "en": "Two-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
-      "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "ring_of_animal_influence",
@@ -3740,36 +2894,6 @@
    }
   },
   {
-   "key": "scimitar_of_speed",
-   "name": "Krummsäbel der Schnelligkeit",
-   "aliases": "Scimitar of Speed",
-   "description": "Erfordert Einstimmung. Waffe (Krummsäbel). Du erhältst einen Bonus von +2 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Außerdem kannst du in jedem deiner Züge mit einer Bonusaktion einen Angriff mit ihr ausführen.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + max(mod(str), mod(ges)) + 2",
-      "damage": "1d6+{max(mod(str), mod(ges)) + 2}",
-      "damageType": "Hieb"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "sending_stones",
    "name": "Verständigungssteine",
    "aliases": "Sending Stones",
@@ -3780,144 +2904,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "uncommon"
-  },
-  {
-   "key": "sentinel_shield",
-   "name": "Wächterschild",
-   "aliases": "Sentinel Shield",
-   "description": "Rüstung (Schild). Solange du diesen Schild hältst, hast du Vorteil bei Initiativewürfen und Weisheitswürfen (Wahrnehmung). Auf dem Schild prangt das Symbol eines Auges.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ]
-   }
-  },
-  {
-   "key": "shield_1",
-   "name": "Schild +1",
-   "aliases": "Shield, +1",
-   "description": "Rüstung (Schild). Solange du diesen Schild hältst, erhältst du einen Bonus von +1 auf die Rüstungsklasse, zusätzlich zum normalen RK-Bonus des Schildes.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "3"
-     }
-    ]
-   }
-  },
-  {
-   "key": "shield_2",
-   "name": "Schild +2",
-   "aliases": "Shield, +2",
-   "description": "Rüstung (Schild). Solange du diesen Schild hältst, erhältst du einen Bonus von +2 auf die Rüstungsklasse, zusätzlich zum normalen RK-Bonus des Schildes.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "4"
-     }
-    ]
-   }
-  },
-  {
-   "key": "shield_3",
-   "name": "Schild +3",
-   "aliases": "Shield, +3",
-   "description": "Rüstung (Schild). Solange du diesen Schild hältst, erhältst du einen Bonus von +3 auf die Rüstungsklasse, zusätzlich zum normalen RK-Bonus des Schildes.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "5"
-     }
-    ]
-   }
-  },
-  {
-   "key": "shield_of_missile_attraction",
-   "name": "Schild der Geschossanziehung",
-   "aliases": "Shield of Missile Attraction",
-   "description": "Erfordert Einstimmung. Rüstung (Schild). Solange du diesen Schild hältst, hast du Resistenz gegen Schaden durch Angriffe mit Fernkampfwaffen.\n\nFluch. Dieser Schild ist verflucht. Die Einstimmung verflucht dich, bis du Ziel des Zaubers Fluch brechen oder ähnlicher Magie wirst; das Ablegen beendet den Fluch nicht. Immer wenn ein Angriff mit einer Fernkampfwaffe eine Kreatur im Umkreis von 3 m um dich zum Ziel hat, wirst stattdessen du zum Ziel.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "shield_of_the_cavalier",
-   "name": "Schild des Kavaliers",
-   "aliases": "Shield of the Cavalier",
-   "description": "Erfordert Einstimmung. Rüstung (Schild). Solange du diesen Schild hältst, erhältst du einen Bonus von +2 auf die Rüstungsklasse, zusätzlich zum normalen RK-Bonus des Schildes. Außerdem kannst du, während du ihn hältst, folgende Eigenschaften nutzen:\n\nKraftvoller Stoß. Führst du die Aktion Angriff aus, kannst du einen der Angriffswürfe mit dem Schild gegen ein Ziel im Umkreis von 1,5 m ausführen, mit Übungsbonus und Stärkemodifikator. Bei einem Treffer verursacht der Schild Energieschaden in Höhe von 2W6 + 2 plus deinem Stärkemodifikator, und ist das Ziel eine Kreatur, kannst du sie bis zu 3 m direkt von dir wegstoßen. Ist sie höchstens so groß wie du, kannst du sie auch umwerfen (Zustand Liegend).\n\nSchutzfeld. Wenn du oder ein Verbündeter, den du im Umkreis von 1,5 m siehst, Ziel eines Angriffs wird oder einen Rettungswurf gegen einen Flächeneffekt ablegt, kannst du mit einer Reaktion eine unbewegliche Ausstrahlung von 1,5 m um dich erschaffen. Kreaturen und Gegenstände, die nicht vollständig darin sind, werden in die nächsten freien Bereiche außerhalb geschoben. Der auslösende Angriff oder Flächeneffekt wirkt nicht auf Kreaturen und Gegenstände darin. Die Ausstrahlung hält, solange du dich konzentrierst, bis zu 1 Minute. Nichts kann hinein oder hinaus; nichts darin kann von außen verletzt werden, und Kreaturen darin können nichts außerhalb verletzen. Danach erst ab dem nächsten Morgengrauen wieder.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "4"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "slippers_of_spider_climbing",
@@ -3948,31 +2934,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "legendary"
-  },
-  {
-   "key": "spellguard_shield",
-   "name": "Zauberschutzschild",
-   "aliases": "Spellguard Shield",
-   "description": "Erfordert Einstimmung. Rüstung (Schild). Solange du diesen Schild hältst, hast du Vorteil bei Rettungswürfen gegen Zauber und andere magische Effekte, und Zauberangriffswürfe gegen dich haben Nachteil.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_ruestungen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "nebenhand",
-    "modifiers": [
-     {
-      "target": "rk_bonus",
-      "op": "add",
-      "value": "2"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "spell_scroll",
@@ -4464,100 +3425,6 @@
    }
   },
   {
-   "key": "sun_blade",
-   "name": "Sonnenklinge",
-   "aliases": "Sun Blade",
-   "description": "Erfordert Einstimmung. Waffe (Langschwert). Dieser Gegenstand sieht aus wie ein Schwertgriff.\n\nKlinge aus Licht. Hältst du den Griff, kannst du mit einer Bonusaktion eine Klinge aus reinem Licht entstehen oder verschwinden lassen. Solange sie besteht, wirkt die Waffe als Langschwert mit der Eigenschaft Finesse. Bist du mit Langschwertern oder Kurzschwertern geübt, bist du es auch mit der Sonnenklinge. Du erhältst einen Bonus von +2 auf Angriffs- und Schadenswürfe; die Waffe verursacht gleißenden statt Hiebschaden. Triffst du damit einen Untoten, erleidet er zusätzlich 1W8 gleißenden Schaden.\n\nSonnenlicht. Die leuchtende Klinge spendet helles Licht im Radius von 4,5 m und dämmriges Licht für weitere 4,5 m; es ist Sonnenlicht. Solange die Klinge besteht, kannst du mit einer Magie-Aktion beide Radien um je 1,5 m vergrößern oder verkleinern, höchstens auf je 9 m, mindestens auf je 3 m.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Einhändig",
-       "en": "One-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + max(mod(str), mod(ges)) + 2",
-      "damage": "1d8+{max(mod(str), mod(ges)) + 2}",
-      "damageType": "Gleißend"
-     },
-     {
-      "label": {
-       "de": "Zweihändig",
-       "en": "Two-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + max(mod(str), mod(ges)) + 2",
-      "damage": "1d10+{max(mod(str), mod(ges)) + 2}",
-      "damageType": "Gleißend"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "sword_of_life_stealing",
-   "name": "Schwert des Lebensraubs",
-   "aliases": "Sword of Life Stealing",
-   "description": "Erfordert Einstimmung. Waffe (Glefe, Zweihandschwert, Langschwert, Rapier, Krummsäbel oder Kurzschwert). Greifst du mit dieser magischen Waffe eine Kreatur an und würfelst eine 20 auf dem W20, erleidet sie zusätzlich 15 nekrotischen Schaden, sofern sie kein Konstrukt und kein Untoter ist, und du erhältst temporäre Trefferpunkte in Höhe dieses nekrotischen Schadens.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "sword_of_sharpness",
-   "name": "Schwert der Schärfe",
-   "aliases": "Sword of Sharpness",
-   "description": "Erfordert Einstimmung. Waffe (Glefe, Zweihandschwert, Langschwert oder Krummsäbel). Triffst du mit dieser magischen Waffe einen Gegenstand, verursachen die Schadenswürfel der Waffe den Höchstschaden. Greifst du eine Kreatur an und würfelst eine 20 auf dem W20, erleidet sie zusätzlich 14 Hiebschaden und erhält 1 Erschöpfungsstufe.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "sword_of_wounding",
-   "name": "Schwert der Verwundung",
-   "aliases": "Sword of Wounding",
-   "description": "Erfordert Einstimmung. Waffe (Glefe, Zweihandschwert, Langschwert, Rapier, Krummsäbel oder Kurzschwert). Triffst du eine Kreatur mit dieser magischen Waffe, erleidet sie zusätzlich 2W6 nekrotischen Schaden und muss einen Konstitutionsrettungswurf gegen SG 15 bestehen, sonst kann sie 1 Stunde lang keine Trefferpunkte zurückerhalten. Sie wiederholt den Rettungswurf am Ende jedes ihrer Züge und beendet den Effekt bei einem Erfolg für sich.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "talisman_of_pure_good",
    "name": "Talisman des reinen Guten",
    "aliases": "Talisman of Pure Good",
@@ -4626,46 +3493,6 @@
    }
   },
   {
-   "key": "thunderous_greatclub",
-   "name": "Donnernder Großer Knüppel",
-   "aliases": "Thunderous Greatclub",
-   "description": "Erfordert Einstimmung. Waffe (Großer Knüppel). Solange du auf diese magische Waffe eingestimmt bist, beträgt deine Stärke 20, sofern sie nicht schon höher ist. Die Waffe verursacht bei jeder getroffenen Kreatur zusätzlich 1W8 Schallschaden und bei nicht getragenen Gegenständen zusätzlich 3W8.\n\nDonnerschlag. Mit einer Magie-Aktion schlägst du die Waffe gegen eine harte Fläche und erzeugst einen im Umkreis von 90 m hörbaren Donnerschlag sowie einen Kegel von 9 m aus donnernder Energie. Jede Kreatur im Kegel muss einen Stärkerettungswurf gegen SG 15 bestehen, sonst erhält sie den Zustand Liegend. Nicht getragene, nichtmagische Gegenstände im Kegel erleiden 3W8 Schallschaden.\n\nErdbeben. Mit einer Magie-Aktion schlägst du die Waffe auf den Boden und erzeugst ein heftiges Beben in einem Kreis mit 15 m Radius um den Aufschlagpunkt. Bauwerke mit Bodenkontakt in diesem Bereich erleiden 50 Wuchtschaden, und jede Kreatur am Boden muss einen Geschicklichkeitsrettungswurf gegen SG 20 bestehen, sonst erhält sie den Zustand Liegend; konzentriert sie sich, muss sie zudem einen Konstitutionsrettungswurf gegen SG 20 bestehen, sonst endet ihre Konzentration. Außerdem kannst du irgendwo im Bereich einen 9 m tiefen und 3 m breiten Spalt öffnen. Jede Kreatur an dieser Stelle legt einen Geschicklichkeitsrettungswurf gegen SG 20 ab und stürzt bei einem Misserfolg hinein, bei einem Erfolg bewegt sie sich mit dem Rand. Bauwerke dort stürzen hinein. Danach erst ab dem nächsten Morgengrauen wieder.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "occupies": [
-     "nebenhand"
-    ],
-    "modifiers": [
-     {
-      "target": "str",
-      "op": "min",
-      "value": "20"
-     }
-    ],
-    "actions": [
-     {
-      "label": {
-       "de": "Angriff",
-       "en": "Attack"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str)",
-      "damage": "1d8+{mod(str)}",
-      "damageType": "Wucht"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "tome_of_clear_thought",
    "name": "Foliant des klaren Denkens",
    "aliases": "Tome of Clear Thought",
@@ -4702,46 +3529,6 @@
    "rarity": "very_rare"
   },
   {
-   "key": "trident_of_fish_command",
-   "name": "Dreizack der Fischbeherrschung",
-   "aliases": "Trident of Fish Command",
-   "description": "Erfordert Einstimmung. Waffe (Dreizack). Diese magische Waffe hat 3 Ladungen und erhält täglich beim Morgengrauen 1W3 verbrauchte Ladungen zurück. Solange du sie trägst, kannst du 1 Ladung verbrauchen, um mit ihr Tier beherrschen (Rettungswurf-SG 15) auf ein Tier mit Schwimmbewegungsrate zu wirken.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand",
-    "actions": [
-     {
-      "label": {
-       "de": "Einhändig",
-       "en": "One-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str)",
-      "damage": "1d8+{mod(str)}",
-      "damageType": "Stich"
-     },
-     {
-      "label": {
-       "de": "Zweihändig",
-       "en": "Two-handed"
-      },
-      "check": "angriff",
-      "bonus": "ueb + mod(str)",
-      "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
-     }
-    ],
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
    "key": "universal_solvent",
    "name": "Universallösungsmittel",
    "aliases": "Universal Solvent",
@@ -4752,39 +3539,6 @@
     "wundersame_gegenstaende"
    ],
    "rarity": "legendary"
-  },
-  {
-   "key": "vicious_weapon",
-   "name": "Grausame Waffe",
-   "aliases": "Vicious Weapon",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Diese magische Waffe verursacht bei jeder getroffenen Kreatur zusätzlich 2W6 Schaden derselben Art wie ihr normaler Schaden.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand"
-   }
-  },
-  {
-   "key": "vorpal_sword",
-   "name": "Vorpalschwert",
-   "aliases": "Vorpal Sword",
-   "description": "Erfordert Einstimmung. Waffe (Glefe, Zweihandschwert, Langschwert oder Krummsäbel). Du erhältst einen Bonus von +3 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe. Außerdem ignoriert sie Resistenz gegen Hiebschaden.\n\nGreifst du damit eine Kreatur mit mindestens einem Kopf an und würfelst eine 20 auf dem W20, schlägst du ihr einen Kopf ab. Kann sie ohne ihn nicht überleben, stirbt sie. Immun ist eine Kreatur mit Immunität gegen Hiebschaden, ohne Kopf oder ohne Bedarf daran oder wenn die SL entscheidet, dass sie zu groß ist; sie erleidet stattdessen zusätzlich 30 Hiebschaden. Hat sie legendäre Resistenz, kann sie eine tägliche Nutzung davon aufwenden, um den Kopf zu behalten, und erleidet stattdessen den zusätzlichen Schaden.",
-   "value": "200.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
   },
   {
    "key": "wand_of_binding",
@@ -5061,69 +3815,6 @@
     "zauberstaebe"
    ],
    "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand",
-    "fields": {
-     "eigenschaften": "Erfordert Einstimmung"
-    }
-   }
-  },
-  {
-   "key": "weapon_1",
-   "name": "Waffe +1",
-   "aliases": "Weapon, +1",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Du erhältst einen Bonus von +1 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand"
-   }
-  },
-  {
-   "key": "weapon_2",
-   "name": "Waffe +2",
-   "aliases": "Weapon, +2",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Du erhältst einen Bonus von +2 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.",
-   "value": "4.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "haupthand"
-   }
-  },
-  {
-   "key": "weapon_3",
-   "name": "Waffe +3",
-   "aliases": "Weapon, +3",
-   "description": "Waffe (jede einfache Waffe oder Kriegswaffe). Du erhältst einen Bonus von +3 auf Angriffs- und Schadenswürfe mit dieser magischen Waffe.",
-   "value": "40.000 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand"
-   }
-  },
-  {
-   "key": "weapon_of_warning",
-   "name": "Waffe der Warnung",
-   "aliases": "Weapon of Warning",
-   "description": "Erfordert Einstimmung. Waffe (jede einfache Waffe oder Kriegswaffe). Solange diese Waffe in deiner Reichweite ist und du auf sie eingestimmt bist, erhalten du und Verbündete im Umkreis von 9 m folgende Vorteile:\n\nAlarm. Die Waffe weckt bei Kampfbeginn jeden, der natürlich schläft; magischen Schlaf beendet sie nicht.\n\nÜbernatürliche Bereitschaft. Jeder hat Vorteil bei Initiativewürfen.",
-   "value": "400 GM",
-   "categories": [
-    "magische_gegenstaende",
-    "magische_waffen"
-   ],
-   "rarity": "uncommon",
    "systemValues": {
     "slot": "haupthand",
     "fields": {

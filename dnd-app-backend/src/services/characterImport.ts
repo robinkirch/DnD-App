@@ -313,7 +313,7 @@ function featNames(raw: string): string[] {
     return out;
 }
 
-interface RecipeRow { id: string; name: string; value: unknown; aliases: string | null }
+export interface RecipeRow { id: string; name: string; value: unknown; aliases: string | null }
 
 /** Namensvarianten eines Items: „Hide“ ↔ „Hide Armor“, „Potion of Healing (Greater)“ ↔ „Potion of Greater Healing“. */
 function itemVariants(name: string): string[] {
@@ -341,11 +341,20 @@ export function baseItemNames(name: string): string[] {
     if (material) out.push(material[1]);
     const resistance = name.match(/^(.+\sof)\s+\w+\s+(resistance)$/i);
     if (resistance) out.push(`${resistance[1]} ${resistance[2]}`);
-    return out;
+    // „Flame Tongue Shortsword“, „Red Dragon Scale Mail“ → Shortsword, Scale Mail (hinten steht die Grundform)
+    if (!/,|\sof\s/i.test(name)) {
+        const words = name.trim().split(/\s+/);
+        if (words.length >= 3) out.push(words.slice(-2).join(' '));
+        if (words.length >= 2) out.push(words[words.length - 1]);
+    }
+    // „Chain Mail of Fire Resistance“ → Chain Mail
+    const prefix = name.match(/^(\S+\s+\S+.*?)\s+of\s+/i);
+    if (prefix) out.push(prefix[1]);
+    return [...new Set(out)];
 }
 
 /** Rezept zu einem Item; `base` = nur die Grundform passt (Name des Exports behalten). */
-function matchRecipe(recipes: RecipeRow[], name: string): { recipe: RecipeRow; base: boolean } | null {
+export function matchRecipe(recipes: RecipeRow[], name: string): { recipe: RecipeRow; base: boolean } | null {
     const find = (wanted: string[]) => recipes.find(recipe => [recipe.name, withoutNote(recipe.name), ...String(recipe.aliases ?? '').split(/[;\n]|,\s*(?=[^\s+])/), String(recipe.aliases ?? '')]
         .map(s => s.trim()).filter(Boolean).flatMap(itemVariants).some(n => wanted.includes(n)));
     const plain = withoutNote(name);

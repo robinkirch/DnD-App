@@ -5,9 +5,11 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.94.0 – 2026-12-28
+## 1.95.0 – 2026-12-28
 
 ### Neu
+- **Magische Waffen und Rüstungen einzeln (Spielleiter):** Die Item-Pakete „Waffen“ und „Rüstungen & Schilde“ enthalten jetzt jede magische Variante als eigenes Item, z. B. „Langschwert +1“ bis „+3“, „Flammenzunge (Langschwert)“ oder „Kettenpanzer der Resistenz (Feuer)“. Bonus, Zusatzschaden, Rüstungsklasse und Resistenzen werden im Charakterbogen mitgerechnet. Die allgemeinen Einträge wie „Waffe +1“ sind aus dem Paket „Magische Gegenstände“ entfernt.
+- **Größerer Item-Import (Spielleiter):** Der Import-Dialog im Grimoire ist breiter, die Tabelle viel höher. Du kannst suchen (auch nach englischen Namen), nach Kategorie, Seltenheit und Auswahl filtern, nach jeder Spalte sortieren und alle angezeigten Items auf einmal an- oder abwählen. Neue Spalten: Seltenheit, Grundform, Wert und Gewicht.
 - **Beutel auf- und zuklappen:** Beutel sind zugeklappt und zeigen nur Name und Füllstand. Ein Klick auf den Namen klappt sie auf. Aufgeklappt siehst du zwei Reihen Plätze, liegt etwas weiter hinten, bis dorthin und noch fünf freie dahinter.
 - **Tabellenansicht je Beutel:** Über das Symbol rechts im aufgeklappten Beutel wechselst du zwischen Raster und Tabelle (Name, Menge, Seltenheit, im Gewichtsmodus das Gewicht). In der Tabelle öffnet ein Rechtsklick dasselbe Menü wie im Raster.
 - **NPC-Pakete (Spielleiter):** In der Monstersammlung gibt es zwei neue Pakete zum Importieren: alle 23 NPCs aus „Volo's Guide to Monsters“ (Magierschulen, Hexenmeister, Bogenschütze, Meisterdieb, Kriegsherr …) und „NPCs & Tiere für den Alltag“ mit Wirt, Händler, Schmied, Bauer, Soldat, Offizier, Hund, Nutztieren und mehr. Sie haben noch keine Bilder, sondern passende Symbole.

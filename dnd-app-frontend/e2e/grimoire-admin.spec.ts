@@ -158,17 +158,31 @@ test.describe('Grimoire-Verwaltung', () => {
             await dialog.locator('[data-testid="item-package"][data-package-key="ruestungen-dnd5e"]').click();
 
             // Vorschau: Anzahl, Kategorien, Liste; „Gewöhnlich“ gibt es im Grimoire schon → vorausgewählt
-            await expect(dialog.getByTestId('import-item-count')).toHaveText(T('{{count}} items').replace('{{count}}', '13'));
-            await expect(dialog.getByTestId('import-category-map')).toContainText('Schwere Rüstungen (4)');
+            await expect(dialog.getByTestId('import-item-count')).toHaveText(T('{{count}} items').replace('{{count}}', '260'));
+            await expect(dialog.getByTestId('import-category-map')).toContainText('Schwere Rüstungen (84)');
             await expect(dialog.getByTestId('import-item-list')).toContainText('Plattenpanzer');
             await expect(dialog.getByTestId('import-rarity-gewoehnlich').getByRole('combobox')).toHaveText('Gewöhnlich');
 
+            // Nur die 13 nicht magischen behalten: Filter „Magische Rüstungen“ → angezeigte abwählen, Filter zurück
+            await dialog.getByTestId('import-filter-category').click();
+            await page.getByRole('option', { name: 'Magische Rüstungen', exact: true }).click();
+            await expect(dialog.getByTestId('import-item-row')).toHaveCount(247);
+            await dialog.getByTestId('import-deselect-shown').click();
+            await dialog.getByTestId('import-filter-category').click();
+            await page.getByRole('option', { name: T('All categories'), exact: true }).click();
+            await expect(dialog.getByTestId('import-item-row')).toHaveCount(260);
+
+            // Suche nach Alias findet die Variante, Grundform steht in der Tabelle
+            await dialog.getByTestId('import-search').fill('chain mail +1');
+            await expect(dialog.locator('[data-testid="import-item-row"][data-item-key="chain_mail_1"]')).toContainText('Kettenpanzer');
+            await dialog.getByTestId('import-search').fill('');
+
             // Ein Item abwählen → wird nicht importiert
-            await expect(dialog.getByTestId('import-selected-count')).toContainText('13');
+            await expect(dialog.getByTestId('import-selected-count')).toContainText(T('{{selected}} of {{count}} selected').replace('{{selected}}', '13').replace('{{count}}', '260'));
             const ringMail = dialog.locator('[data-testid="import-item-row"][data-item-key="ring_mail"]');
             await ringMail.getByRole('checkbox').click();
             await expect(ringMail).toHaveAttribute('data-selected', 'false');
-            await expect(dialog.getByTestId('import-selected-count')).toContainText('12');
+            await expect(dialog.getByTestId('import-selected-count')).toContainText(T('{{selected}} of {{count}} selected').replace('{{selected}}', '12').replace('{{count}}', '260'));
 
             await dialog.getByTestId('import-submit').click();
             await expect(dialog.getByTestId('import-result')).toBeVisible({ timeout: 20_000 });
@@ -182,9 +196,9 @@ test.describe('Grimoire-Verwaltung', () => {
             await dialog.getByRole('button', { name: T('Close') }).first().click();
             await grimoireCard(page).getByTestId('import-items-button').click();
             await dialog.locator('[data-testid="item-package"][data-package-key="ruestungen-dnd5e"]').click();
-            // Erneut öffnen: 12 schon vorhanden (gesperrt), nur das abgewählte ist wieder angehakt
+            // Erneut öffnen: 12 schon vorhanden (gesperrt), alle übrigen (das abgewählte + 247 magische) sind angehakt
             await expect(dialog.getByTestId('import-present')).toContainText('12');
-            await expect(dialog.getByTestId('import-selected-count')).toContainText(T('{{selected}} of {{count}} selected').replace('{{selected}}', '1').replace('{{count}}', '13'));
+            await expect(dialog.getByTestId('import-selected-count')).toContainText(T('{{selected}} of {{count}} selected').replace('{{selected}}', '248').replace('{{count}}', '260'));
             await expect(dialog.locator('[data-testid="import-item-row"][data-item-key="plate_armor"]').getByRole('checkbox')).toBeDisabled();
         } finally {
             // Aufräumen, damit spätere Specs (Rezepte, Filter) den Seed-Stand sehen
@@ -192,7 +206,7 @@ test.describe('Grimoire-Verwaltung', () => {
             for (const r of grimoire.recipes.filter((r: any) => String(r.id).startsWith('ruestungen-dnd5e--'))) {
                 await dm.delete(`grimoires/${seed.grimoireId}/recipes/${r.id}`);
             }
-            for (const c of grimoire.categories.filter((c: any) => ['Rüstungen', 'Leichte Rüstungen', 'Mittelschwere Rüstungen', 'Schwere Rüstungen', 'Schilde'].includes(c.name))) {
+            for (const c of grimoire.categories.filter((c: any) => ['Rüstungen', 'Leichte Rüstungen', 'Mittelschwere Rüstungen', 'Schwere Rüstungen', 'Schilde', 'Magische Rüstungen'].includes(c.name))) {
                 await dm.delete(`grimoires/${seed.grimoireId}/categories/${c.id}`);
             }
             await dm.dispose();

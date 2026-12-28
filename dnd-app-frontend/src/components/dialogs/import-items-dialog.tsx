@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from 'lucide-react';
 import { labelText } from '@tavern/shared';
 import { itemPackageSchema, type ItemPackage, type ItemPackageImportResult } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
@@ -23,6 +23,23 @@ const CREATE = '__create__';
 
 /** Namensvergleich für „gleicher Name schon vorhanden“: Leerzeichen am Rand und Groß-/Kleinschreibung egal. */
 const normName = (name: string | null | undefined) => (name ?? '').trim().toLocaleLowerCase();
+
+/** Grundform aus der Beschreibung („Grundform: Langschwert, …“), sonst leer. */
+const baseFormOf = (description: string | null | undefined) => /(?:^|\n)Grundform: ([^,.\n]+)/.exec(description ?? '')?.[1]?.trim() ?? '';
+
+/** Wert in Kupfer für die Sortierung („400 GM“, „1 SM“), Zahlen unverändert; unbekannt = -1. */
+const COIN: Record<string, number> = { km: 1, cp: 1, sm: 10, sp: 10, em: 50, ep: 50, gm: 100, gp: 100, pm: 1000, pp: 1000 };
+function valueRank(value: string | number | null | undefined): number {
+    if (typeof value === 'number') return value;
+    const m = /([\d.,]+)\s*([a-z]+)?/i.exec(value ?? '');
+    if (!m) return -1;
+    const n = Number(m[1].replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(n) ? n * (COIN[(m[2] ?? '').toLowerCase()] ?? 1) : -1;
+}
+
+type SortKey = 'name' | 'category' | 'rarity' | 'base' | 'value' | 'weight';
+type StatusFilter = 'all' | 'selected' | 'deselected';
+const ALL = '__all__';
 
 /** Kennung eines Pakets wie im Backend (`key`, sonst aus dem Namen) – nur für die Anzeige „schon vorhanden“. */
 function packageKeyOf(pkg: ItemPackage): string {
@@ -56,6 +73,11 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
     const [importing, setImporting] = useState(false);
     const [importError, setImportError] = useState<string | null>(null);
     const [result, setResult] = useState<ItemPackageImportResult | null>(null);
+    const [search, setSearch] = useState('');
+    const [categoryFilter, setCategoryFilter] = useState(ALL);
+    const [rarityFilter, setRarityFilter] = useState(ALL);
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(null);
 
     const packages = useItemPackages(open);
     // Ohne Auswahl liegt das erste Paket ausgerollt da
@@ -75,6 +97,11 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
         setRarityChoice({}); setCategoryChoice({}); setSelected(new Set()); setImportError(null); setResult(null);
     }, [open]);
 
+    // Beim Öffnen und bei jedem Paketwechsel Filter zurücksetzen (Kategorien/Seltenheiten gehören zum Paket)
+    useEffect(() => {
+        setSearch(''); setCategoryFilter(ALL); setRarityFilter(ALL); setStatusFilter('all'); setSort(null);
+    }, [open, packageKey, source, uploaded]);
+
     const preview = useMemo(() => {
         if (!pkg) return null;
         const categoryName = new Map(pkg.categories.map(c => [c.key, c.name]));
@@ -87,15 +114,29 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
         const existing = new Set(recipes.map(r => r.id));
         const names = new Set(recipes.map(r => normName(r.name)));
         const isPresent = (itemKey: string) => existing.has(`${key}--${itemKey}`);
+        const rarityName = new Map(pkg.rarities.map(r => [r.key, r.name]));
+        const rarityOrder = new Map(pkg.rarities.map((r, i) => [r.key, i]));
         const present = pkg.items.filter(item => isPresent(item.key)).length;
         return {
             categories: [...perCategory.entries()].map(([k, count]) => ({ key: k, name: categoryName.get(k) ?? k, count })),
             rarities: pkg.rarities.filter(r => perRarity.has(r.key)).map(r => ({ ...r, count: perRarity.get(r.key)! })),
-            items: pkg.items.map(item => ({
-                key: item.key, name: item.name, categories: item.categories.map(c => categoryName.get(c) ?? c).join(', '),
-                present: isPresent(item.key),
-                sameName: !isPresent(item.key) && names.has(normName(item.name)),
-            })),
+            items: pkg.items.map(item => {
+                const weight = item.systemValues?.fields?.gewicht ?? item.systemValues?.fields?.weight;
+                return {
+                    key: item.key, name: item.name, categories: item.categories.map(c => categoryName.get(c) ?? c).join(', '),
+                    categoryKeys: item.categories,
+                    search: `${item.name} ${item.aliases ?? ''}`.toLocaleLowerCase(),
+                    rarityKey: item.rarity ?? null,
+                    rarity: item.rarity ? rarityName.get(item.rarity) ?? item.rarity : '',
+                    rarityRank: item.rarity ? rarityOrder.get(item.rarity) ?? 99 : -1,
+                    base: baseFormOf(item.description),
+                    value: item.value == null ? '' : String(item.value),
+                    valueRank: valueRank(item.value),
+                    weight: typeof weight === 'number' ? weight : null,
+                    present: isPresent(item.key),
+                    sameName: !isPresent(item.key) && names.has(normName(item.name)),
+                };
+            }),
             present,
             withSystemValues: pkg.items.filter(item => item.systemValues).length,
         };
@@ -109,8 +150,54 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
         setSelected(new Set(preview.items.filter(i => !i.present && !i.sameName).map(i => i.key)));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectionFor]);
-    const selectable = preview?.items.filter(i => !i.present) ?? [];
-    const allSelected = selectable.length > 0 && selectable.every(i => selected.has(i.key));
+    // Angezeigte Zeilen: Suche (Name + Aliase), Filter, Sortierung (dritter Klick = Paketreihenfolge)
+    const shown = useMemo(() => {
+        if (!preview) return [];
+        const q = search.trim().toLocaleLowerCase();
+        const list = preview.items.filter(i =>
+            (!q || i.search.includes(q))
+            && (categoryFilter === ALL || i.categoryKeys.includes(categoryFilter))
+            && (rarityFilter === ALL || i.rarityKey === rarityFilter)
+            && (statusFilter === 'all' || (statusFilter === 'selected') === (!i.present && selected.has(i.key))));
+        if (!sort) return list;
+        type Row = typeof list[number];
+        const pick = (i: Row): string | number => {
+            switch (sort.key) {
+                case 'name': return i.name;
+                case 'category': return i.categories;
+                case 'rarity': return i.rarityRank;
+                case 'base': return i.base;
+                case 'value': return i.valueRank;
+                case 'weight': return i.weight ?? -1;
+            }
+        };
+        return [...list].sort((a, b) => {
+            const x = pick(a), y = pick(b);
+            const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), language);
+            return (c || a.name.localeCompare(b.name, language)) * sort.dir;
+        });
+    }, [preview, search, categoryFilter, rarityFilter, statusFilter, sort, selected, language]);
+    const shownSelectable = shown.filter(i => !i.present);
+    const allSelected = shownSelectable.length > 0 && shownSelectable.every(i => selected.has(i.key));
+    const someSelected = shownSelectable.some(i => selected.has(i.key));
+    const setShown = (on: boolean) => setSelected(prev => {
+        const next = new Set(prev);
+        for (const i of shownSelectable) if (on) next.add(i.key); else next.delete(i.key);
+        return next;
+    });
+    const hasBase = preview?.items.some(i => i.base) ?? false;
+    const hasValue = preview?.items.some(i => i.value) ?? false;
+    const hasWeight = preview?.items.some(i => i.weight != null) ?? false;
+    const hasRarity = (preview?.rarities.length ?? 0) > 0;
+    const sortBy = (key: SortKey) => setSort(prev => prev?.key !== key ? { key, dir: 1 } : prev.dir === 1 ? { key, dir: -1 } : null);
+    const sortHead = (key: SortKey, label: string, right = false) => (
+        <th className={`p-2 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`} aria-sort={sort?.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+            <button type="button" className="inline-flex items-center gap-1 hover:underline" onClick={() => sortBy(key)} data-testid={`import-sort-${key}`}>
+                {label}
+                {sort?.key === key ? (sort.dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+            </button>
+        </th>
+    );
     const toggle = (itemKey: string, on: boolean) => setSelected(prev => {
         const next = new Set(prev);
         if (on) next.add(itemKey); else next.delete(itemKey);
@@ -169,14 +256,14 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[980px]" data-testid="import-items-dialog">
+            <DialogContent className="flex max-h-[94vh] flex-col sm:max-w-[min(1320px,96vw)]" data-testid="import-items-dialog">
                 <DialogHeader>
                     <DialogTitle className="font-headline text-2xl">{t('Import items into {{name}}', { name: grimoireName })}</DialogTitle>
                     <DialogDescription>{t('Choose a prepared package or upload your own JSON file. Items that already exist are skipped.')}</DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
-                    <div>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+                    <div className="shrink-0">
                         <div className="tv-rolls" role="group" aria-label={t('Package')}>
                             {(packages.data ?? []).map(p => (
                                 <button
@@ -208,104 +295,155 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
                     {source === 'builtin' && builtin.isFetching && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{t('Loading data...')}</p>}
 
                     {pkg && preview && (
-                        <div className="tv-unroll space-y-5" data-testid="import-preview">
-                            <div className="space-y-1">
-                                <h3 className="font-headline text-2xl font-bold">{labelText(pkg.meta.name, language)}</h3>
-                                {pkg.meta.description && <p className="text-sm text-muted-foreground">{labelText(pkg.meta.description, language)}</p>}
-                                <p className="text-sm">
-                                    <span className="font-semibold" data-testid="import-item-count">{t('{{count}} items', { count: pkg.items.length })}</span>
-                                    {templateName && preview.withSystemValues > 0 && <> · {t('System values for {{template}}', { template: templateName })}</>}
-                                    {' · '}<span data-testid="import-selected-count">{t('{{selected}} of {{count}} selected', { selected: selected.size, count: pkg.items.length })}</span>
-                                </p>
-                                {preview.present > 0 && (
-                                    <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="import-present">{t('{{count}} items already exist in this grimoire and will be skipped.', { count: preview.present })}</p>
-                                )}
-                                {sameNameCount > 0 && (
-                                    <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="import-same-name">{t('{{count}} items have the same name as an existing item and are deselected.', { count: sameNameCount })}</p>
-                                )}
-                            </div>
-
-                            <div className="grid gap-6 md:grid-cols-2">
+                        <div className="tv-unroll grid gap-5 md:grid-cols-[340px_minmax(0,1fr)]" data-testid="import-preview">
                             <div className="space-y-4">
-                            <div className="space-y-2" data-testid="import-category-map">
-                                <p className="font-headline text-lg font-bold">{t('Assign categories')}</p>
-                                {preview.categories.map(c => (
-                                    <div key={c.key} className="grid grid-cols-2 items-center gap-3" data-testid={`import-category-${c.key}`}>
-                                        <span className="text-sm">{c.name} <span className="text-muted-foreground">({c.count})</span></span>
-                                        <Select value={categoryChoice[c.key] ?? CREATE} onValueChange={value => setCategoryChoice(prev => ({ ...prev, [c.key]: value }))}>
-                                            <SelectTrigger aria-label={t('Category for "{{category}}"', { category: c.name })}><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value={CREATE}>{t('Create "{{category}}"', { category: c.name })}</SelectItem>
-                                                {categories.map(x => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
+                                <div className="space-y-1">
+                                    <h3 className="font-headline text-2xl font-bold">{labelText(pkg.meta.name, language)}</h3>
+                                    {pkg.meta.description && <p className="text-sm text-muted-foreground">{labelText(pkg.meta.description, language)}</p>}
+                                    <p className="text-sm">
+                                        <span className="font-semibold" data-testid="import-item-count">{t('{{count}} items', { count: pkg.items.length })}</span>
+                                        {templateName && preview.withSystemValues > 0 && <> · {t('System values for {{template}}', { template: templateName })}</>}
+                                        {' · '}<span data-testid="import-selected-count">{t('{{selected}} of {{count}} selected', { selected: selected.size, count: pkg.items.length })}</span>
+                                    </p>
+                                    {preview.present > 0 && (
+                                        <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="import-present">{t('{{count}} items already exist in this grimoire and will be skipped.', { count: preview.present })}</p>
+                                    )}
+                                    {sameNameCount > 0 && (
+                                        <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="import-same-name">{t('{{count}} items have the same name as an existing item and are deselected.', { count: sameNameCount })}</p>
+                                    )}
+                                </div>
+
+                                <div className="space-y-2" data-testid="import-category-map">
+                                    <p className="font-headline text-lg font-bold">{t('Assign categories')}</p>
+                                    {preview.categories.map(c => (
+                                        <div key={c.key} className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3" data-testid={`import-category-${c.key}`}>
+                                            <span className="text-sm">{c.name} <span className="text-muted-foreground">({c.count})</span></span>
+                                            <Select value={categoryChoice[c.key] ?? CREATE} onValueChange={value => setCategoryChoice(prev => ({ ...prev, [c.key]: value }))}>
+                                                <SelectTrigger aria-label={t('Category for "{{category}}"', { category: c.name })}><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value={CREATE}>{t('Create "{{category}}"', { category: c.name })}</SelectItem>
+                                                    {categories.map(x => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {preview.rarities.length > 0 && (
+                                    <div className="space-y-2">
+                                        <p className="font-headline text-lg font-bold">{t('Assign rarities')}</p>
+                                        {preview.rarities.map(r => (
+                                            <div key={r.key} className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3" data-testid={`import-rarity-${r.key}`}>
+                                                <p className="text-sm">{t('{{count}} items are "{{rarity}}".', { count: r.count, rarity: r.name })}</p>
+                                                <Select value={rarityChoice[r.key] ?? CREATE} onValueChange={value => setRarityChoice(prev => ({ ...prev, [r.key]: value }))}>
+                                                    <SelectTrigger aria-label={t('Rarity for "{{rarity}}"', { rarity: r.name })}><SelectValue /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value={CREATE}>{t('Create "{{rarity}}"', { rarity: r.name })}</SelectItem>
+                                                        {rarities.map(x => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
+                                )}
+                                {pkg.meta.license && <p className="text-xs text-muted-foreground">{pkg.meta.license}</p>}
                             </div>
 
-                            {preview.rarities.map(r => (
-                                <div key={r.key} className="grid grid-cols-2 items-center gap-3" data-testid={`import-rarity-${r.key}`}>
-                                    <p className="text-sm">{t('{{count}} items are "{{rarity}}".', { count: r.count, rarity: r.name })}</p>
-                                    <Select value={rarityChoice[r.key] ?? CREATE} onValueChange={value => setRarityChoice(prev => ({ ...prev, [r.key]: value }))}>
-                                        <SelectTrigger aria-label={t('Rarity for "{{rarity}}"', { rarity: r.name })}><SelectValue /></SelectTrigger>
+                            <div className="flex min-w-0 flex-col gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Input
+                                        type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search')}
+                                        aria-label={t('Search')} className="h-9 w-56" data-testid="import-search"
+                                    />
+                                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                                        <SelectTrigger className="h-9 w-48" aria-label={t('Category')} data-testid="import-filter-category"><SelectValue /></SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value={CREATE}>{t('Create "{{rarity}}"', { rarity: r.name })}</SelectItem>
-                                            {rarities.map(x => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}
+                                            <SelectItem value={ALL}>{t('All categories')}</SelectItem>
+                                            {preview.categories.map(c => <SelectItem key={c.key} value={c.key}>{c.name}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
+                                    {hasRarity && (
+                                        <Select value={rarityFilter} onValueChange={setRarityFilter}>
+                                            <SelectTrigger className="h-9 w-44" aria-label={t('Rarity')} data-testid="import-filter-rarity"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value={ALL}>{t('All rarities')}</SelectItem>
+                                                {preview.rarities.map(r => <SelectItem key={r.key} value={r.key}>{r.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    )}
+                                    <Select value={statusFilter} onValueChange={value => setStatusFilter(value as StatusFilter)}>
+                                        <SelectTrigger className="h-9 w-44" aria-label={t('Status')} data-testid="import-filter-status"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">{t('All items')}</SelectItem>
+                                            <SelectItem value="selected">{t('Only selected')}</SelectItem>
+                                            <SelectItem value="deselected">{t('Only deselected')}</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <div className="flex-1" />
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setShown(true)} disabled={!shownSelectable.length || allSelected} data-testid="import-select-shown">{t('Select shown')}</Button>
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setShown(false)} disabled={!someSelected} data-testid="import-deselect-shown">{t('Deselect shown')}</Button>
                                 </div>
-                            ))}
-
+                                <div className="h-[60vh] overflow-auto rounded-md border bg-card md:h-[calc(94vh-17rem)] md:min-h-[24rem]">
+                                    <table className="w-full text-sm" data-testid="import-item-list">
+                                        <thead className="sticky top-0 z-10 bg-muted">
+                                            <tr>
+                                                <th className="w-8 p-2">
+                                                    <Checkbox
+                                                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                                                        onCheckedChange={on => setShown(on === true)}
+                                                        disabled={!shownSelectable.length}
+                                                        aria-label={t('Select all shown')}
+                                                        data-testid="import-select-all"
+                                                    />
+                                                </th>
+                                                {sortHead('name', t('Name'))}
+                                                {sortHead('category', t('Categories'))}
+                                                {hasRarity && sortHead('rarity', t('Rarity'))}
+                                                {hasBase && sortHead('base', t('Base form'))}
+                                                {hasValue && sortHead('value', t('Value'), true)}
+                                                {hasWeight && sortHead('weight', t('Weight'), true)}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {shown.map(item => {
+                                                const on = !item.present && selected.has(item.key);
+                                                return (
+                                                    <tr
+                                                        key={item.key}
+                                                        className={`border-t ${on ? '' : 'text-muted-foreground'}`}
+                                                        data-testid="import-item-row"
+                                                        data-item-key={item.key}
+                                                        data-selected={on}
+                                                    >
+                                                        <td className="p-2">
+                                                            <Checkbox
+                                                                checked={on}
+                                                                disabled={item.present}
+                                                                onCheckedChange={value => toggle(item.key, value === true)}
+                                                                aria-label={t('Import "{{name}}"', { name: item.name })}
+                                                            />
+                                                        </td>
+                                                        <td className="p-2">
+                                                            <span className={on ? '' : 'line-through decoration-muted-foreground/50'}>{item.name}</span>
+                                                            {item.present && <Badge variant="outline" className="ml-2 text-xs">{t('already imported')}</Badge>}
+                                                            {item.sameName && <Badge variant="outline" className="ml-2 text-xs border-amber-500/60 text-amber-800 dark:text-amber-300">{t('same name exists')}</Badge>}
+                                                        </td>
+                                                        <td className="p-2">{item.categories}</td>
+                                                        {hasRarity && <td className="p-2 whitespace-nowrap">{item.rarity}</td>}
+                                                        {hasBase && <td className="p-2 whitespace-nowrap">{item.base || '–'}</td>}
+                                                        {hasValue && <td className="p-2 whitespace-nowrap text-right">{item.value}</td>}
+                                                        {hasWeight && <td className="p-2 whitespace-nowrap text-right">{item.weight == null ? '' : item.weight.toLocaleString(language)}</td>}
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                    {!shown.length && <p className="p-4 text-sm text-muted-foreground" data-testid="import-no-match">{t('No items match the filter.')}</p>}
+                                </div>
+                                <p className="text-xs text-muted-foreground" data-testid="import-shown-count">
+                                    {t('Showing {{shown}} of {{count}} · {{selected}} selected', { shown: shown.length, count: pkg.items.length, selected: selected.size })}
+                                </p>
                             </div>
-                            <div className="rounded-md border bg-card max-h-80 self-start overflow-y-auto">
-                                <table className="w-full text-sm" data-testid="import-item-list">
-                                    <thead className="sticky top-0 bg-muted">
-                                        <tr>
-                                            <th className="w-8 p-2">
-                                                <Checkbox
-                                                    checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
-                                                    onCheckedChange={on => setSelected(on === true ? new Set(selectable.map(i => i.key)) : new Set())}
-                                                    disabled={!selectable.length}
-                                                    aria-label={t('Select all')}
-                                                    data-testid="import-select-all"
-                                                />
-                                            </th>
-                                            <th className="text-left p-2 font-medium">{t('Name')}</th><th className="text-left p-2 font-medium">{t('Categories')}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {preview.items.map(item => {
-                                            const on = !item.present && selected.has(item.key);
-                                            return (
-                                                <tr
-                                                    key={item.key}
-                                                    className={`border-t ${on ? '' : 'text-muted-foreground'}`}
-                                                    data-testid="import-item-row"
-                                                    data-item-key={item.key}
-                                                    data-selected={on}
-                                                >
-                                                    <td className="p-2">
-                                                        <Checkbox
-                                                            checked={on}
-                                                            disabled={item.present}
-                                                            onCheckedChange={value => toggle(item.key, value === true)}
-                                                            aria-label={t('Import "{{name}}"', { name: item.name })}
-                                                        />
-                                                    </td>
-                                                    <td className="p-2">
-                                                        <span className={on ? '' : 'line-through decoration-muted-foreground/50'}>{item.name}</span>
-                                                        {item.present && <Badge variant="outline" className="ml-2 text-xs">{t('already imported')}</Badge>}
-                                                        {item.sameName && <Badge variant="outline" className="ml-2 text-xs border-amber-500/60 text-amber-800 dark:text-amber-300">{t('same name exists')}</Badge>}
-                                                    </td>
-                                                    <td className="p-2">{item.categories}</td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                            </div>
-                            {pkg.meta.license && <p className="text-xs text-muted-foreground">{pkg.meta.license}</p>}
                         </div>
                     )}
 

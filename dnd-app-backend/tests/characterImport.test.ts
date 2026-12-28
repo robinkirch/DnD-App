@@ -21,7 +21,7 @@ vi.mock('../src/grimoirePoolManager', () => ({
 const { app } = await import('../src/app');
 const { signToken } = await import('../src/middleware/auth');
 const { readPdfFormFields, decodePdfText, PdfFormError } = await import('../src/services/pdfForm');
-const { baseItemNames, dropRepeatedTail, parseDndBeyond, resolveUnits, spellVariants } = await import('../src/services/characterImport');
+const { baseItemNames, dropRepeatedTail, matchRecipe, parseDndBeyond, resolveUnits, spellVariants } = await import('../src/services/characterImport');
 
 const tokenFor = (username: string, role: 'dm' | 'player' = 'player') => `Bearer ${signToken({ username, role })}`;
 const DND_JSON = fs.readFileSync(path.join(__dirname, '../templates/dnd5e.json'), 'utf8');
@@ -186,6 +186,28 @@ describe('PDF-Formularfelder lesen', () => {
         expect(baseItemNames('Adamantine Breastplate')).toEqual(['Breastplate']);
         expect(baseItemNames('Ring of Lightning Resistance')).toEqual(['Ring of Resistance']);
         expect(baseItemNames('Crossbow, Light')).toEqual([]);
+        expect(baseItemNames('Flame Tongue Shortsword')).toEqual(['Tongue Shortsword', 'Shortsword']);
+        expect(baseItemNames('Chain Mail of Fire Resistance')).toContain('Chain Mail');
+        expect(baseItemNames('Bag of Holding')).toEqual([]);
+    });
+
+    it('magische Waffen und Rüstungen: genaue Variante vor der Grundform', () => {
+        const recipes = [
+            { id: 'w--longsword', name: 'Langschwert', value: null, aliases: 'Longsword' },
+            { id: 'w--shortsword', name: 'Kurzschwert', value: null, aliases: 'Shortsword' },
+            { id: 'w--longsword_1', name: 'Langschwert +1', value: null, aliases: 'Longsword, +1; +1 Longsword; Longsword +1' },
+            { id: 'w--flame_tongue_longsword', name: 'Flammenzunge (Langschwert)', value: null, aliases: 'Flame Tongue Longsword; Flame Tongue (Longsword)' },
+            { id: 'r--chain_mail', name: 'Kettenpanzer', value: null, aliases: 'Chain Mail' },
+            { id: 'r--chain_mail_of_fire_resistance', name: 'Kettenpanzer der Resistenz (Feuer)', value: null, aliases: 'Chain Mail of Fire Resistance; Armor of Fire Resistance (Chain Mail)' },
+        ];
+        const hit = (name: string) => { const m = matchRecipe(recipes, name); return m && [m.recipe.id, m.base]; };
+        expect(hit('Longsword, +1')).toEqual(['w--longsword_1', false]);
+        expect(hit('Longsword')).toEqual(['w--longsword', false]);
+        expect(hit('Flame Tongue Longsword')).toEqual(['w--flame_tongue_longsword', false]);
+        expect(hit('Flame Tongue Shortsword')).toEqual(['w--shortsword', true]);
+        expect(hit('Shortsword, +2')).toEqual(['w--shortsword', true]);
+        expect(hit('Chain Mail of Fire Resistance')).toEqual(['r--chain_mail_of_fire_resistance', false]);
+        expect(hit('Chain Mail of Cold Resistance')).toEqual(['r--chain_mail', true]);
     });
 });
 

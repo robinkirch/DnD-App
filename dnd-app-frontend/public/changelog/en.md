@@ -5,9 +5,11 @@
   Keep the same versions as de.md.
 -->
 
-## 1.94.0 – 2026-12-28
+## 1.95.0 – 2026-12-28
 
 ### New
+- **Magic weapons and armor as single items (game master):** The item packages "Weapons" and "Armor & Shields" now contain every magic variant as its own item, e.g. "Longsword +1" to "+3", "Flame Tongue (Longsword)" or "Chain Mail of Resistance (Fire)". Bonus, extra damage, armor class and resistances are calculated on the character sheet. The generic entries like "Weapon +1" have been removed from the "Magic Items" package.
+- **Larger item import (game master):** The import dialog in the grimoire is wider and the table much taller. You can search (English names too), filter by category, rarity and selection, sort by any column and select or deselect all shown items at once. New columns: rarity, base form, value and weight.
 - **Collapse and expand bags:** Bags start collapsed and show only their name and how full they are. Click the name to expand. Expanded, you see two rows of slots, or up to the last item plus five free slots.
 - **Table view per bag:** The icon on the right of an expanded bag switches between grid and table (name, quantity, rarity, weight in weight mode). In the table, right-click opens the same menu as in the grid.
 - **NPC packages (DM):** The monster collection has two new packages to import: all 23 NPCs from "Volo's Guide to Monsters" (wizard schools, warlocks, archer, master thief, warlord …) and "Everyday NPCs & Animals" with innkeeper, merchant, smith, farmer, soldier, officer, dog, livestock and more. They have no pictures yet, but fitting icons.

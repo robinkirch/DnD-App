@@ -9,6 +9,13 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.63.0 – 2026-12-28
+
+🟡 **Magische Waffen und Rüstungen je Grundform:** Die Pakete `waffen-dnd5e` (jetzt 510 Items) und `ruestungen-dnd5e` (260) enthalten zusätzlich alle magischen Waffen, Munition, Rüstungen und Schilde aus dem SRD 5.2.1 als eigene Items je Grundform, z. B. „Langschwert +1“ bis „+3“, „Flammenzunge (Langschwert)“, „Kettenhemd der Resistenz (Feuer)“, „Drachenschuppenpanzer (Rot)“. Bonus auf Angriff/Schaden, Zusatzschaden (immer bzw. als eigener Angriff unter Bedingung, „Bei einer 20“), RK und Resistenzen sind als Systemwerte berechnet. Neue Seltenheiten (ungewöhnlich bis legendär) und Kategorien („Magische Waffen“, „Magische Rüstungen“, „Munition“) im Paket. Magische Munition +N wird nicht gerechnet (nur Text).
+- 🟡 `magische-gegenstaende-dnd5e` hat nur noch 219 Items: die allgemeinen Einträge („Waffe +1“, „Rüstung +1“, „Flammenzunge“ …) sind entfernt. Schon importierte Items bleiben im Grimoire; ein erneuter Import der Waffen-/Rüstungspakete ergänzt die neuen Varianten (vorhandene werden übersprungen).
+- 🟡 **Charakter-Import:** Gegenstände aus D&D Beyond werden zuerst als genaue Variante gesucht („Longsword, +1“ → „Langschwert +1“), sonst über die Grundform (letzte Wörter, Teil vor „of“; Ergebnis „Grundform“ in `preview.checks`).
+- **Auswirkung aufs Frontend:** keine Aktion nötig; `GET /item-packages` liefert die neuen Anzahlen.
+
 ## 3.62.0 – 2026-12-28 (Frontend 1.93.2, Shared 0.83.0)
 
 🟢 **Zwei neue Monster-Pakete:** `npc-volo-dnd5e` (23 NPCs aus Volo's Guide to Monsters, eigene Kurztexte, Lizenztext nennt „nicht unter CC BY 4.0“) und `npc-alltag-dnd5e` (33 eigene NPCs und Tiere). Beide ohne Bilder. `GET /creature-packages` liefert jetzt drei Pakete; Import wie gehabt über `POST /campaigns/:id/creatures/import`.

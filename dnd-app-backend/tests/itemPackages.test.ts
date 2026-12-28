@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
-import { computeSheet, defaultCharacterData, type GameTemplate } from '@tavern/shared';
+import { computeSheet, defaultCharacterData, resolveRollSource, type GameTemplate } from '@tavern/shared';
 import { itemPackageSchema } from '@tavern/shared/schemas';
 import { fakeDb, type FakeDb } from './fakeDb';
 
@@ -87,15 +87,72 @@ describe('Mitgelieferte Item-Pakete', () => {
     });
 });
 
+describe('Magische Waffen und Rüstungen je Grundform', () => {
+    const weapons = load('waffen-dnd5e.json').items as any[];
+    const armor = load('ruestungen-dnd5e.json').items as any[];
+    const find = (list: any[], key: string) => list.find(i => i.key === key);
+    const equip = (...items: any[]) => items.map((i, n) => ({ id: `i${n}`, name: i.name, slot: i.systemValues.slot, data: i.systemValues }));
+
+    it('Langschwert +1 trifft und schadet um 1 besser als das normale Langschwert', () => {
+        const data = defaultCharacterData(dnd);
+        data.values.str = 16;
+        const plain = equip(find(weapons, 'longsword'));
+        const magic = equip(find(weapons, 'longsword_1'));
+        const bonus = (eq: any[]) => resolveRollSource(dnd, computeSheet(dnd, data, eq), { type: 'action', itemId: 'i0', index: 0 } as any, eq);
+        expect((bonus(magic) as any).bonus).toBe((bonus(plain) as any).bonus + 1);
+        const dmg = resolveRollSource(dnd, computeSheet(dnd, data, magic), { type: 'action', itemId: 'i0', index: 0, part: 'damage' } as any, magic);
+        expect((dmg as any).dice).toBe('1d8+4');
+        expect(find(weapons, 'longsword_1')).toMatchObject({ name: 'Langschwert +1', rarity: 'uncommon' });
+        expect(find(weapons, 'longsword_1').aliases.split('; ')).toContain('Longsword, +1');
+    });
+
+    it('Zusatzschaden ist eingerechnet: immer im Schaden, unter Bedingung als eigener Angriff', () => {
+        const data = defaultCharacterData(dnd);
+        data.values.str = 14;
+        const vicious = equip(find(weapons, 'vicious_longsword'));
+        const roll = (eq: any[], index: number) => (resolveRollSource(dnd, computeSheet(dnd, data, eq), { type: 'action', itemId: 'i0', index, part: 'damage' } as any, eq) as any).dice;
+        expect(roll(vicious, 0)).toBe('1d8+2+2d6');
+        const tongue = find(weapons, 'flame_tongue_longsword');
+        expect(tongue.systemValues.actions.map((a: any) => a.label.de)).toEqual(['Einhändig', 'Zweihändig', 'Einhändig, entflammt', 'Zweihändig, entflammt']);
+        expect(roll(equip(tongue), 2)).toBe('1d8+2+2d6');
+    });
+
+    it('Kettenpanzer der Resistenz (Feuer): RK 16 und Resistenz gegen Feuer', () => {
+        const data = defaultCharacterData(dnd);
+        data.values.str = 14;
+        const sheet = computeSheet(dnd, data, equip(find(armor, 'chain_mail_of_fire_resistance')));
+        expect(sheet.errors).toEqual([]);
+        expect(sheet.values.rk.value).toBe(16);
+        expect(sheet.chips.resistenzen.map(c => c.key)).toContain('feuer');
+        const plus = computeSheet(dnd, data, equip(find(armor, 'chain_mail_2')));
+        expect(plus.values.rk.value).toBe(18);
+    });
+
+    it('jede Waffe mit Angriff rechnet ohne Fehler, generische Einträge gibt es nicht mehr', () => {
+        const data = defaultCharacterData(dnd);
+        for (const item of [...weapons, ...armor].filter(i => i.systemValues?.slot)) {
+            const eq = equip(item);
+            const sheet = computeSheet(dnd, data, eq);
+            expect(sheet.errors, item.name).toEqual([]);
+            (item.systemValues.actions ?? []).forEach((_: unknown, index: number) => {
+                expect(() => resolveRollSource(dnd, sheet, { type: 'action', itemId: 'i0', index, part: 'damage' } as any, eq), item.name).not.toThrow();
+            });
+        }
+        const magic = load('magische-gegenstaende-dnd5e.json').items.map((i: any) => i.key);
+        for (const key of ['weapon_1', 'armor_1', 'shield_1', 'flame_tongue', 'ammunition_1']) expect(magic).not.toContain(key);
+    });
+});
+
 describe('Import in ein Grimoire', () => {
     const url = '/api/grimoires/g1/item-packages/import';
 
     it('Liste und Paket sind für angemeldete User lesbar', async () => {
         const list = await request(app).get('/api/item-packages').set('Authorization', tokenFor('player', 'player'));
         expect(list.status).toBe(200);
-        expect(list.body.find((p: any) => p.key === 'waffen-dnd5e')).toMatchObject({ itemCount: 38, templateId: 'builtin-dnd5e' });
+        const weapons = load('waffen-dnd5e.json').items.length;
+        expect(list.body.find((p: any) => p.key === 'waffen-dnd5e')).toMatchObject({ itemCount: weapons, templateId: 'builtin-dnd5e' });
         const one = await request(app).get('/api/item-packages/waffen-dnd5e').set('Authorization', tokenFor('player', 'player'));
-        expect(one.body.items).toHaveLength(38);
+        expect(one.body.items).toHaveLength(weapons);
         expect((await request(app).get('/api/item-packages/gibtsnicht').set('Authorization', tokenFor('dm'))).status).toBe(404);
     });
 
@@ -107,10 +164,13 @@ describe('Import in ein Grimoire', () => {
     it('legt Items mit Systemwerten an, ordnet Kategorien per Namen zu und nutzt die gewählte Seltenheit', async () => {
         const res = await request(app).post(url).set('Authorization', tokenFor('dm')).send({ packageKey: 'waffen-dnd5e', rarityMap: { gewoehnlich: 'r-common' } });
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ created: 38, skipped: 0, excluded: 0, categoriesCreated: 4, raritiesCreated: 0, systemValues: 38 });
+        const items = load('waffen-dnd5e.json').items as any[];
+        // 4 Waffen-Kategorien + Munition + Magische Waffen neu, Seltenheiten der magischen Waffen neu
+        expect(res.body).toEqual({ created: items.length, skipped: 0, excluded: 0, categoriesCreated: 6, raritiesCreated: 4, systemValues: items.filter(i => i.systemValues).length });
         const inserts = grimoire.callsMatching(/INSERT INTO Recipes/);
         expect(inserts[0].params[0]).toBe('waffen-dnd5e--club');
-        expect(inserts.every(c => c.params[3] === 'r-common')).toBe(true);
+        const common = new Set(items.filter(i => i.rarity === 'gewoehnlich').map(i => `waffen-dnd5e--${i.key}`));
+        expect(inserts.filter(c => common.has(c.params[0])).every(c => c.params[3] === 'r-common')).toBe(true);
         // „Waffen“ gibt es schon (Groß-/Kleinschreibung und Leerzeichen egal)
         expect(grimoire.callsMatching(/INSERT INTO RecipeCategories/).some(c => c.params[1] === 'c-weapons')).toBe(true);
         expect(grimoire.callsMatching(/INSERT INTO Categories/).map(c => c.params[1])).not.toContain('Waffen');
@@ -120,7 +180,7 @@ describe('Import in ein Grimoire', () => {
     it('überspringt vorhandene Items und legt fehlende Seltenheit an', async () => {
         existingRecipes = ['ruestungen-dnd5e--shield'];
         const res = await request(app).post(url).set('Authorization', tokenFor('dm')).send({ packageKey: 'ruestungen-dnd5e' });
-        expect(res.body).toMatchObject({ created: 12, skipped: 1, raritiesCreated: 1 });
+        expect(res.body).toMatchObject({ created: load('ruestungen-dnd5e.json').items.length - 1, skipped: 1, raritiesCreated: 5 });
         expect(grimoire.callsMatching(/INSERT INTO Rarities/)[0].params[1]).toBe('Gewöhnlich');
         expect(grimoire.callsMatching(/INSERT INTO Recipes/).map(c => c.params[0])).not.toContain('ruestungen-dnd5e--shield');
     });
@@ -146,7 +206,7 @@ describe('Import in ein Grimoire', () => {
     it('itemKeys: nur gewählte Items, unbekannte Schlüssel oder leere Auswahl → 400', async () => {
         const res = await request(app).post(url).set('Authorization', tokenFor('dm')).send({ packageKey: 'ruestungen-dnd5e', itemKeys: ['shield', 'plate_armor'] });
         expect(res.status).toBe(200);
-        expect(res.body).toMatchObject({ created: 2, skipped: 0, excluded: 11 });
+        expect(res.body).toMatchObject({ created: 2, skipped: 0, excluded: load('ruestungen-dnd5e.json').items.length - 2 });
         expect(grimoire.callsMatching(/INSERT INTO Recipes/).map(c => c.params[0]).sort()).toEqual(['ruestungen-dnd5e--plate_armor', 'ruestungen-dnd5e--shield']);
         const unknown = await request(app).post(url).set('Authorization', tokenFor('dm')).send({ packageKey: 'ruestungen-dnd5e', itemKeys: ['gibtsnicht'] });
         expect(unknown.status).toBe(400);
