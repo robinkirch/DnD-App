@@ -77,22 +77,27 @@ test.describe('Kampagnen-Einstellungen (alle Reiter)', () => {
         };
         expect((await benRecipes()).some(r => r.id === RECIPES.explosion.id)).toBe(false);
 
-        let dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-        await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
-        const exceptions = dialog.getByTestId('recipe-exceptions');
-        await exceptions.getByLabel(T('Search recipe to add an exception...')).fill('Explosion');
-        await exceptions.getByRole('button', { name: RECIPES.explosion.name }).click();
-        // Vorschlag bei gesperrter Kategorie: teilweise
-        await expect(exceptions.getByRole('combobox', { name: new RegExp(RECIPES.explosion.name) })).toHaveText(T('Partial Access'));
-        await save(page);
-
+        // Assistent: Spieler → Einträge → Stufe
+        const setException = async (level: string) => {
+            const dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
+            await dialog.getByTestId('recipe-exceptions-open').click();
+            const wizard = page.getByTestId('recipe-wizard');
+            await wizard.getByTestId(`recipe-wizard-player-${USERS.ben.username}`).click();
+            await wizard.getByTestId('recipe-wizard-next').click();
+            await wizard.getByPlaceholder(T('Search recipes or ingredients...')).fill('Explosion');
+            await wizard.getByTestId('recipe-wizard-select-shown').click();
+            await expect(wizard.getByTestId('recipe-wizard-count')).toHaveText(T('{{recipes}} entries for {{players}} players').replace('{{recipes}}', '1').replace('{{players}}', '1'));
+            await wizard.getByTestId('recipe-wizard-next').click();
+            await wizard.getByTestId(`recipe-wizard-level-${level}`).click();
+            await wizard.getByTestId('recipe-wizard-apply').click();
+            await expect(wizard).toHaveCount(0);
+            await save(page);
+        };
+        await setException('partial');
         expect((await benRecipes()).find(r => r.id === RECIPES.explosion.id)?.permissionLevel).toBe('partial');
 
         // Ausnahme wieder entfernen
-        dialog = await openSettings(page, seed.campaignId, 'Grimoire & Players');
-        await dialog.getByRole('button', { name: new RegExp(USERS.ben.username), expanded: false }).click();
-        await dialog.getByRole('button', { name: new RegExp(`${T('Remove exception')}: ${RECIPES.explosion.name}`) }).click();
-        await save(page);
+        await setException('remove');
         expect((await benRecipes()).some(r => r.id === RECIPES.explosion.id)).toBe(false);
     });
 
