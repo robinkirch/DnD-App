@@ -5,10 +5,10 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.93.0 – 2026-12-28
+## 1.93.1 – 2026-12-28
 
 ### Neu
-- **Rezept-Ausnahmen für mehrere Spieler (Spielleiter):** Unter „Grimoire & Spieler“ führt „Rezept-Ausnahmen festlegen“ in drei Schritten durch: Spieler wählen, Einträge in einer durchsuchbaren und filterbaren Tabelle anhaken, Zugriffsstufe wählen. Die Ausnahme gilt vor der Kategorie und bleibt, wenn du die Kategorie später änderst. Die bisherige Ausnahmeliste je Spieler entfällt.
+- **Rezept-Ausnahmen für mehrere Spieler (Spielleiter):** Unter „Grimoire & Spieler“ führt „Rezept-Ausnahmen festlegen“ in drei Schritten durch: Spieler wählen, Einträge in einer durchsuchbaren und filterbaren Tabelle anhaken, Zugriffsstufe wählen. Die Tabelle zeigt, welche Ausnahmen die gewählten Spieler schon haben. Die Ausnahme gilt vor der Kategorie und bleibt, wenn du die Kategorie später änderst. Die bisherige Ausnahmeliste je Spieler entfällt.
 - **Aktuelles Datum in den Einstellungen (Spielleiter):** Unter „Kalender“ stellst du Tag, Monat und Jahr der Kampagne direkt ein, statt im Tracker Tag für Tag weiterzuschalten.
 
 ## 1.91.1 – 2026-12-27

@@ -2530,5 +2530,6 @@
     "Step {{step}} of {{total}}: {{title}}": "Step {{step}} of {{total}}: {{title}}",
     "Select all shown": "Select all shown",
     "{{recipes}} entries for {{players}} players": "{{recipes}} entries for {{players}} players",
-    "Exceptions take precedence over the category and stay when the category changes. The changes are saved with the settings.": "Exceptions take precedence over the category and stay when the category changes. The changes are saved with the settings."
+    "Exceptions take precedence over the category and stay when the category changes. The changes are saved with the settings.": "Exceptions take precedence over the category and stay when the category changes. The changes are saved with the settings.",
+    "Exceptions": "Exceptions"
 }

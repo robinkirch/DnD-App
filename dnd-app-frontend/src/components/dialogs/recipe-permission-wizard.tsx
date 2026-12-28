@@ -61,6 +61,14 @@ function RecipePermissionWizard({ control, grimoire, players, onClose }: WizardP
     const categories = useMemo(() => new Map(grimoire.categories.map(c => [c.id, c.name])), [grimoire]);
     const rarities = useMemo(() => new Map(grimoire.rarities.map((r, index) => [r.id, { ...r, index }])), [grimoire]);
     const categoryNames = (recipe: Recipe) => recipe.categoryIds.flatMap(id => categories.get(id) ?? []);
+    const levelLabel: Record<PermissionLevel, string> = { full: t('Full Access'), partial: t('Partial Access'), none: t('No Access') };
+
+    /** Vorhandene Ausnahmen der gewählten Spieler für ein Rezept (Stand im Formular, also inkl. noch nicht gespeicherter). */
+    const allPerms = (field.value ?? {}) as Record<string, PlayerPermissions>;
+    const exceptionsOf = (recipeId: string) => chosenPlayers.flatMap(username => {
+        const level = allPerms[username]?.recipes?.[recipeId];
+        return level ? [{ username, label: players.find(p => p.username === username)?.label ?? username, level }] : [];
+    });
     const list = useList<Recipe>({
         id: 'recipe-permissions',
         items: grimoire.recipes ?? [],
@@ -73,6 +81,7 @@ function RecipePermissionWizard({ control, grimoire, players, onClose }: WizardP
             { key: 'name', label: t('Name'), sort: r => r.name, cell: r => r.name },
             { key: 'category', label: t('Category'), sort: r => categoryNames(r).join(', '), cell: r => categoryNames(r).join(', ') },
             { key: 'rarity', label: t('Rarity'), sort: r => rarities.get(r.rarityId ?? '')?.index, cell: () => null },
+            { key: 'exceptions', label: t('Exceptions'), sort: r => exceptionsOf(r.id).length || null, cell: () => null },
         ],
     });
 
@@ -91,9 +100,7 @@ function RecipePermissionWizard({ control, grimoire, players, onClose }: WizardP
     const togglePlayer = (username: string, on: boolean) =>
         setChosenPlayers(prev => on ? [...prev.filter(n => n !== username), username] : prev.filter(n => n !== username));
 
-    const choiceLabel: Record<Choice, string> = {
-        full: t('Full Access'), partial: t('Partial Access'), none: t('No Access'), remove: t('Remove exception (category applies)'),
-    };
+    const choiceLabel: Record<Choice, string> = { ...levelLabel, remove: t('Remove exception (category applies)') };
 
     const apply = () => {
         const all = { ...(field.value ?? {}) } as Record<string, PlayerPermissions>;
@@ -160,6 +167,7 @@ function RecipePermissionWizard({ control, grimoire, players, onClose }: WizardP
                                         <TableHead>{t('Name')}</TableHead>
                                         <TableHead className="hidden sm:table-cell">{t('Category')}</TableHead>
                                         <TableHead>{t('Rarity')}</TableHead>
+                                        <TableHead>{t('Exceptions')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -175,6 +183,7 @@ function RecipePermissionWizard({ control, grimoire, players, onClose }: WizardP
                                                 <TableCell className="font-medium">{recipe.name}</TableCell>
                                                 <TableCell className="hidden sm:table-cell text-muted-foreground">{categoryNames(recipe).join(', ')}</TableCell>
                                                 <TableCell>{rarity && <Badge style={{ backgroundColor: rarity.color }} className="text-white">{rarity.name}</Badge>}</TableCell>
+                                                <TableCell><ExceptionBadges list={exceptionsOf(recipe.id)} players={chosenPlayers.length} labels={levelLabel} /></TableCell>
                                             </TableRow>
                                         );
                                     })}
@@ -211,5 +220,31 @@ function RecipePermissionWizard({ control, grimoire, players, onClose }: WizardP
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+    );
+}
+
+const LEVEL_STYLE: Record<PermissionLevel, string> = {
+    full: 'border-emerald-600/50 text-emerald-800',
+    partial: 'border-amber-600/50 text-amber-800',
+    none: 'border-red-600/50 text-red-800',
+};
+
+/** Ausnahmen eines Eintrags: haben alle gewählten Spieler dieselbe, ein Abzeichen ohne Namen, sonst je Spieler eins. */
+function ExceptionBadges({ list, players, labels }: {
+    list: { username: string; label: string; level: PermissionLevel }[];
+    players: number;
+    labels: Record<PermissionLevel, string>;
+}) {
+    const { t } = useI18n();
+    if (list.length === 0) return null;
+    const same = list.length === players && list.every(e => e.level === list[0].level);
+    const shown = same ? [{ key: 'all', text: players > 1 ? `${t('All')}: ${labels[list[0].level]}` : labels[list[0].level], level: list[0].level }]
+        : list.map(e => ({ key: e.username, text: `${e.label}: ${labels[e.level]}`, level: e.level }));
+    return (
+        <span className="flex flex-wrap gap-1" data-testid="recipe-wizard-exceptions">
+            {shown.map(b => (
+                <Badge key={b.key} variant="outline" className={`whitespace-nowrap font-normal ${LEVEL_STYLE[b.level]}`} data-level={b.level}>{b.text}</Badge>
+            ))}
+        </span>
     );
 }

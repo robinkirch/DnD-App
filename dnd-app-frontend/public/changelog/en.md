@@ -5,10 +5,10 @@
   Keep the same versions as de.md.
 -->
 
-## 1.93.0 – 2026-12-28
+## 1.93.1 – 2026-12-28
 
 ### New
-- **Recipe exceptions for several players (DM):** Under "Grimoire & Players", "Set recipe exceptions" guides you in three steps: choose players, tick entries in a searchable, filterable table, choose the access level. The exception takes precedence over the category and stays when you change the category later. The old exception list per player is gone.
+- **Recipe exceptions for several players (DM):** Under "Grimoire & Players", "Set recipe exceptions" guides you in three steps: choose players, tick entries in a searchable, filterable table, choose the access level. The table shows which exceptions the chosen players already have. The exception takes precedence over the category and stays when you change the category later. The old exception list per player is gone.
 - **Current date in the settings (DM):** Under "Calendar" you set the day, month and year of the campaign directly instead of stepping through days in the tracker.
 
 ## 1.91.1 – 2026-12-27
