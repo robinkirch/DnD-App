@@ -5,9 +5,12 @@
   Keep the same versions as de.md.
 -->
 
-## 1.93.1 – 2026-12-28
+## 1.94.0 – 2026-12-28
 
 ### New
+- **Collapse and expand bags:** Bags start collapsed and show only their name and how full they are. Click the name to expand. Expanded, you see two rows of slots, or up to the last item plus five free slots.
+- **Table view per bag:** The icon on the right of an expanded bag switches between grid and table (name, quantity, rarity, weight in weight mode). In the table, right-click opens the same menu as in the grid.
+- **NPC packages (DM):** The monster collection has two new packages to import: all 23 NPCs from "Volo's Guide to Monsters" (wizard schools, warlocks, archer, master thief, warlord …) and "Everyday NPCs & Animals" with innkeeper, merchant, smith, farmer, soldier, officer, dog, livestock and more. They have no pictures yet, but fitting icons.
 - **Recipe exceptions for several players (DM):** Under "Grimoire & Players", "Set recipe exceptions" guides you in three steps: choose players, tick entries in a searchable, filterable table, choose the access level. The table shows which exceptions the chosen players already have. The exception takes precedence over the category and stays when you change the category later. The old exception list per player is gone.
 - **Current date in the settings (DM):** Under "Calendar" you set the day, month and year of the campaign directly instead of stepping through days in the tracker.
 

@@ -2531,5 +2531,10 @@
     "Select all shown": "Alle angezeigten auswählen",
     "{{recipes}} entries for {{players}} players": "{{recipes}} Einträge für {{players}} Spieler",
     "Exceptions take precedence over the category and stay when the category changes. The changes are saved with the settings.": "Ausnahmen haben Vorrang vor der Kategorie und bleiben, wenn sich die Kategorie ändert. Übernommen wird beim Speichern der Einstellungen.",
-    "Exceptions": "Ausnahmen"
+    "Exceptions": "Ausnahmen",
+    "Collapse bag": "Beutel zuklappen",
+    "Expand bag": "Beutel aufklappen",
+    "Grid view": "Rasteransicht",
+    "Table view": "Tabellenansicht",
+    "Bag is empty": "Der Beutel ist leer."
 }

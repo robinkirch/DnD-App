@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Backpack, Package, UserIcon } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { campaignDmUsername, isAmmoRecipe, isCampaignDm } from '@tavern/shared';
+import { campaignDmUsername, inventoryRuleOf, isAmmoRecipe, isCampaignDm } from '@tavern/shared';
 import type { Campaign, Grimoire, InventoryItem, User } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -23,6 +23,7 @@ import { EquipmentPanel } from './equipment-panel';
 import { BackpackSlot } from './backpack-slot';
 import type { AmmoSlots, BagInfo } from './inventory-utils';
 import { thumbnailUrl } from '@/lib/image-url';
+import { useCampaignTemplate, useItemData } from '@/lib/queries';
 import { useTourPage } from '../tour/tour-provider';
 
 interface PlayerDashboardProps {
@@ -71,6 +72,16 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
     const actions = useInventoryActions({ campaignId: campaign.id, username, otherInventories: data.otherInventories,
         nameOf: name => campaign.invitedUsernames.find(p => p.username === name)?.characterName || undefined });
     useTourPage('inventory', { isDm, ready: view === 'inventory' });
+
+    // Gewicht je Stapel für die Tabellenansicht der Beutel (nur im Gewichtsmodus)
+    const anyWeight = !!data.weightMode || data.otherInventories.some(inv => inv.weightMode);
+    const weightField = inventoryRuleOf(useCampaignTemplate(campaign.id, anyWeight).data?.template).weightField;
+    const itemData = useItemData(campaign.id, anyWeight && !!weightField).data;
+    const weightOf = (item: InventoryItem): number | null => {
+        if (!weightField || !item.recipeId) return null;
+        const each = Number(itemData?.[item.recipeId]?.fields?.[weightField]);
+        return Number.isFinite(each) ? Math.round(each * Math.max(0, Number(item.quantity) || 0) * 100) / 100 : null;
+    };
 
     const [dialog, setDialog] = useState<DialogState>(null);
     const closeDialog = (open: boolean) => { if (!open) setDialog(null); };
@@ -127,6 +138,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
         weight,
         unit: data.weight?.unit,
         onRename: (bagId, name) => { actions.renameBag(bagId, name, owner); },
+        weightOf: weight ? weightOf : undefined,
     } : undefined;
 
     /** Gemeinsame Props aller Inventar-Grids. */

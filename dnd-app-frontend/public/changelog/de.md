@@ -5,9 +5,12 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.93.1 – 2026-12-28
+## 1.94.0 – 2026-12-28
 
 ### Neu
+- **Beutel auf- und zuklappen:** Beutel sind zugeklappt und zeigen nur Name und Füllstand. Ein Klick auf den Namen klappt sie auf. Aufgeklappt siehst du zwei Reihen Plätze, liegt etwas weiter hinten, bis dorthin und noch fünf freie dahinter.
+- **Tabellenansicht je Beutel:** Über das Symbol rechts im aufgeklappten Beutel wechselst du zwischen Raster und Tabelle (Name, Menge, Seltenheit, im Gewichtsmodus das Gewicht). In der Tabelle öffnet ein Rechtsklick dasselbe Menü wie im Raster.
+- **NPC-Pakete (Spielleiter):** In der Monstersammlung gibt es zwei neue Pakete zum Importieren: alle 23 NPCs aus „Volo's Guide to Monsters“ (Magierschulen, Hexenmeister, Bogenschütze, Meisterdieb, Kriegsherr …) und „NPCs & Tiere für den Alltag“ mit Wirt, Händler, Schmied, Bauer, Soldat, Offizier, Hund, Nutztieren und mehr. Sie haben noch keine Bilder, sondern passende Symbole.
 - **Rezept-Ausnahmen für mehrere Spieler (Spielleiter):** Unter „Grimoire & Spieler“ führt „Rezept-Ausnahmen festlegen“ in drei Schritten durch: Spieler wählen, Einträge in einer durchsuchbaren und filterbaren Tabelle anhaken, Zugriffsstufe wählen. Die Tabelle zeigt, welche Ausnahmen die gewählten Spieler schon haben. Die Ausnahme gilt vor der Kategorie und bleibt, wenn du die Kategorie später änderst. Die bisherige Ausnahmeliste je Spieler entfällt.
 - **Aktuelles Datum in den Einstellungen (Spielleiter):** Unter „Kalender“ stellst du Tag, Monat und Jahr der Kampagne direkt ein, statt im Tracker Tag für Tag weiterzuschalten.
 

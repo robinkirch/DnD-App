@@ -92,7 +92,7 @@ r.post('/creatures/from-monster', {
 r.post('/creatures/import', {
     live: 'creatures',
     summary: 'Monster-Paket in die Sammlung übernehmen',
-    description: 'Nur der DM. Pakete siehe `GET /creature-packages`. `creatureKeys` fehlt = alle. Vorhandene Monster (schon importiert oder gleicher Name) werden übersprungen.',
+    description: 'Nur der DM. Pakete siehe `GET /creature-packages`. `creatureKeys` fehlt = alle. Vorhandene Monster (schon importiert oder gleicher Name) werden übersprungen. Liegt dem Paket ein Bild bei, bekommt das Monster es mit.',
     body: creatureImportSchema,
     response: { schema: schemas.CreatureImportResult },
     errors: [400, 403, 404],
@@ -100,7 +100,7 @@ r.post('/creatures/import', {
     const ctx = ctxOf(req);
     assertCampaignDm(ctx);
     const { packageKey, creatureKeys } = req.body as z.output<typeof creatureImportSchema>;
-    const result = await importCreaturePackage(ctx.pool, packageKey, creatureKeys);
+    const result = await importCreaturePackage(ctx.pool, ctx.grimoireId, packageKey, creatureKeys);
     logger.info('Monster package imported', { campaignId: ctx.campaignId, packageKey, username: ctx.username, ...result });
     res.json(result);
 });

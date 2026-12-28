@@ -9,6 +9,11 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.62.0 – 2026-12-28 (Frontend 1.93.2, Shared 0.83.0)
+
+🟢 **Zwei neue Monster-Pakete:** `npc-volo-dnd5e` (23 NPCs aus Volo's Guide to Monsters, eigene Kurztexte, Lizenztext nennt „nicht unter CC BY 4.0“) und `npc-alltag-dnd5e` (33 eigene NPCs und Tiere). Beide ohne Bilder. `GET /creature-packages` liefert jetzt drei Pakete; Import wie gehabt über `POST /campaigns/:id/creatures/import`.
+- **Auswirkung aufs Frontend:** keine Aktion nötig; der Import-Dialog zeigt die Paketauswahl, sobald es mehr als ein Paket gibt. Neue Symbol-Regeln in `creatureIcon` (Shared 0.83.0) für Wirt, Schmied, Händler, Hexenmeister usw.
+
 ## 3.61.0 – 2026-12-27 (Frontend 1.91.1)
 
 - 🟢 **Monsterbilder im Paket:** `POST …/creatures/import` übernimmt das Bild, wenn das Paket eins mitbringt (`monster-packages/<paket>/<monster>.webp`, höchstens 640 px). Das D&D-Paket hat Bilder für 316 der 330 Monster (Quelle: dnd5eapi.co, SRD 2014; Varianten wie Goblin-Boss tragen das Bild des Grundmonsters). Schon importierte Monster bekommen nichts nachträglich. Keine Frontend-Änderung nötig, `image` ist wie bei eigenen Monstern gesetzt.

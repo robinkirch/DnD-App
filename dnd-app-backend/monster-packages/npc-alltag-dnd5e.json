@@ -1,0 +1,3630 @@
+{
+ "format": "tavern-monster-package",
+ "formatVersion": 1,
+ "key": "npc-alltag-dnd5e",
+ "meta": {
+  "name": {
+   "de": "NPCs & Tiere für den Alltag",
+   "en": "Everyday NPCs & Animals"
+  },
+  "description": {
+   "de": "Wirt, Händler, Schmied, Bauer, Soldaten, Offiziere, Hunde, Nutztiere und mehr: eigene Einträge für Stadt, Dorf und Straße, die das SRD nicht hat.",
+   "en": "Innkeeper, merchant, smith, farmer, soldiers, officers, dogs, livestock and more: own entries for town, village and road that the SRD lacks."
+  },
+  "system": "D&D 5e",
+  "locale": "de",
+  "version": 1,
+  "license": "Eigene Einträge von Tavern Keeper für Spiele nach den Regeln von D&D 5e. Frei für den eigenen Spieltisch. Dungeons & Dragons ist eine Marke von Wizards of the Coast."
+ },
+ "types": {
+  "beast": {
+   "de": "Tier",
+   "en": "Beast"
+  },
+  "humanoid": {
+   "de": "Humanoider",
+   "en": "Humanoid"
+  }
+ },
+ "creatures": [
+  {
+   "key": "crossbowman",
+   "type": "humanoid",
+   "cr": "1/2",
+   "nameEn": "Crossbowman",
+   "creature": {
+    "name": "Armbrustschütze",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 22,
+    "hitDice": "4d8+4",
+    "initiativeBonus": 2,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "14 (beschlagenes Leder)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Wahrnehmung +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Beschlagenes Leder, Schwere Armbrust, 20 Bolzen, Dolch"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/2 (EP 100; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Ges",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Kon",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Ruhige Hand",
+        "text": "Bewegt sich der Armbrustschütze in seinem Zug nicht, ignoriert sein nächster Fernkampfangriff in diesem Zug halbe Deckung."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Schwere Armbrust",
+        "text": "Fernkampfangriffswurf: +4, Entfernung 30/120 m. Treffer: 7 (1W10 + 2) Stichschaden."
+       },
+       {
+        "name": "Dolch",
+        "text": "Nah- oder Fernkampfangriffswurf: +4, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 4 (1W4 + 2) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "farmer",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Farmer",
+   "creature": {
+    "name": "Bauer",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 9,
+    "hitDice": "2d8",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Mit Tieren umgehen +2, Naturkunde +1"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Mistgabel, Sichel"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Wetterkundig",
+        "text": "Der Bauer sagt das Wetter des nächsten Tages in der Gegend zuverlässig voraus."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Mistgabel",
+        "text": "Nah- oder Fernkampfangriffswurf: +3, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 4 (1W6 + 1) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "miner",
+   "type": "humanoid",
+   "cr": "1/4",
+   "nameEn": "Miner",
+   "creature": {
+    "name": "Bergarbeiter",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 19,
+    "hitDice": "3d8+6",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +4, Wahrnehmung +2"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Spitzhacke, Grubenlampe"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/4 (EP 50; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Int",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Steinkundig",
+        "text": "Der Bergarbeiter hat Vorteil bei Würfen, um einsturzgefährdetes Gestein, Erzadern und Grubengas zu erkennen."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Spitzhacke",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 6 (1W8 + 2) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "beggar",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Beggar",
+   "creature": {
+    "name": "Bettler",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 4,
+    "hitDice": "1d8",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Heimlichkeit +3, Motiv erkennen +3, Wahrnehmung +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Stock, Bettelschale"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 8,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Ges",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Augen der Gasse",
+        "text": "Der Bettler weiß, wer in seinem Viertel kommt und geht, und hat in einer Menschenmenge Vorteil bei Würfen auf Geschicklichkeit (Heimlichkeit)."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Stock",
+        "text": "Nahkampfangriffswurf: +1, Reichweite 1,5 m. Treffer: 1 (1W4 - 1) Wuchtschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "servant",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Servant",
+   "creature": {
+    "name": "Diener",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 4,
+    "hitDice": "1d8",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Motiv erkennen +3, Wahrnehmung +3"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Ges",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Unauffällig",
+        "text": "Wer den Diener nicht ausdrücklich beachtet, nimmt ihn kaum wahr. Er hört deshalb vieles, was nicht für seine Ohren bestimmt ist."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Faustschlag",
+        "text": "Nahkampfangriffswurf: +2, Reichweite 1,5 m. Treffer: 1 Wuchtschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "donkey",
+   "type": "beast",
+   "cr": "1/8",
+   "nameEn": "Donkey",
+   "creature": {
+    "name": "Esel",
+    "alias": null,
+    "kind": "Mittelgroßes Tier, gesinnungslos",
+    "size": "medium",
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 12,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "12 m"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "1/8 (EP 25; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 5,
+      "mod": -3,
+      "save": -3
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Lasttier",
+        "text": "Der Esel zählt beim Tragen, Ziehen und Heben als eine Größe größer."
+       },
+       {
+        "name": "Störrisch",
+        "text": "Der Esel hat Vorteil bei Rettungswürfen gegen bezaubert und bei Würfen, um nicht gegen seinen Willen bewegt zu werden."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Huf",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 4 (1W4 + 2) Wuchtschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "sergeant",
+   "type": "humanoid",
+   "cr": "2",
+   "nameEn": "Sergeant",
+   "creature": {
+    "name": "Feldwebel",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 45,
+    "hitDice": "7d8+14",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "17 (Schienenpanzer)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +5, Einschüchtern +3, Wahrnehmung +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Schienenpanzer, Langschwert, Speer, Signalpfeife"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "2 (EP 450; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 16,
+      "mod": 3,
+      "save": 5
+     },
+     {
+      "label": "Ges",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 14,
+      "mod": 2,
+      "save": 4
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Mehrfachangriff",
+        "text": "Der Feldwebel führt zwei Angriffe mit „Langschwert“ oder „Speer“ aus."
+       },
+       {
+        "name": "Langschwert",
+        "text": "Nahkampfangriffswurf: +5, Reichweite 1,5 m. Treffer: 7 (1W8 + 3) Hiebschaden."
+       },
+       {
+        "name": "Speer",
+        "text": "Nah- oder Fernkampfangriffswurf: +5, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 6 (1W6 + 3) Stichschaden."
+       }
+      ]
+     },
+     {
+      "title": "Bonusaktionen",
+      "entries": [
+       {
+        "name": "Befehl brüllen (Aufladung 5–6)",
+        "text": "Ein Verbündeter in bis zu 9 m, der den Feldwebel hört, kann sich als Reaktion bis zur Hälfte seiner Bewegungsrate bewegen oder einen Waffenangriff ausführen."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "fox",
+   "type": "beast",
+   "cr": "0",
+   "nameEn": "Fox",
+   "creature": {
+    "name": "Fuchs",
+    "alias": null,
+    "kind": "Kleines Tier, gesinnungslos",
+    "size": "small",
+    "hitPoints": 3,
+    "hitDice": "1d6",
+    "initiativeBonus": 3,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "13"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m, Graben 1,5 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Heimlichkeit +5, Wahrnehmung +3"
+     },
+     {
+      "label": "Sinne",
+      "value": "Dunkelsicht 18 m; Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 6,
+      "mod": -2,
+      "save": -2
+     },
+     {
+      "label": "Ges",
+      "score": 16,
+      "mod": 3,
+      "save": 3
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 4,
+      "mod": -3,
+      "save": -3
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 6,
+      "mod": -2,
+      "save": -2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Scharfe Sinne",
+        "text": "Der Fuchs hat Vorteil bei Würfen auf Weisheit (Wahrnehmung), die auf Hören oder Riechen beruhen."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Biss",
+        "text": "Nahkampfangriffswurf: +5, Reichweite 1,5 m. Treffer: 1 Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "carter",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Carter",
+   "creature": {
+    "name": "Fuhrmann",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 9,
+    "hitDice": "2d8",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Mit Tieren umgehen +5"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Peitsche, Fuhrwerk"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 11"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Zugtierführer",
+        "text": "Der Fuhrmann lenkt ein Gespann auch durch schwieriges Gelände ohne Würfe und beruhigt scheuende Zugtiere als Bonusaktion."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Peitsche",
+        "text": "Nahkampfangriffswurf: +3, Reichweite 3 m. Treffer: 3 (1W4 + 1) Hiebschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "goose",
+   "type": "beast",
+   "cr": "0",
+   "nameEn": "Goose",
+   "creature": {
+    "name": "Gans",
+    "alias": null,
+    "kind": "Kleines Tier, gesinnungslos",
+    "size": "small",
+    "hitPoints": 3,
+    "hitDice": "1d6",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 6,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "6 m, Fliegen 12 m, Schwimmen 6 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Wahrnehmung +3"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 6,
+      "mod": -2,
+      "save": -2
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 6,
+      "mod": -2,
+      "save": -2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Wachgans",
+        "text": "Nähert sich eine fremde Kreatur auf bis zu 9 m, schnattert die Gans laut, sofern sie nicht überrascht ist."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Schnabel",
+        "text": "Nahkampfangriffswurf: +2, Reichweite 1,5 m. Treffer: 1 Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "merchant",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Merchant",
+   "creature": {
+    "name": "Händler",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 9,
+    "hitDice": "2d8",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Motiv erkennen +3, Täuschen +4, Überzeugen +4"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Dolch, Geldkatze, Waage"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 11"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache und eine weitere Sprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Feilschen",
+        "text": "Der Händler hat Vorteil bei Charismawürfen rund um Preise und Geschäfte und erkennt den Wert gewöhnlicher Waren auf einen Blick."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Dolch",
+        "text": "Nah- oder Fernkampfangriffswurf: +2, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 2 (1W4) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "woodcutter",
+   "type": "humanoid",
+   "cr": "1/4",
+   "nameEn": "Woodcutter",
+   "creature": {
+    "name": "Holzfäller",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 19,
+    "hitDice": "3d8+6",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +4, Überlebenskunst +2"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Holzfälleraxt, Beil"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/4 (EP 50; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Ges",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Int",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Ausdauernd",
+        "text": "Der Holzfäller hat Vorteil bei Rettungswürfen gegen Erschöpfung."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Holzfälleraxt",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 6 (1W8 + 2) Hiebschaden."
+       },
+       {
+        "name": "Beil",
+        "text": "Nah- oder Fernkampfangriffswurf: +4, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 5 (1W6 + 2) Hiebschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "chicken",
+   "type": "beast",
+   "cr": "0",
+   "nameEn": "Chicken",
+   "creature": {
+    "name": "Huhn",
+    "alias": null,
+    "kind": "Winziges Tier, gesinnungslos",
+    "size": "tiny",
+    "hitPoints": 1,
+    "hitDice": "1d4-1",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 6,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "6 m, Fliegen 3 m"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 8,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 5,
+      "mod": -3,
+      "save": -3
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Aufgescheucht",
+        "text": "Erschrickt das Huhn, gackert es laut; Kreaturen in bis zu 30 m hören es."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Schnabel",
+        "text": "Nahkampfangriffswurf: +2, Reichweite 1,5 m. Treffer: 1 Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "dog",
+   "type": "beast",
+   "cr": "0",
+   "nameEn": "Dog",
+   "creature": {
+    "name": "Hund",
+    "alias": null,
+    "kind": "Mittelgroßes Tier, gesinnungslos",
+    "size": "medium",
+    "hitPoints": 5,
+    "hitDice": "1d8+1",
+    "initiativeBonus": 2,
+    "speed": {
+     "distance": 12,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "12"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "12 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Wahrnehmung +3"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 3,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 7,
+      "mod": -2,
+      "save": -2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Scharfe Sinne",
+        "text": "Der Hund hat Vorteil bei Würfen auf Weisheit (Wahrnehmung), die auf Hören oder Riechen beruhen."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Biss",
+        "text": "Nahkampfangriffswurf: +3, Reichweite 1,5 m. Treffer: 3 (1W4 + 1) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "hunting-dog",
+   "type": "beast",
+   "cr": "1/8",
+   "nameEn": "Hunting Dog",
+   "creature": {
+    "name": "Jagdhund",
+    "alias": null,
+    "kind": "Mittelgroßes Tier, gesinnungslos",
+    "size": "medium",
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "initiativeBonus": 2,
+    "speed": {
+     "distance": 12,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "13"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "12 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Überlebenskunst +3, Wahrnehmung +5"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 15"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "1/8 (EP 25; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 3,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 7,
+      "mod": -2,
+      "save": -2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Scharfe Sinne",
+        "text": "Der Jagdhund hat Vorteil bei Würfen auf Weisheit (Wahrnehmung), die auf Hören oder Riechen beruhen."
+       },
+       {
+        "name": "Fährte halten",
+        "text": "Der Jagdhund hat Vorteil bei Würfen auf Weisheit (Überlebenskunst), um einer Spur nach Geruch zu folgen."
+       },
+       {
+        "name": "Rudeltaktik",
+        "text": "Der Jagdhund hat Vorteil bei einem Angriffswurf gegen eine Kreatur, wenn mindestens ein nicht kampfunfähiger Verbündeter in 1,5 m zu ihr steht."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Biss",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 5 (1W6 + 2) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "hunter",
+   "type": "humanoid",
+   "cr": "1/2",
+   "nameEn": "Hunter",
+   "creature": {
+    "name": "Jäger",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 16,
+    "hitDice": "3d8+3",
+    "initiativeBonus": 2,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "13 (Lederrüstung)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Heimlichkeit +4, Naturkunde +2, Überlebenskunst +5, Wahrnehmung +5"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Lederrüstung, Langbogen, Jagdmesser, Fallen"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 15"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/2 (EP 100; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Fährtenleser",
+        "text": "Der Jäger hat Vorteil bei Würfen auf Weisheit (Überlebenskunst), um Spuren zu folgen, und bewegt sich in Wald und Feld ohne Abzug leise."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Langbogen",
+        "text": "Fernkampfangriffswurf: +4, Entfernung 45/180 m. Treffer: 6 (1W8 + 2) Stichschaden."
+       },
+       {
+        "name": "Jagdmesser",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 4 (1W4 + 2) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "child",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Child",
+   "creature": {
+    "name": "Kind",
+    "alias": null,
+    "kind": "Kleiner Humanoider, beliebige Gesinnung",
+    "size": "small",
+    "hitPoints": 3,
+    "hitDice": "1d6",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Heimlichkeit +3, Wahrnehmung +2"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 6,
+      "mod": -2,
+      "save": -2
+     },
+     {
+      "label": "Ges",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Klein und flink",
+        "text": "Das Kind kann sich durch den Bereich größerer Kreaturen bewegen und passt durch Lücken, die für Erwachsene zu eng sind."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Stein werfen",
+        "text": "Fernkampfangriffswurf: +3, Entfernung 6/18 m. Treffer: 1 Wuchtschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "herbalist",
+   "type": "humanoid",
+   "cr": "1/4",
+   "nameEn": "Herbalist",
+   "creature": {
+    "name": "Kräuterkundige/Heiler",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Heilkunde +6, Naturkunde +2, Überlebenskunst +4"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Kampfstab, Heilerbeutel, Kräuter"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/4 (EP 50; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Ges",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Cha",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Kräuterwissen",
+        "text": "Die Heilerin erkennt essbare, giftige und heilende Pflanzen und hat Vorteil bei Würfen gegen Krankheiten und Gifte, die sie behandelt."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Kampfstab",
+        "text": "Nahkampfangriffswurf: +1, Reichweite 1,5 m. Treffer: 2 (1W6 - 1) Wuchtschaden."
+       },
+       {
+        "name": "Wunden versorgen (3-mal täglich)",
+        "text": "Eine Kreatur in 1,5 m erhält 7 (2W4 + 2) Trefferpunkte zurück. Eine Kreatur mit 0 Trefferpunkten ist danach außerdem stabil."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "ox",
+   "type": "beast",
+   "cr": "1/2",
+   "nameEn": "Ox",
+   "creature": {
+    "name": "Ochse",
+    "alias": null,
+    "kind": "Großes Tier, gesinnungslos",
+    "size": "large",
+    "hitPoints": 22,
+    "hitDice": "3d10+6",
+    "initiativeBonus": -1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "1/2 (EP 100; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 18,
+      "mod": 4,
+      "save": 4
+     },
+     {
+      "label": "Ges",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Kon",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 4,
+      "mod": -3,
+      "save": -3
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Lasttier",
+        "text": "Der Ochse zählt beim Tragen, Ziehen und Heben als eine Größe größer."
+       },
+       {
+        "name": "Ansturm",
+        "text": "Bewegt sich der Ochse in diesem Zug mindestens 6 m geradewegs auf ein Ziel zu und trifft es dann mit „Hörner“, erleidet es zusätzlich 7 (2W6) Stichschaden. Ist das Ziel eine Kreatur, muss es einen Stärkerettungswurf gegen SG 14 bestehen, sonst ist es liegend."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Hörner",
+        "text": "Nahkampfangriffswurf: +6, Reichweite 1,5 m. Treffer: 8 (1W8 + 4) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "officer",
+   "type": "humanoid",
+   "cr": "3",
+   "nameEn": "Officer",
+   "creature": {
+    "name": "Offizier",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 58,
+    "hitDice": "9d8+18",
+    "initiativeBonus": 2,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "17 (Brustplatte, Schild)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Einschüchtern +4, Geschichte +3, Überzeugen +4, Wahrnehmung +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Brustplatte, Schild, Rapier, Leichte Armbrust"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache und eine weitere Sprache"
+     },
+     {
+      "label": "HG",
+      "value": "3 (EP 700; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Ges",
+      "score": 14,
+      "mod": 2,
+      "save": 4
+     },
+     {
+      "label": "Kon",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Int",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Wei",
+      "score": 13,
+      "mod": 1,
+      "save": 3
+     },
+     {
+      "label": "Cha",
+      "score": 15,
+      "mod": 2,
+      "save": 4
+     }
+    ],
+    "sections": [
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Mehrfachangriff",
+        "text": "Der Offizier führt zwei Angriffe mit „Rapier“ oder „Leichte Armbrust“ aus."
+       },
+       {
+        "name": "Rapier",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 6 (1W8 + 2) Stichschaden."
+       },
+       {
+        "name": "Leichte Armbrust",
+        "text": "Fernkampfangriffswurf: +4, Entfernung 24/96 m. Treffer: 6 (1W8 + 2) Stichschaden."
+       }
+      ]
+     },
+     {
+      "title": "Bonusaktionen",
+      "entries": [
+       {
+        "name": "Kommando (3-mal täglich)",
+        "text": "Ein Verbündeter in bis zu 18 m, der den Offizier sehen oder hören kann, addiert vor dem Beginn des nächsten Zugs des Offiziers 1W4 auf einen Angriffs- oder Rettungswurf."
+       }
+      ]
+     },
+     {
+      "title": "Reaktionen",
+      "entries": [
+       {
+        "name": "Parieren",
+        "text": "Der Offizier erhält gegen einen Nahkampfangriff, der ihn treffen würde, +2 auf die RK. Er muss den Angreifer sehen und eine Nahkampfwaffe führen."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "cavalry-rider",
+   "type": "humanoid",
+   "cr": "1",
+   "nameEn": "Cavalry Rider",
+   "creature": {
+    "name": "Reiter",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 33,
+    "hitDice": "6d8+6",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "16 (Schuppenpanzer, Schild)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +4, Mit Tieren umgehen +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Schuppenpanzer, Schild, Lanze, Langschwert, Reitpferd"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 11"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1 (EP 200; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Ges",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Berittener Kämpfer",
+        "text": "Solange er reitet, hat der Reiter Vorteil bei Nahkampfangriffen gegen Kreaturen ohne Reittier, die kleiner sind als sein Reittier."
+       },
+       {
+        "name": "Sturmritt",
+        "text": "Reitet der Reiter in diesem Zug mindestens 6 m geradewegs auf ein Ziel zu und trifft es mit „Lanze“, erleidet es zusätzlich 4 (1W8) Stichschaden."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Lanze",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 3 m. Treffer: 7 (1W10 + 2) Stichschaden. Ohne Reittier Nachteil gegen Ziele in 1,5 m."
+       },
+       {
+        "name": "Langschwert",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 6 (1W8 + 2) Hiebschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "cow",
+   "type": "beast",
+   "cr": "1/4",
+   "nameEn": "Cow",
+   "creature": {
+    "name": "Rind",
+    "alias": null,
+    "kind": "Großes Tier, gesinnungslos",
+    "size": "large",
+    "hitPoints": 15,
+    "hitDice": "2d10+4",
+    "initiativeBonus": -1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "1/4 (EP 50; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 18,
+      "mod": 4,
+      "save": 4
+     },
+     {
+      "label": "Ges",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Kon",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 4,
+      "mod": -3,
+      "save": -3
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Ansturm",
+        "text": "Bewegt sich das Rind in diesem Zug mindestens 6 m geradewegs auf ein Ziel zu und trifft es dann mit „Hörner“, erleidet es zusätzlich 7 (2W6) Stichschaden. Ist das Ziel eine Kreatur, muss es einen Stärkerettungswurf gegen SG 14 bestehen, sonst ist es liegend."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Hörner",
+        "text": "Nahkampfangriffswurf: +6, Reichweite 1,5 m. Treffer: 7 (1W6 + 4) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "sheep",
+   "type": "beast",
+   "cr": "0",
+   "nameEn": "Sheep",
+   "creature": {
+    "name": "Schaf",
+    "alias": null,
+    "kind": "Mittelgroßes Tier, gesinnungslos",
+    "size": "medium",
+    "hitPoints": 5,
+    "hitDice": "1d8+1",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 5,
+      "mod": -3,
+      "save": -3
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Herdentier",
+        "text": "Steht ein anderes Schaf in 1,5 m, hat das Schaf Vorteil bei Rettungswürfen gegen verängstigt."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Kopfstoß",
+        "text": "Nahkampfangriffswurf: +2, Reichweite 1,5 m. Treffer: 2 (1W4) Wuchtschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "barkeep",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Barkeep",
+   "creature": {
+    "name": "Schankknecht/Schankmagd",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 4,
+    "hitDice": "1d8",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Fingerfertigkeit +3, Wahrnehmung +2"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Tablett, Krüge"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Ges",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Flinke Hände",
+        "text": "Die Schankhilfe trägt bis zu sechs volle Krüge, ohne etwas zu verschütten, und bewegt sich ohne Abzug durch einen vollen Schankraum."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Tablett",
+        "text": "Nahkampfangriffswurf: +2, Reichweite 1,5 m. Treffer: 2 (1W4) Wuchtschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "blacksmith",
+   "type": "humanoid",
+   "cr": "1/2",
+   "nameEn": "Blacksmith",
+   "creature": {
+    "name": "Schmied",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 22,
+    "hitDice": "4d8+4",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "12 (Lederschürze)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +5"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Schmiedehammer, Lederschürze, Zange"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/2 (EP 100; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 16,
+      "mod": 3,
+      "save": 3
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Kräftige Arme",
+        "text": "Der Schmied hat Vorteil bei Stärkewürfen zum Heben, Schieben und Packen."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Schmiedehammer",
+        "text": "Nahkampfangriffswurf: +5, Reichweite 1,5 m. Treffer: 7 (1W8 + 3) Wuchtschaden."
+       },
+       {
+        "name": "Glühende Zange",
+        "text": "Nahkampfangriffswurf: +5, Reichweite 1,5 m. Treffer: 2 (1W4) Feuerschaden. Nur in der Schmiede, wenn die Zange im Feuer lag."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "scholar",
+   "type": "humanoid",
+   "cr": "0",
+   "nameEn": "Scholar",
+   "creature": {
+    "name": "Schreiber/Gelehrter",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 7,
+    "hitDice": "2d8-2",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Arkane Kunde +4, Geschichte +6, Nachforschungen +4"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Dolch, Schreibzeug, Bücher"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 11"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache und drei weitere Sprachen"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 8,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Int",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Belesen",
+        "text": "Der Gelehrte hat Vorteil bei Intelligenzwürfen über Geschichte, Recht, Wappen und Schriften und kann jede ihm bekannte Sprache lesen und schreiben."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Dolch",
+        "text": "Nah- oder Fernkampfangriffswurf: +2, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 2 (1W4) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "pig",
+   "type": "beast",
+   "cr": "1/8",
+   "nameEn": "Pig",
+   "creature": {
+    "name": "Schwein",
+    "alias": null,
+    "kind": "Mittelgroßes Tier, gesinnungslos",
+    "size": "medium",
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "initiativeBonus": -1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "10"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Wahrnehmung +2"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "1/8 (EP 25; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Kon",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 4,
+      "mod": -3,
+      "save": -3
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Scharfe Sinne",
+        "text": "Das Schwein hat Vorteil bei Würfen auf Weisheit (Wahrnehmung), die auf Riechen beruhen."
+       },
+       {
+        "name": "Ansturm",
+        "text": "Bewegt sich das Schwein in diesem Zug mindestens 6 m geradewegs auf ein Ziel zu und trifft es dann mit „Hauer“, erleidet es zusätzlich 2 (1W4) Stichschaden. Ist das Ziel eine Kreatur, muss es einen Stärkerettungswurf gegen SG 11 bestehen, sonst ist es liegend."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Hauer",
+        "text": "Nahkampfangriffswurf: +3, Reichweite 1,5 m. Treffer: 3 (1W4 + 1) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "sailor",
+   "type": "humanoid",
+   "cr": "1/8",
+   "nameEn": "Sailor",
+   "creature": {
+    "name": "Seemann",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 11,
+    "hitDice": "2d8+2",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "12 (Lederrüstung)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m, Klettern 6 m, Schwimmen 6 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +3, Wahrnehmung +2"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Lederrüstung, Krummsäbel, Seil"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/8 (EP 25; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Seebeine",
+        "text": "Der Seemann hat Vorteil bei Würfen gegen Liegen auf schwankendem Boden und klettert in der Takelage ohne Würfe."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Krummsäbel",
+        "text": "Nahkampfangriffswurf: +3, Reichweite 1,5 m. Treffer: 4 (1W6 + 1) Hiebschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "soldier",
+   "type": "humanoid",
+   "cr": "1/2",
+   "nameEn": "Soldier",
+   "creature": {
+    "name": "Soldat",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 22,
+    "hitDice": "4d8+4",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "18 (Kettenpanzer, Schild)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +4, Wahrnehmung +2"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Kettenpanzer, Schild, Langschwert, Speer"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 12"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/2 (EP 100; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Ges",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Schildwall",
+        "text": "Steht ein Verbündeter mit Schild in 1,5 m, erhält der Soldat +1 auf die RK."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Langschwert",
+        "text": "Nahkampfangriffswurf: +4, Reichweite 1,5 m. Treffer: 6 (1W8 + 2) Hiebschaden."
+       },
+       {
+        "name": "Speer",
+        "text": "Nah- oder Fernkampfangriffswurf: +4, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 5 (1W6 + 2) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "mercenary",
+   "type": "humanoid",
+   "cr": "1",
+   "nameEn": "Mercenary",
+   "creature": {
+    "name": "Söldner",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 32,
+    "hitDice": "5d8+10",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "15 (Schuppenpanzer)"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Athletik +5, Einschüchtern +1"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Schuppenpanzer, Streitaxt, Leichte Armbrust"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache"
+     },
+     {
+      "label": "HG",
+      "value": "1 (EP 200; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 16,
+      "mod": 3,
+      "save": 3
+     },
+     {
+      "label": "Ges",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Int",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Bezahlt ist bezahlt",
+        "text": "Solange sein Sold gezahlt ist, hat der Söldner Vorteil bei Rettungswürfen gegen verängstigt."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Mehrfachangriff",
+        "text": "Der Söldner führt zwei Angriffe mit „Streitaxt“ oder „Leichte Armbrust“ aus."
+       },
+       {
+        "name": "Streitaxt",
+        "text": "Nahkampfangriffswurf: +5, Reichweite 1,5 m. Treffer: 7 (1W8 + 3) Hiebschaden."
+       },
+       {
+        "name": "Leichte Armbrust",
+        "text": "Fernkampfangriffswurf: +3, Entfernung 24/96 m. Treffer: 5 (1W8 + 1) Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "pickpocket",
+   "type": "humanoid",
+   "cr": "1/8",
+   "nameEn": "Pickpocket",
+   "creature": {
+    "name": "Taschendieb",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 9,
+    "hitDice": "2d8",
+    "initiativeBonus": 2,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "12"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Fingerfertigkeit +6, Heimlichkeit +4, Täuschen +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Dolch, Diebeswerkzeug"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 10"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache und Diebessprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/8 (EP 25; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 9,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Ges",
+      "score": 15,
+      "mod": 2,
+      "save": 2
+     },
+     {
+      "label": "Kon",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Int",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Cha",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Im Gedränge",
+        "text": "Der Taschendieb kann sich durch den Bereich von Kreaturen bewegen, die mindestens so groß sind wie er; das gilt nicht als schwieriges Gelände."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Dolch",
+        "text": "Nah- oder Fernkampfangriffswurf: +4, Reichweite 1,5 m oder Entfernung 6/18 m. Treffer: 4 (1W4 + 2) Stichschaden."
+       }
+      ]
+     },
+     {
+      "title": "Bonusaktionen",
+      "entries": [
+       {
+        "name": "Flinke Finger",
+        "text": "Der Taschendieb macht einen Wurf auf Geschicklichkeit (Fingerfertigkeit) oder führt die Aktion Verstecken oder Rückzug aus."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "pigeon",
+   "type": "beast",
+   "cr": "0",
+   "nameEn": "Pigeon",
+   "creature": {
+    "name": "Taube",
+    "alias": null,
+    "kind": "Winziges Tier, gesinnungslos",
+    "size": "tiny",
+    "hitPoints": 1,
+    "hitDice": "1d4-1",
+    "initiativeBonus": 1,
+    "speed": {
+     "distance": 3,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "3 m, Fliegen 15 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Wahrnehmung +3"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "keine"
+     },
+     {
+      "label": "HG",
+      "value": "0 (EP 10; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Ges",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Kon",
+      "score": 8,
+      "mod": -1,
+      "save": -1
+     },
+     {
+      "label": "Int",
+      "score": 2,
+      "mod": -4,
+      "save": -4
+     },
+     {
+      "label": "Wei",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 6,
+      "mod": -2,
+      "save": -2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Heimfinder",
+        "text": "Die Taube findet aus bis zu 800 km Entfernung zu ihrem Schlag zurück und eignet sich als Brieftaube."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Schnabel",
+        "text": "Nahkampfangriffswurf: +3, Reichweite 1,5 m. Treffer: 1 Stichschaden."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  },
+  {
+   "key": "innkeeper",
+   "type": "humanoid",
+   "cr": "1/8",
+   "nameEn": "Innkeeper",
+   "creature": {
+    "name": "Wirt",
+    "alias": null,
+    "kind": "Mittelgroßer oder kleiner Humanoider, beliebige Gesinnung",
+    "size": "medium",
+    "hitPoints": 13,
+    "hitDice": "3d8",
+    "initiativeBonus": 0,
+    "speed": {
+     "distance": 9,
+     "unit": "m"
+    },
+    "facts": [
+     {
+      "label": "RK",
+      "value": "11"
+     },
+     {
+      "label": "Bewegungsrate",
+      "value": "9 m"
+     },
+     {
+      "label": "Fertigkeiten",
+      "value": "Motiv erkennen +3, Überzeugen +4, Wahrnehmung +3"
+     },
+     {
+      "label": "Ausrüstung",
+      "value": "Knüppel, Schürze, Schlüsselbund"
+     },
+     {
+      "label": "Sinne",
+      "value": "Passive Wahrnehmung 13"
+     },
+     {
+      "label": "Sprachen",
+      "value": "Gemeinsprache und eine weitere Sprache"
+     },
+     {
+      "label": "HG",
+      "value": "1/8 (EP 25; ÜB +2)"
+     }
+    ],
+    "abilities": [
+     {
+      "label": "Stä",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Ges",
+      "score": 10,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Kon",
+      "score": 12,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Int",
+      "score": 11,
+      "mod": 0,
+      "save": 0
+     },
+     {
+      "label": "Wei",
+      "score": 13,
+      "mod": 1,
+      "save": 1
+     },
+     {
+      "label": "Cha",
+      "score": 14,
+      "mod": 2,
+      "save": 2
+     }
+    ],
+    "sections": [
+     {
+      "title": "Merkmale",
+      "entries": [
+       {
+        "name": "Hausherr",
+        "text": "In seiner eigenen Taverne hat der Wirt Vorteil bei Würfen auf Weisheit (Motiv erkennen) und Charisma (Überzeugen) und kennt jedes Gerücht, das dort in den letzten Tagen erzählt wurde."
+       }
+      ]
+     },
+     {
+      "title": "Aktionen",
+      "entries": [
+       {
+        "name": "Knüppel",
+        "text": "Nahkampfangriffswurf: +3, Reichweite 1,5 m. Treffer: 3 (1W4 + 1) Wuchtschaden."
+       },
+       {
+        "name": "Flasche werfen",
+        "text": "Fernkampfangriffswurf: +2, Entfernung 6/18 m. Treffer: 2 (1W4) Wuchtschaden."
+       }
+      ]
+     },
+     {
+      "title": "Bonusaktionen",
+      "entries": [
+       {
+        "name": "Ruhe im Haus!",
+        "text": "Der Wirt brüllt durch den Schankraum. Jede Kreatur seiner Wahl in bis zu 9 m, die ihn hört und nicht im Kampf ist, muss einen Weisheitsrettungswurf gegen SG 12 bestehen, sonst hält sie bis zum Ende ihres nächsten Zugs inne."
+       }
+      ]
+     }
+    ],
+    "notes": null
+   }
+  }
+ ]
+}

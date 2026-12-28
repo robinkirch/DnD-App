@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { challengeValue, creatureHitPoints, parseStatBlocks, statTextParts } from '@tavern/shared';
+import { challengeValue, creatureHitPoints, creatureIcon, parseStatBlocks, statTextParts } from '@tavern/shared';
 import { creatureSchema } from '@tavern/shared/schemas';
 import { fakeDb, type FakeDb } from './fakeDb';
 
@@ -232,23 +232,48 @@ describe('Monster-Pakete', () => {
     const KEY = 'monster-dnd5e';
     const read = (url: string, auth = dm) => request(app).get(`/api/creature-packages${url}`).set('Authorization', auth);
 
-    it('D&D-Paket: 330 Monster, auf Deutsch in Metern, würfelbar', async () => {
+    const PACKAGE_DIR = path.join(__dirname, '../monster-packages');
+    const rawPackage = (key: string) => JSON.parse(fs.readFileSync(path.join(PACKAGE_DIR, `${key}.json`), 'utf8'));
+
+    it('liefert alle Pakete: SRD, Volo-NPCs, Alltags-NPCs', async () => {
         const list = await read('');
-        expect(list.body).toEqual([expect.objectContaining({ key: KEY, creatureCount: 330, license: expect.stringContaining('creativecommons.org/licenses/by/4.0') })]);
+        expect(list.body).toEqual(expect.arrayContaining([
+            expect.objectContaining({ key: KEY, creatureCount: 330, license: expect.stringContaining('creativecommons.org/licenses/by/4.0') }),
+            expect.objectContaining({ key: 'npc-volo-dnd5e', creatureCount: 23, license: expect.stringContaining('nicht unter CC BY 4.0') }),
+            expect.objectContaining({ key: 'npc-alltag-dnd5e', creatureCount: 33 }),
+        ]));
+        expect(list.body).toHaveLength(fs.readdirSync(PACKAGE_DIR).filter(f => f.endsWith('.json')).length);
         const { body } = await read(`/${KEY}`);
         expect(body.creatures).toHaveLength(330);
         expect(body.creatures[0]).not.toHaveProperty('sections');
-        expect(new Set(body.creatures.map((c: any) => c.name)).size).toBe(330);
-        const raw = JSON.parse(fs.readFileSync(path.join(__dirname, '../monster-packages/monster-dnd5e.json'), 'utf8'));
+    });
+
+    it.each(fs.readdirSync(PACKAGE_DIR).filter(f => f.endsWith('.json')).map(f => f.replace(/\.json$/, '')))('%s: auf Deutsch in Metern, würfelbar, Namen eindeutig', key => {
+        const raw = rawPackage(key);
+        expect(new Set(raw.creatures.map((c: any) => c.creature.name)).size).toBe(raw.creatures.length);
         for (const { creature } of raw.creatures) {
             expect(creature.speed?.unit ?? 'm', creature.name).toBe('m');
             expect(creatureHitPoints(creature), creature.name).toBeGreaterThan(0);
             expect(creature.abilities, creature.name).toHaveLength(6);
             for (const entry of creature.sections.flatMap((s: any) => s.entries)) {
                 if (/angriffswurf: /.test(entry.text)) expect(statTextParts(entry.text).some(p => 'roll' in p && p.roll === 'check'), `${creature.name}: ${entry.name}`).toBe(true);
-                expect(entry.text, creature.name).not.toMatch(/\b(feet|ft\.|the|damage)\b|[#@~]\w?\d?/);
+                expect(entry.text, creature.name).not.toMatch(/\b(feet|ft\.|the|damage|spell)\b|[#@~]\w?\d?/);
             }
         }
+    });
+
+    it('NPC-Pakete: kein Name doppelt mit dem SRD, jeder bekommt ein Symbol', () => {
+        const srd = new Set(rawPackage(KEY).creatures.map((c: any) => c.creature.name.toLowerCase()));
+        for (const key of ['npc-volo-dnd5e', 'npc-alltag-dnd5e']) {
+            for (const { creature } of rawPackage(key).creatures) {
+                expect(srd.has(creature.name.toLowerCase()), creature.name).toBe(false);
+                expect(creatureIcon(creature.name, creature.kind), creature.name).toBeTruthy();
+            }
+        }
+        const volo = rawPackage('npc-volo-dnd5e').creatures;
+        expect(volo.every((c: any) => /Volo/.test(c.creature.notes))).toBe(true);
+        expect(creatureIcon('Wirt', null)).toBe('beer-stein');
+        expect(creatureIcon('Jagdhund', 'Mittelgroßes Tier')).toBe('wolf-head');
     });
 
     it('Vorschau eines Monsters, 404 für Unbekanntes', async () => {

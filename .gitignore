@@ -133,3 +133,7 @@ docs/intern/
 
 # Ablage des Users für neue Bilder (Originale, werden aufbereitet ins Projekt übernommen)
 tmp-images/
+
+# Private Monster-Pakete nach Büchern (nur für den eigenen Server, nicht öffentlich)
+dnd-app-backend/monster-packages/npc-volo-dnd5e.json
+dnd-app-backend/monster-packages/monster-mm2024-dnd5e.json

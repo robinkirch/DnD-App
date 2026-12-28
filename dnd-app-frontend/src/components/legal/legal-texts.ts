@@ -207,11 +207,13 @@ const licenses: Record<Lang, () => string> = {
 
 - **System Reference Document 5.2.1** („SRD 5.2.1“) von Wizards of the Coast LLC, [dndbeyond.com/srd](https://www.dndbeyond.com/srd), lizenziert unter [Creative Commons Namensnennung 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Verwendet in der Vorlage „D&D 5e“ sowie den Item- und Monster-Paketen. Änderungen: ins Deutsche übersetzt, Maße in Meter umgerechnet, als Vorlagen- und Paketdaten aufbereitet.
 - Weitere Unterklassen, die Klasse Magieschmied, die Spezies Aasimar und Inhalte aus späteren Büchern sind **eigene Kurzfassungen**, in der Vorlage gekennzeichnet und nicht Teil der CC-BY-Lizenz. Die Tabelle wilder Magie ist selbst geschrieben.
+- Das Monster-Paket „NPCs & Tiere für den Alltag“ ist selbst erstellt. Weitere Monster-Pakete nach Büchern von Wizards of the Coast (z. B. „Volo's Guide to Monsters“, „Monster Manual“ 2024), sofern auf diesem Server vorhanden, enthalten **eigene Kurztexte** für den privaten Spieltisch, sind nicht Teil des SRD und stehen nicht unter CC BY 4.0.
 - **Basic Roleplaying** ist ein Spiel und eine Marke von Chaosium Inc. Die Vorlage „Basic Roleplaying (BRP)“ folgt der Spielmechanik von „Basic Roleplaying: Universal Game Engine“, veröffentlicht unter der [ORC-Lizenz](https://www.chaosium.com/orclicense/), und enthält nur Struktur, Zahlenwerte und eigene Kurztexte. Keine Verbindung zu Chaosium.
 - **Pendragon** ist eine Marke von Chaosium Inc. (deutsche Ausgabe 1988: Fantasy Productions). Die Vorlagen enthalten nur Struktur und Begriffe, keine Regeltexte. Keine Verbindung zu Chaosium.
 
 ## Symbole und Schriften
 
+- Monsterbilder im D&D-Monsterpaket aus der [D&D 5e SRD API](https://www.dnd5eapi.co) (5e-bits), verkleinert.
 - Kartensymbole und Symbole für Zustände von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, sbed und weitere), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unverändert, eingefärbt beim Anzeigen.
 - Oberflächen-Symbole: [Lucide](https://lucide.dev), ISC-Lizenz.
 - Schriften Playfair Display, PT Sans, PT Serif und Special Elite, [SIL Open Font License 1.1](https://openfontlicense.org). Lokal ausgeliefert.
@@ -236,11 +238,13 @@ Die vollständigen Lizenztexte liegen den jeweiligen Paketen bei.`,
 
 - **System Reference Document 5.2.1** ("SRD 5.2.1") by Wizards of the Coast LLC, [dndbeyond.com/srd](https://www.dndbeyond.com/srd), licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/legalcode). Used in the "D&D 5e" template and the item and monster packages. Changes: translated into German, measurements converted to metres, prepared as template and package data.
 - Further subclasses, the artificer class, the Aasimar species and content from later books are **our own summaries**, marked in the template and not covered by the CC BY license. The wild magic table is our own.
+- The monster package "Everyday NPCs & Animals" is our own. Further monster packages based on books by Wizards of the Coast (e.g. "Volo's Guide to Monsters", "Monster Manual" 2024), where present on this server, contain **our own short texts** for private play, are not part of the SRD and are not covered by CC BY 4.0.
 - **Basic Roleplaying** is a game and trademark of Chaosium Inc. The "Basic Roleplaying (BRP)" template follows the mechanics of "Basic Roleplaying: Universal Game Engine", published under the [ORC License](https://www.chaosium.com/orclicense/), and contains structure, numbers and our own short texts only. Not affiliated with Chaosium.
 - **Pendragon** is a trademark of Chaosium Inc. (German edition 1988: Fantasy Productions). The templates contain structure and terms only, no rules text. Not affiliated with Chaosium.
 
 ## Icons and fonts
 
+- Monster images in the D&D monster package from the [D&D 5e SRD API](https://www.dnd5eapi.co) (5e-bits), resized.
 - Map and condition icons from [game-icons.net](https://game-icons.net) (Lorc, Delapouite, sbed and others), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Unchanged, coloured on display.
 - Interface icons: [Lucide](https://lucide.dev), ISC license.
 - Fonts Playfair Display, PT Sans, PT Serif and Special Elite, [SIL Open Font License 1.1](https://openfontlicense.org). Served locally.

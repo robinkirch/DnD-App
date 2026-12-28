@@ -22,7 +22,7 @@ import {
   ContextMenuSubTrigger
 } from "./ui/context-menu";
 import { InventoryItem, Recipe, Grimoire, User, Rarity } from '@/lib/types';
-import { Archive, BowArrow, Check, CircleHelp, Pencil, Plus, Tag, User as UserIcon, X } from 'lucide-react';
+import { Archive, BowArrow, Check, ChevronRight, CircleHelp, LayoutGrid, Pencil, Plus, Table as TableIcon, Tag, User as UserIcon, X } from 'lucide-react';
 import { MAX_BAG_SLOTS, MAX_BAG_NAME, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, bagAccepts } from '@tavern/shared';
 import type { BagInfo } from './inventory/inventory-utils';
 import { bagItemOf, isOnAmmoSlot } from './inventory/inventory-utils';
@@ -149,6 +149,8 @@ export interface GridBags {
   unit?: string;
   /** Eigenen Namen setzen (`null` = Name aus den Einstellungen); fehlt = nicht umbenennbar. */
   onRename?: (bagId: string, name: string | null) => void;
+  /** Gewicht eines Stapels (Stückgewicht × Menge) für die Tabellenansicht; fehlt = keine Spalte. `null` = ohne Wert. */
+  weightOf?: (item: InventoryItem) => number | null;
 }
 
 export interface GridAmmo {
@@ -499,7 +501,21 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
           </div>
         </ContextMenuTrigger>
 
-        {item && (
+        {item && <ItemMenuContent item={item} isTemporary={isTemporary} onSplitClick={onSplitClick} onSendToPlayer={onSendToPlayer} onSendToInventory={onSendToInventory}
+          onDeleteItem={onDeleteItem} onChangeAmount={onChangeAmount} onEditItem={onEditItem} campaignPlayers={campaignPlayers} otherInventories={otherInventories}
+          currentInventory={currentInventory} onModalOpen={onModalOpen} onDetailItem={onDetailItem} ammo={ammo} />}
+      </ContextMenu>
+    </>
+  );
+}
+
+type ItemMenuProps = Pick<InventoryGridCellProps, 'onSplitClick' | 'onSendToPlayer' | 'onSendToInventory' | 'onDeleteItem' | 'onChangeAmount' | 'onEditItem'
+  | 'campaignPlayers' | 'otherInventories' | 'currentInventory' | 'onModalOpen' | 'onDetailItem' | 'ammo'> & { item: InventoryItem; isTemporary?: boolean };
+
+/** Kontextmenü eines Items (Raster und Tabellenansicht der Beutel). */
+function ItemMenuContent({ item, isTemporary = false, onSplitClick, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, campaignPlayers, otherInventories, currentInventory, onModalOpen, onDetailItem, ammo }: ItemMenuProps) {
+  const { t } = useI18n();
+  return (
           <ContextMenuContent className="w-56 bg-popover text-foreground border-input">
             <ContextMenuItem className="focus:bg-accent focus:text-primary" onClick={() => {onDetailItem(item); onModalOpen(true);}}>
               {t('View Details')}
@@ -555,9 +571,6 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
             <ContextMenuSeparator className="bg-border" />
             <ContextMenuItem className="text-destructive focus:bg-destructive focus:text-destructive-foreground" onClick={() => {(item && !isTemporary && onDeleteItem) && onDeleteItem(item)}}>{t('Delete')}</ContextMenuItem>
           </ContextMenuContent>
-        )}
-      </ContextMenu>
-    </>
   );
 }
 
@@ -565,12 +578,27 @@ function GridCell({ index, item, onAddClick, onSplitClick, onSendToPlayer, onSen
 
 type CellProps = Omit<InventoryGridCellProps, 'index' | 'item' | 'onAddClick' | 'recipe' | 'dropId' | 'dropDisabled' | 'overLabel' | 'isTemporary' | 'showFoodInfo'>;
 
-/** Angezeigte Plätze eines Beutels: eigene Größe (Plätze), sonst so viele wie belegt + frei (höchstens `MAX_BAG_SLOTS`). */
-function bagCells(info: BagInfo, weight: boolean, extent: number): number {
-  const base = !weight && info.size !== null ? info.size
+/** Spalten des Beutel-Rasters je Fensterbreite (wie `grid-cols-4 sm:grid-cols-6 md:grid-cols-8`). */
+function useGridColumns(): number {
+  const read = () => (typeof window === 'undefined' ? 8 : window.innerWidth >= 768 ? 8 : window.innerWidth >= 640 ? 6 : 4);
+  const [cols, setCols] = useState(read);
+  useEffect(() => {
+    const onResize = () => setCols(read());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return cols;
+}
+
+/**
+ * Angezeigte Plätze eines Beutels (Vorgabe des Users): mindestens zwei Reihen, liegt ein Item weiter hinten,
+ * bis zu diesem plus höchstens 5 freie Plätze – nie mehr, als der Beutel hat (`MAX_BAG_SLOTS` ohne eigene Größe).
+ */
+function bagCells(info: BagInfo, weight: boolean, extent: number, cols: number): number {
+  const room = !weight && info.size !== null ? info.size
     : !weight && info.free !== null ? info.used + info.free
-    : extent + 1;
-  return Math.min(MAX_BAG_SLOTS, Math.max(base, extent, 1));
+    : MAX_BAG_SLOTS;
+  return Math.min(MAX_BAG_SLOTS, Math.max(Math.min(room, Math.max(2 * cols, extent + 5)), extent, 1));
 }
 
 /** Grenze eines Beutels als Text: „3 / 5“, „unbegrenzt“, „pauschal 1“. */
@@ -595,7 +623,16 @@ function BagSections({ bags, items, grimoire, activeItem, cell, onAddClick }: {
 }) {
   const { t } = useI18n();
   const limit = useBagLimit();
+  const cols = useGridColumns();
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  // Vorgabe des Users: Beutel sind anfangs zu, Raster ist Standard; beides wird nicht gespeichert
+  const [openBags, setOpenBags] = useState<Set<string>>(() => new Set());
+  const [tableBags, setTableBags] = useState<Set<string>>(() => new Set());
+  const flip = (set: Dispatch<SetStateAction<Set<string>>>, id: string) => set(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const recipeOf = (item: InventoryItem | null | undefined) => (item ? grimoire.recipes.find(r => r.id === item.recipeId) : undefined);
   const firstId = bags.list[0]?.info.id;
   const placed = items.filter(it => !isOnAmmoSlot(it) && !it.isCurrentBackpack && Number(it.slotNumber) >= 0);
@@ -607,13 +644,15 @@ function BagSections({ bags, items, grimoire, activeItem, cell, onAddClick }: {
       {bags.list.map(({ info, title }) => {
         const own = placed.filter(it => (it.bagId && bags.list.some(b => b.info.id === it.bagId) ? it.bagId : firstId) === info.id);
         const extent = own.reduce((max, it) => Math.max(max, Number(it.slotNumber) + 1), 0);
-        const cells = bagCells(info, bags.weight, extent);
+        const cells = bagCells(info, bags.weight, extent, cols);
         const takes = !activeInfo || bagAccepts(info, activeInfo);
         const name = info.ownName || title;
+        const isOpen = openBags.has(info.id);
+        const asTable = tableBags.has(info.id);
         return (
-          <section key={info.id} data-testid={`inventory-bag-${info.id}`}
+          <section key={info.id} data-testid={`inventory-bag-${info.id}`} data-open={isOpen || undefined}
             className={`rounded-lg border border-input/60 p-2 transition-opacity ${takes ? '' : 'opacity-40'}`}>
-            <header className="flex flex-wrap items-center gap-2 mb-2 text-xs">
+            <header className={`flex flex-wrap items-center gap-2 text-xs ${isOpen ? 'mb-2' : ''}`}>
               {editing?.id === info.id ? (
                 <form className="flex items-center gap-1" onSubmit={e => { e.preventDefault(); bags.onRename?.(info.id, editing.name.trim() || null); setEditing(null); }}>
                   <input autoFocus maxLength={MAX_BAG_NAME} value={editing.name} placeholder={title} data-testid="bag-name-input"
@@ -625,7 +664,12 @@ function BagSections({ bags, items, grimoire, activeItem, cell, onAddClick }: {
                 </form>
               ) : (
                 <>
-                  <h4 className="font-bold uppercase tracking-wider" title={info.ownName ? title : undefined}>{name}</h4>
+                  <button type="button" data-testid={`bag-toggle-${info.id}`} aria-expanded={isOpen}
+                    className="flex items-center gap-1 hover:text-primary" onClick={() => flip(setOpenBags, info.id)}
+                    title={isOpen ? t('Collapse bag') : t('Expand bag')}>
+                    <ChevronRight size={14} className={`transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    <h4 className="font-bold uppercase tracking-wider" title={info.ownName ? title : undefined}>{name}</h4>
+                  </button>
                   {bags.onRename && (
                     <button type="button" className="p-0.5 opacity-60 hover:opacity-100" data-testid={`bag-rename-${info.id}`}
                       title={t('Rename bag')} aria-label={t('Rename bag')} onClick={() => setEditing({ id: info.id, name: info.ownName ?? '' })}>
@@ -635,22 +679,93 @@ function BagSections({ bags, items, grimoire, activeItem, cell, onAddClick }: {
                 </>
               )}
               <span className="ml-auto font-mono opacity-80" data-testid={`bag-limit-${info.id}`}>{limit(info, bags.weight, bags.unit)}</span>
+              {isOpen && (
+                <button type="button" data-testid={`bag-view-${info.id}`} data-view={asTable ? 'table' : 'grid'}
+                  className="p-0.5 opacity-60 hover:opacity-100" onClick={() => flip(setTableBags, info.id)}
+                  title={asTable ? t('Grid view') : t('Table view')} aria-label={asTable ? t('Grid view') : t('Table view')}>
+                  {asTable ? <LayoutGrid size={14} /> : <TableIcon size={14} />}
+                </button>
+              )}
             </header>
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
-              {Array.from({ length: cells }).map((_, slot) => {
-                const item = own.find(it => Number(it.slotNumber) === slot) ?? null;
-                return (
-                  <GridCell key={slot} index={slot} item={item} recipe={recipeOf(item)} {...cell}
-                    dropId={`bag:${info.id}:${slot}`} dropDisabled={!takes}
-                    overLabel={item?.isTemporary ? overText : undefined}
-                    onAddClick={s => onAddClick(s, info.id)} />
-                );
-              })}
-            </div>
+            {isOpen && (asTable ? (
+              <BagTable items={own} recipeOf={recipeOf} rarities={grimoire.rarities} cell={cell} overText={overText}
+                weightOf={bags.weightOf} unit={bags.unit} />
+            ) : (
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+                {Array.from({ length: cells }).map((_, slot) => {
+                  const item = own.find(it => Number(it.slotNumber) === slot) ?? null;
+                  return (
+                    <GridCell key={slot} index={slot} item={item} recipe={recipeOf(item)} {...cell}
+                      dropId={`bag:${info.id}:${slot}`} dropDisabled={!takes}
+                      overLabel={item?.isTemporary ? overText : undefined}
+                      onAddClick={s => onAddClick(s, info.id)} />
+                  );
+                })}
+              </div>
+            ))}
           </section>
         );
       })}
     </div>
+  );
+}
+
+/** Tabellenansicht eines Beutels: nur zum Ansehen, Aktionen über das Kontextmenü (Vorgabe des Users). */
+function BagTable({ items, recipeOf, rarities, cell, overText, weightOf, unit }: {
+  items: InventoryItem[];
+  recipeOf: (item: InventoryItem) => Recipe | undefined;
+  rarities: Rarity[];
+  cell: CellProps;
+  overText: string;
+  weightOf?: (item: InventoryItem) => number | null;
+  unit?: string;
+}) {
+  const { t } = useI18n();
+  const rows = [...items].sort((a, b) => Number(a.slotNumber) - Number(b.slotNumber));
+  if (rows.length === 0) return <p className="px-1 py-2 text-xs opacity-70" data-testid="bag-table-empty">{t('Bag is empty')}</p>;
+  return (
+    <table className="w-full text-xs" data-testid="bag-table">
+      <thead>
+        <tr className="text-left opacity-70 border-b border-input/60">
+          <th className="w-9 py-1" aria-label={t('Image')} />
+          <th className="py-1 font-semibold">{t('Name')}</th>
+          <th className="py-1 font-semibold text-right">{t('Quantity')}</th>
+          <th className="py-1 pl-3 font-semibold">{t('Rarity')}</th>
+          {weightOf && <th className="py-1 font-semibold text-right">{t('Weight')}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(item => {
+          const rarity = rarities?.find(r => r.id == recipeOf(item)?.rarityId);
+          const weight = weightOf?.(item) ?? null;
+          const over = item.isTemporary ? overText : (item as any).isOverweight ? t('too heavy') : undefined;
+          return (
+            <ContextMenu key={item.id}>
+              <ContextMenuTrigger asChild>
+                <tr data-testid="bag-table-row" data-item-name={item.name} data-quantity={item.quantity} data-overweight={over ? 'true' : undefined}
+                  className={`border-b border-input/30 last:border-0 hover:bg-primary/5 cursor-context-menu ${over ? 'bg-red-500/10' : ''}`}>
+                  <td className="py-1 pr-1">
+                    {item.image
+                      ? <img onError={handleImageError} src={thumbnailUrl(item.image)} alt="" draggable={false} className="w-7 h-7 object-contain rounded" />
+                      : <CircleHelp size={16} className="m-auto text-primary/40" />}
+                  </td>
+                  <td className="py-1">
+                    <span className="font-medium">{item.name}</span>
+                    {over && <span className="ml-2 rounded bg-red-700/85 px-1 text-white">{over}</span>}
+                  </td>
+                  <td className="py-1 text-right font-mono">{item.quantity}</td>
+                  <td className="py-1 pl-3">
+                    {rarity ? <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: rarity.color }} />{rarity.name}</span> : '–'}
+                  </td>
+                  {weightOf && <td className="py-1 text-right font-mono">{weight === null ? '–' : `${weight.toLocaleString()} ${unit ?? ''}`.trim()}</td>}
+                </tr>
+              </ContextMenuTrigger>
+              <ItemMenuContent item={item} isTemporary={false} {...cell} />
+            </ContextMenu>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 

@@ -89,12 +89,24 @@ export async function openCampaign(page: Page, campaignId: string) {
 export async function openCharacterSection(page: Page, section: 'sheet' | 'inventory' | 'crafting') {
     await page.getByTestId('tab-character').click();
     await page.getByTestId(`subtab-${section}`).click();
+    if (section === 'inventory') await openBags(page);
+}
+
+/**
+ * Beutel sind anfangs zugeklappt (Vorgabe des Users) – für die Tests alle aufklappen.
+ * Ohne Beutel (Gruppeninventare, Bogen) passiert nach kurzer Wartezeit nichts.
+ */
+export async function openBags(page: Page) {
+    try { await page.getByTestId('inventory-bags').first().waitFor({ timeout: 5_000 }); } catch { return; }
+    const closed = page.locator('[data-testid^="bag-toggle-"][aria-expanded="false"]');
+    while (await closed.count() > 0) await closed.first().click();
 }
 
 /** DM: Spieler (Charakter- oder Username) bzw. „Gruppeninventare“ im Charakter-Reiter wählen. */
 export async function selectSubject(page: Page, name: string | RegExp) {
     await page.getByTestId('character-subject').click();
     await page.getByRole('option', { name }).click();
+    if (await page.getByTestId('subtab-inventory').getAttribute('aria-selected') === 'true') await openBags(page);
 }
 
 /** Laufende API-Anfragen je Seite (ohne den dauerhaft offenen Live-Stream), gefüllt ab Testbeginn. */
