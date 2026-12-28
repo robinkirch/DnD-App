@@ -151,7 +151,7 @@ export async function noteTurnUse(ctx: CampaignContext, userId: string, use: { s
         let weapon = false;
         if ('source' in use && use.source.type === 'action') {
             const { itemId, index } = use.source;
-            const action = (await loadEquipped(ctx.pool, ctx.campaignId, userId, t.templateId)).find(i => i.id === itemId)?.data?.actions?.[index];
+            const action = (await loadEquipped(ctx.pool, ctx.campaignId, userId)).find(i => i.id === itemId)?.data?.actions?.[index];
             if (!action) return false;
             key = actions.find(a => a.key === action.turn)?.key ?? actions[0]?.key ?? null;
             weapon = true;
@@ -213,7 +213,7 @@ export async function loadSheetCombat(ctx: CampaignContext, userIds: string[]): 
     for (const userId of new Set(userIds)) {
         try {
             const { data } = await characterDataOf(ctx.pool, userId, t.template);
-            result.set(userId, sheetCombat(t.template, data, await loadEquipped(ctx.pool, ctx.campaignId, userId, t.templateId)));
+            result.set(userId, sheetCombat(t.template, data, await loadEquipped(ctx.pool, ctx.campaignId, userId)));
         } catch (error) {
             logger.warn('Could not read character for combat', { campaignId: ctx.campaignId, userId, error });
         }
@@ -226,7 +226,7 @@ export async function changeCharacterHp(ctx: CampaignContext, userId: string, de
     const t = await loadCampaignTemplate(ctx);
     const key = healthResourceOf(t.template);
     if (!key) throw badRequest('The game template has no hit points.');
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, userId, t.templateId);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, userId);
     await withTransaction(ctx.pool, async conn => {
         await conn.execute('SELECT userId FROM Characters WHERE userId = ? FOR UPDATE', [userId]);
         const { data } = await characterDataOf(conn, userId, t.template);

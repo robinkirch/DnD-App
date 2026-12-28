@@ -8,7 +8,7 @@ import {
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getStorageStats, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
-    getItemOverrides, getGrimoireTemplateData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getMapLighting, getCombat, getCreature, getCreaturePackage, getCreaturePackages, getCreatures, getPackageCreature, getSounds,
+    getItemOverrides, getGrimoireItemData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getMapLighting, getCombat, getCreature, getCreaturePackage, getCreaturePackages, getCreatures, getPackageCreature, getSounds,
 } from './data-service';
 
 /**
@@ -50,7 +50,7 @@ export const queryKeys = {
     itemData: (campaignId: string) => ['campaign', campaignId, 'item-data'] as const,
     itemOverrides: (campaignId: string) => ['campaign', campaignId, 'item-overrides'] as const,
     progression: (campaignId: string) => ['campaign', campaignId, 'progression'] as const,
-    grimoireTemplateData: (grimoireId: string, templateId: string) => ['grimoire', grimoireId, 'template-data', templateId] as const,
+    grimoireItemData: (grimoireId: string) => ['grimoire', grimoireId, 'item-data'] as const,
 
     grimoires: ['grimoires'] as const,
     grimoire: (grimoireId: string) => ['grimoire', grimoireId] as const,
@@ -229,8 +229,8 @@ export const useProgression = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.progression(campaignId), queryFn: () => getProgression(campaignId), enabled, refetchInterval: useLiveInterval(30_000) });
 
 /** Systemwerte aller Items eines Grimoires für eine Vorlage (Grimoire-Verwaltung). */
-export const useGrimoireTemplateData = (grimoireId: string, templateId: string, enabled = true) =>
-    useQuery({ queryKey: queryKeys.grimoireTemplateData(grimoireId, templateId), queryFn: () => getGrimoireTemplateData(grimoireId, templateId), enabled: enabled && !!grimoireId && !!templateId });
+export const useGrimoireItemData = (grimoireId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.grimoireItemData(grimoireId), queryFn: () => getGrimoireItemData(grimoireId), enabled: enabled && !!grimoireId });
 
 // ----------------------------------------------------------------------------- Karten
 // Bis die Live-Updates (Server-Sent Events) kommen, fragen die offenen Karten regelmäßig nach.

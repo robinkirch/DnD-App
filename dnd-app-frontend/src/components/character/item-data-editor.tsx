@@ -10,7 +10,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { L, type Lang } from './sheet-utils';
 
-const NONE = '__none__';
 
 /** Mögliche Ziele für Modifikatoren: Werte, Listeneinträge (`liste.eintrag`), Ressourcen-Maximum, Chips. */
 export function modifierTargets(template: GameTemplate, language: Lang): { key: string; label: string }[] {
@@ -27,10 +26,17 @@ export function modifierTargets(template: GameTemplate, language: Lang): { key: 
 }
 
 /**
- * Systemwerte eines Items für eine Vorlage: Platz (+ weitere belegte Plätze), Modifikatoren, Aktionen, Felder.
+ * Systemwerte eines Items (eine Fassung für alle Vorlagen; gezeigt mit den Namen der gewählten Vorlage): weitere belegte
+ * Plätze, Modifikatoren, Aktionen, Felder. Auf welchen Platz das Item darf, sagt die Kategorie (nicht hier einstellbar).
  * Genutzt im Grimoire (Rezept-Dialog) und für Ausnahmen der Kampagne.
  */
-export function ItemDataEditor({ template, value, onChange }: { template: GameTemplate; value: ItemTemplateData; onChange: (next: ItemTemplateData) => void }) {
+export function ItemDataEditor({ template, value, allowedSlots, onChange }: {
+    template: GameTemplate;
+    value: ItemTemplateData;
+    /** Plätze, auf die das Item darf (aus der Kategorie); fehlt = unbekannt, nur Hinweis. */
+    allowedSlots?: string[];
+    onChange: (next: ItemTemplateData) => void;
+}) {
     const { t, language } = useI18n();
     const lang = language as Lang;
     const slots = template.slots ?? [];
@@ -45,32 +51,32 @@ export function ItemDataEditor({ template, value, onChange }: { template: GameTe
 
     return (
         <div className="flex flex-col gap-4" data-testid="item-data-editor">
-            <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
+            {slots.length > 0 && (
+                <div className="flex flex-col gap-1.5" data-testid="item-data-slots">
                     <Label>{t('Equipment slot')}</Label>
-                    <Select value={value.slot || NONE} onValueChange={v => set({ slot: v === NONE ? null : v })}>
-                        <SelectTrigger aria-label={t('Equipment slot')}><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={NONE}>{t('Not equippable')}</SelectItem>
-                            {slots.map(s => <SelectItem key={s.key} value={s.key}>{L(s.label, lang)}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+                    <p className="text-sm text-muted-foreground" data-testid="item-data-allowed">
+                        {allowedSlots === undefined
+                            ? t('The slot comes from the item category (template or campaign settings).')
+                            : allowedSlots.length
+                                ? t('Fits: {{slots}} (from the item category)', { slots: allowedSlots.map(key => L(slots.find(s => s.key === key)?.label, lang) || key).join(', ') })
+                                : t('Not equippable: no slot accepts its categories.')}
+                    </p>
+                    {slots.length > 1 && (
+                        <>
+                            <Label className="mt-1">{t('Also occupies while equipped')}</Label>
+                            <div className="flex flex-wrap gap-3">
+                                {slots.map(s => (
+                                    <label key={s.key} className="flex items-center gap-1.5 text-sm">
+                                        <Checkbox checked={(value.occupies ?? []).includes(s.key)} data-testid={`item-data-occupies-${s.key}`}
+                                            onCheckedChange={on => set({ occupies: on ? [...(value.occupies ?? []), s.key] : (value.occupies ?? []).filter(o => o !== s.key) })} />
+                                        {L(s.label, lang)}
+                                    </label>
+                                ))}
+                            </div>
+                        </>
+                    )}
                 </div>
-                {value.slot && slots.length > 1 && (
-                    <div className="flex flex-col gap-1.5">
-                        <Label>{t('Also occupies')}</Label>
-                        <div className="flex flex-wrap gap-3">
-                            {slots.filter(s => s.key !== value.slot).map(s => (
-                                <label key={s.key} className="flex items-center gap-1.5 text-sm">
-                                    <Checkbox checked={(value.occupies ?? []).includes(s.key)}
-                                        onCheckedChange={on => set({ occupies: on ? [...(value.occupies ?? []), s.key] : (value.occupies ?? []).filter(o => o !== s.key) })} />
-                                    {L(s.label, lang)}
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-                )}
-            </div>
+            )}
 
             <div>
                 <div className="flex items-center justify-between mb-1">
@@ -141,8 +147,7 @@ export function ItemDataEditor({ template, value, onChange }: { template: GameTe
 /** Leere Einträge entfernen, bevor gespeichert wird. */
 export function cleanItemData(data: ItemTemplateData): ItemTemplateData {
     return {
-        ...(data.slot ? { slot: data.slot } : { slot: null }),
-        ...(data.slot && data.occupies?.length ? { occupies: data.occupies } : {}),
+        ...(data.occupies?.length ? { occupies: data.occupies } : {}),
         modifiers: (data.modifiers ?? []).filter(m => m.target.trim() && m.value.trim()),
         actions: (data.actions ?? []).filter(a => a.check),
         ...(data.fields ? { fields: Object.fromEntries(Object.entries(data.fields).filter(([, v]) => v !== '' && v !== null && v !== undefined)) } : {}),

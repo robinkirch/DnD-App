@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import {
-    BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText, parseFormula,
-    type CampaignTemplateSettings, type CharacterData, type DiceRng, type EquippedItem, type GameTemplate, type ItemTemplateData, type SpellLike,
+    BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText, parseFormula, equipSlotsFor, sanitizeEquipSlots,
+    type CampaignTemplateSettings, type CharacterData, type DiceRng, type EquippedItem, type GameTemplate, type ItemTemplateData, type SpellLike, type EquipSlotSettings,
 } from '@tavern/shared';
 import { gameTemplateSchema, itemTemplateDataSchema } from '@tavern/shared/schemas';
 import logger from '../logger';
@@ -282,20 +282,52 @@ const cleanItemData = (value: unknown): ItemTemplateData => {
     return parsed.success ? parsed.data as ItemTemplateData : {};
 };
 
-/** Systemwerte (Grimoire + Ausnahme der Kampagne, feldweise überschrieben) je Rezept. */
-export async function effectiveItemData(db: Queryable, campaignId: string, templateId: string, recipeIds?: string[]): Promise<Map<string, ItemTemplateData>> {
+/** Systemwerte (Item + Ausnahme der Kampagne, feldweise überschrieben) je Rezept, gleich für jede Vorlage. */
+export async function effectiveItemData(db: Queryable, campaignId: string, recipeIds?: string[]): Promise<Map<string, ItemTemplateData>> {
     const result = new Map<string, ItemTemplateData>();
     if (recipeIds && recipeIds.length === 0) return result;
-    const filter = recipeIds ? ` AND recipeId IN (${placeholders(recipeIds)})` : '';
-    const [base]: any = await db.execute(`SELECT recipeId, data FROM RecipeTemplateData WHERE templateId = ?${filter}`, [templateId, ...(recipeIds ?? [])]);
+    const filter = (prefix: string) => recipeIds ? `${prefix} recipeId IN (${placeholders(recipeIds)})` : '';
+    const [base]: any = await db.execute(`SELECT recipeId, data FROM RecipeItemData${filter(' WHERE')}`, [...(recipeIds ?? [])]);
     for (const row of base) result.set(row.recipeId, cleanItemData(row.data));
-    const [overrides]: any = await db.execute(`SELECT recipeId, data FROM CampaignItemOverrides WHERE campaignId = ?${filter}`, [campaignId, ...(recipeIds ?? [])]);
+    const [overrides]: any = await db.execute(`SELECT recipeId, data FROM CampaignItemOverrides WHERE campaignId = ?${filter(' AND')}`, [campaignId, ...(recipeIds ?? [])]);
     for (const row of overrides) result.set(row.recipeId, { ...(result.get(row.recipeId) ?? {}), ...cleanItemData(row.data) });
     return result;
 }
 
+/** Kategorien (ID + Name) je Rezept. */
+export async function recipeCategoriesOf(db: Queryable, recipeIds?: string[]): Promise<Map<string, { id: string; name: string }[]>> {
+    const result = new Map<string, { id: string; name: string }[]>();
+    if (recipeIds && recipeIds.length === 0) return result;
+    const [rows]: any = await db.execute(
+        `SELECT rc.recipeId, c.id, c.name FROM RecipeCategories rc JOIN Categories c ON c.id = rc.categoryId${recipeIds ? ` WHERE rc.recipeId IN (${placeholders(recipeIds)})` : ''}`,
+        [...(recipeIds ?? [])]);
+    for (const row of rows) result.set(row.recipeId, [...(result.get(row.recipeId) ?? []), { id: row.id, name: row.name }]);
+    return result;
+}
+
+/** Zuordnung Kategorie → Platz der Kampagne (`inventorySettings.equipSlots`). */
+export async function campaignEquipSlots(db: Queryable, campaignId: string): Promise<EquipSlotSettings | undefined> {
+    const [rows]: any = await db.execute('SELECT inventorySettings FROM Campaigns WHERE id = ?', [campaignId]);
+    return sanitizeEquipSlots(parseJson<Record<string, unknown>>(rows[0]?.inventorySettings, {}).equipSlots);
+}
+
+/** Plätze, auf die jedes Rezept in dieser Kampagne darf (Vorlage + Abweichungen der Kampagne). */
+export async function equipSlotsByRecipe(db: Queryable, campaignId: string, template: GameTemplate, recipeIds?: string[]): Promise<Map<string, string[]>> {
+    const [categories, settings] = await Promise.all([recipeCategoriesOf(db, recipeIds), campaignEquipSlots(db, campaignId)]);
+    const result = new Map<string, string[]>();
+    const ids = recipeIds ?? [...categories.keys()];
+    for (const recipeId of ids) result.set(recipeId, equipSlotsFor(template, settings, { recipeId, categories: categories.get(recipeId) ?? [] }));
+    // Kampagne erlaubt einzelne Items ohne Kategorie
+    if (!recipeIds) {
+        for (const rule of Object.values(settings ?? {})) {
+            for (const recipeId of rule.items) if (!result.has(recipeId)) result.set(recipeId, equipSlotsFor(template, settings, { recipeId, categories: [] }));
+        }
+    }
+    return result;
+}
+
 /** Ausgerüstete Items eines Spielers (Hauptinventar, normale Slots) mit wirksamen Systemwerten. */
-export async function loadEquipped(db: Queryable, campaignId: string, userId: string, templateId: string): Promise<EquippedItem[]> {
+export async function loadEquipped(db: Queryable, campaignId: string, userId: string): Promise<EquippedItem[]> {
     const [rows]: any = await db.execute(
         `SELECT i.id, i.recipeId, COALESCE(NULLIF(i.name, ''), r.name) AS name, i.equipSlot
          FROM InventoryItems i LEFT JOIN Recipes r ON r.id = i.recipeId
@@ -303,7 +335,7 @@ export async function loadEquipped(db: Queryable, campaignId: string, userId: st
         [campaignId, userId],
     );
     if (rows.length === 0) return [];
-    const data = await effectiveItemData(db, campaignId, templateId, [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))]);
+    const data = await effectiveItemData(db, campaignId, [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))]);
     return rows.map((row: any) => ({
         id: row.id,
         name: row.name ?? '',
@@ -387,35 +419,33 @@ export async function loadSpell(db: Queryable, templateId: string, key: string):
     return rows[0] ? { key: rows[0].spellKey, label: rows[0].label, data: parseJson<Record<string, unknown>>(rows[0].data, {}) } : null;
 }
 
-/** Ausrüstungsplätze, die ein Item belegt (Hauptplatz + `occupies`). */
-export function slotsOccupiedBy(data: ItemTemplateData): string[] {
-    return [...new Set([data.slot, ...(data.occupies ?? [])].filter((s): s is string => !!s))];
+/** Ausrüstungsplätze, die ein Item auf `slot` belegt (der Platz selbst + `occupies`). */
+export function slotsOccupiedBy(slot: string, data: ItemTemplateData): string[] {
+    return [...new Set([slot, ...(data.occupies ?? [])].filter((s): s is string => !!s))];
 }
 
-/** Prüft, ob ein Item auf `slot` passt und dort Platz ist (Anzahl je Platz aus der Vorlage). */
-export function assertEquipPossible(template: GameTemplate, data: ItemTemplateData, slot: string, alreadyEquipped: EquippedItem[]): void {
+/**
+ * Prüft, ob ein Item auf `slot` darf (`allowed` = Plätze aus der Zuordnung Kategorie → Platz) und dort Platz ist
+ * (Anzahl je Platz aus der Vorlage). Belegt das Item weitere Plätze (`occupies`), die die Vorlage nicht kennt, zählen sie nicht.
+ */
+export function assertEquipPossible(template: GameTemplate, data: ItemTemplateData, slot: string, allowed: readonly string[], alreadyEquipped: EquippedItem[]): void {
     const slots = new Map((template.slots ?? []).map(s => [s.key, s.count ?? 1]));
     if (!slots.has(slot)) throw badRequest(`Unknown equipment slot "${slot}".`);
-    if (data.slot !== slot) throw badRequest('This item does not fit this slot.');
-    for (const needed of slotsOccupiedBy(data)) {
+    if (!allowed.includes(slot)) throw badRequest('This item does not fit this slot.');
+    for (const needed of slotsOccupiedBy(slot, data)) {
         const capacity = slots.get(needed);
-        if (capacity === undefined) throw badRequest(`Unknown equipment slot "${needed}".`);
-        const used = alreadyEquipped.filter(item => slotsOccupiedBy(item.data).includes(needed) || item.slot === needed).length;
+        if (capacity === undefined) continue;
+        const used = alreadyEquipped.filter(item => slotsOccupiedBy(item.slot, item.data).includes(needed)).length;
         if (used >= capacity) throw new HttpError(409, `Slot "${needed}" is already in use.`);
     }
-    void indexTemplate;
 }
 
-/** Prüft Plätze gegen die Vorlage und Formeln auf Syntax. */
-export async function assertValidItemData(templateId: string, data: ItemTemplateData) {
-    const { template } = await loadTemplateVersion(templateId);
-    const slots = new Set((template.slots ?? []).map(s => s.key));
-    for (const slot of [data.slot, ...(data.occupies ?? [])]) {
-        if (slot && !slots.has(slot)) throw badRequest(`Unknown equipment slot "${slot}".`);
-    }
-    const checks = indexTemplate(template).checks;
+/**
+ * Prüft Formeln auf Syntax. Systemwerte gelten für jede Vorlage, deshalb keine Prüfung von Plätzen oder Proben
+ * (unbekannte bleiben in einer Vorlage ohne Wirkung).
+ */
+export function assertValidItemData(data: ItemTemplateData) {
     for (const action of data.actions ?? []) {
-        if (!checks.has(action.check)) throw badRequest(`Unknown check "${action.check}".`);
         if (action.bonus) {
             try { parseFormula(action.bonus); } catch (error) { throw badRequest(`Action bonus: ${(error as Error).message}`); }
         }

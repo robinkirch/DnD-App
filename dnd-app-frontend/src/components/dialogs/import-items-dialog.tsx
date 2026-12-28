@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyScroll, PackageScroll } from '@/components/tavern/package-scroll';
+import { JsonHelpButton } from '@/components/json-help';
+import { ITEM_PACKAGE_EXAMPLE, ITEM_PACKAGE_ROWS } from '@/lib/json-examples';
 
 /** Leerer Wert im Seltenheits-Feld = Seltenheit neu anlegen. */
 const CREATE = '__create__';
@@ -286,7 +288,17 @@ export function ImportItemsDialog({ grimoireId, grimoireName, open, onOpenChange
 
                     {source === 'upload' && (
                         <div className="space-y-1 px-1">
-                            <Label htmlFor="item-package-file">{t('JSON file')}</Label>
+                            <div className="flex items-center gap-1">
+                                <Label htmlFor="item-package-file">{t('JSON file')}</Label>
+                                <JsonHelpButton
+                                    title={t('Item package file')}
+                                    intro={t('jsonhelp_item_intro')}
+                                    rows={ITEM_PACKAGE_ROWS}
+                                    example={ITEM_PACKAGE_EXAMPLE}
+                                    fileName="beispiel-item-paket.json"
+                                    testId="item-package-help"
+                                />
+                            </div>
                             <Input id="item-package-file" type="file" accept="application/json,.json" onChange={onFile} data-testid="item-package-file" />
                             {uploadError && <p className="text-sm font-medium text-destructive" role="alert">{uploadError}</p>}
                         </div>

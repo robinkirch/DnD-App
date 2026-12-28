@@ -10,7 +10,7 @@ import { badRequest } from '../httpError';
 import { generateId } from '../util';
 import { saveItem } from './inventory';
 import { labelsOf, norm, planSpellMerge, spellDraftFromDdb, spellVariants, storeSpells, type DdbSpell, type PreparedSpell, type StoredSpell } from './spells';
-import { effectiveItemData, listSpells, loadCharacterRow, saveCharacterData, slotsOccupiedBy } from './templates';
+import { effectiveItemData, equipSlotsByRecipe, listSpells, loadCharacterRow, saveCharacterData, slotsOccupiedBy } from './templates';
 
 export { norm, spellVariants };
 
@@ -577,7 +577,9 @@ export async function planDndBeyondImport(
         const recipe = match?.recipe;
         return { name: recipe && !match.base ? recipe.name : item.name, recipeName: recipe?.name ?? null, recipeId: recipe?.id ?? null, quantity: item.quantity, value: recipe?.value ?? 0, equipSlot: null };
     });
-    const itemData = await effectiveItemData(db, campaignId, templateId, [...new Set(planned.map(p => p.recipeId).filter((id): id is string => !!id))]);
+    const plannedIds = [...new Set(planned.map(p => p.recipeId).filter((id): id is string => !!id))];
+    const itemData = await effectiveItemData(db, campaignId, plannedIds);
+    const allowedSlots = await equipSlotsByRecipe(db, campaignId, template, plannedIds);
     const capacity = new Map((template.slots ?? []).map(s => [s.key, s.count ?? 1]));
     const used = new Map<string, number>();
     const weaponNames = new Set(ddb.weapons.flatMap(itemVariants));
@@ -586,19 +588,22 @@ export async function planDndBeyondImport(
     const listedWeapon = (p: PlannedItem) => [...itemVariants(originalName(p)), ...itemVariants(p.name)].some(v => weaponNames.has(v));
     // Rüstung zuerst, dann Waffen aus der Angriffsliste, dann der Rest (Schild, Ringe …)
     const rank = (p: PlannedItem) => {
-        const d = p.recipeId ? itemData.get(p.recipeId) : undefined;
-        return d?.slot === 'ruestung' ? 0 : listedWeapon(p) ? 1 : 2;
+        const allowed = p.recipeId ? allowedSlots.get(p.recipeId) ?? [] : [];
+        return allowed.includes('ruestung') ? 0 : listedWeapon(p) ? 1 : 2;
     };
     for (const p of [...planned].sort((a, b) => rank(a) - rank(b))) {
-        const d: ItemTemplateData | undefined = p.recipeId ? itemData.get(p.recipeId) : undefined;
-        if (!d?.slot) continue;
+        if (!p.recipeId) continue;
+        const d: ItemTemplateData = itemData.get(p.recipeId) ?? {};
+        const allowed = allowedSlots.get(p.recipeId) ?? [];
+        if (!allowed.length) continue;
         // Waffen nur, wenn D&D Beyond sie als Angriff führt (sonst liegen sie nur im Gepäck)
         if (d.actions?.length && !listedWeapon(p)) continue;
-        const needs = slotsOccupiedBy(d);
-        if (needs.some(slot => (used.get(slot) ?? 0) >= (capacity.get(slot) ?? 0))) continue;
-        needs.forEach(slot => used.set(slot, (used.get(slot) ?? 0) + 1));
-        p.equipSlot = d.slot;
-        equipped.push({ id: `plan-${equipped.length}`, name: p.name, recipeId: p.recipeId, slot: d.slot, data: d });
+        // erster erlaubter Platz, auf dem noch Raum ist (z. B. zweite Waffe → Nebenhand)
+        const slot = allowed.find(key => slotsOccupiedBy(key, d).every(s => !capacity.has(s) || (used.get(s) ?? 0) < (capacity.get(s) ?? 0)));
+        if (!slot) continue;
+        slotsOccupiedBy(slot, d).forEach(s => used.set(s, (used.get(s) ?? 0) + 1));
+        p.equipSlot = slot;
+        equipped.push({ id: `plan-${equipped.length}`, name: p.name, recipeId: p.recipeId, slot, data: d });
     }
 
     // ------------------------------------------------ Auswahlen (Kampfstil, Talente …) aus den Merkmalsnamen
@@ -829,7 +834,10 @@ export async function applyCharacterImport(
     // Bleibt das Inventar, bleibt auch vermerkt, welche Startausrüstung schon darin liegt
     const startItems = plan.withInventory ? [] : (await loadCharacterRow(conn, user.id))?.data.startItems ?? [];
     await saveCharacterData(conn, campaignId, user.id, templateVersion, startItems.length ? { ...plan.data, startItems } : plan.data);
-    if (plan.characterName) await conn.execute('UPDATE Users SET characterName = ? WHERE id = ?', [plan.characterName.slice(0, 100), user.id]);
+    // Name aus dem Export nur, wenn der Spieler noch keinen Charakternamen hat (Wunsch des Users: nie überschreiben)
+    if (plan.characterName) {
+        await conn.execute("UPDATE Users SET characterName = ? WHERE id = ? AND (characterName IS NULL OR characterName = '')", [plan.characterName.slice(0, 100), user.id]);
+    }
     if (!plan.withInventory) return;
     await conn.execute('DELETE FROM InventoryItems WHERE campaignId = ? AND userId = ? AND inventoryName IS NULL', [campaignId, user.id]);
     for (const item of plan.items) {

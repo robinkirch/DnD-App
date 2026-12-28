@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { labelText, type GameTemplate } from '@tavern/shared';
 import { Copy, Download, Eye, FileUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
+import { JsonHelpButton } from '@/components/json-help';
+import { TEMPLATE_EXAMPLE, TEMPLATE_ROWS } from '@/lib/json-examples';
 import { toast } from '@/hooks/use-toast';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
@@ -94,6 +96,15 @@ export function TemplatesTab({ actionSlot }: { actionSlot: HTMLElement | null })
                     <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" data-testid="template-import-input"
                         onChange={e => { const file = e.target.files?.[0]; if (file) void importFile(file); e.target.value = ''; }} />
                     <button type="button" className="tv-alt" onClick={() => fileInput.current?.click()}><FileUp className="h-5 w-5" aria-hidden="true" />{t('Import JSON')}</button>
+                    <JsonHelpButton
+                        title={t('Template file')}
+                        intro={t('jsonhelp_template_intro')}
+                        rows={TEMPLATE_ROWS}
+                        example={TEMPLATE_EXAMPLE}
+                        fileName="beispiel-vorlage.json"
+                        testId="template-import-help"
+                        className="self-center"
+                    />
                     <button type="button" className="tv-cta" onClick={() => { setName(''); setCopyFrom('builtin-empty'); setCreateOpen(true); }} data-testid="template-new"><Plus className="h-5 w-5" aria-hidden="true" />{t('New template')}</button>
                 </>,
                 actionSlot,

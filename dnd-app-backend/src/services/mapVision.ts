@@ -80,7 +80,7 @@ export async function tokenSenses(ctx: CampaignContext, usernames: string[], sta
                 `SELECT id, username FROM Users WHERE campaignId = ? AND username IN (${usernames.map(() => '?').join(', ')})`, [ctx.campaignId, ...usernames]);
             for (const user of users as any[]) {
                 const { data } = await characterDataOf(ctx.pool, user.id, t.template);
-                const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+                const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id);
                 const sheet = computeSheet(t.template, data, equipped, t.template.meta.locale ?? 'de');
                 const sight = characterSight(t.template, sheet.values);
                 const darkvision = characterDarkvision(t.template, sheet.values);

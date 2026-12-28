@@ -16,10 +16,11 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
     // Der Kampf hängt an Figuren, Nebel/Sicht und Bögen (Name, Bild, „Unbekannt“, Trefferpunkte) → dort mitladen
     const combat: LiveTarget = { key: queryKeys.combat(id) };
     const table: Record<LiveTopic, LiveTarget[]> = {
-        campaign: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.campaignTemplate(id) }],
+        // Einstellungen enthalten die Zuordnung Kategorie → Platz (Plätze in `itemData`)
+        campaign: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.campaignTemplate(id) }, { key: queryKeys.itemData(id) }],
         members: [{ key: queryKeys.campaign(id), exact: true }, { key: queryKeys.characters(id) }, { key: queryKeys.sessions(id) }, combat],
         grimoire: [{ key: queryKeys.campaignGrimoire(id) }, { key: queryKeys.itemData(id) }],
-        itemOverrides: [{ key: queryKeys.itemOverrides(id) }],
+        itemOverrides: [{ key: queryKeys.itemOverrides(id) }, { key: queryKeys.itemData(id) }],
         inventory: [{ key: queryKeys.inventory(id) }],
         characters: [{ key: queryKeys.characters(id) }, combat],
         progression: [{ key: queryKeys.progression(id) }, { key: queryKeys.characters(id) }],

@@ -102,9 +102,10 @@ beforeEach(() => {
             { id: 'waffen-dnd5e--quarterstaff', name: 'Kampfstab', value: '2 SM', aliases: 'Quarterstaff' },
             { id: 'ausruestung-dnd5e--torch', name: 'Fackel', value: '1 KM', aliases: 'Torch' },
         ]],
-        [/SELECT recipeId, data FROM RecipeTemplateData/, [
-            { recipeId: 'waffen-dnd5e--quarterstaff', data: JSON.stringify({ slot: 'haupthand', fields: { gewicht: 1.8 } }) },
+        [/SELECT recipeId, data FROM RecipeItemData/, [
+            { recipeId: 'waffen-dnd5e--quarterstaff', data: JSON.stringify({ fields: { gewicht: 1.8 } }) },
         ]],
+        [/FROM RecipeCategories rc JOIN Categories c/, [{ recipeId: 'waffen-dnd5e--quarterstaff', id: 'c-simple', name: 'Einfache Nahkampfwaffen' }]],
     ]);
     state.grimoire = grimoire;
 });
@@ -318,6 +319,8 @@ describe('POST /characters/:username/import', () => {
         expect(grimoire.callsMatching(/DELETE FROM CharacterAdvancements WHERE userId = \?/)[0].params).toEqual(['u-player']);
         expect(grimoire.callsMatching(/DELETE FROM InventoryItems WHERE campaignId = \? AND userId = \? AND inventoryName IS NULL/)[0].params).toEqual(['c1', 'u-player']);
         expect(grimoire.callsMatching(/UPDATE Users SET characterName/)[0].params[0]).toBe('Testa Funkelbach');
+        // Nur ohne vorhandenen Charakternamen (vorhandenen nie überschreiben)
+        expect(grimoire.callsMatching(/UPDATE Users SET characterName/)[0].sql).toMatch(/characterName IS NULL OR characterName = ''/);
         expect(grimoire.callsMatching(/INSERT INTO Logs/).some(c => c.params.some(p => /imported a character from D&D Beyond/.test(String(p))))).toBe(true);
     });
 });

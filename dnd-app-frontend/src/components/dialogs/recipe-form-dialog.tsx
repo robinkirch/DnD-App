@@ -469,7 +469,8 @@ export function RecipeFormDialog({ isOpen, onOpenChange, onSave, recipe, grimoir
               </form>
             </Form>
             {recipe?.id && grimoire?.id && (
-              <ItemTemplateDataDialog open={systemValuesOpen} onOpenChange={setSystemValuesOpen} grimoireId={grimoire.id} recipe={{ id: recipe.id, name: recipe.name }} />
+              <ItemTemplateDataDialog open={systemValuesOpen} onOpenChange={setSystemValuesOpen} grimoireId={grimoire.id}
+                recipe={{ id: recipe.id, name: recipe.name, categories: grimoire.categories.filter(c => (form.watch('categoryIds') ?? []).includes(c.id)) }} />
             )}
       </DialogContent>
     </Dialog>

@@ -7,7 +7,7 @@ import logger from '../logger';
 import { withTransaction } from '../db';
 import { badRequest, notFound } from '../httpError';
 import { generateId } from '../util';
-import { assertCanUseTemplate, assertValidItemData } from './templates';
+import { assertValidItemData } from './templates';
 
 /**
  * Item-Pakete: vorgefertigte Items (mit Systemwerten einer Vorlage) zum Import in ein Grimoire.
@@ -100,23 +100,19 @@ const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 /**
  * Importiert ein Paket in ein Grimoire. Vorhandene Items (gleiche Rezept-ID) bleiben unverändert.
  * Kategorien: `categoryMap[key]` = vorhandene ID, null = neu anlegen, fehlt = über den Namen zuordnen (sonst anlegen).
- * Seltenheiten: `rarityMap[key]` = vorhandene ID, fehlt/null = neu anlegen. Systemwerte gehen an `RecipeTemplateData` für `meta.templateId`.
+ * Seltenheiten: `rarityMap[key]` = vorhandene ID, fehlt/null = neu anlegen. Systemwerte gehen an `RecipeItemData` (gelten für jede Vorlage, `slot` wird nicht übernommen; der Platz kommt aus der Zuordnung Kategorie → Platz).
  */
 export async function importItemPackage(
     pool: Pool, grimoireId: string, pkg: ItemPackage, rarityMap: Record<string, string | null>, username: string,
     categoryMap: Record<string, string | null> = {},
 ): Promise<ItemPackageImportResult> {
     const key = packageKeyOf(pkg);
-    const templateId = pkg.meta.templateId;
-    const withSystemValues = pkg.items.filter(i => i.systemValues);
-    if (templateId && withSystemValues.length) {
-        await assertCanUseTemplate(templateId, username);
-        for (const item of withSystemValues) {
-            try {
-                await assertValidItemData(templateId, item.systemValues as ItemTemplateData);
-            } catch (error) {
-                throw badRequest(`Item "${item.name}": ${(error as Error).message}`);
-            }
+    for (const item of pkg.items) {
+        if (!item.systemValues) continue;
+        try {
+            assertValidItemData(item.systemValues as ItemTemplateData);
+        } catch (error) {
+            throw badRequest(`Item "${item.name}": ${(error as Error).message}`);
         }
     }
 
@@ -183,11 +179,12 @@ export async function importItemPackage(
                 const categoryId = categoryIds.get(category);
                 if (categoryId) await connection.execute('INSERT INTO RecipeCategories (recipeId, categoryId) VALUES (?, ?)', [id, categoryId]);
             }
-            if (templateId && item.systemValues) {
+            if (item.systemValues) {
+                const { slot: _slot, equipSlots: _equipSlots, ...values } = item.systemValues as ItemTemplateData;
                 await connection.execute(
-                    `INSERT INTO RecipeTemplateData (recipeId, templateId, data, updatedAt) VALUES (?, ?, ?, ?)
+                    `INSERT INTO RecipeItemData (recipeId, data, updatedAt) VALUES (?, ?, ?)
                      ON DUPLICATE KEY UPDATE data = VALUES(data), updatedAt = VALUES(updatedAt)`,
-                    [id, templateId, JSON.stringify(item.systemValues), now]);
+                    [id, JSON.stringify(values), now]);
                 counts.systemValues++;
             }
             counts.created++;

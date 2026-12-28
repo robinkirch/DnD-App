@@ -27,6 +27,7 @@ const CAMPAIGN = { id: 'c1', name: 'Kampagne', description: '', creatorUsername:
 let main: FakeDb;
 let grimoire: FakeDb;
 let stored: Record<string, string>;
+let campaignInventory: Record<string, unknown> = {};
 
 beforeEach(() => {
     stored = {
@@ -51,7 +52,9 @@ beforeEach(() => {
         [/FROM Rolls r JOIN Users u/, [{ id: 'r1', username: 'player', characterName: 'Held', label: 'Geschicklichkeit', dice: '1d20', total: 12, outcome: null, tone: null, detail: '{}', hidden: 0, createdAt: 1 }]],
         [/SELECT \* FROM InventoryItems WHERE id = \? AND campaignId = \?/, (p: unknown[]) => [{ id: p[0], campaignId: 'c1', userId: 'u-player', recipeId: 'rec-shield', name: 'Schild', inventoryName: null, slotNumber: 2 }]],
         [/SELECT id, name, value FROM Recipes WHERE LOWER\(name\) IN/, [{ id: 'rec-chain', name: 'Kettenpanzer', value: 75 }]],
-        [/FROM RecipeTemplateData WHERE templateId = \?/, [{ recipeId: 'rec-shield', data: JSON.stringify({ slot: 'nebenhand', modifiers: [{ target: 'rk_bonus', op: 'add', value: '2' }] }) }]],
+        [/FROM RecipeItemData/, [{ recipeId: 'rec-shield', data: JSON.stringify({ modifiers: [{ target: 'rk_bonus', op: 'add', value: '2' }] }) }]],
+        [/FROM RecipeCategories rc JOIN Categories c/, [{ recipeId: 'rec-shield', id: 'c-shields', name: 'schilde' }]],
+        [/SELECT inventorySettings FROM Campaigns WHERE id = \?/, () => [{ inventorySettings: JSON.stringify(campaignInventory) }]],
     ]);
     state.main = main;
     state.grimoire = grimoire;
@@ -307,7 +310,16 @@ describe('Würfel-Animation', () => {
 });
 
 describe('Ausrüsten', () => {
-    it('Platz muss zu den Systemwerten passen', async () => {
+    it('Platz kommt aus der Zuordnung Kategorie → Platz (Vorlage, Kampagne ersetzt je Platz)', async () => {
+        campaignInventory = { equipSlots: { nebenhand: { categories: [], items: [] }, kopf: { categories: ['c-shields'], items: [] } } };
+        const blocked = await request(app).post('/api/campaigns/c1/inventory/items/i1/equip').set('Authorization', tokenFor('player')).send({ slot: 'nebenhand' });
+        expect(blocked.status).toBe(400);
+        const own = await request(app).post('/api/campaigns/c1/inventory/items/i1/equip').set('Authorization', tokenFor('player')).send({ slot: 'kopf' });
+        expect(own.status).toBe(200);
+        campaignInventory = {};
+    });
+
+    it('Platz muss zur Kategorie passen (Schilde → Nebenhand laut Vorlage)', async () => {
         const wrong = await request(app).post('/api/campaigns/c1/inventory/items/i1/equip').set('Authorization', tokenFor('player')).send({ slot: 'kopf' });
         expect(wrong.status).toBe(400);
         const ok = await request(app).post('/api/campaigns/c1/inventory/items/i1/equip').set('Authorization', tokenFor('player')).send({ slot: 'nebenhand' });

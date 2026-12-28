@@ -28,7 +28,7 @@ import { withTransaction } from '../../db';
 import {
     assertCanUseTemplate, assertEquipPossible, characterDataOf, effectiveItemData, ensureSpellsImported, getCampaignTemplateInfo,
     latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadSpell, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
-    serverRng, slotsOccupiedBy,
+    serverRng, slotsOccupiedBy, equipSlotsByRecipe,
 } from '../../services/templates';
 
 /**
@@ -56,7 +56,7 @@ async function characterNameOf(ctx: CampaignContext, userId: string): Promise<st
 async function characterResponse(ctx: CampaignContext, user: User, loaded?: { template: GameTemplate; templateId: string; version: number }) {
     const t = loaded ?? await loadCampaignTemplate(ctx);
     const { data, updatedAt } = await characterDataOf(ctx.pool, user.id, t.template);
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id);
     return {
         username: user.name,
         userId: user.id,
@@ -224,13 +224,17 @@ r.delete('/spells/:key', {
 // ============================================================================= Systemwerte von Items
 
 r.get('/item-data', {
-    summary: 'Systemwerte aller Items für die Vorlage der Kampagne',
-    description: 'Grimoire-Werte, feldweise überschrieben durch Ausnahmen der Kampagne.',
+    summary: 'Systemwerte aller Items in dieser Kampagne',
+    description: 'Werte am Item (gleich für jede Vorlage), feldweise überschrieben durch Ausnahmen der Kampagne. `equipSlots` = Plätze, auf die das Item darf (Zuordnung Kategorie → Platz aus Vorlage und Kampagne); Items ohne Werte erscheinen nur, wenn sie einen Platz haben.',
     response: { schema: schemas.ItemTemplateDataMap },
 }, async (req, res) => {
     const ctx = ctxOf(req);
-    const t = await getCampaignTemplateInfo(ctx.pool, ctx.campaignId);
-    res.json(Object.fromEntries(await effectiveItemData(ctx.pool, ctx.campaignId, t.templateId)));
+    const t = await loadCampaignTemplate(ctx);
+    const [data, slots] = await Promise.all([effectiveItemData(ctx.pool, ctx.campaignId), equipSlotsByRecipe(ctx.pool, ctx.campaignId, t.template)]);
+    const result: Record<string, ItemTemplateData> = {};
+    for (const [recipeId, values] of data) result[recipeId] = { ...values, equipSlots: slots.get(recipeId) ?? [] };
+    for (const [recipeId, equipSlots] of slots) if (!result[recipeId] && equipSlots.length) result[recipeId] = { equipSlots };
+    res.json(result);
 });
 
 r.get('/item-overrides', {
@@ -282,7 +286,7 @@ r.delete('/item-overrides/:recipeId', {
 r.post('/inventory/items/:itemId/equip', {
     live: ['inventory', 'characters'],
     summary: 'Item ausrüsten oder ablegen',
-    description: '`slot: null` = ablegen. Nur Items im Hauptinventar (keine Köcherplätze). Der Platz muss zu den Systemwerten passen (400) und frei sein (409). Besitzer oder DM.',
+    description: '`slot: null` = ablegen. Nur Items im Hauptinventar (keine Köcherplätze). Der Platz muss laut Zuordnung Kategorie → Platz erlaubt sein (400) und frei sein (409). Besitzer oder DM.',
     body: equipItemSchema,
     response: { schema: schemas.EquippedItem.array() },
     errors: [403, 409],
@@ -298,16 +302,17 @@ r.post('/inventory/items/:itemId/equip', {
         await ctx.pool.execute('UPDATE InventoryItems SET equipSlot = NULL WHERE id = ?', [itemId]);
     } else {
         if (!item.recipeId) throw badRequest('Free items have no system values and cannot be equipped.');
-        const data: ItemTemplateData = (await effectiveItemData(ctx.pool, ctx.campaignId, t.templateId, [item.recipeId])).get(item.recipeId) ?? {};
-        const others = (await loadEquipped(ctx.pool, ctx.campaignId, item.userId, t.templateId)).filter(other => other.id !== itemId);
-        assertEquipPossible(t.template, data, slot, others);
+        const data: ItemTemplateData = (await effectiveItemData(ctx.pool, ctx.campaignId, [item.recipeId])).get(item.recipeId) ?? {};
+        const allowed = (await equipSlotsByRecipe(ctx.pool, ctx.campaignId, t.template, [item.recipeId])).get(item.recipeId) ?? [];
+        const others = (await loadEquipped(ctx.pool, ctx.campaignId, item.userId)).filter(other => other.id !== itemId);
+        assertEquipPossible(t.template, data, slot, allowed, others);
         await ctx.pool.execute('UPDATE InventoryItems SET equipSlot = ? WHERE id = ?', [slot, itemId]);
         await customLogger({
-            level: 'info', message: `Item ${itemRef(item)} equipped (${slotsOccupiedBy(data).join(', ')}) by ${userRef(ctx.user.id)}`,
+            level: 'info', message: `Item ${itemRef(item)} equipped (${slotsOccupiedBy(slot, data).join(', ')}) by ${userRef(ctx.user.id)}`,
             user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
         });
     }
-    res.json(await loadEquipped(ctx.pool, ctx.campaignId, item.userId, t.templateId));
+    res.json(await loadEquipped(ctx.pool, ctx.campaignId, item.userId));
 });
 
 // ============================================================================= Charaktere
@@ -417,7 +422,7 @@ r.post('/characters/:username/events', {
     const eventDef = (t.template.events ?? []).find(e => e.key === event);
     if (!eventDef) throw badRequest(`Unknown event "${event}".`);
     const { data } = await characterDataOf(ctx.pool, user.id, t.template);
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id);
     const sheet = computeSheet(t.template, data, equipped, languageOf(t.template));
     const next: CharacterData = JSON.parse(JSON.stringify(data));
     next.resources ??= {};
@@ -458,7 +463,7 @@ r.post('/characters/:username/cast', {
     const language = languageOf(t.template);
     const spell = await loadSpell(ctx.pool, t.templateId, input.spell);
     if (!spell) throw notFound('Spell not found.');
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id);
     let castLevel: number | null = null;
     await withTransaction(ctx.pool, async conn => {
         await conn.execute('SELECT userId FROM Characters WHERE userId = ? FOR UPDATE', [user.id]);
@@ -554,7 +559,7 @@ r.post('/characters/:username/advance', {
     const { track, choices } = req.body as z.output<typeof advanceSchema>;
     const t = await loadCampaignTemplate(ctx);
     const { data } = await characterDataOf(ctx.pool, user.id, t.template);
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id, t.templateId);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, user.id);
     const language = languageOf(t.template);
     // Würfel eines rückgängig gemachten Aufstiegs auf dieselbe Stufe wiederverwenden (kein Neu-Würfeln per Rückgängig)
     const advance = (queue: { sides: number; value: number }[]) => {

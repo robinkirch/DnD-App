@@ -9,6 +9,21 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.64.0 – 2026-12-28 (Frontend 1.97.0, Shared 0.84.0)
+
+🟡 **Systemwerte am Item, Ausrüstungsplatz aus der Kategorie:** Systemwerte (Modifikatoren, Aktionen, Felder, `occupies`) liegen jetzt **einmal je Item** und gelten für jede Spielvorlage (Grimoire-Tabelle `RecipeItemData`, **Grimoire-Migrationen 042–043** → vorher Grimoire-DB sichern). Die Migration übernimmt die Fassung für `builtin-dnd5e`, sonst die zuletzt geänderte; `RecipeTemplateData` bleibt als Sicherung liegen und wird nicht mehr gelesen. Damit funktionieren Items auch in kopierten oder eigenen Vorlagen (vorher waren die Werte dort leer, Waffen ließen sich nicht ausrüsten).
+- 🟡 **Platz = Zuordnung Kategorie → Platz:** `slot` in den Systemwerten wird nicht mehr genutzt (wird beim Speichern verworfen). Die Vorlage nennt je Platz erlaubte Kategorie-**Namen** (`slots[].categories`, Groß-/Kleinschreibung egal; D&D: Waffenarten → Haupt- und Nebenhand, Schilde → Nebenhand, Rüstungsarten → Rüstung, Ringe, Amulette, Umhänge, Stiefel, Handschuhe, Gürtel, Kopfbedeckungen, Zepter/Stäbe/Zauberstäbe → Haupthand). Die Kampagne kann je Platz abweichen: `inventorySettings.equipSlots = { <platz>: { categories: [<kategorie-id>], items: [<rezept-id>] } }` ersetzt für diesen Platz den Standard (bereinigt beim Speichern). Ein Item darf auf mehrere Plätze.
+- 🟡 `GET /campaigns/:id/item-data` liefert je Rezept zusätzlich `equipSlots` (erlaubte Plätze), auch für Rezepte ohne Werte, sofern sie einen Platz haben.
+- 🟡 `POST …/inventory/items/:itemId/equip` prüft den Platz gegen `equipSlots` (400), belegte Plätze = gewählter Platz + `occupies`. Zweihänder belegen `haupthand` und `nebenhand` (Pakete und Migration 043).
+- 🟢 Neue Grimoire-Routen `GET /grimoires/:id/item-data`, `PUT|DELETE /grimoires/:id/recipes/:recipeId/item-data`. Die alten `…/template-data`-Routen bleiben als **veraltete Aliase** (die Vorlage wird ignoriert). Geprüft werden nur noch Formeln (keine Plätze/Proben, weil die Werte für jede Vorlage gelten).
+- 🟡 **Item-Pakete:** Import ohne Vorlagenprüfung, `meta.templateId` ist nur noch Information. `magische-gegenstaende-dnd5e` hat feinere Kategorien („Kopfbedeckungen“, „Amulette“, „Umhänge“, „Gürtel“, „Handschuhe“, „Stiefel“); die Migration hängt sie auch an schon importierte Items mit dem alten Platz. In allen Paketen steht kein `slot` mehr.
+- 🟡 **Charakter-Import:** rüstet über `equipSlots` aus (erster freier erlaubter Platz, z. B. zweite Waffe → Nebenhand).
+- **Aktion nötig (Frontend, erledigt in 1.97.0):** Ausrüstungsauswahl über `itemData[recipeId].equipSlots`, neue Grimoire-Routen, Kampagnen-Einstellung `equipSlots`, Builder-Feld „Kategorien“ je Platz.
+
+## 3.63.1 – 2026-12-28
+
+🟡 **Charakter-Import überschreibt den Charakternamen nicht mehr:** `POST …/characters/:username/import` setzt den Namen aus dem PDF nur noch, wenn der Spieler in der Kampagne noch keinen Charakternamen hat. `preview.characterName` zeigt weiterhin den Namen aus dem Export.
+
 ## 3.63.0 – 2026-12-28
 
 🟡 **Magische Waffen und Rüstungen je Grundform:** Die Pakete `waffen-dnd5e` (jetzt 510 Items) und `ruestungen-dnd5e` (260) enthalten zusätzlich alle magischen Waffen, Munition, Rüstungen und Schilde aus dem SRD 5.2.1 als eigene Items je Grundform, z. B. „Langschwert +1“ bis „+3“, „Flammenzunge (Langschwert)“, „Kettenhemd der Resistenz (Feuer)“, „Drachenschuppenpanzer (Rot)“. Bonus auf Angriff/Schaden, Zusatzschaden (immer bzw. als eigener Angriff unter Bedingung, „Bei einer 20“), RK und Resistenzen sind als Systemwerte berechnet. Neue Seltenheiten (ungewöhnlich bis legendär) und Kategorien („Magische Waffen“, „Magische Rüstungen“, „Munition“) im Paket. Magische Munition +N wird nicht gerechnet (nur Text).

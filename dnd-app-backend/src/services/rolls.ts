@@ -30,7 +30,7 @@ export async function performRoll(ctx: CampaignContext, character: User, input: 
     const t = await loadCampaignTemplate(ctx);
     const language = t.template.meta.locale ?? 'de';
     const { data } = await characterDataOf(ctx.pool, character.id, t.template);
-    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, character.id, t.templateId);
+    const equipped = await loadEquipped(ctx.pool, ctx.campaignId, character.id);
     const sheet = computeSheet(t.template, data, equipped, language);
     const spell = input.source.type === 'spell' ? await loadSpell(ctx.pool, t.templateId, input.source.spell) : null;
     const resolved = engine(() => resolveRollSource(t.template, sheet, input.source, equipped, language, spell));

@@ -60,7 +60,7 @@ function rules(): any {
         [/SELECT inventorySettings/, () => [{ inventorySettings: JSON.stringify(settings) }]],
         [/SELECT id, recipeId, slotNumber, quantity FROM InventoryItems/, ITEMS],
         [/FROM InventoryItems i\s+LEFT JOIN Recipes/, ITEMS.map(i => ({ ...i, campaignId: 'c1', userId: 'u-player', inventoryName: null, isTemporary: 0, isCurrentBackpack: 0, value: '', description: '' }))],
-        [/FROM RecipeTemplateData WHERE templateId = \?/, Object.entries(WEIGHTS).map(([recipeId, gewicht]) => ({ recipeId, data: JSON.stringify({ fields: { gewicht } }) }))],
+        [/FROM RecipeItemData/, Object.entries(WEIGHTS).map(([recipeId, gewicht]) => ({ recipeId, data: JSON.stringify({ fields: { gewicht } }) }))],
         [/SELECT slotNumber FROM InventoryItems/, ITEMS.map(i => ({ slotNumber: i.slotNumber }))],
     ];
 }

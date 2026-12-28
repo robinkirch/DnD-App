@@ -83,7 +83,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -114,7 +113,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -140,7 +138,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -166,7 +163,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -192,7 +188,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -218,7 +213,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -249,7 +243,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -275,7 +268,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -306,7 +298,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -337,7 +328,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -373,7 +363,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -409,7 +398,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -445,7 +433,6 @@
    ],
    "rarity": "gewoehnlich",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -472,7 +459,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -509,7 +495,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -541,7 +526,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -573,7 +557,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -605,7 +588,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -637,7 +619,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -674,7 +655,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -706,7 +686,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -743,7 +722,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -780,7 +758,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -822,7 +799,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -864,7 +840,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -906,7 +881,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -943,7 +917,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -975,7 +948,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1007,7 +979,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1039,7 +1010,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1071,7 +1041,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1108,7 +1077,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1140,7 +1108,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1177,7 +1144,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1214,7 +1180,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1256,7 +1221,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1298,7 +1262,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1340,7 +1303,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1377,7 +1339,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1409,7 +1370,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1441,7 +1401,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1473,7 +1432,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1505,7 +1463,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1542,7 +1499,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1574,7 +1530,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1611,7 +1566,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1648,7 +1602,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1690,7 +1643,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1732,7 +1684,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1774,7 +1725,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1811,7 +1761,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1843,7 +1792,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1875,7 +1823,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1907,7 +1854,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1939,7 +1885,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -1976,7 +1921,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2008,7 +1952,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2045,7 +1988,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2082,7 +2024,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2124,7 +2065,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2166,7 +2106,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2208,7 +2147,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2245,7 +2183,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2277,7 +2214,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2309,7 +2245,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2341,7 +2276,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2373,7 +2307,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2410,7 +2343,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2442,7 +2374,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2479,7 +2410,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2516,7 +2446,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2558,7 +2487,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2600,7 +2528,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2642,7 +2569,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2679,7 +2605,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2711,7 +2636,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2743,7 +2667,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2775,7 +2698,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2807,7 +2729,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2844,7 +2765,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2876,7 +2796,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2913,7 +2832,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2950,7 +2868,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -2992,7 +2909,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3034,7 +2950,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3076,7 +2991,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3113,7 +3027,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3145,7 +3058,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3177,7 +3089,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3209,7 +3120,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3241,7 +3151,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3278,7 +3187,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3310,7 +3218,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3347,7 +3254,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3384,7 +3290,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3426,7 +3331,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3468,7 +3372,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3510,7 +3413,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3547,7 +3449,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3579,7 +3480,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3611,7 +3511,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3643,7 +3542,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3675,7 +3573,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3712,7 +3609,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3744,7 +3640,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3781,7 +3676,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3818,7 +3712,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3860,7 +3753,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3902,7 +3794,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3944,7 +3835,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -3981,7 +3871,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4013,7 +3902,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4045,7 +3933,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4077,7 +3964,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4109,7 +3995,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4146,7 +4031,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4178,7 +4062,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4215,7 +4098,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4252,7 +4134,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4294,7 +4175,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4336,7 +4216,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4378,7 +4257,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4415,7 +4293,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4447,7 +4324,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4479,7 +4355,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4511,7 +4386,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4543,7 +4417,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4580,7 +4453,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4612,7 +4484,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4649,7 +4520,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4686,7 +4556,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4728,7 +4597,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4770,7 +4638,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4812,7 +4679,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4849,7 +4715,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4881,7 +4746,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4913,7 +4777,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4945,7 +4808,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -4977,7 +4839,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5014,7 +4875,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5046,7 +4906,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5083,7 +4942,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5120,7 +4978,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5162,7 +5019,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5204,7 +5060,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5246,7 +5101,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5283,7 +5137,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5315,7 +5168,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5347,7 +5199,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5379,7 +5230,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5411,7 +5261,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5448,7 +5297,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5480,7 +5328,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5517,7 +5364,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5554,7 +5400,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5596,7 +5441,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5638,7 +5482,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5680,7 +5523,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5717,7 +5559,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5749,7 +5590,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5781,7 +5621,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5813,7 +5652,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5845,7 +5683,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5882,7 +5719,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5914,7 +5750,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5951,7 +5786,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -5988,7 +5822,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6030,7 +5863,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6072,7 +5904,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6114,7 +5945,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6151,7 +5981,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6183,7 +6012,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6215,7 +6043,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6247,7 +6074,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6279,7 +6105,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6316,7 +6141,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6348,7 +6172,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6385,7 +6208,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6422,7 +6244,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6464,7 +6285,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6506,7 +6326,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6548,7 +6367,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6585,7 +6403,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6617,7 +6434,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6649,7 +6465,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6681,7 +6496,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6713,7 +6527,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6750,7 +6563,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6782,7 +6594,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6819,7 +6630,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6856,7 +6666,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6898,7 +6707,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6940,7 +6748,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -6982,7 +6789,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7019,7 +6825,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7051,7 +6856,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7083,7 +6887,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7115,7 +6918,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7147,7 +6949,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7184,7 +6985,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7216,7 +7016,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7253,7 +7052,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7290,7 +7088,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7332,7 +7129,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7374,7 +7170,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7416,7 +7211,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7458,7 +7252,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7500,7 +7293,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7542,7 +7334,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7584,7 +7375,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7626,7 +7416,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7668,7 +7457,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7710,7 +7498,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7752,7 +7539,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7794,7 +7580,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7836,7 +7621,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7863,7 +7647,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7895,7 +7678,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7922,7 +7704,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7954,7 +7735,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -7986,7 +7766,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8023,7 +7802,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8060,7 +7838,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8097,7 +7874,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8124,7 +7900,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8151,7 +7926,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8178,7 +7952,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8205,7 +7978,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8232,7 +8004,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8259,7 +8030,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8286,7 +8056,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8313,7 +8082,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8362,7 +8130,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8406,7 +8173,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8450,7 +8216,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8494,7 +8259,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8538,7 +8302,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8587,7 +8350,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8631,7 +8393,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8680,7 +8441,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8729,7 +8489,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8783,7 +8542,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8837,7 +8595,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8891,7 +8648,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8928,7 +8684,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -8970,7 +8725,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -9002,7 +8756,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -9044,7 +8797,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -9076,7 +8828,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -9113,7 +8864,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -9165,7 +8915,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ruestung",
     "modifiers": [
      {
       "target": "rk_basis",
@@ -9197,7 +8946,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9224,7 +8972,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9251,7 +8998,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9278,7 +9024,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9305,7 +9050,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9332,7 +9076,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9359,7 +9102,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9386,7 +9128,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -9413,7 +9154,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "nebenhand",
     "modifiers": [
      {
       "target": "rk_bonus",

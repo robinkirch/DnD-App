@@ -1657,63 +1657,102 @@
    "label": {
     "de": "Kopf",
     "en": "Head"
-   }
+   },
+   "categories": [
+    "Kopfbedeckungen"
+   ]
   },
   {
    "key": "hals",
    "label": {
     "de": "Hals",
     "en": "Neck"
-   }
+   },
+   "categories": [
+    "Amulette"
+   ]
   },
   {
    "key": "ruestung",
    "label": {
     "de": "Rüstung",
     "en": "Armor"
-   }
+   },
+   "categories": [
+    "Leichte Rüstungen",
+    "Mittelschwere Rüstungen",
+    "Schwere Rüstungen"
+   ]
   },
   {
    "key": "umhang",
    "label": {
     "de": "Umhang",
     "en": "Cloak"
-   }
+   },
+   "categories": [
+    "Umhänge"
+   ]
   },
   {
    "key": "haupthand",
    "label": {
     "de": "Haupthand",
     "en": "Main hand"
-   }
+   },
+   "categories": [
+    "Einfache Nahkampfwaffen",
+    "Einfache Fernkampfwaffen",
+    "Kriegswaffen (Nahkampf)",
+    "Kriegswaffen (Fernkampf)",
+    "Zepter",
+    "Stäbe",
+    "Zauberstäbe"
+   ]
   },
   {
    "key": "nebenhand",
    "label": {
     "de": "Nebenhand",
     "en": "Off hand"
-   }
+   },
+   "categories": [
+    "Schilde",
+    "Einfache Nahkampfwaffen",
+    "Einfache Fernkampfwaffen",
+    "Kriegswaffen (Nahkampf)",
+    "Kriegswaffen (Fernkampf)"
+   ]
   },
   {
    "key": "haende",
    "label": {
     "de": "Hände",
     "en": "Hands"
-   }
+   },
+   "categories": [
+    "Handschuhe"
+   ]
   },
   {
    "key": "guertel",
    "label": {
     "de": "Gürtel",
     "en": "Belt"
-   }
+   },
+   "categories": [
+    "Gürtel"
+   ]
   },
   {
    "key": "fuesse",
    "label": {
     "de": "Füße",
     "en": "Feet"
-   }
+   },
+   "categories": [
+    "Stiefel"
+   ]
   },
   {
    "key": "ring",
@@ -1721,7 +1760,10 @@
     "de": "Ring",
     "en": "Ring"
    },
-   "count": 2
+   "count": 2,
+   "categories": [
+    "Ringe"
+   ]
   }
  ],
  "inventory": {

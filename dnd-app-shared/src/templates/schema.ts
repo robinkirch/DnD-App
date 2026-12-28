@@ -164,7 +164,7 @@ export const gameTemplateSchema = z.object({
         on: z.record(z.string(), formula).optional(),
     }).loose()).max(100).optional(),
     events: z.array(z.object({ key, label }).loose()).max(20).optional(),
-    slots: z.array(z.object({ key, label, count: z.number().int().min(1).max(20).optional() }).loose()).max(50).optional(),
+    slots: z.array(z.object({ key, label, count: z.number().int().min(1).max(20).optional(), categories: z.array(z.string().trim().min(1).max(100)).max(100).optional() }).loose()).max(50).optional(),
     itemFields: z.array(listFieldSchema).max(30).optional(),
     ammo: z.object({ label, defaultSlots: z.number().int().min(0).max(20).optional() }).loose().nullish(),
     body: z.object({
@@ -245,6 +245,7 @@ export const gameTemplateSchema = z.object({
 export const itemTemplateDataSchema = z.object({
     slot: z.string().max(64).nullish(),
     occupies: z.array(z.string().max(64)).max(10).optional(),
+    equipSlots: z.array(z.string().max(64)).max(50).optional(),
     modifiers: z.array(modifierSchema).max(50).optional(),
     actions: z.array(z.object({
         label,
@@ -499,7 +500,8 @@ export type SpellImportResult = z.output<typeof spellImportResultSchema>;
 export const itemTemplateDataMapSchema = z.record(z.string(), itemTemplateDataSchema).describe('recipeId → Systemwerte');
 
 /** GET /grimoires/:id/template-data?templateId=… */
-export const templateDataQuerySchema = z.object({ templateId: z.string().min(1).max(64) });
+/** Veraltet (seit Shared 0.84.0 gelten Systemwerte für jede Vorlage): `templateId` wird ignoriert. */
+export const templateDataQuerySchema = z.object({ templateId: z.string().min(1).max(64).optional() });
 
 /** GET /campaigns/:id/rolls?limit=… */
 export const rollsQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(100).optional() });

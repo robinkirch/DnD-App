@@ -185,7 +185,13 @@ export interface TemplateResource {
 
 export interface TemplateEvent { key: string; label: TemplateLabel }
 
-export interface TemplateSlot { key: string; label: TemplateLabel; count?: number }
+export interface TemplateSlot {
+    key: string;
+    label: TemplateLabel;
+    count?: number;
+    /** Kategorie-Namen, deren Items auf diesen Platz dürfen (Standard; die Kampagne kann je Platz abweichen). */
+    categories?: string[];
+}
 
 export interface TemplateAmmo { label: TemplateLabel; defaultSlots?: number }
 
@@ -296,10 +302,17 @@ export interface ItemAction {
     turn?: string;
 }
 
-/** Systemwerte eines Grimoire-Items für eine Vorlage (Grimoire-DB `RecipeTemplateData`). */
+/**
+ * Systemwerte eines Grimoire-Items (Grimoire-DB `RecipeItemData`, eine Fassung je Item für alle Vorlagen; Werte, die
+ * eine Vorlage nicht kennt, bleiben ohne Wirkung).
+ */
 export interface ItemTemplateData {
+    /** Altwert, wird nicht mehr genutzt: der Platz kommt aus der Zuordnung Kategorie → Platz (`equipSlotsFor`). */
     slot?: string | null;
+    /** Weitere Plätze, die das Item belegt, wenn es ausgerüstet ist (z. B. Zweihänder → Nebenhand). */
     occupies?: string[];
+    /** Nur in Antworten: Plätze, auf die das Item in dieser Kampagne darf. */
+    equipSlots?: string[];
     modifiers?: Modifier[];
     actions?: ItemAction[];
     fields?: Record<string, unknown>;

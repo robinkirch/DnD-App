@@ -5,9 +5,12 @@
   Keep the same versions as de.md.
 -->
 
-## 1.95.0 – 2026-12-28
+## 1.97.0 – 2026-12-28
 
 ### New
+- **Equipment by category (game master):** Which slot an item may go on now depends on its category: weapons in the main or off hand, shields in the off hand, rings on the ring slots, boots on the feet and so on. The game template brings this along; in the campaign settings under "Inventory" you can set your own categories or single items per slot. In the template builder the mapping is part of the equipment slots.
+- **Values apply in every template:** Bonus, damage, armor class and weight of an item are stored once on the item and also apply in copied or custom game templates.
+- **Help for JSON files (game master):** Next to every JSON import (own item package, game template, spells in the template builder and in the spell library) a small question mark explains the file format field by field and shows an example file you can copy or download and import right away.
 - **Magic weapons and armor as single items (game master):** The item packages "Weapons" and "Armor & Shields" now contain every magic variant as its own item, e.g. "Longsword +1" to "+3", "Flame Tongue (Longsword)" or "Chain Mail of Resistance (Fire)". Bonus, extra damage, armor class and resistances are calculated on the character sheet. The generic entries like "Weapon +1" have been removed from the "Magic Items" package.
 - **Larger item import (game master):** The import dialog in the grimoire is wider and the table much taller. You can search (English names too), filter by category, rarity and selection, sort by any column and select or deselect all shown items at once. New columns: rarity, base form, value and weight.
 - **Collapse and expand bags:** Bags start collapsed and show only their name and how full they are. Click the name to expand. Expanded, you see two rows of slots, or up to the last item plus five free slots.
@@ -15,6 +18,10 @@
 - **NPC packages (DM):** The monster collection has two new packages to import: all 23 NPCs from "Volo's Guide to Monsters" (wizard schools, warlocks, archer, master thief, warlord …) and "Everyday NPCs & Animals" with innkeeper, merchant, smith, farmer, soldier, officer, dog, livestock and more. They have no pictures yet, but fitting icons.
 - **Recipe exceptions for several players (DM):** Under "Grimoire & Players", "Set recipe exceptions" guides you in three steps: choose players, tick entries in a searchable, filterable table, choose the access level. The table shows which exceptions the chosen players already have. The exception takes precedence over the category and stays when you change the category later. The old exception list per player is gone.
 - **Current date in the settings (DM):** Under "Calendar" you set the day, month and year of the campaign directly instead of stepping through days in the tracker.
+
+### Fixed
+- **Equipping weapons:** In campaigns with a copied game template, weapons and armor could not be equipped. They can now.
+- **Character import:** The import from D&D Beyond no longer overwrites the character name. Only characters without a name get the name from the export.
 
 ## 1.91.1 – 2026-12-27
 

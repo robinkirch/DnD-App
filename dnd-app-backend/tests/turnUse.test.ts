@@ -113,7 +113,7 @@ describe('API: wirken und würfeln im Kampf', () => {
             [/SELECT spent FROM CombatParticipants WHERE id = \?/, (p: unknown[]) => participants.filter(x => x.id === p[0])],
             [/UPDATE CombatParticipants SET spent = \?/, (p: unknown[]) => { participants.find(x => x.id === p[1]).spent = p[0]; return { affectedRows: 1 }; }],
             [/FROM InventoryItems i LEFT JOIN Recipes r/, [{ id: 'sword', recipeId: 'rec', name: 'Schwert', equipSlot: 'haupthand' }]],
-            [/FROM RecipeTemplateData WHERE templateId = \?/, [{ recipeId: 'rec', data: JSON.stringify({ slot: 'haupthand', actions: [{ label: 'Angriff', check: 'angriff', bonus: '5', damage: '1d8' }] }) }]],
+            [/FROM RecipeItemData/, [{ recipeId: 'rec', data: JSON.stringify({ slot: 'haupthand', actions: [{ label: 'Angriff', check: 'angriff', bonus: '5', damage: '1d8' }] }) }]],
         ]);
         state.main = main;
         state.grimoire = grimoire;

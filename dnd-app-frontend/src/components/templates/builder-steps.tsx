@@ -12,6 +12,8 @@ import {
     type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent,
 } from '@dnd-kit/core';
 import { useI18n } from '@/context/i18n-context';
+import { JsonHelpButton } from '@/components/json-help';
+import { spellFileExample, spellFileRows } from '@/lib/json-examples';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -337,7 +339,7 @@ export function ListsStep({ template, onChange, readOnly }: StepProps) {
 }
 
 function SpellsSection({ template, onChange, readOnly }: StepProps) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const file = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
     const spells = template.spells;
@@ -345,7 +347,8 @@ function SpellsSection({ template, onChange, readOnly }: StepProps) {
     const importEntries = async (f: File) => {
         try {
             const parsed = JSON.parse(await f.text());
-            const entries = Array.isArray(parsed) ? parsed : parsed?.entries ?? parsed?.spells?.entries;
+            // Liste, Zauberdatei (`tavern-spells`: `spells` als Liste) oder Vorlage/Block (`spells.entries` bzw. `entries`)
+            const entries = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.spells) ? parsed.spells : parsed?.entries ?? parsed?.spells?.entries;
             if (!Array.isArray(entries)) throw new Error('no entries');
             onChange({ ...template, spells: { ...(spells ?? { fields: [] }), entries } });
             setError(null);
@@ -367,6 +370,14 @@ function SpellsSection({ template, onChange, readOnly }: StepProps) {
                             <>
                                 <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void importEntries(f); e.target.value = ''; }} />
                                 <Button size="sm" variant="outline" onClick={() => file.current?.click()}><FileUp className="mr-1 h-4 w-4" />{t('Import spells (JSON)')}</Button>
+                                <JsonHelpButton
+                                    title={t('Spell file')}
+                                    intro={t('jsonhelp_spell_intro_builder')}
+                                    rows={spellFileRows(spells, language)}
+                                    example={spellFileExample(spells, language)}
+                                    fileName="beispiel-zauber.json"
+                                    testId="builder-spells-help"
+                                />
                             </>
                         )}
                     </div>
@@ -414,9 +425,10 @@ export function SlotsStep({ template, onChange, readOnly }: StepProps) {
     const { t } = useI18n();
     return (
         <div className="flex flex-col gap-6">
-            <Section title={t('Equipment slots')} description={t('Which slots exist. Items get their slot and modifiers per template in the grimoire.')}>
+            <Section title={t('Equipment slots')} description={t('Which slots exist and which grimoire categories may go there (category names, e.g. "Rings"). Campaigns can change this per slot.')}>
                 <RowsEditor rows={template.slots ?? []} readOnly={readOnly} testId="slots"
-                    columns={[{ key: 'key', label: t('Key'), type: 'text' }, { key: 'label', label: t('Label'), type: 'label', span: 2 }, { key: 'count', label: t('Count'), type: 'number' }]}
+                    columns={[{ key: 'key', label: t('Key'), type: 'text' }, { key: 'label', label: t('Label'), type: 'label', span: 2 }, { key: 'count', label: t('Count'), type: 'number' },
+                        { key: 'categories', label: t('Categories (names)'), type: 'csv', span: 3 }]}
                     onChange={slots => onChange({ ...template, slots })}
                     newRow={() => ({ key: freshKey('platz', (template.slots ?? []).map(s => s.key)), label: t('New slot') })} />
             </Section>

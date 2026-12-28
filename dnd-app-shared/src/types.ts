@@ -4,6 +4,7 @@ import type { TabSettings } from './tabs';
 import type { CampaignDesign } from './designs';
 import type { GrimoireColor, GrimoireSymbol } from './grimoireLook';
 import type { AmmoSettings, DbLogLevel, RecoveryMethod, UserRole } from './constants';
+import type { EquipSlotSettings } from './templates/equipSlots';
 
 export interface User {
   username: string;
@@ -198,6 +199,8 @@ export interface Campaign {
     bags?: BagDef[];
     /** Abweichungen je Spieler (Key = Username). */
     playerBags?: Record<string, PlayerBagSettings>;
+    /** Ausrüstungsplätze: erlaubte Kategorien/Items je Platz, ersetzt für eingetragene Plätze den Standard der Vorlage. */
+    equipSlots?: EquipSlotSettings;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;
@@ -259,6 +262,8 @@ export interface CreateCampaign {
     bags?: BagDef[];
     /** Abweichungen je Spieler (Key = Username). */
     playerBags?: Record<string, PlayerBagSettings>;
+    /** Ausrüstungsplätze: erlaubte Kategorien/Items je Platz, ersetzt für eingetragene Plätze den Standard der Vorlage. */
+    equipSlots?: EquipSlotSettings;
   };
    userPermissions: {
     [username: string]: PlayerPermissions;

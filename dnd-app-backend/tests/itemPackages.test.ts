@@ -174,7 +174,10 @@ describe('Import in ein Grimoire', () => {
         // „Waffen“ gibt es schon (Groß-/Kleinschreibung und Leerzeichen egal)
         expect(grimoire.callsMatching(/INSERT INTO RecipeCategories/).some(c => c.params[1] === 'c-weapons')).toBe(true);
         expect(grimoire.callsMatching(/INSERT INTO Categories/).map(c => c.params[1])).not.toContain('Waffen');
-        expect(grimoire.callsMatching(/INSERT INTO RecipeTemplateData/)[0].params[1]).toBe('builtin-dnd5e');
+        // Systemwerte am Item (für jede Vorlage), ohne Platz
+        const values = grimoire.callsMatching(/INSERT INTO RecipeItemData/);
+        expect(values).toHaveLength(items.filter(i => i.systemValues).length);
+        expect(values.every(c => !('slot' in JSON.parse(String(c.params[1]))))).toBe(true);
     });
 
     it('überspringt vorhandene Items und legt fehlende Seltenheit an', async () => {
@@ -185,18 +188,18 @@ describe('Import in ein Grimoire', () => {
         expect(grimoire.callsMatching(/INSERT INTO Recipes/).map(c => c.params[0])).not.toContain('ruestungen-dnd5e--shield');
     });
 
-    it('hochgeladenes Paket: ungültige Struktur und unbekannter Platz → 400, gültiges wird importiert', async () => {
+    it('hochgeladenes Paket: ungültige Struktur und kaputte Formel → 400, gültiges wird importiert (Platz egal)', async () => {
         const broken = await request(app).post(url).set('Authorization', tokenFor('dm')).send({ package: { format: 'tavern-item-package', formatVersion: 1, meta: { name: 'X' }, items: [] } });
         expect(broken.status).toBe(400);
         const upload = {
             format: 'tavern-item-package', formatVersion: 1, meta: { name: 'Eigene Sachen', templateId: 'builtin-dnd5e' },
             categories: [{ key: 'kram', name: 'Kram' }],
-            items: [{ key: 'helm', name: 'Helm', categories: ['kram'], systemValues: { slot: 'kopf' } }],
+            items: [{ key: 'helm', name: 'Helm', categories: ['kram'], systemValues: { slot: 'schwanz', modifiers: [{ target: 'rk_bonus', op: 'add', value: '1' }] } }],
         };
-        const wrongSlot = await request(app).post(url).set('Authorization', tokenFor('dm'))
-            .send({ package: { ...upload, items: [{ ...upload.items[0], systemValues: { slot: 'schwanz' } }] } });
-        expect(wrongSlot.status).toBe(400);
-        expect(wrongSlot.body.error).toMatch(/Helm.*schwanz/);
+        const broken2 = await request(app).post(url).set('Authorization', tokenFor('dm'))
+            .send({ package: { ...upload, items: [{ ...upload.items[0], systemValues: { modifiers: [{ target: 'rk_bonus', op: 'add', value: '1 +' }] } }] } });
+        expect(broken2.status).toBe(400);
+        expect(broken2.body.error).toMatch(/Helm/);
         const ok = await request(app).post(url).set('Authorization', tokenFor('dm')).send({ package: upload });
         expect(ok.status).toBe(200);
         expect(ok.body).toMatchObject({ created: 1, categoriesCreated: 1, systemValues: 1 });

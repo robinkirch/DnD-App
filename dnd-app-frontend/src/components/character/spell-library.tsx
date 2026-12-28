@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from 'react';
 import { labelText, optionKey, type GameTemplate, type TemplateLabel } from '@tavern/shared';
 import { ArrowLeft, FileUp, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
+import { JsonHelpButton } from '@/components/json-help';
+import { spellFileExample, spellFileRows } from '@/lib/json-examples';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
@@ -228,6 +230,15 @@ export function SpellLibraryDialog({ open, onOpenChange, campaignId, template, s
                             <Button size="sm" variant="outline" disabled={busy} onClick={() => fileInput.current?.click()} data-testid="spell-import">
                                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}{t('Import files')}
                             </Button>
+                            <JsonHelpButton
+                                title={t('Spell file')}
+                                intro={t('jsonhelp_spell_intro')}
+                                rows={spellFileRows(template.spells, lang)}
+                                example={spellFileExample(template.spells, lang)}
+                                fileName="beispiel-zauber.json"
+                                testId="spell-import-help"
+                                className="self-center"
+                            />
                             <input ref={fileInput} type="file" multiple accept=".json,application/json,.pdf,application/pdf" className="hidden" aria-label={t('Import files')} onChange={e => void onFiles(e.target.files)} data-testid="spell-import-file" />
                             <p className="min-w-52 flex-1 text-xs text-muted-foreground">
                                 {t('Spell file (JSON) or character PDFs from D&D Beyond, several at once. A PDF contains all values but no descriptions. Existing spells stay as they are.')}

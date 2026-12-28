@@ -4,7 +4,7 @@ import { badRequest, forbidden, notFound } from '../httpError';
 import { generateId, parseJson } from '../util';
 import type { CampaignContext } from '../campaignAccess';
 import {
-    MAX_BAG_SLOTS, bagAccepts, bagsFor, freeBagSlot, layoutBags, pickBag, sanitizeBagList, sanitizePlayerBags, baseBags,
+    MAX_BAG_SLOTS, bagAccepts, bagsFor, freeBagSlot, layoutBags, pickBag, sanitizeBagList, sanitizePlayerBags, baseBags, sanitizeEquipSlots,
     type BagDef, type BagItem, type BagLayout, type PlayerBagSettings, type EffectiveBag,
     AMMO_SLOT_BASE, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, ammoSlotsFor, inventoryRuleOf, isAmmoRecipe,
     overweightItems, playerBaseSize, playerUsesWeight, playerWeightLimit, type AmmoSettings, type TemplateInventory,
@@ -136,7 +136,7 @@ export async function getWeightStatus(db: Queryable, campaignId: string, userId:
         'SELECT id, recipeId, slotNumber, quantity FROM InventoryItems WHERE campaignId = ? AND userId = ? AND inventoryName IS NULL',
         [campaignId, userId]);
     const recipeIds = [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))];
-    const data = await effectiveItemData(db, campaignId, templateId, recipeIds);
+    const data = await effectiveItemData(db, campaignId, recipeIds);
     const base = playerWeightLimit(s, username);
     const limit = base === null ? null : base + (await backpackBonus(db, campaignId, userId)).weight;
     const field = rule.weightField;
@@ -276,7 +276,7 @@ export async function loadPlayerBags(db: Queryable, campaignId: string, userId: 
     let weightOf = (_item: { recipeId: string | null; quantity: number }) => 0;
     if (weight) {
         const recipeIds = [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))];
-        const data = await effectiveItemData(db, campaignId, templateId!, recipeIds);
+        const data = await effectiveItemData(db, campaignId, recipeIds);
         const field = rule.weightField!;
         weightOf = item => (item.recipeId ? (Number(data.get(item.recipeId)?.fields?.[field]) || 0) * Math.max(0, item.quantity) : 0);
     }
@@ -690,6 +690,10 @@ export function sanitizeInventorySettings(settings: unknown): InventorySettings 
         if (Object.keys(weights).length > 0) s.playerWeights = weights; else delete s.playerWeights;
     }
     if (s.backpack !== false) delete s.backpack;
+    if ('equipSlots' in s) {
+        const equipSlots = sanitizeEquipSlots(s.equipSlots);
+        if (equipSlots) s.equipSlots = equipSlots; else delete s.equipSlots;
+    }
     if ('bags' in s) {
         const bags = sanitizeBagList(s.bags);
         if (bags) s.bags = bags; else delete s.bags;

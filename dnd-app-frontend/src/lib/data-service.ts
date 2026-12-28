@@ -663,16 +663,17 @@ export async function equipItem(campaignId: string, itemId: string, slot: string
     return (await api.post(campaignPath(campaignId, `/inventory/items/${enc(itemId)}/equip`), { slot })).data;
 }
 
-export async function getGrimoireTemplateData(grimoireId: string, templateId: string): Promise<Record<string, ItemTemplateData>> {
-    return (await api.get(grimoirePath(grimoireId, '/template-data'), { params: { templateId } })).data;
+/** Systemwerte aller Items eines Grimoires (eine Fassung je Item, gilt für jede Vorlage). */
+export async function getGrimoireItemData(grimoireId: string): Promise<Record<string, ItemTemplateData>> {
+    return (await api.get(grimoirePath(grimoireId, '/item-data'))).data;
 }
 
-export async function saveGrimoireTemplateData(grimoireId: string, recipeId: string, templateId: string, data: ItemTemplateData): Promise<void> {
-    await api.put(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/template-data/${enc(templateId)}`), { data });
+export async function saveGrimoireItemData(grimoireId: string, recipeId: string, data: ItemTemplateData): Promise<void> {
+    await api.put(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/item-data`), { data });
 }
 
-export async function deleteGrimoireTemplateData(grimoireId: string, recipeId: string, templateId: string): Promise<void> {
-    await api.delete(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/template-data/${enc(templateId)}`));
+export async function deleteGrimoireItemData(grimoireId: string, recipeId: string): Promise<void> {
+    await api.delete(grimoirePath(grimoireId, `/recipes/${enc(recipeId)}/item-data`));
 }
 
 // ============================================================================= Item-Pakete

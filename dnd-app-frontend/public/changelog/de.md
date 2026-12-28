@@ -5,9 +5,12 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.95.0 – 2026-12-28
+## 1.97.0 – 2026-12-28
 
 ### Neu
+- **Ausrüstung nach Kategorie (Spielleiter):** Auf welchen Platz ein Gegenstand darf, hängt jetzt an seiner Kategorie: Waffen in die Haupt- oder Nebenhand, Schilde in die Nebenhand, Ringe an die Ringplätze, Stiefel an die Füße und so weiter. Die Spielvorlage bringt das mit, in den Kampagnen-Einstellungen unter „Inventar“ legst du je Platz eigene Kategorien oder einzelne Gegenstände fest. Im Vorlagen-Builder steht die Zuordnung bei den Ausrüstungsplätzen.
+- **Werte gelten in jeder Vorlage:** Bonus, Schaden, Rüstungsklasse und Gewicht eines Gegenstands stehen einmal am Gegenstand und gelten auch in kopierten oder eigenen Spielvorlagen.
+- **Hilfe zu JSON-Dateien (Spielleiter):** Neben jedem JSON-Import (eigenes Item-Paket, Spielvorlage, Zauber im Vorlagen-Builder und in der Zauberverwaltung) erklärt ein kleines Fragezeichen das Dateiformat Feld für Feld und zeigt eine Beispieldatei, die du kopieren oder herunterladen und direkt importieren kannst.
 - **Magische Waffen und Rüstungen einzeln (Spielleiter):** Die Item-Pakete „Waffen“ und „Rüstungen & Schilde“ enthalten jetzt jede magische Variante als eigenes Item, z. B. „Langschwert +1“ bis „+3“, „Flammenzunge (Langschwert)“ oder „Kettenpanzer der Resistenz (Feuer)“. Bonus, Zusatzschaden, Rüstungsklasse und Resistenzen werden im Charakterbogen mitgerechnet. Die allgemeinen Einträge wie „Waffe +1“ sind aus dem Paket „Magische Gegenstände“ entfernt.
 - **Größerer Item-Import (Spielleiter):** Der Import-Dialog im Grimoire ist breiter, die Tabelle viel höher. Du kannst suchen (auch nach englischen Namen), nach Kategorie, Seltenheit und Auswahl filtern, nach jeder Spalte sortieren und alle angezeigten Items auf einmal an- oder abwählen. Neue Spalten: Seltenheit, Grundform, Wert und Gewicht.
 - **Beutel auf- und zuklappen:** Beutel sind zugeklappt und zeigen nur Name und Füllstand. Ein Klick auf den Namen klappt sie auf. Aufgeklappt siehst du zwei Reihen Plätze, liegt etwas weiter hinten, bis dorthin und noch fünf freie dahinter.
@@ -15,6 +18,10 @@
 - **NPC-Pakete (Spielleiter):** In der Monstersammlung gibt es zwei neue Pakete zum Importieren: alle 23 NPCs aus „Volo's Guide to Monsters“ (Magierschulen, Hexenmeister, Bogenschütze, Meisterdieb, Kriegsherr …) und „NPCs & Tiere für den Alltag“ mit Wirt, Händler, Schmied, Bauer, Soldat, Offizier, Hund, Nutztieren und mehr. Sie haben noch keine Bilder, sondern passende Symbole.
 - **Rezept-Ausnahmen für mehrere Spieler (Spielleiter):** Unter „Grimoire & Spieler“ führt „Rezept-Ausnahmen festlegen“ in drei Schritten durch: Spieler wählen, Einträge in einer durchsuchbaren und filterbaren Tabelle anhaken, Zugriffsstufe wählen. Die Tabelle zeigt, welche Ausnahmen die gewählten Spieler schon haben. Die Ausnahme gilt vor der Kategorie und bleibt, wenn du die Kategorie später änderst. Die bisherige Ausnahmeliste je Spieler entfällt.
 - **Aktuelles Datum in den Einstellungen (Spielleiter):** Unter „Kalender“ stellst du Tag, Monat und Jahr der Kampagne direkt ein, statt im Tracker Tag für Tag weiterzuschalten.
+
+### Behoben
+- **Waffen ausrüsten:** In Kampagnen mit einer kopierten Spielvorlage ließen sich Waffen und Rüstungen nicht ausrüsten. Das geht jetzt.
+- **Charakter-Import:** Der Import aus D&D Beyond überschreibt den Charakternamen nicht mehr. Nur wer noch keinen hat, bekommt den Namen aus dem Export.
 
 ## 1.91.1 – 2026-12-27
 

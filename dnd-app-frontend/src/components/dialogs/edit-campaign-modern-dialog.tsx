@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Image from 'next/image';
 import { useCampaignTemplate, useGrimoire } from '@/lib/queries';
 import { BagSettings } from './bag-settings';
+import { EquipSlotSettings } from './equip-slot-settings';
 
 const regionWeatherConditionSchema = z.object({
     conditionId: z.string().min(1, 'Please select a condition'),
@@ -92,6 +93,7 @@ const formSchema = z.object({
     playerWeights: z.record(z.string(), carryWeightField).default({}),
     // Beutel im Hauptinventar (null = Standard-Beutel), Abweichungen je Spieler; bereinigt der Server
     bags: z.array(z.any()).nullable().default(null),
+    equipSlots: z.record(z.string(), z.any()).default({}),
     playerBags: z.record(z.string(), z.any()).default({}),
     // Kalender-Einstellungen
     daysPerMonth: z.coerce.number().min(1),
@@ -170,6 +172,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
             weightDefault: c.inventorySettings?.weightDefault,
             playerWeights: c.inventorySettings?.playerWeights ?? {},
             bags: c.inventorySettings?.bags ?? null,
+            equipSlots: c.inventorySettings?.equipSlots ?? {},
             playerBags: c.inventorySettings?.playerBags ?? {},
             daysPerMonth: c.calendarSettings?.daysPerMonth || 30,
             monthsPerYear: c.calendarSettings?.monthsPerYear || 12,
@@ -270,6 +273,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                 backpack: values.backpack ? undefined : false,
                 playerWeights: Object.fromEntries(Object.entries(values.playerWeights).filter(([name, n]) => invitedUsernames.includes(name) && name !== dm && typeof n === 'number')) as Record<string, number>,
                 bags: values.bags ?? undefined,
+                equipSlots: Object.keys(values.equipSlots ?? {}).length > 0 ? values.equipSlots : undefined,
                 playerBags: Object.fromEntries(Object.entries(values.playerBags).filter(([name]) => invitedUsernames.includes(name) && name !== dm)),
                 ammo: values.ammoCategoryIds.length > 0 ? {
                     categoryIds: values.ammoCategoryIds,
@@ -347,7 +351,7 @@ export function EditCampaignModernDialog({ campaign, isOpen, onOpenChange, onSav
                   value="inventory"
                   icon={<Box className="h-4 w-4" />}
                   label={t("Inventory Settings")}
-                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights', 'backpack', 'bags', 'playerBags'])}
+                  status={getTabStatus(['inventoryType', 'defaultInventorySize', 'ammoCategoryIds', 'ammoSlots', 'weightDefault', 'playerWeights', 'backpack', 'bags', 'playerBags', 'equipSlots'])}
                 />
                 <NavTrigger
                   value="calendar"
@@ -656,6 +660,8 @@ export function InventorySettings({ control, watch, grimoire, players, campaignI
       </>)}
 
       <BagSettings control={control} grimoire={grimoire} weightMode={weightMode} unit={unit} />
+
+      <EquipSlotSettings control={control} grimoire={grimoire} template={campaignTemplate.data?.template} />
 
       <FormField control={control} name="backpack" render={({ field }) => (
         <FormItem className="flex items-center justify-between gap-4 space-y-0 rounded-lg border p-4">

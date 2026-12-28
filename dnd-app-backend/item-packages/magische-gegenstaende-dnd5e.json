@@ -8,8 +8,8 @@
    "en": "Magic Items DnD5e"
   },
   "description": {
-   "de": "Magische Gegenstände aus dem SRD 5.2.1 (219 Items, Varianten einzeln), mit Seltenheit und Wert. Magische Waffen und Rüstungen: in den Paketen Waffen und Rüstungen. Systemwerte (Platz, RK, Rettungswürfe, Attributswerte, Angriffe) überall dort, wo sie eindeutig und ohne Bedingung gelten.",
-   "en": "Magic items from SRD 5.2.1 (219 items, variants separate) with rarity and value. Magic weapons and armor are in the Weapons and Armor packages, per base item. System values (slot, AC, saving throws, ability scores, attacks) wherever they apply unambiguously and unconditionally."
+   "de": "Magische Gegenstände aus dem SRD 5.2.1 (219 Items, Varianten einzeln), mit Seltenheit und Wert. Magische Waffen und Rüstungen: in den Paketen Waffen und Rüstungen. Systemwerte (RK, Rettungswürfe, Attributswerte, Angriffe) überall dort, wo sie eindeutig und ohne Bedingung gelten.",
+   "en": "Magic items from SRD 5.2.1 (219 items, variants separate) with rarity and value. Magic weapons and armor are in the Weapons and Armor packages, per base item. System values (AC, saving throws, ability scores, attacks) wherever they apply unambiguously and unconditionally."
   },
   "system": "D&D 5e",
   "templateId": "builtin-dnd5e",
@@ -49,6 +49,30 @@
   {
    "key": "zauberstaebe",
    "name": "Zauberstäbe"
+  },
+  {
+   "key": "kopfbedeckungen",
+   "name": "Kopfbedeckungen"
+  },
+  {
+   "key": "amulette",
+   "name": "Amulette"
+  },
+  {
+   "key": "umhaenge",
+   "name": "Umhänge"
+  },
+  {
+   "key": "guertel",
+   "name": "Gürtel"
+  },
+  {
+   "key": "handschuhe",
+   "name": "Handschuhe"
+  },
+  {
+   "key": "stiefel",
+   "name": "Stiefel"
   }
  ],
  "rarities": [
@@ -97,11 +121,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "hals",
     "modifiers": [
      {
       "target": "kon",
@@ -122,11 +146,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -140,11 +164,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -242,11 +266,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "guertel"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "guertel",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -260,11 +284,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "guertel"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "guertel",
     "modifiers": [
      {
       "target": "str",
@@ -285,11 +309,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "guertel"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "guertel",
     "modifiers": [
      {
       "target": "str",
@@ -310,11 +334,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "guertel"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "guertel",
     "modifiers": [
      {
       "target": "str",
@@ -335,11 +359,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "guertel"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "guertel",
     "modifiers": [
      {
       "target": "str",
@@ -360,11 +384,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "guertel"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "guertel",
     "modifiers": [
      {
       "target": "str",
@@ -385,12 +409,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "fuesse"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "boots_of_levitation",
@@ -400,11 +422,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "fuesse",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -418,11 +440,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "fuesse",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -436,11 +458,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "fuesse",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -454,11 +476,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "fuesse",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -484,11 +506,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "handschuhe"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haende",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -502,11 +524,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "handschuhe"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haende",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -532,11 +554,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -584,12 +606,10 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "umhang"
-   }
+   "rarity": "rare"
   },
   {
    "key": "carpet_of_flying",
@@ -635,12 +655,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "kopf"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "cloak_of_arachnida",
@@ -650,11 +668,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -668,11 +686,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -686,11 +704,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -704,11 +722,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -722,11 +740,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "umhang",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -777,11 +795,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -795,11 +813,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1060,11 +1078,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "kopf",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1078,12 +1096,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "kopf"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "eyes_of_the_eagle",
@@ -1093,12 +1109,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "kopf"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "feather_token",
@@ -1144,11 +1158,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "handschuhe"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haende",
     "modifiers": [
      {
       "target": "str",
@@ -1198,11 +1212,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "handschuhe"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haende",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1216,11 +1230,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "handschuhe"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haende",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1234,12 +1248,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "handschuhe"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haende"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "goggles_of_night",
@@ -1249,12 +1261,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "kopf"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "handy_haversack",
@@ -1276,11 +1286,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "kopf",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1294,11 +1304,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "kopf",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1312,11 +1322,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "kopf",
     "modifiers": [
      {
       "target": "int",
@@ -1337,11 +1347,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "kopf",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1355,12 +1365,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "kopf"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "helm_of_telepathy",
@@ -1370,11 +1378,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "kopf",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1388,11 +1396,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "kopfbedeckungen"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "kopf",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1456,10 +1464,7 @@
     "magische_gegenstaende",
     "zepter"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "instant_fortress",
@@ -1539,11 +1544,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1617,11 +1622,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1659,11 +1664,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1677,12 +1682,10 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "hals"
-   }
+   "rarity": "rare"
   },
   {
    "key": "necklace_of_prayer_beads",
@@ -1692,11 +1695,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1763,11 +1766,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1781,11 +1784,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -1799,11 +1802,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2188,10 +2191,7 @@
     "magische_gegenstaende",
     "ringe"
    ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ring"
-   }
+   "rarity": "rare"
   },
   {
    "key": "ring_of_djinni_summoning",
@@ -2205,7 +2205,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2223,7 +2222,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2241,7 +2239,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2259,7 +2256,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2277,7 +2273,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2295,7 +2290,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2313,7 +2307,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2331,7 +2324,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2349,7 +2341,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -2404,7 +2395,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2420,10 +2410,7 @@
     "magische_gegenstaende",
     "ringe"
    ],
-   "rarity": "rare",
-   "systemValues": {
-    "slot": "ring"
-   }
+   "rarity": "rare"
   },
   {
    "key": "ring_of_shooting_stars",
@@ -2437,7 +2424,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2455,7 +2441,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2473,7 +2458,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2489,10 +2473,7 @@
     "magische_gegenstaende",
     "ringe"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "ring"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "ring_of_telekinesis",
@@ -2506,7 +2487,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2524,7 +2504,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2540,10 +2519,7 @@
     "magische_gegenstaende",
     "ringe"
    ],
-   "rarity": "legendary",
-   "systemValues": {
-    "slot": "ring"
-   }
+   "rarity": "legendary"
   },
   {
    "key": "ring_of_warmth",
@@ -2557,7 +2533,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2573,10 +2548,7 @@
     "magische_gegenstaende",
     "ringe"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "ring"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "ring_of_x_ray_vision",
@@ -2590,7 +2562,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "ring",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2604,11 +2575,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2622,11 +2593,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2640,11 +2611,11 @@
    "value": "40.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "umhang",
     "modifiers": [
      {
       "target": "rettungswuerfe.str",
@@ -2690,11 +2661,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "umhang",
     "modifiers": [
      {
       "target": "zauber_sg",
@@ -2720,12 +2691,10 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "umhang"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "rod_of_absorption",
@@ -2739,7 +2708,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2757,7 +2725,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2775,7 +2742,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "haupthand",
     "actions": [
      {
       "label": {
@@ -2805,7 +2771,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2823,7 +2788,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2839,10 +2803,7 @@
     "magische_gegenstaende",
     "zepter"
    ],
-   "rarity": "very_rare",
-   "systemValues": {
-    "slot": "haupthand"
-   }
+   "rarity": "very_rare"
   },
   {
    "key": "rope_of_climbing",
@@ -2876,11 +2837,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "hals",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -2913,11 +2874,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "fuesse",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2971,7 +2932,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -2989,7 +2949,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3007,7 +2966,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3025,7 +2983,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3043,7 +3000,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "modifiers": [
      {
       "target": "rk_bonus",
@@ -3125,7 +3081,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "actions": [
      {
       "label": {
@@ -3165,7 +3120,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3183,7 +3137,6 @@
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "haupthand",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3230,7 +3183,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3248,7 +3200,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3295,7 +3246,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "actions": [
      {
       "label": {
@@ -3335,7 +3285,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "actions": [
      {
       "label": {
@@ -3432,11 +3381,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "hals",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3457,11 +3406,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "hals",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3475,11 +3424,11 @@
    "value": "200.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "amulette"
    ],
    "rarity": "legendary",
    "systemValues": {
-    "slot": "hals",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3552,7 +3501,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3570,7 +3518,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3588,7 +3535,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3606,7 +3552,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3624,7 +3569,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3640,10 +3584,7 @@
     "magische_gegenstaende",
     "zauberstaebe"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "wand_of_magic_missiles",
@@ -3655,10 +3596,7 @@
     "magische_gegenstaende",
     "zauberstaebe"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "wand_of_paralysis",
@@ -3672,7 +3610,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3690,7 +3627,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3706,10 +3642,7 @@
     "magische_gegenstaende",
     "zauberstaebe"
    ],
-   "rarity": "uncommon",
-   "systemValues": {
-    "slot": "haupthand"
-   }
+   "rarity": "uncommon"
   },
   {
    "key": "wand_of_the_war_mage_1",
@@ -3723,7 +3656,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haupthand",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3748,7 +3680,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3773,7 +3704,6 @@
    ],
    "rarity": "very_rare",
    "systemValues": {
-    "slot": "haupthand",
     "modifiers": [
      {
       "target": "zauber_angriff",
@@ -3798,7 +3728,6 @@
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3816,7 +3745,6 @@
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "haupthand",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3854,11 +3782,11 @@
    "value": "400 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "stiefel"
    ],
    "rarity": "uncommon",
    "systemValues": {
-    "slot": "fuesse",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }
@@ -3872,11 +3800,11 @@
    "value": "4.000 GM",
    "categories": [
     "magische_gegenstaende",
-    "wundersame_gegenstaende"
+    "wundersame_gegenstaende",
+    "umhaenge"
    ],
    "rarity": "rare",
    "systemValues": {
-    "slot": "umhang",
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
     }

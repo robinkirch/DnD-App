@@ -3491,6 +3491,14 @@
                       },
                       "maxItems": 10
                     },
+                    "equipSlots": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "maxItems": 50
+                    },
                     "modifiers": {
                       "type": "array",
                       "items": {
@@ -4003,6 +4011,14 @@
                           },
                           "maxItems": 10
                         },
+                        "equipSlots": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 50
+                        },
                         "modifiers": {
                           "type": "array",
                           "items": {
@@ -4215,6 +4231,14 @@
                   "maxLength": 64
                 },
                 "maxItems": 10
+              },
+              "equipSlots": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "maxItems": 50
               },
               "modifiers": {
                 "type": "array",
@@ -4738,6 +4762,14 @@
             },
             "maxItems": 10
           },
+          "equipSlots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 50
+          },
           "modifiers": {
             "type": "array",
             "items": {
@@ -4856,6 +4888,14 @@
                 "maxLength": 64
               },
               "maxItems": 10
+            },
+            "equipSlots": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "maxItems": 50
             },
             "modifiers": {
               "type": "array",
@@ -5241,6 +5281,14 @@
                         "maxLength": 64
                       },
                       "maxItems": 10
+                    },
+                    "equipSlots": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "maxItems": 50
                     },
                     "modifiers": {
                       "type": "array",
@@ -14096,8 +14144,8 @@
         "tags": [
           "Characters"
         ],
-        "summary": "Systemwerte aller Items für die Vorlage der Kampagne",
-        "description": "Grimoire-Werte, feldweise überschrieben durch Ausnahmen der Kampagne.",
+        "summary": "Systemwerte aller Items in dieser Kampagne",
+        "description": "Werte am Item (gleich für jede Vorlage), feldweise überschrieben durch Ausnahmen der Kampagne. `equipSlots` = Plätze, auf die das Item darf (Zuordnung Kategorie → Platz aus Vorlage und Kampagne); Items ohne Werte erscheinen nur, wenn sie einen Platz haben.",
         "security": [
           {
             "bearerAuth": []
@@ -14264,6 +14312,14 @@
                           "maxLength": 64
                         },
                         "maxItems": 10
+                      },
+                      "equipSlots": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "maxItems": 50
                       },
                       "modifiers": {
                         "type": "array",
@@ -14489,7 +14545,7 @@
           "Characters"
         ],
         "summary": "Item ausrüsten oder ablegen",
-        "description": "`slot: null` = ablegen. Nur Items im Hauptinventar (keine Köcherplätze). Der Platz muss zu den Systemwerten passen (400) und frei sein (409). Besitzer oder DM.",
+        "description": "`slot: null` = ablegen. Nur Items im Hauptinventar (keine Köcherplätze). Der Platz muss laut Zuordnung Kategorie → Platz erlaubt sein (400) und frei sein (409). Besitzer oder DM.",
         "security": [
           {
             "bearerAuth": []
@@ -26028,12 +26084,13 @@
         }
       }
     },
-    "/grimoires/{grimoireId}/template-data": {
+    "/grimoires/{grimoireId}/item-data": {
       "get": {
         "tags": [
           "Grimoire content"
         ],
-        "summary": "Systemwerte aller Items für eine Vorlage",
+        "summary": "Systemwerte aller Items",
+        "description": "Eine Fassung je Item, gültig für jede Spielvorlage (Werte, die eine Vorlage nicht kennt, wirken dort nicht).",
         "security": [
           {
             "bearerAuth": []
@@ -26047,16 +26104,6 @@
             "required": true,
             "name": "grimoireId",
             "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            },
-            "required": true,
-            "name": "templateId",
-            "in": "query"
           }
         ],
         "responses": {
@@ -26066,16 +26113,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ItemTemplateDataMap"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Ungültige Eingabe",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -26103,13 +26140,13 @@
         }
       }
     },
-    "/grimoires/{grimoireId}/recipes/{recipeId}/template-data/{templateId}": {
+    "/grimoires/{grimoireId}/recipes/{recipeId}/item-data": {
       "put": {
         "tags": [
           "Grimoire content"
         ],
         "summary": "Systemwerte eines Items speichern",
-        "description": "Vorlage muss mitgeliefert oder eigene sein. Plätze müssen in der neuesten Version der Vorlage existieren.",
+        "description": "Formeln werden auf Syntax geprüft. `slot` und `equipSlots` werden nicht gespeichert (der Platz kommt aus der Zuordnung Kategorie → Platz).",
         "security": [
           {
             "bearerAuth": []
@@ -26130,14 +26167,6 @@
             },
             "required": true,
             "name": "recipeId",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "templateId",
             "in": "path"
           }
         ],
@@ -26164,6 +26193,14 @@
                           "maxLength": 64
                         },
                         "maxItems": 10
+                      },
+                      "equipSlots": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "maxItems": 50
                       },
                       "modifiers": {
                         "type": "array",
@@ -26296,8 +26333,340 @@
               }
             }
           },
-          "403": {
-            "description": "Keine Berechtigung",
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Grimoire content"
+        ],
+        "summary": "Systemwerte eines Items entfernen",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "grimoireId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "recipeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/grimoires/{grimoireId}/template-data": {
+      "get": {
+        "tags": [
+          "Grimoire content"
+        ],
+        "summary": "Veraltet: wie GET /item-data (templateId wird ignoriert)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "grimoireId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": false,
+            "name": "templateId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemTemplateDataMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/grimoires/{grimoireId}/recipes/{recipeId}/template-data/{templateId}": {
+      "put": {
+        "tags": [
+          "Grimoire content"
+        ],
+        "summary": "Veraltet: wie PUT /recipes/:recipeId/item-data (templateId wird ignoriert)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "grimoireId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "recipeId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "templateId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 64
+                      },
+                      "occupies": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "maxItems": 10
+                      },
+                      "equipSlots": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "maxItems": 50
+                      },
+                      "modifiers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 130
+                            },
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                "add",
+                                "set",
+                                "min",
+                                "max",
+                                "append",
+                                "variant"
+                              ]
+                            },
+                            "value": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "when": {
+                              "type": "string",
+                              "enum": [
+                                "equipped",
+                                "always",
+                                "carried"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "maxItems": 50
+                      },
+                      "actions": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 300
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                  }
+                                }
+                              ]
+                            },
+                            "check": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "bonus": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "damage": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "damageType": {
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "turn": {
+                              "type": "string",
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "check"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "maxItems": 10
+                      },
+                      "fields": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      }
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Erfolg (ohne Inhalt)"
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
             "content": {
               "application/json": {
                 "schema": {
@@ -26322,7 +26691,7 @@
         "tags": [
           "Grimoire content"
         ],
-        "summary": "Systemwerte eines Items entfernen",
+        "summary": "Veraltet: wie DELETE /recipes/:recipeId/item-data (templateId wird ignoriert)",
         "security": [
           {
             "bearerAuth": []

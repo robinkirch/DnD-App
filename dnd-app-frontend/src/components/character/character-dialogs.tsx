@@ -599,7 +599,8 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
     const slots = template.slots ?? [];
     if (!slots.length && !extra) return <p className="text-sm text-muted-foreground">{t('This template has no equipment slots.')}</p>;
     const occupying = (slot: string) => equipped.filter(e => e.slot === slot || (e.data.occupies ?? []).includes(slot));
-    const candidates = (slot: string) => items.filter(i => i.recipeId && itemData[i.recipeId]?.slot === slot && !equipped.some(e => e.id === i.id) && Number(i.slotNumber) >= 0);
+    // Platz laut Zuordnung Kategorie → Platz (Vorlage + Kampagne, berechnet vom Server)
+    const candidates = (slot: string) => items.filter(i => i.recipeId && (itemData[i.recipeId]?.equipSlots ?? []).includes(slot) && !equipped.some(e => e.id === i.id) && Number(i.slotNumber) >= 0);
     return (
         <div className="flex flex-col gap-3">
             <div className="cr-slots">

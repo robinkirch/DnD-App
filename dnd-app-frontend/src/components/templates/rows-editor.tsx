@@ -72,6 +72,19 @@ const textToOptions = (text: string, previous: unknown) => text.split(',').map(s
     return /^\d+$/.test(key) ? Number(key) : old ?? key;
 });
 
+const parseCsv = (text: string) => text.split(',').map(s => s.trim()).filter(Boolean);
+
+/** Kommagetrennte Liste; der Text bleibt beim Tippen stehen (sonst verschwänden Komma und Leerzeichen sofort). */
+function CsvInput({ value, readOnly, label, placeholder, onValue }: { value: string[]; readOnly?: boolean; label: string; placeholder: string; onValue: (v: unknown) => void }) {
+    const [text, setText] = useState(value.join(', '));
+    useEffect(() => {
+        if (parseCsv(text).join('\u0000') !== value.join('\u0000')) setText(value.join(', '));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [value.join('\u0000')]);
+    return <Input className="h-8" value={text} readOnly={readOnly} aria-label={label} placeholder={placeholder}
+        onChange={e => { setText(e.target.value); onValue(parseCsv(e.target.value)); }} />;
+}
+
 function Field<T>({ column, row, onValue }: { column: Column<T>; row: T; onValue: (v: unknown) => void }) {
     const { t, language } = useI18n();
     const raw = (row as any)[column.key];
@@ -96,8 +109,7 @@ function Field<T>({ column, row, onValue }: { column: Column<T>; row: T; onValue
             return <Input className="h-8" value={labelText(raw, language)} readOnly={ro} aria-label={column.label} placeholder={column.placeholder}
                 onChange={e => onValue(setLabel(raw, e.target.value, language))} />;
         case 'csv':
-            return <Input className="h-8" value={Array.isArray(raw) ? raw.join(', ') : ''} readOnly={ro} aria-label={column.label} placeholder={column.placeholder ?? t('comma separated')}
-                onChange={e => onValue(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} />;
+            return <CsvInput value={Array.isArray(raw) ? raw : []} readOnly={ro} label={column.label} placeholder={column.placeholder ?? t('comma separated')} onValue={onValue} />;
         case 'options':
             return <Input className="h-8" defaultValue={optionsToText(raw, language)} key={optionsToText(raw, language)} readOnly={ro} aria-label={column.label} placeholder="key=Label, key2=Label"
                 onBlur={e => onValue(textToOptions(e.target.value, raw))} />;
