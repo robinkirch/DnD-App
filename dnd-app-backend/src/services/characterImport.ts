@@ -106,6 +106,8 @@ export function proficiencyVariants(name: string): string[] {
     if (/martial/.test(lower) && /(finesse|light)/.test(lower)) {
         return [/finesse/.test(lower) ? 'Martial Weapons with Finesse' : '', /\blight\b/.test(lower) ? 'Martial Weapons with Light' : ''].filter(Boolean);
     }
+    const qualified = name.match(/^(.+?),\s*(light|heavy|hand)$/i);
+    if (qualified) return [`${qualified[2]} ${qualified[1]}`, name];
     const singular = name.replace(/ies$/i, 'y').replace(/(?<!s)s$/i, '');
     const armor = /^(light|medium|heavy)$/i.test(name.trim()) ? [`${name.trim()} Armor`] : [];
     return [...new Set([name, singular, ...armor])];
@@ -117,7 +119,41 @@ function sections(raw: string): Record<string, string[]> {
     for (const line of raw.split('\n')) {
         const head = line.match(/^\s*===\s*(.+?)\s*===\s*$/);
         if (head) { current = head[1].toUpperCase(); out[current] ??= []; continue; }
-        if (current && line.trim()) out[current].push(...line.split(',').map(s => s.trim()).filter(Boolean));
+        if (current && line.trim()) out[current].push(...joinQualified(line.split(',').map(s => s.trim()).filter(Boolean)));
+    }
+    return out;
+}
+
+/** D&D Beyond schreibt Armbrüste mit Komma („Crossbow, Light“); das Komma trennt dort keine zwei Einträge. */
+function joinQualified(parts: string[]): string[] {
+    const out: string[] = [];
+    for (const part of parts) {
+        const prev = out[out.length - 1];
+        if (prev && /crossbow$/i.test(prev) && /^(light|heavy|hand)$/i.test(part)) out[out.length - 1] = `${prev}, ${part}`;
+        else out.push(part);
+    }
+    return out;
+}
+
+/** Rüstungen je Gruppe (englische Namen wie bei D&D Beyond). */
+const ARMOR_GROUPS: [string, string[]][] = [
+    ['Light Armor', ['Padded', 'Leather', 'Studded Leather']],
+    ['Medium Armor', ['Hide', 'Chain Shirt', 'Scale Mail', 'Breastplate', 'Half Plate']],
+    ['Heavy Armor', ['Ring Mail', 'Chain Mail', 'Splint', 'Plate']],
+];
+
+/**
+ * Einzelne Rüstungen statt einer Gruppe: Stehen alle Rüstungen einer Gruppe da, gilt die Gruppe (z. B. „Padded, Leather,
+ * Studded Leather“ = leichte Rüstung). Einzelne übrige bleiben, wie sie sind.
+ */
+export function groupArmor(names: string[]): string[] {
+    const has = new Set(names.map(n => norm(n.replace(/\s+armor$/i, ''))));
+    let out = [...names];
+    for (const [group, members] of ARMOR_GROUPS) {
+        if (!members.every(m => has.has(norm(m)))) continue;
+        const drop = new Set(members.map(norm));
+        out = out.filter(n => !drop.has(norm(n.replace(/\s+armor$/i, ''))));
+        out.push(group);
     }
     return out;
 }
@@ -583,7 +619,7 @@ export async function planDndBeyondImport(
     };
     chipsFrom('sprachen', ddb.proficiencies.LANGUAGES ?? [], 'languages');
     chipsFrom('waffenuebung', ddb.proficiencies.WEAPONS ?? [], 'weapons', proficiencyVariants);
-    chipsFrom('ruestungsuebung', ddb.proficiencies.ARMOR ?? [], 'armor', proficiencyVariants);
+    chipsFrom('ruestungsuebung', groupArmor(ddb.proficiencies.ARMOR ?? []), 'armor', proficiencyVariants);
     const resist = ddb.defenses.match(/Resistances?\s*[-–:]\s*([^\n;]+)/i)?.[1];
     chipsFrom('resistenzen', resist ? resist.split(',').map(s => s.trim()) : [], 'resistances');
 

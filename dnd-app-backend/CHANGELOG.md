@@ -9,6 +9,16 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.72.0 – 2026-12-29
+
+🟢 **Serverzeit im Würfel-Feed:** `GET /campaigns/:id/rolls/feed` liefert zusätzlich `now` (Serverzeit in ms, Shared 0.89.0 `rollFeedResponseSchema`). Das Frontend rechnet damit das Alter der Würfe; eine vorgehende Geräteuhr hat bisher alle Würfe als „älter als 60 s“ verworfen.
+- **Auswirkung aufs Frontend:** genutzt ab Frontend 1.102.0; ältere Frontends ignorieren das Feld.
+
+## 3.71.1 – 2026-12-29
+
+🟡 **Charakter-Import: Übungen aus D&D Beyond.** „Crossbow, Light“ (auch Hand/Heavy) wurde am Komma in „Crossbow“ und „Light“ getrennt und nur als Text übernommen; jetzt ein Eintrag, zugeordnet zu „Leichte Armbrust“. Einzeln aufgezählte Rüstungen werden zur Gruppe, wenn alle Rüstungen der Gruppe dastehen (Gepolstert, Leder, Beschlagenes Leder = leichte Rüstung); einzelne übrige (z. B. Fell) bleiben Text.
+- **Auswirkung aufs Frontend:** keine Code-Änderung.
+
 ## 3.71.0 – 2026-12-29
 
 🟢 **„D&D 5e (2014)“, Teil 3: Talente nach 2014** (72 statt 1): alle 42 Talente aus dem Spielerhandbuch 2014 als eigene Kurzfassungen mit den Regeln von 2014, die 15 Volkstalente aus Xanathar (Voraussetzung mit den Völkern von 2014, Kategorie `volk`) und die 15 Talente aus Tasha. Keine Stufenvoraussetzung (der Variante-Mensch wählt auf Stufe 1). Rüstungsvoraussetzungen prüfen die Rüstungsübungen (`has(ruestungsuebung, …)`), Werte wie Wachsam (+5 Initiative), Zäh, Flink, Aufmerksam, Waffenmeister und Magie-Eingeweihter (Zauberzugang der gewählten Klasse) werden gerechnet. „Kampfstil-Eingeweihter“ wählt aus dem Katalog `kampfstile` und öffnet ihn für jede Klasse.

@@ -952,6 +952,7 @@ r.get('/rolls/feed', {
     description: [
         'Für die Würfel-Ebene aller Clients: Würfe mit laufender Nummer > `after` in Wurfreihenfolge (höchstens 50), verdeckte nur für DM und Würfelnden.',
         'Ohne `after` nur der aktuelle Stand (`cursor`, keine alten Würfe). `cursor` bei der nächsten Abfrage als `after` mitschicken.',
+        '`now` = Serverzeit (ms), damit der Client das Alter der Würfe auch bei falsch gehender Geräteuhr richtig rechnet.',
     ].join(' '),
     query: rollFeedQuerySchema,
     response: { schema: schemas.RollFeed },
@@ -960,7 +961,7 @@ r.get('/rolls/feed', {
     const { after } = req.query as z.output<typeof rollFeedQuerySchema>;
     if (after === undefined) {
         const [rows]: any = await ctx.pool.execute('SELECT COALESCE(MAX(seq), 0) AS seq FROM Rolls WHERE campaignId = ?', [ctx.campaignId]);
-        res.json({ cursor: Number(rows[0]?.seq ?? 0), rolls: [] });
+        res.json({ cursor: Number(rows[0]?.seq ?? 0), rolls: [], now: Date.now() });
         return;
     }
     // Erst den Höchststand, dann nur bis dorthin lesen – sonst könnte ein Wurf dazwischen übersprungen werden.
@@ -968,7 +969,7 @@ r.get('/rolls/feed', {
     const [rows]: any = await ctx.pool.execute('SELECT COALESCE(MAX(seq), 0) AS seq FROM Rolls WHERE campaignId = ?', [ctx.campaignId]);
     const max = Math.max(after, Number(rows[0]?.seq ?? 0));
     const rolls = await rollsFor(ctx, 50, undefined, { after, upTo: max, baseUrl: baseUrlOf(req) });
-    res.json({ cursor: rolls.length === 50 ? rolls[rolls.length - 1].seq : max, rolls });
+    res.json({ cursor: rolls.length === 50 ? rolls[rolls.length - 1].seq : max, rolls, now: Date.now() });
 });
 
 /** Wurf dieser Kampagne für den Betrachter (verdeckte nur DM und Würfelnder), sonst 404. */

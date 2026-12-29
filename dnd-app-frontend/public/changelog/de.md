@@ -5,7 +5,7 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.101.2 – 2026-12-29
+## 1.102.1 – 2026-12-29
 
 ### Neu
 - **Neue Spielvorlage „D&D 5e (2014)“:** Klassen nach den Regeln von 2014 (Unterklasse z. B. beim Kleriker schon ab Stufe 1, beim Magier ab Stufe 2), Völker mit Untervölkern (Hügelzwerg, Hochelf …), deren Attributserhöhung vom Volk kommt, und Hintergründe aus dem Spielerhandbuch 2014. Bei Stufe 4, 8, 12, 16 und 19 wählst du weiter zwischen Attributserhöhung und Talent. Dazu alle Unterklassen aus dem Spielerhandbuch 2014, Xanathar und Tasha mit ihren Stufen von 2014 (z. B. Göttlicher Schlag des Klerikers auf Stufe 8). Die Zauber sind die Fassung von 2024. Dazu die Talente von 2014: alle aus dem Spielerhandbuch 2014, die Volkstalente aus Xanathar (z. B. Orkische Wut nur für Halborks) und die Talente aus Tasha, ohne Stufenvoraussetzung, damit der Variante-Mensch schon auf Stufe 1 eines wählen kann.
@@ -21,10 +21,13 @@
 - **Was ein Gegenstand verändert:** Fährst du im Charakterbogen über einen ausgerüsteten Gegenstand, leuchten alle Werte auf, die er beeinflusst, z. B. beim Kettenpanzer Rüstungsklasse, Bewegung und Heimlichkeit.
 
 ### Verbessert
+- **Hinweis, wenn 3D-Würfel nicht laufen:** Kann ein Gerät die 3D-Würfel nicht anzeigen (z. B. ohne Hardwarebeschleunigung), steht über dem Würfelknopf ein Hinweis mit Tipps zum Aufklappen. Die Ergebnisse kommen trotzdem an. Können neue Würfe gerade nicht geladen werden (z. B. ohne Internet), steht dort ebenfalls ein Hinweis.
+- **Charakter-Import:** Unter den Fertigkeiten steht ein Hinweis, den Übungsbonus zu prüfen (Übung und Expertise kommen nur bei zugeordneten Fertigkeiten an). Die leichte Armbrust („Crossbow, Light“) und vollständig aufgezählte Rüstungsgruppen werden jetzt als Übung erkannt.
 - **Herleitung über mehrere Stufen:** Fährst du über einen Wert, zeigt der Tooltip auch die Werte, aus denen er sich zusammensetzt, und was diese verändert, z. B. „Rüstungsklasse = RK-Basis 16 (Kettenpanzer setzt 16) + RK-Bonus 0“.
 - **Nachteil sichtbar:** Würfelt eine Fertigkeit mit Nachteil (z. B. Heimlichkeit in schwerer Rüstung), steht das vor dem Wert, mit dem Grund im Tooltip.
 
 ### Behoben
+- **Würfel bei falscher Geräteuhr:** Geht die Uhr eines Geräts vor, sah es bisher keine Würfel. Das Alter eines Wurfs wird jetzt nach der Zeit des Servers berechnet.
 - **Liste in zwei Spalten:** Der Schalter „Zwei Spalten“ bei Listen im Bogen-Layout wirkt jetzt, sobald der Block breit genug ist.
 - **Vielseitige Waffen:** Den Angriff „Zweihändig“ (z. B. Langschwert, Kriegshammer, Kampfstab) gibt es nur noch, solange die Nebenhand frei ist. Mit Schild oder zweiter Waffe bleibt der einhändige Angriff.
 

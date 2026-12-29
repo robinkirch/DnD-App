@@ -4963,6 +4963,9 @@
                 "faces"
               ]
             }
+          },
+          "now": {
+            "type": "number"
           }
         },
         "required": [
@@ -17702,7 +17705,7 @@
           "Characters"
         ],
         "summary": "Neue Würfe (Würfel-Warteschlange)",
-        "description": "Für die Würfel-Ebene aller Clients: Würfe mit laufender Nummer > `after` in Wurfreihenfolge (höchstens 50), verdeckte nur für DM und Würfelnden. Ohne `after` nur der aktuelle Stand (`cursor`, keine alten Würfe). `cursor` bei der nächsten Abfrage als `after` mitschicken.",
+        "description": "Für die Würfel-Ebene aller Clients: Würfe mit laufender Nummer > `after` in Wurfreihenfolge (höchstens 50), verdeckte nur für DM und Würfelnden. Ohne `after` nur der aktuelle Stand (`cursor`, keine alten Würfe). `cursor` bei der nächsten Abfrage als `after` mitschicken. `now` = Serverzeit (ms), damit der Client das Alter der Würfe auch bei falsch gehender Geräteuhr richtig rechnet.",
         "security": [
           {
             "bearerAuth": []

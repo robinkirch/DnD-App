@@ -21,7 +21,7 @@ vi.mock('../src/grimoirePoolManager', () => ({
 const { app } = await import('../src/app');
 const { signToken } = await import('../src/middleware/auth');
 const { readPdfFormFields, decodePdfText, PdfFormError } = await import('../src/services/pdfForm');
-const { baseItemNames, dropRepeatedTail, matchRecipe, parseDndBeyond, resolveUnits, spellVariants } = await import('../src/services/characterImport');
+const { baseItemNames, dropRepeatedTail, groupArmor, matchRecipe, parseDndBeyond, proficiencyVariants, resolveUnits, spellVariants } = await import('../src/services/characterImport');
 
 const tokenFor = (username: string, role: 'dm' | 'player' = 'player') => `Bearer ${signToken({ username, role })}`;
 const DND_JSON = fs.readFileSync(path.join(__dirname, '../templates/dnd5e.json'), 'utf8');
@@ -139,6 +139,15 @@ describe('PDF-Formularfelder lesen', () => {
         expect(ddb.equipment.map(e => e.name)).toEqual(['Quarterstaff', 'Torch', 'Glühender Kiesel']);
         expect(ddb.spells).toEqual([{ name: 'Fire Bolt', prepared: true }, { name: 'Magic Missile', prepared: true }, { name: 'Alarm [R]', prepared: false }]);
         expect(() => parseDndBeyond({ Foo: 'bar' })).toThrow();
+    });
+
+    it('Übungen: „Crossbow, Light“ bleibt ein Eintrag, vollständige Rüstungsgruppen werden zur Gruppe', () => {
+        const ddb = parseDndBeyond(readPdfFormFields(buildPdf({ ...FIELDS,
+            ProficienciesLang: '=== ARMOR ===\nHide, Leather, Padded, Studded Leather\n=== WEAPONS ===\nCrossbow, Light, Dagger, Crossbow, Hand\n=== LANGUAGES ===\nCommon' })));
+        expect(ddb.proficiencies.WEAPONS).toEqual(['Crossbow, Light', 'Dagger', 'Crossbow, Hand']);
+        expect(proficiencyVariants('Crossbow, Light')).toContain('Light Crossbow');
+        expect(groupArmor(ddb.proficiencies.ARMOR)).toEqual(['Hide', 'Light Armor']);
+        expect(groupArmor(['Light', 'Leather'])).toEqual(['Light', 'Leather']);
     });
 
     it('Einheit: „m“ im Text, kleine Zahl = Meter, sonst Fuß; Vorgabe gewinnt', () => {

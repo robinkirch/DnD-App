@@ -30,6 +30,10 @@ const LIVE_FEED_INTERVAL_MS = appConfig.liveFallback ? 15_000 : 120_000;
 const FEED_RETRY_MS = 2000;
 /** Ältere Würfe (z. B. nach längerer Abwesenheit des Tabs) werden nicht mehr abgespielt. */
 const MAX_REPLAY_AGE_MS = 60_000;
+/** Abgleich mit der Serverzeit spätestens so oft erneuern, auch wenn die Laufzeit länger war. */
+const CLOCK_REFRESH_MS = 10 * 60_000;
+/** Ab so vielen fehlgeschlagenen Abfragen nacheinander (je ~2 s) sieht der Nutzer einen Hinweis. */
+const FEED_FAILURES_SHOWN = 3;
 /** So lange warten andere auf die Aufzeichnung des Würfelnden, danach würfeln sie selbst (gleiche Werte). */
 const RECORDING_WAIT_MS = 3000;
 /** So lange gelten eigene Würfe aus dem Feed nach `claim()` als gerade selbst gewürfelt. */
@@ -45,6 +49,10 @@ interface DiceOverlayApi {
     /** Würfe, die der Server bei der nächsten Aktion für den Nutzer würfelt (z. B. Initiative), gelten als eigene: hier simulieren und aufzeichnen. */
     claim: () => void;
     place: DicePlace;
+    /** 3D-Würfel laufen auf diesem Gerät nicht (WebGL o. Ä.); die Ergebnisse kommen trotzdem. */
+    problem: boolean;
+    /** Neue Würfe lassen sich gerade nicht laden (mehrere Abfragen nacheinander fehlgeschlagen). */
+    feedFailing: boolean;
     /** Wer die eigenen Würfe sieht; gilt für alle Würfe der Seite, nach dem Neuladen wieder „alle“. */
     audience: RollAudience;
     setAudience: (audience: RollAudience) => void;
@@ -61,6 +69,16 @@ type Engine = { status: 'loading' } | { status: 'ready'; pool: DicePool } | { st
 interface Active { roll: RollRecord; lane: number; phase: Phase; source: Source }
 
 const laneId = (lane: number) => `${CANVAS_ID}-${lane}`;
+
+/** Kann der Browser WebGL (Babylon braucht WebGL 2 oder 1)? */
+function hasWebGl(): boolean {
+    try {
+        const canvas = document.createElement('canvas');
+        return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    } catch {
+        return false;
+    }
+}
 
 /**
  * Würfel-Ebene der Kampagnenseite: ein Fenster oder eine unsichtbare Fläche über dem ganzen Bildschirm (klickt durch), worin die Würfe
@@ -97,6 +115,10 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
     const [audience, setAudience] = useState<RollAudience>('all');
     const [open, setOpen] = useState(false);
     const [last, setLast] = useState<RollRecord | null>(null);
+    const [animationFailed, setAnimationFailed] = useState(false);
+    const [feedFailing, setFeedFailing] = useState(false);
+    /** Serverzeit − Geräteuhr (ms); aus der Abfrage mit der kürzesten Laufzeit, solange sie nicht zu alt ist. */
+    const clock = useRef<{ offset: number; roundTrip: number; at: number } | null>(null);
     const seen = useRef(new Set<string>());
     // Genau ein Ablauf je Wurf – per Ref, nicht über Effekt-Aufräumen (StrictMode führt Effekte in der Entwicklung doppelt aus)
     const started = useRef(new Set<string>());
@@ -109,6 +131,12 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
         if (deferEngine) return;
         let cancelled = false;
         let created: DicePool | null = null;
+        // Ohne WebGL meldet dice-box keinen Fehler, sondern würfelt still ohne Bild – deshalb vorher selbst prüfen
+        if (!hasWebGl()) {
+            log.warn('3D-Würfel nicht verfügbar – kein WebGL');
+            setEngine({ status: 'failed' });
+            return;
+        }
         import('./dice-3d')
             .then(({ DicePool }) => DicePool.create(lane => `#${laneId(lane)}`, () => viewRef.current))
             .then(pool => {
@@ -143,6 +171,7 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
         let running = false;
         let again = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
+        let failures = 0;
         const unsubscribe = live.subscribe(signal => {
             if (signal.topic !== 'rolls' || stopped) return;
             if (running) { again = true; return; }
@@ -157,15 +186,25 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
                 try {
                     const feed = await getRollFeed(campaignId, cursor);
                     if (stopped) return;
+                    if (feed.clockOffset !== null) {
+                        const best = clock.current;
+                        if (!best || feed.roundTrip <= best.roundTrip || Date.now() - best.at > CLOCK_REFRESH_MS) {
+                            clock.current = { offset: feed.clockOffset, roundTrip: feed.roundTrip, at: Date.now() };
+                        }
+                    }
                     if (cursor !== undefined && feed.rolls.length > 0) {
-                        const now = Date.now();
+                        // Alter nach Serverzeit: eine falsch gehende Geräteuhr darf keine Würfe verschlucken
+                        const now = Date.now() + (clock.current?.offset ?? 0);
                         enqueue(feed.rolls, roll => now - roll.createdAt < MAX_REPLAY_AGE_MS);
                         void invalidate(queryKeys.rolls(campaignId));
                     }
                     cursor = feed.cursor;
+                    failures = 0;
+                    setFeedFailing(false);
                 } catch (error) {
                     log.debug('Feed nicht erreichbar', { error });
                     failed = true;
+                    if (++failures >= FEED_FAILURES_SHOWN) setFeedFailing(true);
                 }
             }
             running = false;
@@ -183,7 +222,9 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
         show: roll => { ownRolls.current.add(roll.id); enqueue([roll]); void invalidate(queryKeys.rolls(campaignId)); },
         claim: () => { claimedUntil.current = Date.now() + CLAIM_MS; },
         place, audience, setAudience,
-    }), [enqueue, invalidate, campaignId, place, audience]);
+        problem: engine.status === 'failed' || animationFailed,
+        feedFailing,
+    }), [enqueue, invalidate, campaignId, place, audience, engine.status, animationFailed, feedFailing]);
     useEffect(() => { if (engine.status === 'ready') void engine.pool.setView(windowed ? 'window' : 'screen').catch(error => log.warn('Würfelgröße nicht geändert', { error })); }, [engine, windowed]);
     const waitingRef = useRef(waiting);
     waitingRef.current = waiting;
@@ -221,6 +262,7 @@ export function DiceOverlayProvider({ campaignId, place = 'campaign', deferEngin
                     if (stale !== lane && pool) void pool.lane(stale).then(d => d?.clear()).catch(() => undefined);
                 }
                 const source = await playRoll(campaignId, roll, () => ownRolls.current.has(roll.id), dice, colorRef.current(roll.username));
+                if (source === 'failed') setAnimationFailed(true);
                 update(roll.id, { phase: 'rest', source });
                 await wait(waitingRef.current.length > 0 || activeCount.current > 1 ? HOLD_BUSY_MS : HOLD_MS);
                 update(roll.id, { phase: 'fade' });
@@ -287,7 +329,7 @@ async function fetchRecording(campaignId: string, rollId: string, isOwn: () => b
 }
 
 type Phase = 'rolling' | 'rest' | 'fade';
-type Source = 'own' | 'recording' | 'local' | 'none';
+type Source = 'own' | 'recording' | 'local' | 'none' | 'failed';
 
 /**
  * Würfel eines Wurfs zeigen: eigener Wurf → mit den Server-Werten simulieren und die Aufzeichnung hochladen;
@@ -313,7 +355,7 @@ async function playRoll(campaignId: string, roll: RollRecord, isOwn: () => boole
         return 'local';
     } catch (error) {
         log.warn('Würfel-Animation fehlgeschlagen', { error });
-        return 'none';
+        return 'failed';
     }
 }
 

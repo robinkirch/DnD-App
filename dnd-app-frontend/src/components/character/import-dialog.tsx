@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, FileUp, Loader2 } from 'lucide-react';
+import { AlertTriangle, Check, FileUp, Info, Loader2 } from 'lucide-react';
 import { BODY_SIZE_LABELS } from '@tavern/shared';
 import { useI18n, type TranslationKey } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
@@ -72,6 +72,12 @@ function ImportChecks({ preview }: { preview: Preview }) {
                                     </p>
                                 );
                             })}
+                            {c.key === 'skills' && c.issues.length > 0 && (
+                                <p className="mt-1 flex gap-1.5 rounded-md bg-sky-50 px-2 py-1 text-sky-900" data-testid="import-skills-hint">
+                                    <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                                    <span>{t('import_hint_skills')}</span>
+                                </p>
+                            )}
                         </div>
                     </li>
                 ))}

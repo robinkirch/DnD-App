@@ -591,9 +591,15 @@ export async function getRolls(campaignId: string, limit = 20): Promise<RollReco
     return (await api.get(campaignPath(campaignId, '/rolls'), { params: { limit } })).data;
 }
 
-/** Würfel-Warteschlange: neue Würfe seit `after` (ohne `after`: nur der aktuelle Stand). */
-export async function getRollFeed(campaignId: string, after?: number): Promise<{ cursor: number; rolls: RollRecord[] }> {
-    return (await api.get(campaignPath(campaignId, '/rolls/feed'), { params: after === undefined ? {} : { after } })).data;
+/**
+ * Würfel-Warteschlange: neue Würfe seit `after` (ohne `after`: nur der aktuelle Stand). `clockOffset` = Serverzeit − Geräteuhr in ms
+ * (Mitte der Anfrage), `null`, wenn der Server keine Zeit mitschickt.
+ */
+export async function getRollFeed(campaignId: string, after?: number): Promise<{ cursor: number; rolls: RollRecord[]; clockOffset: number | null; roundTrip: number }> {
+    const sent = Date.now();
+    const data = (await api.get(campaignPath(campaignId, '/rolls/feed'), { params: after === undefined ? {} : { after } })).data;
+    const received = Date.now();
+    return { cursor: data.cursor, rolls: data.rolls, clockOffset: typeof data.now === 'number' ? data.now - (sent + received) / 2 : null, roundTrip: received - sent };
 }
 
 /** Eigenes Design der Kampagnenseiten in dieser Kampagne. */

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Dices, EyeOff, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Dices, EyeOff, WifiOff, X } from 'lucide-react';
 import { isDiceNotation } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
@@ -97,11 +97,59 @@ export function DiceButton({ campaignId, username, isDm }: { campaignId: string;
                     {overlay && <div className="mt-2 border-t pt-2"><p className="mb-1 text-xs text-muted-foreground">{t('Where the dice roll')}</p><DiceViewSettings only={overlay.place} /></div>}
                 </div>
             )}
+            {overlay?.feedFailing && <FeedProblem />}
+            {overlay?.problem && <DiceProblem />}
             <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={t('Roll dice')} title={t('Roll dice')} data-testid="dice-toggle"
                 className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#6b4426] bg-[#f4e8cb] text-[#2b1d12] shadow-lg hover:bg-white">
                 <Dices className="h-6 w-6" />
                 {audience !== 'all' && <span className="absolute -right-1 -top-1 rounded-full border border-[#6b4426] bg-[#ffcb78] p-0.5" title={t('Not everyone sees your rolls')} data-testid="dice-audience-badge"><EyeOff className="h-3.5 w-3.5" /></span>}
             </button>
+        </div>
+    );
+}
+
+/**
+ * Dauerhafter Hinweis über dem Würfelknopf, wenn die 3D-Würfel auf diesem Gerät nicht laufen (WebGL aus, Grafiktreiber, Blocker …).
+ * Ergebnisse kommen trotzdem; Tipps aufklappbar, ohne Entwicklertools.
+ */
+function DiceProblem() {
+    const { t } = useI18n();
+    const [details, setDetails] = useState(false);
+    return (
+        <div className="mb-2 w-72 rounded-lg border-2 border-amber-600 bg-[#fff7e0] p-2 text-sm text-[#2b1d12] shadow-lg" role="status" data-testid="dice-problem">
+            <button type="button" onClick={() => setDetails(d => !d)} aria-expanded={details} className="flex w-full items-start gap-2 text-left" data-testid="dice-problem-toggle">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
+                <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{t('3D dice cannot be shown on this device')}</span>
+                    <span className="block text-xs">{t('Results still arrive, the dice just do not roll visibly.')}</span>
+                </span>
+                <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 transition-transform ${details ? 'rotate-180' : ''}`} aria-hidden />
+            </button>
+            {details && (
+                <div className="mt-2 border-t border-amber-600/40 pt-2 text-xs" data-testid="dice-problem-details">
+                    <p className="mb-1 font-semibold">{t('What you can try')}</p>
+                    <ul className="list-disc space-y-0.5 pl-4">
+                        <li>{t('Reload the page.')}</li>
+                        <li>{t('Turn on hardware acceleration in the browser settings (in Chrome and Edge under “System”), then restart the browser.')}</li>
+                        <li>{t('Update the browser or try another one (Chrome, Firefox, Edge, Safari).')}</li>
+                        <li>{t('Pause ad or script blockers for this page.')}</li>
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Hinweis, solange neue Würfe nicht geladen werden können (Verbindung, Server). Verschwindet beim nächsten erfolgreichen Abruf. */
+function FeedProblem() {
+    const { t } = useI18n();
+    return (
+        <div className="mb-2 flex w-72 items-start gap-2 rounded-lg border-2 border-red-700 bg-[#fdecea] p-2 text-sm text-[#2b1d12] shadow-lg" role="alert" data-testid="dice-feed-problem">
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden />
+            <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t('Rolls of the others cannot be loaded right now')}</span>
+                <span className="block text-xs">{t('Check your internet connection. It keeps trying; if it stays like this, reload the page.')}</span>
+            </span>
         </div>
     );
 }

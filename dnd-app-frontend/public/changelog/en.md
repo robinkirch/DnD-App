@@ -5,7 +5,7 @@
   Keep the same versions as de.md.
 -->
 
-## 1.101.2 – 2026-12-29
+## 1.102.1 – 2026-12-29
 
 ### New
 - **New game template "D&D 5e (2014)":** classes following the 2014 rules (e.g. the cleric picks a subclass at level 1, the wizard at level 2), races with subraces (hill dwarf, high elf …) that give the ability score increase, and backgrounds from the 2014 Player's Handbook. At levels 4, 8, 12, 16 and 19 you still choose between an ability score improvement and a feat. It also has all subclasses from the 2014 Player's Handbook, Xanathar and Tasha at their 2014 levels (e.g. the cleric's Divine Strike at level 8). Spells are the 2024 version. It also has the 2014 feats: all from the 2014 Player's Handbook, the racial feats from Xanathar (e.g. Orcish Fury only for half-orcs) and the feats from Tasha, without a level prerequisite, so the variant human can pick one at level 1.
@@ -21,10 +21,13 @@
 - **What an item changes:** Hover over an equipped item in the character sheet and every value it affects lights up, e.g. armor class, speed and Stealth for chain mail.
 
 ### Improved
+- **Hint when 3D dice do not work:** If a device cannot show the 3D dice (e.g. without hardware acceleration), a hint with tips to expand appears above the dice button. Results still arrive. If new rolls cannot be loaded right now (e.g. without internet), a hint appears there as well.
+- **Character import:** Below the skills there is a hint to check the proficiency bonus (proficiency and expertise only carry over for matched skills). The light crossbow ("Crossbow, Light") and fully listed armor groups are now recognised as proficiencies.
 - **Derivation over several steps:** Hovering over a value now also shows the values it is made of and what changes them, e.g. "Armor class = AC base 16 (chain mail sets 16) + AC bonus 0".
 - **Disadvantage visible:** If a skill rolls with disadvantage (e.g. Stealth in heavy armor), this is shown in front of the value, with the reason in the tooltip.
 
 ### Fixed
+- **Dice with a wrong device clock:** If a device clock ran fast, it showed no dice. The age of a roll is now calculated from the server time.
 - **List in two columns:** The "Two columns" switch for lists in the sheet layout now works as soon as the block is wide enough.
 - **Versatile weapons:** The "Two-handed" attack (e.g. longsword, warhammer, quarterstaff) is only offered while the off hand is free. With a shield or a second weapon the one-handed attack remains.
 

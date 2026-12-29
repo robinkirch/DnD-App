@@ -489,6 +489,8 @@ export const rollFeedResponseSchema = z.object({
     /** Für die nächste Abfrage als `after` mitschicken. */
     cursor: z.number(),
     rolls: z.array(rollResponseSchema),
+    /** Serverzeit in ms (Abgleich mit der Geräteuhr). */
+    now: z.number().optional(),
 });
 
 export const phaseResultSchema = z.object({

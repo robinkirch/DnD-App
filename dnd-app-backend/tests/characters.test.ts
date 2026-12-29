@@ -213,7 +213,8 @@ describe('Würfel-Warteschlange (Feed)', () => {
         withRolls([/SELECT COALESCE\(MAX\(seq\), 0\) AS seq FROM Rolls/, [{ seq: 7 }]]);
         const res = await request(app).get('/api/campaigns/c1/rolls/feed').set('Authorization', tokenFor('other'));
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ cursor: 7, rolls: [] });
+        expect(res.body).toEqual({ cursor: 7, rolls: [], now: expect.any(Number) });
+        expect(Math.abs(res.body.now - Date.now())).toBeLessThan(5000);
     });
 
     it('Design: jeder setzt nur sein eigenes, unbekannte Werte und Fremde abgelehnt', async () => {
@@ -271,7 +272,7 @@ describe('Würfel-Warteschlange (Feed)', () => {
             [/FROM Rolls r JOIN Users u.*r\.seq > \?/s, []],
         );
         const res = await request(app).get('/api/campaigns/c1/rolls/feed?after=10').set('Authorization', tokenFor('other'));
-        expect(res.body).toEqual({ cursor: 12, rolls: [] });
+        expect(res.body).toEqual({ cursor: 12, rolls: [], now: expect.any(Number) });
     });
 });
 
