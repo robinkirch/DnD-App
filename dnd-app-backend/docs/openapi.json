@@ -3539,6 +3539,13 @@
                               "always",
                               "carried"
                             ]
+                          },
+                          "proficiency": {
+                            "type": "string",
+                            "enum": [
+                              "proficient",
+                              "unproficient"
+                            ]
                           }
                         },
                         "required": [
@@ -3705,6 +3712,14 @@
                         "additionalProperties": {}
                       },
                       "maxItems": 20
+                    },
+                    "proficient": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "unproficientNote": {
+                      "type": "string",
+                      "maxLength": 500
                     }
                   },
                   "additionalProperties": {}
@@ -3825,6 +3840,8 @@
                         "feats",
                         "spells",
                         "languages",
+                        "weapons",
+                        "armor",
                         "resistances"
                       ]
                     },
@@ -4173,6 +4190,13 @@
                                   "always",
                                   "carried"
                                 ]
+                              },
+                              "proficiency": {
+                                "type": "string",
+                                "enum": [
+                                  "proficient",
+                                  "unproficient"
+                                ]
                               }
                             },
                             "required": [
@@ -4339,6 +4363,14 @@
                             "additionalProperties": {}
                           },
                           "maxItems": 20
+                        },
+                        "proficient": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "unproficientNote": {
+                          "type": "string",
+                          "maxLength": 500
                         }
                       },
                       "additionalProperties": {}
@@ -4508,6 +4540,13 @@
                         "always",
                         "carried"
                       ]
+                    },
+                    "proficiency": {
+                      "type": "string",
+                      "enum": [
+                        "proficient",
+                        "unproficient"
+                      ]
                     }
                   },
                   "required": [
@@ -4674,6 +4713,14 @@
                   "additionalProperties": {}
                 },
                 "maxItems": 20
+              },
+              "proficient": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "unproficientNote": {
+                "type": "string",
+                "maxLength": 500
               }
             },
             "additionalProperties": {}
@@ -5152,6 +5199,13 @@
                     "always",
                     "carried"
                   ]
+                },
+                "proficiency": {
+                  "type": "string",
+                  "enum": [
+                    "proficient",
+                    "unproficient"
+                  ]
                 }
               },
               "required": [
@@ -5318,6 +5372,14 @@
               "additionalProperties": {}
             },
             "maxItems": 20
+          },
+          "proficient": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "unproficientNote": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "additionalProperties": {}
@@ -5389,6 +5451,13 @@
                       "equipped",
                       "always",
                       "carried"
+                    ]
+                  },
+                  "proficiency": {
+                    "type": "string",
+                    "enum": [
+                      "proficient",
+                      "unproficient"
                     ]
                   }
                 },
@@ -5556,6 +5625,14 @@
                 "additionalProperties": {}
               },
               "maxItems": 20
+            },
+            "proficient": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "unproficientNote": {
+              "type": "string",
+              "maxLength": 500
             }
           },
           "additionalProperties": {}
@@ -5894,6 +5971,13 @@
                               "always",
                               "carried"
                             ]
+                          },
+                          "proficiency": {
+                            "type": "string",
+                            "enum": [
+                              "proficient",
+                              "unproficient"
+                            ]
                           }
                         },
                         "required": [
@@ -6060,6 +6144,14 @@
                         "additionalProperties": {}
                       },
                       "maxItems": 20
+                    },
+                    "proficient": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "unproficientNote": {
+                      "type": "string",
+                      "maxLength": 500
                     }
                   },
                   "additionalProperties": {}
@@ -15036,6 +15128,13 @@
                                 "always",
                                 "carried"
                               ]
+                            },
+                            "proficiency": {
+                              "type": "string",
+                              "enum": [
+                                "proficient",
+                                "unproficient"
+                              ]
                             }
                           },
                           "required": [
@@ -15202,6 +15301,14 @@
                           "additionalProperties": {}
                         },
                         "maxItems": 20
+                      },
+                      "proficient": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "unproficientNote": {
+                        "type": "string",
+                        "maxLength": 500
                       }
                     },
                     "additionalProperties": {}
@@ -27152,6 +27259,13 @@
                                 "always",
                                 "carried"
                               ]
+                            },
+                            "proficiency": {
+                              "type": "string",
+                              "enum": [
+                                "proficient",
+                                "unproficient"
+                              ]
                             }
                           },
                           "required": [
@@ -27318,6 +27432,14 @@
                           "additionalProperties": {}
                         },
                         "maxItems": 20
+                      },
+                      "proficient": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "unproficientNote": {
+                        "type": "string",
+                        "maxLength": 500
                       }
                     },
                     "additionalProperties": {}
@@ -27605,6 +27727,13 @@
                                 "always",
                                 "carried"
                               ]
+                            },
+                            "proficiency": {
+                              "type": "string",
+                              "enum": [
+                                "proficient",
+                                "unproficient"
+                              ]
                             }
                           },
                           "required": [
@@ -27771,6 +27900,14 @@
                           "additionalProperties": {}
                         },
                         "maxItems": 20
+                      },
+                      "proficient": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "unproficientNote": {
+                        "type": "string",
+                        "maxLength": 500
                       }
                     },
                     "additionalProperties": {}

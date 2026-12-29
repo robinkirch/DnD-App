@@ -12,6 +12,7 @@ import type { TurnControl } from '@/components/combat/use-turn-control';
 import { EffectBadge } from './choice-picker';
 import { SpellRows, type CastHandler } from './spell-rows';
 import { signed } from './sheet-utils';
+import { UNPROFICIENT_ROW, UnproficientBadge } from './proficiency-badge';
 
 /**
  * Was der Charakter je Aktion des Zugs tun kann (Aktion, Bonusaktion, Reaktion … laut Vorlage): Angriffe der ausgerüsteten
@@ -146,9 +147,11 @@ function AttackRow({ attack: a, onRoll }: { attack: TurnAttack; onRoll?: (source
     const damage = [a.damage?.replace(/(\w)[+-]0(?!\d)/g, '$1'), a.damageType].filter(Boolean).join(' ');
     const roll = (part: 'attack' | 'damage') => onRoll?.({ type: 'action', itemId: a.itemId, index: a.index, part });
     return (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-[hsl(var(--border))] bg-background/40 px-2 py-1.5 text-sm" data-testid="turn-attack" data-item={a.itemId}>
+        <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1.5 text-sm', a.proficient ? 'border-[hsl(var(--border))] bg-background/40' : UNPROFICIENT_ROW)}
+            data-testid="turn-attack" data-item={a.itemId} data-proficient={a.proficient}>
             <Swords className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1 basis-24"><b>{a.name}</b>{a.label && <span className="text-xs text-muted-foreground"> · {a.label}</span>}</span>
+            {!a.proficient && <UnproficientBadge note={a.unproficientNote} />}
             {onRoll ? (
                 <span className="flex flex-wrap gap-1">
                     <button type="button" className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[hsl(var(--border))] bg-background px-2 font-semibold hover:bg-muted" onClick={() => roll('attack')}

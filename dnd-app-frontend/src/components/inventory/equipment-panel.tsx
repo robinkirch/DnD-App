@@ -1,6 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { computeSheet } from '@tavern/shared';
 import { Shield } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -18,7 +19,7 @@ import { EquipmentSlots } from '@/components/character/character-dialogs';
  * `username` = eigener Charakter oder (DM-Ansicht) ein Spieler.
  */
 export function EquipmentPanel({ campaignId, username, backpack }: { campaignId: string; username: string; /** Rucksack-Platz, steht vor den Plätzen der Vorlage. */ backpack?: ReactNode }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { user } = useAuth();
     const invalidate = useInvalidate();
     const diceOverlay = useDiceOverlay();
@@ -31,6 +32,11 @@ export function EquipmentPanel({ campaignId, username, backpack }: { campaignId:
     const [otherItems] = usePlayerInventories(campaignId, hasSlots && !isOwn ? [username] : []);
     const items = (isOwn ? ownItems.data : otherItems?.data?.items) ?? [];
     const character = (characters.data ?? []).find(c => c.username === username);
+    // nur für die Übung mit ausgerüsteten Items
+    const sheet = useMemo(() => {
+        if (!template.data || !character?.data) return undefined;
+        try { return computeSheet(template.data.template, character.data, character.equipped ?? [], language); } catch { return undefined; }
+    }, [template.data, character, language]);
     if (!template.data || (!hasSlots && !backpack)) return null;
 
     return (
@@ -40,6 +46,7 @@ export function EquipmentPanel({ campaignId, username, backpack }: { campaignId:
             </h4>
             <EquipmentSlots
                 extra={backpack}
+                sheet={sheet}
                 template={template.data.template}
                 equipped={character?.equipped ?? []}
                 items={items}

@@ -97,6 +97,20 @@ const num = (raw: string | undefined): number | null => {
 const text = (fields: Record<string, string>, ...keys: string[]) => keys.map(k => fields[k] ?? '').map(v => v.trim()).filter(Boolean).join('\n');
 
 /** Abschnitte `=== NAME ===` eines Textfelds (z. B. Übungen & Sprachen). */
+/**
+ * Schreibweisen einer Übung aus D&D Beyond: Mehrzahl („Longbows“ → „Longbow“), Rüstungsarten ohne „Armor“
+ * („Light“), und Kriegswaffen mit Eigenschaft („Martial Weapons that have the Finesse or Light Property“).
+ */
+export function proficiencyVariants(name: string): string[] {
+    const lower = name.toLowerCase();
+    if (/martial/.test(lower) && /(finesse|light)/.test(lower)) {
+        return [/finesse/.test(lower) ? 'Martial Weapons with Finesse' : '', /\blight\b/.test(lower) ? 'Martial Weapons with Light' : ''].filter(Boolean);
+    }
+    const singular = name.replace(/ies$/i, 'y').replace(/(?<!s)s$/i, '');
+    const armor = /^(light|medium|heavy)$/i.test(name.trim()) ? [`${name.trim()} Armor`] : [];
+    return [...new Set([name, singular, ...armor])];
+}
+
 function sections(raw: string): Record<string, string[]> {
     const out: Record<string, string[]> = {};
     let current = '';
@@ -553,19 +567,23 @@ export async function planDndBeyondImport(
     }
 
     // ------------------------------------------------ Sprachen, Resistenzen
-    const chipsFrom = (listKey: string, raw: string[], checkKey: Check['key']) => {
+    // `variants`: weitere Schreibweisen eines Namens (z. B. Mehrzahl); alle passenden Einträge zählen
+    const chipsFrom = (listKey: string, raw: string[], checkKey: Check['key'], variants: (name: string) => string[] = name => [name]) => {
         const list = listOf(template, listKey);
         if (!list || !raw.length) return;
         const out: string[] = [];
         for (const name of raw) {
-            const entry = (list.entries ?? []).find(e => labelsOf(e.label).some(l => norm(l) === norm(name)) || e.key === norm(name));
-            if (entry) out.push(entry.key);
+            const found = variants(name).map(v => (list.entries ?? []).find(e => labelsOf(e.label).some(l => norm(l) === norm(v)) || e.key === norm(v)));
+            const entries = [...new Set(found.filter((e): e is NonNullable<typeof e> => !!e))];
+            if (entries.length) out.push(...entries.map(e => e.key));
             else if (list.allowCustom) out.push(name);
-            check(checkKey, name, entry ? undefined : list.allowCustom ? 'text' : 'missing');
+            check(checkKey, name, entries.length ? undefined : list.allowCustom ? 'text' : 'missing');
         }
         data.lists[listKey] = [...new Set(out)];
     };
     chipsFrom('sprachen', ddb.proficiencies.LANGUAGES ?? [], 'languages');
+    chipsFrom('waffenuebung', ddb.proficiencies.WEAPONS ?? [], 'weapons', proficiencyVariants);
+    chipsFrom('ruestungsuebung', ddb.proficiencies.ARMOR ?? [], 'armor', proficiencyVariants);
     const resist = ddb.defenses.match(/Resistances?\s*[-–:]\s*([^\n;]+)/i)?.[1];
     chipsFrom('resistenzen', resist ? resist.split(',').map(s => s.trim()) : [], 'resistances');
 

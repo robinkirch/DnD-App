@@ -329,12 +329,24 @@ export function blockVariant(block: LayoutBlock): string {
 export const MODIFIER_OPS = ['add', 'set', 'min', 'max', 'append', 'variant'] as const;
 export type ModifierOp = typeof MODIFIER_OPS[number];
 
+/** Modifikator eines Items, der nur mit (`proficient`) bzw. nur ohne (`unproficient`) Übung im Item wirkt. */
+export const MODIFIER_PROFICIENCY = ['proficient', 'unproficient'] as const;
+export type ModifierProficiency = typeof MODIFIER_PROFICIENCY[number];
+
 export interface Modifier {
     target: string;
     op: ModifierOp;
     value: string;
     when?: 'equipped' | 'always' | 'carried';
+    /** Nur an Items: wirkt nur mit bzw. ohne Übung (`ItemTemplateData.proficient`), z. B. RK des Schilds nur mit Übung. */
+    proficiency?: ModifierProficiency;
 }
+
+/**
+ * Formel-Name in Angriffen eines Items: 1, wenn der Charakter mit dem Item geübt ist (`ItemTemplateData.proficient`),
+ * sonst 0. Ohne Bedingung immer 1. Beispiel: `ueb * item.proficient + mod(str)`.
+ */
+export const ITEM_PROFICIENT_VAR = 'item.proficient';
 
 export interface ItemAction {
     label: TemplateLabel;
@@ -400,6 +412,14 @@ export interface ItemTemplateData {
     fields?: Record<string, unknown>;
     charges?: ItemCharges;
     spells?: ItemSpell[];
+    /**
+     * Wann der Charakter mit dem Item geübt ist (Formel, wahr/falsch), z. B.
+     * `has(waffenuebung, "kriegswaffen") or has(waffenuebung, "langbogen")`. Leer = immer geübt. Kennt die Vorlage
+     * eine Liste der Formel nicht, gilt das Item als geübt.
+     */
+    proficient?: string;
+    /** Hinweis, was ohne Übung gilt (z. B. „Nachteil auf Stärke- und Geschicklichkeitswürfe, kein Zaubern“). */
+    unproficientNote?: string;
 }
 
 export interface TemplateSpells {

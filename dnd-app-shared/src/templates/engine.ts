@@ -9,7 +9,7 @@ import {
     type FormulaScope, type FormulaValue,
 } from './formula';
 import {
-    BLOCK_TYPES, BLOCK_VARIANTS, BODY_SIZES, layoutBands, splitColumnCount, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, optionLabel, parseIcon, TEMPLATE_ICON_MAX,
+    BLOCK_TYPES, BLOCK_VARIANTS, BODY_SIZES, ITEM_PROFICIENT_VAR, layoutBands, splitColumnCount, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, optionLabel, parseIcon, TEMPLATE_ICON_MAX,
     type AdvancementStep, type BodySize, type MovementMode, type CatalogChoice, type CatalogEntry, type FeatureEffect, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
     type ItemAction, type ItemSpell, type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateTurnAction, type TemplateValue, type LayoutBlock, type TemplateLayout,
@@ -570,6 +570,8 @@ export interface ComputedSheet {
     turnFeatures: ComputedTurnFeature[];
     /** Belegte Ausrüstungsplätze (Formel-Name `slot.<platz>` = 1) */
     slots: string[];
+    /** Ausgerüstete Items mit Übungsbedingung → geübt ja/nein (ohne Bedingung fehlt das Item = geübt) */
+    itemProficiency?: Record<string, boolean>;
     errors: { path: string; message: string }[];
 }
 
@@ -601,7 +603,13 @@ export interface ComputedCatalog {
     items: CatalogItem[];
 }
 
-interface ActiveModifier extends Modifier { source: string; /** Bedingung (Formel), z. B. Merkmal ab Stufe 3 */ if?: string }
+interface ActiveModifier extends Modifier {
+    source: string;
+    /** Bedingung (Formel), z. B. Merkmal ab Stufe 3 */
+    if?: string;
+    /** Item-Modifikator, der nur mit (`want`) bzw. ohne Übung im Item wirkt (Formel = `ItemTemplateData.proficient`) */
+    needs?: { formula: string; want: boolean };
+}
 
 /** Einträge einer `entries`-Liste: Vorlage + eigene Einträge des Charakters. */
 function entriesOf(list: TemplateList, data: CharacterData): { key: string; templateEntry?: ListEntry; stored: Record<string, unknown> }[] {
@@ -629,7 +637,10 @@ function chipsOf(list: TemplateList, data: CharacterData): string[] {
 function activeModifiers(template: GameTemplate, data: CharacterData, equipped: EquippedItem[], picks: ChoicePick[]): ActiveModifier[] {
     const result: ActiveModifier[] = [];
     for (const item of equipped) {
-        for (const mod of item.data?.modifiers ?? []) result.push({ ...mod, source: item.name });
+        const formula = item.data?.proficient?.trim();
+        for (const mod of item.data?.modifiers ?? []) {
+            result.push({ ...mod, source: item.name, ...(formula && mod.proficiency ? { needs: { formula, want: mod.proficiency === 'proficient' } } : {}) });
+        }
     }
     for (const bonus of data.bonuses ?? []) {
         result.push({ target: bonus.target, op: bonus.op, value: bonus.value, source: bonus.reason || '—' });
@@ -682,7 +693,19 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
     const visiting = new Set<string>();
     // Bedingung eines Modifikators (Merkmal ab Stufe …); Fehler → gilt nicht
     const conditionCache = new Map<string, boolean>();
+    // Übung mit einem Item (Formel des Items); Fehler (z. B. Liste fehlt in dieser Vorlage) → gilt als geübt
+    const proficientCache = new Map<string, boolean>();
+    const isProficient = (formula: string): boolean => {
+        const cached = proficientCache.get(formula);
+        if (cached !== undefined) return cached;
+        proficientCache.set(formula, true); // Schutz gegen Zirkel über angehängte Chips
+        let ok = true;
+        try { ok = formulaTruthy(evaluateFormula(formula, scope)); } catch { ok = true; }
+        proficientCache.set(formula, ok);
+        return ok;
+    };
     const applies = (mod: ActiveModifier): boolean => {
+        if (mod.needs && isProficient(mod.needs.formula) !== mod.needs.want) return false;
         if (!mod.if) return true;
         const cached = conditionCache.get(mod.if);
         if (cached !== undefined) return cached;
@@ -864,8 +887,43 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         return stored === undefined || stored === null ? max : Math.max(0, num(stored));
     };
 
+    // Angehängter Chip (Modifikator "append"): Text oder Formel → Eintrag der Liste (Schlüssel oder Name), sonst der Text
+    const appendedChip = (mod: ActiveModifier): { key: string; label: string } => {
+        let text: string = mod.value;
+        try {
+            const parsed = evaluateFormula(mod.value, scope);
+            if (typeof parsed === 'string' || typeof parsed === 'number') text = String(parsed);
+        } catch { /* reiner Text */ }
+        const lower = text.toLowerCase();
+        const entry = (idx.lists.get(mod.target)?.entries ?? []).find(e => e.key === text || (labelText(e.label, language) || '').toLowerCase() === lower);
+        return { key: entry?.key ?? text, label: entry ? labelText(entry.label, language) || entry.key : text };
+    };
+    // Chips für Formeln (`has`, `count`): gespeicherte + angehängte, die gerade gelten
+    const chipKeyMemo = new Map<string, string[]>();
+    const chipKeyBusy = new Set<string>();
+    const chipKeys = (list: TemplateList): string[] => {
+        const cached = chipKeyMemo.get(list.key);
+        if (cached) return cached;
+        const raw = chipsOf(list, data);
+        if (chipKeyBusy.has(list.key)) return raw;
+        chipKeyBusy.add(list.key);
+        try {
+            const keys = [...raw];
+            for (const mod of modsByTarget.get(list.key) ?? []) {
+                if (mod.op !== 'append' || !applies(mod)) continue;
+                const key = appendedChip(mod).key;
+                if (!keys.includes(key)) keys.push(key);
+            }
+            chipKeyMemo.set(list.key, keys);
+            return keys;
+        } finally {
+            chipKeyBusy.delete(list.key);
+        }
+    };
+
     const scope: FormulaScope = {
         resolve(name) {
+            if (name === ITEM_PROFICIENT_VAR) return 1;
             if (idx.values.has(name)) return valueOf(name).value;
             if (idx.resources.has(name)) return resourceCurrent(name);
             const dot = name.indexOf('.');
@@ -903,7 +961,7 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         collection: name => {
             const list = idx.lists.get(name);
             if (!list) return undefined;
-            if (list.type === 'chips') return chipsOf(list, data);
+            if (list.type === 'chips') return chipKeys(list);
             if (list.type === 'table') return Array.isArray(data.lists?.[name]) ? (data.lists[name] as unknown[]).map(() => 1) : [];
             if (list.type === 'entries') return entriesOf(list, data).map(e => e.key);
             return (list.entries ?? []).map(e => e.key);
@@ -968,18 +1026,18 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
     // Modifikatoren "append" hängen Chips an (mit Quelle)
     for (const mod of mods.filter(m => m.op === 'append' && applies(m))) {
         if (!chips[mod.target]) continue;
-        let text: string = mod.value;
-        try {
-            const parsed = evaluateFormula(mod.value, scope);
-            if (typeof parsed === 'string' || typeof parsed === 'number') text = String(parsed);
-        } catch { /* reiner Text */ }
         // Passt der Text zu einem Eintrag der Liste (Schlüssel oder Name), gilt dieser Eintrag
-        const list = idx.lists.get(mod.target);
-        const lower = text.toLowerCase();
-        const entry = (list?.entries ?? []).find(e => e.key === text || (labelText(e.label, language) || '').toLowerCase() === lower);
-        const key = entry?.key ?? text;
-        if (chips[mod.target].some(c => c.key === key && c.source === mod.source)) continue;
-        chips[mod.target].push({ key, label: entry ? labelText(entry.label, language) || entry.key : text, source: mod.source });
+        const { key, label } = appendedChip(mod);
+        // schon da (gleiche Quelle oder von Hand gesetzt, z. B. aus einem Import) → nicht doppelt
+        if (chips[mod.target].some(c => c.key === key && (c.source === mod.source || !c.source))) continue;
+        chips[mod.target].push({ key, label, source: mod.source });
+    }
+
+    // Übung mit den ausgerüsteten Items (nur Items mit Bedingung)
+    const itemProficiency: Record<string, boolean> = {};
+    for (const item of equipped) {
+        const formula = item.data?.proficient?.trim();
+        if (formula) itemProficiency[item.id] = isProficient(formula);
     }
 
     const variants: Record<string, string> = {};
@@ -1107,7 +1165,7 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         values, entries, pairs, tables, chips, resources, variants, variantSources, catalogs,
         deps: Object.fromEntries([...deps].map(([k, v]) => [k, [...v]])),
         size: characterSize(template, data, language), movement: characterMovement(template, data, values),
-        choices, picks, pendingChoices, turnFeatures, pickCounts: Object.fromEntries(pickCount), slots: [...slotSet], errors,
+        choices, picks, pendingChoices, turnFeatures, pickCounts: Object.fromEntries(pickCount), slots: [...slotSet], itemProficiency, errors,
     };
 }
 
@@ -1117,6 +1175,7 @@ export function scopeFromSheet(template: GameTemplate, sheet: ComputedSheet, ext
     return {
         resolve(name) {
             if (Object.prototype.hasOwnProperty.call(extra, name)) return extra[name];
+            if (name === ITEM_PROFICIENT_VAR) return 1;
             if (sheet.values[name]) return sheet.values[name].value;
             if (sheet.resources[name]) return sheet.resources[name].current;
             const dot = name.indexOf('.');
@@ -1258,11 +1317,12 @@ export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, 
             if (!item || !action) throw new FormulaError('Unknown item action');
             if (!actionAvailable(template, item, action, equipped)) throw new FormulaError('This attack needs a free slot');
             const label = `${item.name}: ${labelText(action.label, language)}`;
+            const actionScope = itemScope(template, sheet, item);
             if (source.part === 'damage') {
                 if (!action.damage) throw new FormulaError('Action has no damage');
-                return { label: `${label} (${action.damageType ?? 'damage'})`, dice: resolveDiceText(action.damage, scope) };
+                return { label: `${label} (${action.damageType ?? 'damage'})`, dice: resolveDiceText(action.damage, actionScope) };
             }
-            const bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, scope)) : 0;
+            const bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, actionScope)) : 0;
             return { label, check: action.check, value: bonus, bonus };
         }
         case 'spell': {
@@ -1289,6 +1349,16 @@ export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, 
 }
 
 // ============================================================================= Ausrüstung, Herleitung
+
+/** Ist der Charakter mit dem ausgerüsteten Item geübt? Ohne Bedingung am Item immer. */
+export function itemProficient(sheet: Pick<ComputedSheet, 'itemProficiency'>, item: Pick<EquippedItem, 'id'>): boolean {
+    return sheet.itemProficiency?.[item.id] !== false;
+}
+
+/** Formel-Umgebung für Angriffe eines Items: wie der Bogen, dazu `item.proficient` (1/0). */
+export function itemScope(template: GameTemplate, sheet: ComputedSheet, item: Pick<EquippedItem, 'id'>, extra: Record<string, FormulaValue> = {}): FormulaScope {
+    return scopeFromSheet(template, sheet, { [ITEM_PROFICIENT_VAR]: itemProficient(sheet, item) ? 1 : 0, ...extra });
+}
 
 /** Plätze, die ein ausgerüstetes Item belegt (sein Platz + `occupies`). */
 export function itemOccupiedSlots(item: Pick<EquippedItem, 'slot' | 'data'>): string[] {
@@ -2162,7 +2232,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
 
     const knownVar = (name: string, extra: string[]): boolean => {
         if (extra.includes(name)) return true;
-        if (idx.values.has(name) || idx.resources.has(name)) return true;
+        if (idx.values.has(name) || idx.resources.has(name) || name === ITEM_PROFICIENT_VAR) return true;
         const dot = name.indexOf('.');
         if (dot <= 0) return false;
         const head = name.slice(0, dot);
@@ -2553,7 +2623,13 @@ export function generateDefaultLayout(template: GameTemplate): NonNullable<GameT
 
 // ============================================================================= Im Kampf: was kann der Charakter je Aktion tun?
 
-export interface TurnAttack { itemId: string; index: number; name: string; label: string; bonus: number | null; damage: string; damageType: string }
+export interface TurnAttack {
+    itemId: string; index: number; name: string; label: string; bonus: number | null; damage: string; damageType: string;
+    /** Charakter ist mit dem Item geübt (`ItemTemplateData.proficient`) */
+    proficient: boolean;
+    /** Was ohne Übung gilt (`ItemTemplateData.unproficientNote`) */
+    unproficientNote?: string;
+}
 export interface SpellLike { key: string; label: string; data: Record<string, unknown> }
 
 /** Würfelwerte eines Zaubers für diesen Charakter (Felder laut `combat.spells`). */
@@ -2771,8 +2847,8 @@ export function turnGroups(
         options: (a.options ?? []).map(o => ({ key: o.key, label: labelText(o.label, language) || o.key, description: labelText(o.description, language) })),
     }));
     const byKey = new Map(groups.map(g => [g.key, g]));
-    const scope = scopeFromSheet(template, sheet);
     for (const item of equipped) {
+        const scope = itemScope(template, sheet, item);
         (item.data?.actions ?? []).forEach((action, index) => {
             const group = (action.turn ? byKey.get(action.turn) : undefined) ?? groups[0];
             if (!group || !actionAvailable(template, item, action, equipped)) return;
@@ -2780,7 +2856,7 @@ export function turnGroups(
             let damage = '';
             try { bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, scope)) : 0; } catch { /* Formel passt nicht: ohne Zahl */ }
             try { damage = action.damage ? resolveDiceText(action.damage, scope) : ''; } catch { damage = action.damage ?? ''; }
-            group.attacks.push({ itemId: item.id, index, name: item.name, label: labelText(action.label, language), bonus, damage, damageType: action.damageType ?? '' });
+            group.attacks.push({ itemId: item.id, index, name: item.name, label: labelText(action.label, language), bonus, damage, damageType: action.damageType ?? '', proficient: itemProficient(sheet, item), ...(item.data?.unproficientNote ? { unproficientNote: item.data.unproficientNote } : {}) });
         });
     }
     for (const feature of sheet.turnFeatures) for (const key of new Set(feature.turn)) byKey.get(key)?.features.push(feature);

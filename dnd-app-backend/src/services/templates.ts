@@ -478,6 +478,9 @@ export function assertValidItemData(data: ItemTemplateData) {
         if (mod.op === 'append' || mod.op === 'variant') continue;
         try { parseFormula(mod.value); } catch (error) { throw badRequest(`Modifier ${mod.target}: ${(error as Error).message}`); }
     }
+    if (data.proficient?.trim()) {
+        try { parseFormula(data.proficient); } catch (error) { throw badRequest(`Proficiency: ${(error as Error).message}`); }
+    }
     if (data.charges) {
         try { parseFormula(data.charges.max); } catch (error) { throw badRequest(`Charges: ${(error as Error).message}`); }
         for (const rule of data.charges.recharge ?? []) {

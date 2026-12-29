@@ -43,7 +43,7 @@ type ImportCheck = Preview['checks'][number];
 
 const CHECK_LABEL: Record<ImportCheck['key'], TranslationKey> = {
     class: 'import_check_class', abilities: 'import_check_abilities', skills: 'import_check_skills', background: 'import_check_background', species: 'import_check_species',
-    feats: 'import_check_feats', spells: 'import_check_spells', languages: 'import_check_languages', resistances: 'import_check_resistances',
+    feats: 'import_check_feats', spells: 'import_check_spells', languages: 'import_check_languages', weapons: 'import_check_weapons', armor: 'import_check_armor', resistances: 'import_check_resistances',
 };
 /** Reihenfolge = wie sehr es fehlt. */
 const CHECK_RESULTS: { key: ImportCheck['issues'][number]['result']; text: TranslationKey }[] = [

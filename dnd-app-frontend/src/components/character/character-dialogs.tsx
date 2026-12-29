@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
     actionAvailable, ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
-    itemChargeState, scopeFromSheet,
+    itemChargeState, itemProficient, scopeFromSheet,
     type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
     type InventoryItem, type ItemTemplateData, type RollSource, type SpellAccess, type TemplateDiff, type TrackStatus, spellAllowed,
 } from '@tavern/shared';
@@ -26,6 +26,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cleanItemData, ItemDataEditor, ModifierValueField, modifierTargets } from './item-data-editor';
+import { UNPROFICIENT_ROW, UnproficientBadge } from './proficiency-badge';
 import { modifierValueOptions, spellOptionsOf, type SpellOption } from './search-select';
 import { edit, L, signed, type Lang } from './sheet-utils';
 import { ChoicePicker, OptionText, useReason } from './choice-picker';
@@ -589,7 +590,9 @@ export function PhasePanel({ template, state, isDm, onStart, onConfirm }: {
 
 // ============================================================================= Ausrüstung
 
-export function EquipmentSlots({ template, equipped, items, itemData, readOnly, extra, onEquip, onRoll }: {
+export function EquipmentSlots({ template, equipped, items, itemData, readOnly, extra, sheet, onEquip, onRoll }: {
+    /** Berechneter Bogen (Übung mit Items), sonst aus dem umgebenden Bogen */
+    sheet?: ComputedSheet;
     /** Zusätzlicher Platz vor denen der Vorlage (Rucksack). */
     extra?: React.ReactNode;
     template: GameTemplate;
@@ -603,6 +606,9 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
     const { t, language } = useI18n();
     const lang = language as Lang;
     const [picking, setPicking] = useState<string | null>(null);
+    const sheetContext = useSheetContext();
+    const proficiencySheet = sheet ?? sheetContext?.sheet;
+    const proficient = (item: EquippedItem) => !proficiencySheet || itemProficient(proficiencySheet, item);
     const slots = template.slots ?? [];
     if (!slots.length && !extra) return <p className="text-sm text-muted-foreground">{t('This template has no equipment slots.')}</p>;
     const occupying = (slot: string) => equipped.filter(e => e.slot === slot || (e.data.occupies ?? []).includes(slot));
@@ -616,10 +622,11 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                     const item = occupying(slot.key)[n];
                     const blocked = item && item.slot !== slot.key;
                     return (
-                        <div key={`${slot.key}-${n}`} className="cr-slot" data-filled={!!item} data-testid={`equip-slot-${slot.key}`}>
+                        <div key={`${slot.key}-${n}`} className={cn('cr-slot', item && !blocked && !proficient(item) && UNPROFICIENT_ROW)} data-filled={!!item} data-testid={`equip-slot-${slot.key}`}
+                            data-proficient={item && !blocked ? proficient(item) : undefined}>
                             <p>{L(slot.label, lang)}</p>
                             {item ? (
-                                <EquippedName item={item} blocked={!!blocked} type={blocked ? '' : itemTypeText(template, itemData[item.recipeId ?? ''] ?? item.data)}
+                                <EquippedName item={item} blocked={!!blocked} type={blocked ? '' : itemTypeText(template, itemData[item.recipeId ?? ''] ?? item.data)} proficient={blocked || proficient(item)}
                                     onUnequip={!readOnly && !blocked ? () => onEquip(item.id, null) : undefined} />
                             ) : !readOnly ? (
                                 <button type="button" className="hover:underline" onClick={() => setPicking(slot.key)}>{t('Equip…')}</button>
@@ -631,9 +638,10 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
             {equipped.some(e => (e.data.actions ?? []).length) && (
                 <div className="flex flex-col gap-1">
                     {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => !actionAvailable(template, e, a, equipped) ? null : (
-                        <div key={`${e.id}-${index}`} className="flex items-center gap-2 text-sm" data-testid="equip-action">
+                        <div key={`${e.id}-${index}`} className={cn('flex items-center gap-2 text-sm', !proficient(e) && cn('rounded-md border px-1', UNPROFICIENT_ROW))} data-testid="equip-action" data-proficient={proficient(e)}>
                             <Swords className="h-4 w-4 text-muted-foreground" />
                             <span className="min-w-0 flex-1">{e.name}: {L(a.label, lang)}</span>
+                            {!proficient(e) && <UnproficientBadge note={e.data.unproficientNote} />}
                             {!readOnly && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
                             {!readOnly && a.damage && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'damage' })}>{t('Damage')}</Button>}
                         </div>
@@ -683,7 +691,7 @@ export function itemTypeText(template: GameTemplate, data: ItemTemplateData | un
 }
 
 /** Name im Ausrüstungsplatz mit Typ darunter; Hovern hebt im Bogen alles hervor, worauf das Item wirkt. */
-function EquippedName({ item, blocked, type, onUnequip }: { item: EquippedItem; blocked: boolean; type: string; onUnequip?: () => void }) {
+function EquippedName({ item, blocked, type, proficient = true, onUnequip }: { item: EquippedItem; blocked: boolean; type: string; proficient?: boolean; onUnequip?: () => void }) {
     const { t } = useI18n();
     const hover = useHighlightSource(blocked ? null : item.name);
     const context = useSheetContext();
@@ -692,6 +700,7 @@ function EquippedName({ item, blocked, type, onUnequip }: { item: EquippedItem; 
         <div className="flex items-start justify-between gap-1" {...hover} tabIndex={blocked ? undefined : 0} data-testid="equip-item">
             <span className="min-w-0">
                 <span className={cn('block', blocked && 'font-normal italic')}>{item.name}</span>
+                {!proficient && <span className="mt-0.5 block"><UnproficientBadge note={item.data.unproficientNote} /></span>}
                 {type && <span className="line-clamp-2 text-xs font-normal leading-tight text-muted-foreground" title={type} data-testid="equip-type">{type}</span>}
                 {charges && <span className="block text-xs font-normal tabular-nums" data-testid="equip-charges" data-current={charges.current} data-max={charges.max}>
                     {t('{{n}} of {{max}} charges', { n: String(charges.current), max: String(charges.max) })}</span>}

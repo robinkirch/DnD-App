@@ -98,7 +98,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, 1 Minute zum An- oder Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -123,7 +125,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, 1 Minute zum An- oder Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -148,7 +152,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, 1 Minute zum An- oder Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -173,7 +179,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -198,7 +206,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -228,7 +238,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -253,7 +265,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -283,7 +297,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, 5 Minuten zum Anlegen, 1 Minute zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -313,7 +329,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -348,7 +366,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -383,7 +403,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -418,7 +440,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, 10 Minuten zum Anlegen, 5 Minuten zum Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -437,13 +461,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "2"
+      "value": "2",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +2, eine Aktion zum Aufnehmen oder Ablegen"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -479,7 +506,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator +1, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -510,7 +539,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -541,7 +572,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -572,7 +605,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2) +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -603,7 +638,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2) +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -639,7 +676,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -670,7 +709,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -706,7 +747,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -742,7 +785,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14 +1, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -783,7 +828,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16 +1, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -824,7 +871,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17 +1, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -865,7 +914,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18 +1, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -901,7 +952,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator +2, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -932,7 +985,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator +2, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -963,7 +1018,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator +2, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -994,7 +1051,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2) +2, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1025,7 +1084,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2) +2, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1061,7 +1122,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +2, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1092,7 +1155,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +2, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1128,7 +1193,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2) +2, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1164,7 +1231,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14 +2, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1205,7 +1274,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16 +2, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1246,7 +1317,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17 +2, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1287,7 +1360,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18 +2, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1323,7 +1398,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator +3, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1354,7 +1431,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator +3, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1385,7 +1464,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator +3, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1416,7 +1497,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2) +3, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1447,7 +1530,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2) +3, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1483,7 +1568,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +3, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1514,7 +1601,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +3, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1550,7 +1639,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2) +3, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1586,7 +1677,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14 +3, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1627,7 +1720,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16 +3, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1668,7 +1763,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17 +3, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1709,7 +1806,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18 +3, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1745,7 +1844,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1776,7 +1877,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1807,7 +1910,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1838,7 +1943,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1869,7 +1976,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1905,7 +2014,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1936,7 +2047,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -1972,7 +2085,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2008,7 +2123,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2049,7 +2166,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2090,7 +2209,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2131,7 +2252,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2167,7 +2290,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2198,7 +2323,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2229,7 +2356,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2260,7 +2389,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2291,7 +2422,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2327,7 +2460,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2358,7 +2493,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2394,7 +2531,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2430,7 +2569,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2471,7 +2612,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2512,7 +2655,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2553,7 +2698,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2589,7 +2736,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2620,7 +2769,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2651,7 +2802,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2682,7 +2835,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2713,7 +2868,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2749,7 +2906,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2780,7 +2939,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2816,7 +2977,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2852,7 +3015,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2893,7 +3058,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2934,7 +3101,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -2975,7 +3144,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3011,7 +3182,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3042,7 +3215,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3073,7 +3248,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3104,7 +3281,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3135,7 +3314,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3171,7 +3352,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3202,7 +3385,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3238,7 +3423,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3274,7 +3461,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3315,7 +3504,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3356,7 +3547,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3397,7 +3590,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Energie, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3433,7 +3628,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3464,7 +3661,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3495,7 +3694,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3526,7 +3727,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3557,7 +3760,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3593,7 +3798,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3624,7 +3831,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3660,7 +3869,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3696,7 +3907,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3737,7 +3950,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3778,7 +3993,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3819,7 +4036,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3855,7 +4074,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3886,7 +4107,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3917,7 +4140,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3948,7 +4173,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -3979,7 +4206,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4015,7 +4244,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4046,7 +4277,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4082,7 +4315,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4118,7 +4353,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4159,7 +4396,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4200,7 +4439,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4241,7 +4482,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Nekrotisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4277,7 +4520,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4308,7 +4553,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4339,7 +4586,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4370,7 +4619,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4401,7 +4652,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4437,7 +4690,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4468,7 +4723,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4504,7 +4761,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4540,7 +4799,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4581,7 +4842,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4622,7 +4885,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4663,7 +4928,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4699,7 +4966,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4730,7 +4999,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4761,7 +5032,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4792,7 +5065,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4823,7 +5098,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4859,7 +5136,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4890,7 +5169,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4926,7 +5207,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -4962,7 +5245,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5003,7 +5288,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5044,7 +5331,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5085,7 +5374,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Psychisch, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5121,7 +5412,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5152,7 +5445,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5183,7 +5478,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5214,7 +5511,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5245,7 +5544,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5281,7 +5582,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5312,7 +5615,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5348,7 +5653,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5384,7 +5691,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5425,7 +5734,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5466,7 +5777,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5507,7 +5820,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Gleißend, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5543,7 +5858,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5574,7 +5891,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5605,7 +5924,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5636,7 +5957,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5667,7 +5990,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5703,7 +6028,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5734,7 +6061,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5770,7 +6099,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5806,7 +6137,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5847,7 +6180,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5888,7 +6223,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5929,7 +6266,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Schall, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5965,7 +6304,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -5996,7 +6337,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6027,7 +6370,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6058,7 +6403,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6089,7 +6436,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6125,7 +6474,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6156,7 +6507,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6192,7 +6545,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6228,7 +6583,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6269,7 +6626,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6310,7 +6669,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6351,7 +6712,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Wucht, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6387,7 +6750,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6418,7 +6783,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6449,7 +6816,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6480,7 +6849,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6511,7 +6882,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6547,7 +6920,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6578,7 +6953,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6614,7 +6991,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6650,7 +7029,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6691,7 +7072,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6732,7 +7115,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6773,7 +7158,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Stich, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6809,7 +7196,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator, Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6840,7 +7229,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6871,7 +7262,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6902,7 +7295,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2), Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6933,7 +7328,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -6969,7 +7366,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7000,7 +7399,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7036,7 +7437,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7072,7 +7475,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7113,7 +7518,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7154,7 +7561,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7195,7 +7604,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Resistenz: Hieb, Verflucht, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7236,7 +7647,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7277,7 +7690,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7318,7 +7733,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7359,7 +7776,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Blitz, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7400,7 +7819,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Säure, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7441,7 +7862,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7482,7 +7905,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Gift, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7523,7 +7948,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Feuer, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7564,7 +7991,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7605,7 +8034,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Resistenz: Kälte, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7631,7 +8062,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7662,7 +8095,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7688,7 +8123,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7719,7 +8156,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7750,7 +8189,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7786,7 +8227,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7822,7 +8265,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7858,7 +8303,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7884,7 +8331,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2), Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7910,7 +8359,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7936,7 +8387,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2), Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7962,7 +8415,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -7988,7 +8443,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8014,7 +8471,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8040,7 +8499,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8066,7 +8527,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8114,7 +8577,9 @@
     "fields": {
      "gewicht": 3.6,
      "eigenschaften": "RK 11 + GES-Modifikator +1, Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8157,7 +8622,9 @@
     "fields": {
      "gewicht": 4.5,
      "eigenschaften": "RK 11 + GES-Modifikator +1, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8200,7 +8667,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator +1, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8243,7 +8712,9 @@
     "fields": {
      "gewicht": 5.4,
      "eigenschaften": "RK 12 + GES-Modifikator (max. 2) +1, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8286,7 +8757,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2) +1, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8334,7 +8807,9 @@
     "fields": {
      "gewicht": 20.4,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8377,7 +8852,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 14 + GES-Modifikator (max. 2) +1, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8425,7 +8902,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2) +1, Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8473,7 +8952,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 14 +1, Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8526,7 +9007,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16 +1, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8579,7 +9062,9 @@
     "fields": {
      "gewicht": 27.2,
      "eigenschaften": "RK 17 +1, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8632,7 +9117,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18 +1, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8668,7 +9155,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2) +2, Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8709,7 +9198,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18 +2, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8740,7 +9231,9 @@
     "fields": {
      "gewicht": 9.1,
      "eigenschaften": "RK 13 + GES-Modifikator (max. 2) +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8781,7 +9274,9 @@
     "fields": {
      "gewicht": 24.9,
      "eigenschaften": "RK 16 +1, Stärke 13 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8812,7 +9307,9 @@
     "fields": {
      "gewicht": 18.1,
      "eigenschaften": "RK 15 + GES-Modifikator (max. 2), Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"mittelschwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8848,7 +9345,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8899,7 +9398,9 @@
     "fields": {
      "gewicht": 29.5,
      "eigenschaften": "RK 18, Stärke 15 (sonst Bewegungsrate −3 m), Nachteil auf Heimlichkeit, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schwere_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8930,7 +9431,9 @@
     "fields": {
      "gewicht": 5.9,
      "eigenschaften": "RK 12 + GES-Modifikator +1, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"leichte_ruestung\")",
+    "unproficientNote": "Ohne Übung: Nachteil auf alle W20-Würfe mit Stärke oder Geschicklichkeit, und du kannst nicht zaubern."
    }
   },
   {
@@ -8950,13 +9453,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "2"
+      "value": "2",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +2, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -8976,13 +9482,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "2"
+      "value": "2",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +2, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9002,13 +9511,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "2"
+      "value": "2",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +2, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9028,13 +9540,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "2"
+      "value": "2",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +2, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9054,13 +9569,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "4"
+      "value": "4",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +4, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9080,13 +9598,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "2"
+      "value": "2",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +2, Magisch, Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9106,13 +9627,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "3"
+      "value": "3",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +3, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9132,13 +9656,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "4"
+      "value": "4",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +4, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   },
   {
@@ -9158,13 +9685,16 @@
      {
       "target": "rk_bonus",
       "op": "add",
-      "value": "5"
+      "value": "5",
+      "proficiency": "proficient"
      }
     ],
     "fields": {
      "gewicht": 2.7,
      "eigenschaften": "RK +5, Magisch"
-    }
+    },
+    "proficient": "has(ruestungsuebung, \"schilde\")",
+    "unproficientNote": "Ohne Übung kein RK-Bonus durch den Schild."
    }
   }
  ]

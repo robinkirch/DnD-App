@@ -1251,6 +1251,357 @@
    ]
   },
   {
+   "key": "waffenuebung",
+   "label": {
+    "de": "Waffenübungen",
+    "en": "Weapon proficiencies"
+   },
+   "type": "chips",
+   "allowCustom": true,
+   "entries": [
+    {
+     "key": "einfache_waffen",
+     "label": {
+      "de": "Einfache Waffen",
+      "en": "Simple Weapons"
+     }
+    },
+    {
+     "key": "kriegswaffen",
+     "label": {
+      "de": "Kriegswaffen",
+      "en": "Martial Weapons"
+     }
+    },
+    {
+     "key": "kriegswaffen_finesse",
+     "label": {
+      "de": "Kriegswaffen mit „Finesse“",
+      "en": "Martial Weapons with Finesse"
+     }
+    },
+    {
+     "key": "kriegswaffen_leicht",
+     "label": {
+      "de": "Kriegswaffen mit „Leicht“",
+      "en": "Martial Weapons with Light"
+     }
+    },
+    {
+     "key": "feuerwaffen",
+     "label": {
+      "de": "Feuerwaffen",
+      "en": "Firearms"
+     }
+    },
+    {
+     "key": "blasrohr",
+     "label": {
+      "de": "Blasrohr",
+      "en": "Blowgun"
+     }
+    },
+    {
+     "key": "dolch",
+     "label": {
+      "de": "Dolch",
+      "en": "Dagger"
+     }
+    },
+    {
+     "key": "dreizack",
+     "label": {
+      "de": "Dreizack",
+      "en": "Trident"
+     }
+    },
+    {
+     "key": "flegel",
+     "label": {
+      "de": "Flegel",
+      "en": "Flail"
+     }
+    },
+    {
+     "key": "glefe",
+     "label": {
+      "de": "Glefe",
+      "en": "Glaive"
+     }
+    },
+    {
+     "key": "grosser_knueppel",
+     "label": {
+      "de": "Großer Knüppel",
+      "en": "Greatclub"
+     }
+    },
+    {
+     "key": "handarmbrust",
+     "label": {
+      "de": "Handarmbrust",
+      "en": "Hand Crossbow"
+     }
+    },
+    {
+     "key": "handaxt",
+     "label": {
+      "de": "Handaxt",
+      "en": "Handaxe"
+     }
+    },
+    {
+     "key": "hellebarde",
+     "label": {
+      "de": "Hellebarde",
+      "en": "Halberd"
+     }
+    },
+    {
+     "key": "kampfstab",
+     "label": {
+      "de": "Kampfstab",
+      "en": "Quarterstaff"
+     }
+    },
+    {
+     "key": "knueppel",
+     "label": {
+      "de": "Knüppel",
+      "en": "Club"
+     }
+    },
+    {
+     "key": "kriegshammer",
+     "label": {
+      "de": "Kriegshammer",
+      "en": "Warhammer"
+     }
+    },
+    {
+     "key": "kriegspicke",
+     "label": {
+      "de": "Kriegspicke",
+      "en": "War Pick"
+     }
+    },
+    {
+     "key": "krummsaebel",
+     "label": {
+      "de": "Krummsäbel",
+      "en": "Scimitar"
+     }
+    },
+    {
+     "key": "kurzbogen",
+     "label": {
+      "de": "Kurzbogen",
+      "en": "Shortbow"
+     }
+    },
+    {
+     "key": "kurzschwert",
+     "label": {
+      "de": "Kurzschwert",
+      "en": "Shortsword"
+     }
+    },
+    {
+     "key": "langbogen",
+     "label": {
+      "de": "Langbogen",
+      "en": "Longbow"
+     }
+    },
+    {
+     "key": "langschwert",
+     "label": {
+      "de": "Langschwert",
+      "en": "Longsword"
+     }
+    },
+    {
+     "key": "lanze",
+     "label": {
+      "de": "Lanze",
+      "en": "Lance"
+     }
+    },
+    {
+     "key": "leichte_armbrust",
+     "label": {
+      "de": "Leichte Armbrust",
+      "en": "Light Crossbow"
+     }
+    },
+    {
+     "key": "leichter_hammer",
+     "label": {
+      "de": "Leichter Hammer",
+      "en": "Light Hammer"
+     }
+    },
+    {
+     "key": "morgenstern",
+     "label": {
+      "de": "Morgenstern",
+      "en": "Morningstar"
+     }
+    },
+    {
+     "key": "muskete",
+     "label": {
+      "de": "Muskete",
+      "en": "Musket"
+     }
+    },
+    {
+     "key": "peitsche",
+     "label": {
+      "de": "Peitsche",
+      "en": "Whip"
+     }
+    },
+    {
+     "key": "pike",
+     "label": {
+      "de": "Pike",
+      "en": "Pike"
+     }
+    },
+    {
+     "key": "pistole",
+     "label": {
+      "de": "Pistole",
+      "en": "Pistol"
+     }
+    },
+    {
+     "key": "rapier",
+     "label": {
+      "de": "Rapier",
+      "en": "Rapier"
+     }
+    },
+    {
+     "key": "schleuder",
+     "label": {
+      "de": "Schleuder",
+      "en": "Sling"
+     }
+    },
+    {
+     "key": "schwere_armbrust",
+     "label": {
+      "de": "Schwere Armbrust",
+      "en": "Heavy Crossbow"
+     }
+    },
+    {
+     "key": "sichel",
+     "label": {
+      "de": "Sichel",
+      "en": "Sickle"
+     }
+    },
+    {
+     "key": "speer",
+     "label": {
+      "de": "Speer",
+      "en": "Spear"
+     }
+    },
+    {
+     "key": "streitaxt",
+     "label": {
+      "de": "Streitaxt",
+      "en": "Battleaxe"
+     }
+    },
+    {
+     "key": "streitkolben",
+     "label": {
+      "de": "Streitkolben",
+      "en": "Mace"
+     }
+    },
+    {
+     "key": "wurfpfeil",
+     "label": {
+      "de": "Wurfpfeil",
+      "en": "Dart"
+     }
+    },
+    {
+     "key": "wurfspeer",
+     "label": {
+      "de": "Wurfspeer",
+      "en": "Javelin"
+     }
+    },
+    {
+     "key": "zweihandaxt",
+     "label": {
+      "de": "Zweihandaxt",
+      "en": "Greataxe"
+     }
+    },
+    {
+     "key": "zweihandhammer",
+     "label": {
+      "de": "Zweihandhammer",
+      "en": "Maul"
+     }
+    },
+    {
+     "key": "zweihandschwert",
+     "label": {
+      "de": "Zweihandschwert",
+      "en": "Greatsword"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ruestungsuebung",
+   "label": {
+    "de": "Rüstungsübungen",
+    "en": "Armor training"
+   },
+   "type": "chips",
+   "allowCustom": true,
+   "entries": [
+    {
+     "key": "leichte_ruestung",
+     "label": {
+      "de": "Leichte Rüstung",
+      "en": "Light Armor"
+     }
+    },
+    {
+     "key": "mittelschwere_ruestung",
+     "label": {
+      "de": "Mittelschwere Rüstung",
+      "en": "Medium Armor"
+     }
+    },
+    {
+     "key": "schwere_ruestung",
+     "label": {
+      "de": "Schwere Rüstung",
+      "en": "Heavy Armor"
+     }
+    },
+    {
+     "key": "schilde",
+     "label": {
+      "de": "Schilde",
+      "en": "Shields"
+     }
+    }
+   ]
+  },
+  {
    "key": "resistenzen",
    "label": {
     "de": "Resistenzen",
@@ -8462,11 +8813,13 @@
     {
      "block": "chips",
      "source": [
-      "sprachen"
+      "sprachen",
+      "waffenuebung",
+      "ruestungsuebung"
      ],
      "title": {
-      "de": "Sprachen",
-      "en": "Languages"
+      "de": "Sprachen & Übungen",
+      "en": "Languages & proficiencies"
      }
     },
     {
@@ -8516,6 +8869,31 @@
        "target": "rettungswuerfe.kon.geuebt",
        "op": "min",
        "value": "1"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "mittelschwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -8927,6 +9305,16 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "barde"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
       }
      ],
      "items": [
@@ -9444,6 +9832,21 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "druide"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -9533,7 +9936,19 @@
            "de": "Übung mit Kriegswaffen und Umgang mit mittelschwerer Rüstung.",
            "en": "Proficiency with Martial weapons and training with Medium armor."
           },
-          "effect": "manual"
+          "effect": "auto",
+          "modifiers": [
+           {
+            "target": "waffenuebung",
+            "op": "append",
+            "value": "kriegswaffen"
+           },
+           {
+            "target": "ruestungsuebung",
+            "op": "append",
+            "value": "mittelschwere_ruestung"
+           }
+          ]
          }
         ],
         "count": "1",
@@ -9674,6 +10089,16 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "hexenmeister"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
       }
      ],
      "items": [
@@ -9828,6 +10253,36 @@
        "target": "rettungswuerfe.kon.geuebt",
        "op": "min",
        "value": "1"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "mittelschwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -10089,6 +10544,26 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "kleriker"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "mittelschwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -10141,7 +10616,19 @@
            "de": "Übung mit Kriegswaffen und Umgang mit schwerer Rüstung.",
            "en": "Proficiency with Martial weapons and training with Heavy armor."
           },
-          "effect": "manual"
+          "effect": "auto",
+          "modifiers": [
+           {
+            "target": "waffenuebung",
+            "op": "append",
+            "value": "kriegswaffen"
+           },
+           {
+            "target": "ruestungsuebung",
+            "op": "append",
+            "value": "schwere_ruestung"
+           }
+          ]
          },
          {
           "key": "thaumaturg",
@@ -10298,6 +10785,11 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "magier"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
       }
      ],
      "items": [
@@ -10573,6 +11065,26 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "magieschmied"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "mittelschwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -10785,6 +11297,16 @@
        "target": "rettungswuerfe.ges.geuebt",
        "op": "min",
        "value": "1"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen_leicht"
       }
      ],
      "items": [
@@ -11146,6 +11668,36 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "paladin"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "mittelschwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -11446,6 +11998,26 @@
        "target": "rettungswuerfe.int.geuebt",
        "op": "min",
        "value": "1"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen_finesse"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen_leicht"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
       }
      ],
      "items": [
@@ -12039,6 +12611,31 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "waldlaeufer"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "kriegswaffen"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "leichte_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "mittelschwere_ruestung"
+      },
+      {
+       "target": "ruestungsuebung",
+       "op": "append",
+       "value": "schilde"
       }
      ],
      "items": [
@@ -12991,6 +13588,11 @@
        "target": "zauberzugang",
        "op": "append",
        "value": "zauberer"
+      },
+      {
+       "target": "waffenuebung",
+       "op": "append",
+       "value": "einfache_waffen"
       }
      ],
      "items": [
@@ -14393,7 +14995,25 @@
        "description": {
         "de": "Kriegswaffen, mittelschwere Rüstung und Schilde; eine einfache oder Kriegswaffe dient als Zauberfokus."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "kriegswaffen"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "mittelschwere_ruestung"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schilde"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "zusaetzlicher_angriff",
@@ -14450,7 +15070,20 @@
        "description": {
         "de": "Übung mit mittelschwerer Rüstung und Krummsäbeln; eine Nahkampfwaffe, mit der du geübt bist, dient als Zauberfokus."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "krummsaebel"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "mittelschwere_ruestung"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "schwerter_kampfstil",
@@ -15798,7 +16431,25 @@
        "description": {
         "de": "Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen. Mit einer Waffe ohne „Zweihändig“, an die du nach einer langen Rast gebunden bist (auch deine Paktwaffe), nutzt du Charisma statt Stärke oder Geschicklichkeit für Angriff und Schaden."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "kriegswaffen"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "mittelschwere_ruestung"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schilde"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "verfluchter_geist",
@@ -17932,7 +18583,14 @@
          "de": "Fertigkeit wählen",
          "en": "Choose a skill"
         }
-       }
+       },
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ]
       },
       {
        "key": "stimme_der_autoritaet",
@@ -18274,7 +18932,20 @@
        "description": {
         "de": "Übung mit Kriegswaffen und schwerer Rüstung."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "kriegswaffen"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ],
+       "effect": "auto"
       },
       {
        "key": "augen_der_nacht",
@@ -18728,7 +19399,15 @@
        "description": {
         "de": "Übung mit schwerer Rüstung."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ],
+       "effect": "auto"
       },
       {
        "key": "tiere_und_pflanzen_bezaubern",
@@ -18858,7 +19537,20 @@
        "description": {
         "de": "Übung mit Kriegswaffen und schwerer Rüstung."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "kriegswaffen"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ],
+       "effect": "auto"
       },
       {
        "key": "zorn_des_sturms",
@@ -19000,7 +19692,15 @@
        "description": {
         "de": "Übung mit schwerer Rüstung und Schmiedewerkzeug."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "segen_der_schmiede",
@@ -19537,6 +20237,11 @@
          "target": "fertigkeiten.auftreten.uebung",
          "op": "min",
          "value": "1"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "leichte_ruestung"
         }
        ],
        "effect": "partial"
@@ -20270,7 +20975,15 @@
        "description": {
         "de": "Übung mit schwerer Rüstung und Schmiedewerkzeug (oder anderem Handwerkszeug)."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "ruestungsmeisterzauber",
@@ -20687,7 +21400,15 @@
        "description": {
         "de": "Übung mit Kriegswaffen. Mit magischen Waffen darfst du Intelligenz statt Stärke oder Geschicklichkeit für Angriff und Schaden nutzen."
        },
-       "if": "stufe >= 3"
+       "if": "stufe >= 3",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "kriegswaffen"
+        }
+       ],
+       "effect": "partial"
       },
       {
        "key": "staehlerner_verteidiger",
@@ -28809,7 +29530,14 @@
         "de": "Übung mit schwerer Rüstung.",
         "en": "Training with heavy armor."
        },
-       "effect": "manual"
+       "effect": "auto",
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schwere_ruestung"
+        }
+       ]
       }
      ]
     },
@@ -29330,7 +30058,19 @@
         "de": "Übung mit leichter Rüstung und Schilden.",
         "en": "Training with light armor and shields."
        },
-       "effect": "manual"
+       "effect": "auto",
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "leichte_ruestung"
+        },
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "schilde"
+        }
+       ]
       }
      ]
     },
@@ -29594,7 +30334,14 @@
         "de": "Übung mit mittelschwerer Rüstung.",
         "en": "Training with medium armor."
        },
-       "effect": "manual"
+       "effect": "auto",
+       "modifiers": [
+        {
+         "target": "ruestungsuebung",
+         "op": "append",
+         "value": "mittelschwere_ruestung"
+        }
+       ]
       }
      ]
     },
@@ -33871,7 +34618,14 @@
         "de": "Übung mit Feuerwaffen; ihre Eigenschaft „Laden“ gilt für dich nicht. Feinde in 1,5 m geben dir keinen Nachteil auf Fernkampfangriffe.",
         "en": "Proficiency with firearms, ignoring their loading property. Hostile creatures within 5 feet don't impose disadvantage on your ranged attacks."
        },
-       "effect": "manual"
+       "effect": "partial",
+       "modifiers": [
+        {
+         "target": "waffenuebung",
+         "op": "append",
+         "value": "feuerwaffen"
+        }
+       ]
       }
      ]
     },

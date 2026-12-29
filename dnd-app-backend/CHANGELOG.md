@@ -9,6 +9,14 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.68.0 – 2026-12-29 (Frontend 1.101.0, Shared 0.88.0)
+
+🟢 **Waffen- und Rüstungsübungen:** Systemwerte eines Items kennen `proficient` (Formel, wahr = geübt; leer = immer geübt) und `unproficientNote` (Hinweis ohne Übung). In Formeln des Items steht `item.proficient` (1/0, sonst 1). Modifikatoren am Item nehmen `proficiency: 'proficient'|'unproficient'` (wirken nur mit bzw. ohne Übung). `assertValidItemData` prüft `proficient`.
+- 🟢 Shared: `itemProficient(sheet, item)`, `itemScope(template, sheet, item)`, `ComputedSheet.itemProficiency` (je Item-ID), `TurnAttack.proficient` und `unproficientNote`. `has()`/`count()` sehen jetzt auch per `append` angehängte Chips.
+- 🟡 D&D-Vorlage: neue Listen `waffenuebung` (Gruppen + einzelne Waffen) und `ruestungsuebung`, gefüllt aus Klassen, Unterklassen, Talenten; Pakete `waffen-dnd5e`, `ruestungen-dnd5e`, `magische-gegenstaende-dnd5e`: Angriffsbonus `ueb * item.proficient + …`, Schilde geben RK nur mit Übung, Rüstungen ohne Übung nur Hinweis. Bestehende Kampagnen brauchen das Vorlagen-Update.
+- 🟡 **Grimoire-Migration 046** setzt `proficient`/`unproficientNote` an schon importierten Paket-Items und stellt deren Angriffsbonus um → vorher Grimoire-DB sichern.
+- 🟢 Charakter-Import: `IMPORT_CHECK_KEYS` hat `weapons` und `armor` (Übungen aus D&D Beyond).
+
 ## 3.67.0 – 2026-12-29 (Frontend 1.100.0, Shared 0.87.0)
 
 🟢 **Bogen-Layout mit Bändern:** `layout` einer Vorlage nimmt `bands: [{ split: '1-1-1'|'2-1'|'1-2'|'3', columns: LayoutBlock[][] }]` (Spaltenzahl = Teile von `split`). Alte Vorlagen mit `layout.columns` bleiben gültig (= ein Band `1-1-1`); lesen immer über `layoutBands(layout)` bzw. `layoutBlocks(layout)` (Shared, mit Pfad für Prüfmeldungen `layout.bands[i].columns[c][b]`). Blöcke tragen optional `variant` (`BLOCK_VARIANTS`: grid `tiles|line`, valueList `rows|tiles|compact`, list `rows|compact`, bar `full|compact`; `blockVariant` liest auch das alte `style: 'tiles'`) und `size` (`sm|md|lg`). `validateTemplate` meldet falsche Spaltenzahl und unbekannte Varianten. `generateDefaultLayout` liefert Bänder.

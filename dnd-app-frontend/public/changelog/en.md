@@ -5,9 +5,12 @@
   Keep the same versions as de.md.
 -->
 
-## 1.100.0 – 2026-12-29
+## 1.101.0 – 2026-12-29
 
 ### New
+- **Weapon and armor proficiencies:** The D&D sheet now knows weapon proficiencies (e.g. martial weapons, longbow) and armor training. They come automatically from class, subclass and feats; you can add more yourself. Without proficiency the proficiency bonus is not added to attacks, a shield gives no armor class, and armor shows a note. Unproficient equipment is marked yellow, with the reason in the tooltip. Existing campaigns need the template update.
+- **Proficiency on items (game master):** In the system values you set when a character is proficient with an item, and whether modifiers only apply with or without proficiency. Weapons and armor already imported from the packages are converted.
+- **D&D Beyond import:** also takes over weapon and armor proficiencies.
 - **Sheet layout with bands (game master):** In the template builder the character sheet now consists of bands one below the other. Each band has its own columns: three equal ones, wide left and narrow right, the other way round, or one across the full width. This way all abilities fit in one row, or the saving throws take two thirds of the width. Existing sheets stay as they are.
 - **Display and size per block (game master):** Every block has the sizes S, M and L. Value lists come as a table, tiles or compact (small pills side by side), lists such as saving throws and skills as a table or compact, abilities as tiles or in one row, and hit points large or compact in one row.
 - **Spells and charges on items (game master):** In the system values of an item you set charges (e.g. 7, regaining 1d6+1 after a long rest) and which spells it grants. For each spell you choose whether it costs charges, costs nothing or uses one of the character's spell slots, at which level it is cast (or the spell's own), whether a higher level is possible for more charges, and whether DC and spell attack are fixed or come from the character.

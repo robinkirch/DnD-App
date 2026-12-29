@@ -5,9 +5,12 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.100.0 – 2026-12-29
+## 1.101.0 – 2026-12-29
 
 ### Neu
+- **Waffen- und Rüstungsübungen:** Der D&D-Bogen kennt jetzt Waffenübungen (z. B. Kriegswaffen, Langbogen) und Rüstungsübungen. Sie kommen automatisch aus Klasse, Unterklasse und Talenten, weitere trägst du selbst ein. Ohne Übung zählt der Übungsbonus beim Angriff nicht, ein Schild gibt keine Rüstungsklasse, und bei Rüstung steht ein Hinweis. Ungeübte Ausrüstung ist gelb markiert, der Grund steht im Tooltip. Für bestehende Kampagnen braucht es das Vorlagen-Update.
+- **Übung am Gegenstand (Spielleiter):** In den Systemwerten legst du fest, wann ein Charakter mit dem Gegenstand geübt ist, und ob Modifikatoren nur mit oder nur ohne Übung wirken. Schon importierte Waffen und Rüstungen aus den Paketen werden umgestellt.
+- **Import aus D&D Beyond:** übernimmt auch Waffen- und Rüstungsübungen.
 - **Bogen-Layout mit Bändern (Spielleiter):** Im Vorlagen-Builder besteht der Charakterbogen jetzt aus Bändern untereinander. Jedes Band hat eigene Spalten: drei gleich breite, breit links und schmal rechts, umgekehrt oder eine über die ganze Breite. So passen z. B. alle Attribute in eine Zeile, oder die Rettungswürfe nehmen zwei Drittel der Breite ein. Bestehende Bögen bleiben, wie sie sind.
 - **Darstellung und Größe je Block (Spielleiter):** Jeder Block hat die Größen S, M und L. Wertelisten gibt es als Tabelle, Kacheln oder kompakt (kleine Pillen nebeneinander), Listen wie Rettungswürfe und Fertigkeiten als Tabelle oder kompakt, Attribute als Kacheln oder in einer Zeile und Trefferpunkte groß oder kompakt in einer Zeile.
 - **Zauber und Ladungen an Gegenständen (Spielleiter):** In den Systemwerten eines Gegenstands legst du Ladungen fest (z. B. 7, nach einer langen Rast kommen 1W6+1 zurück) und welche Zauber er mitbringt. Je Zauber wählst du, ob er Ladungen kostet, nichts kostet oder einen Zauberplatz des Charakters braucht, auf welchem Grad er wirkt (oder wie beim Zauber selbst), ob ein höherer Grad für mehr Ladungen geht, und ob SG und Zauberangriff fest sind oder vom Charakter kommen.

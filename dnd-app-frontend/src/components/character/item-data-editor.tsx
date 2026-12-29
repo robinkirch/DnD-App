@@ -3,6 +3,7 @@
 import { ITEM_SPELL_USES, MODIFIER_OPS, turnRulesOf, type GameTemplate, type ItemAction, type ItemCharges, type ItemSpell, type ItemTemplateData, type Modifier } from '@tavern/shared';
 import { Plus, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,6 +48,7 @@ export function ItemDataEditor({ template, value, allowedSlots, spells, onChange
     const modifiers = value.modifiers ?? [];
     const actions = value.actions ?? [];
     const set = (patch: Partial<ItemTemplateData>) => onChange({ ...value, ...patch });
+    const hasProficiency = !!value.proficient?.trim();
     const setMod = (i: number, patch: Partial<Modifier>) => set({ modifiers: modifiers.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
     const turnActions = turnRulesOf(template).actions;
     const setAction = (i: number, patch: Partial<ItemAction>) => set({ actions: actions.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
@@ -89,6 +91,20 @@ export function ItemDataEditor({ template, value, allowedSlots, spells, onChange
                 </div>
             )}
 
+            <div className="grid gap-2 sm:grid-cols-2" data-testid="item-proficiency">
+                <div className="flex flex-col gap-1">
+                    <Label htmlFor={`${listId}-prof`}>{t('Proficient when (formula)')}</Label>
+                    <Input id={`${listId}-prof`} className="font-mono" placeholder={t('Empty = always proficient')} value={value.proficient ?? ''}
+                        onChange={e => set({ proficient: e.target.value })} data-testid="item-data-proficient" />
+                </div>
+                <div className="flex flex-col gap-1">
+                    <Label htmlFor={`${listId}-note`}>{t('Note without proficiency')}</Label>
+                    <Input id={`${listId}-note`} value={value.unproficientNote ?? ''} disabled={!value.proficient?.trim()}
+                        onChange={e => set({ unproficientNote: e.target.value })} data-testid="item-data-unproficient-note" />
+                </div>
+                <p className="text-xs text-muted-foreground sm:col-span-2">{t('Attacks use item.proficient (1 or 0), e.g. ueb * item.proficient + mod(str). Modifiers can apply only with or only without proficiency.')}</p>
+            </div>
+
             <div>
                 <div className="flex items-center justify-between mb-1">
                     <Label>{t('Modifiers (only while equipped)')}</Label>
@@ -97,13 +113,23 @@ export function ItemDataEditor({ template, value, allowedSlots, spells, onChange
                 <datalist id={listId}>{targets.map(target => <option key={target.key} value={target.key}>{target.label}</option>)}</datalist>
                 <div className="flex flex-col gap-2">
                     {modifiers.map((m, i) => (
-                        <div key={i} className="grid grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)_32px] gap-2 items-center">
+                        <div key={i} className={cn('grid gap-2 items-center', hasProficiency ? 'grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)_120px_32px]' : 'grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)_32px]')}>
                             <Input list={listId} placeholder={t('Target')} value={m.target} onChange={e => setMod(i, { target: e.target.value })} aria-label={t('Target')} />
                             <Select value={m.op} onValueChange={op => setMod(i, { op: op as Modifier['op'] })}>
                                 <SelectTrigger aria-label={t('Operation')}><SelectValue /></SelectTrigger>
                                 <SelectContent>{MODIFIER_OPS.map(op => <SelectItem key={op} value={op}>{t(`op_${op}` as any)}</SelectItem>)}</SelectContent>
                             </Select>
                             <ModifierValueField template={template} modifier={m} spells={spellOptions} onChange={v => setMod(i, { value: v })} />
+                            {hasProficiency && (
+                                <Select value={m.proficiency ?? 'always'} onValueChange={v => setMod(i, { proficiency: v === 'always' ? undefined : v as Modifier['proficiency'] })}>
+                                    <SelectTrigger aria-label={t('Applies')} data-testid="modifier-proficiency"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="always">{t('Always')}</SelectItem>
+                                        <SelectItem value="proficient">{t('Only proficient')}</SelectItem>
+                                        <SelectItem value="unproficient">{t('Only not proficient')}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            )}
                             <Button size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => set({ modifiers: modifiers.filter((_, j) => j !== i) })}><X className="h-4 w-4" /></Button>
                         </div>
                     ))}
@@ -280,12 +306,15 @@ export function cleanItemData(data: ItemTemplateData): ItemTemplateData {
     const charges = data.charges && data.charges.max.trim()
         ? { max: data.charges.max.trim(), recharge: (data.charges.recharge ?? []).filter(r => r.event && r.amount.trim()).map(r => ({ event: r.event, amount: r.amount.trim() })) }
         : undefined;
+    const proficient = data.proficient?.trim();
     return {
         ...(data.occupies?.length ? { occupies: data.occupies } : {}),
-        modifiers: (data.modifiers ?? []).filter(m => m.target.trim() && m.value.trim()),
+        modifiers: (data.modifiers ?? []).filter(m => m.target.trim() && m.value.trim())
+            .map(({ proficiency, ...m }) => (proficient && proficiency ? { ...m, proficiency } : m)),
         actions: (data.actions ?? []).filter(a => a.check),
         ...(data.fields ? { fields: Object.fromEntries(Object.entries(data.fields).filter(([, v]) => v !== '' && v !== null && v !== undefined)) } : {}),
         ...(charges ? { charges } : {}),
         ...(spells.length ? { spells } : {}),
+        ...(proficient ? { proficient, ...(data.unproficientNote?.trim() ? { unproficientNote: data.unproficientNote.trim() } : {}) } : {}),
     };
 }

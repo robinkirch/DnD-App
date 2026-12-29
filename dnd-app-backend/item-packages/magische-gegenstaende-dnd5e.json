@@ -2749,14 +2749,16 @@
        "en": "Attack"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 3",
+      "bonus": "ueb * item.proficient + mod(str) + 3",
       "damage": "1d6+{mod(str) + 3}",
       "damageType": "Wucht"
      }
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"streitkolben\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {
@@ -3049,7 +3051,7 @@
        "en": "One-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d6+{mod(str) + 2}",
       "damageType": "Wucht"
      },
@@ -3059,7 +3061,7 @@
        "en": "Two-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
       "damageType": "Wucht",
       "requiresFree": [
@@ -3069,7 +3071,9 @@
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"kampfstab\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {
@@ -3091,7 +3095,7 @@
        "en": "One-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 3",
+      "bonus": "ueb * item.proficient + mod(str) + 3",
       "damage": "1d6+{mod(str) + 3}",
       "damageType": "Wucht"
      },
@@ -3101,7 +3105,7 @@
        "en": "Two-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 3",
+      "bonus": "ueb * item.proficient + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
       "damageType": "Wucht",
       "requiresFree": [
@@ -3111,7 +3115,9 @@
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"kampfstab\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {
@@ -3157,7 +3163,7 @@
        "en": "One-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d6+{mod(str) + 2}",
       "damageType": "Wucht"
      },
@@ -3167,7 +3173,7 @@
        "en": "Two-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
       "damageType": "Wucht",
       "requiresFree": [
@@ -3177,7 +3183,9 @@
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"kampfstab\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {
@@ -3223,7 +3231,7 @@
        "en": "One-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d6+{mod(str) + 2}",
       "damageType": "Wucht"
      },
@@ -3233,7 +3241,7 @@
        "en": "Two-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
       "damageType": "Wucht",
       "requiresFree": [
@@ -3243,7 +3251,9 @@
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"kampfstab\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {
@@ -3265,7 +3275,7 @@
        "en": "One-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d6+{mod(str) + 2}",
       "damageType": "Wucht"
      },
@@ -3275,7 +3285,7 @@
        "en": "Two-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str) + 2",
+      "bonus": "ueb * item.proficient + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
       "damageType": "Wucht",
       "requiresFree": [
@@ -3285,7 +3295,9 @@
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"kampfstab\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {
@@ -3307,7 +3319,7 @@
        "en": "One-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str)",
+      "bonus": "ueb * item.proficient + mod(str)",
       "damage": "1d6+{mod(str)}",
       "damageType": "Wucht"
      },
@@ -3317,7 +3329,7 @@
        "en": "Two-handed"
       },
       "check": "angriff",
-      "bonus": "ueb + mod(str)",
+      "bonus": "ueb * item.proficient + mod(str)",
       "damage": "1d8+{mod(str)}",
       "damageType": "Wucht",
       "requiresFree": [
@@ -3327,7 +3339,9 @@
     ],
     "fields": {
      "eigenschaften": "Erfordert Einstimmung"
-    }
+    },
+    "proficient": "has(waffenuebung, \"einfache_waffen\") or has(waffenuebung, \"kampfstab\")",
+    "unproficientNote": "Ohne Übung kein Übungsbonus auf den Angriff."
    }
   },
   {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    ADVANCEMENT_STEP_TYPES, BLOCK_SIZES, BLOCK_TYPES, BODY_SIZES, LAYOUT_SPLITS, FEATURE_EFFECTS, ITEM_SPELL_USES, MOVEMENT_MODES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
+    ADVANCEMENT_STEP_TYPES, BLOCK_SIZES, BLOCK_TYPES, BODY_SIZES, LAYOUT_SPLITS, FEATURE_EFFECTS, ITEM_SPELL_USES, MOVEMENT_MODES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, MODIFIER_PROFICIENCY, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
 } from './types';
 
 /**
@@ -37,6 +37,7 @@ export const modifierSchema = z.object({
     op: z.enum(MODIFIER_OPS),
     value: z.string().max(500),
     when: z.enum(['equipped', 'always', 'carried']).optional(),
+    proficiency: z.enum(MODIFIER_PROFICIENCY).optional(),
 }).loose();
 
 export const listFieldSchema = z.object({
@@ -276,6 +277,8 @@ export const itemTemplateDataSchema = z.object({
         dc: z.number().int().min(0).max(100).nullish(),
         attack: z.number().int().min(-50).max(100).nullish(),
     }).loose()).max(20).optional(),
+    proficient: formula.optional(),
+    unproficientNote: z.string().max(500).optional(),
 }).loose();
 
 export const campaignTemplateSettingsSchema = z.object({
@@ -569,7 +572,7 @@ export const characterImportSchema = z.object({
 export const importNoticeSchema = z.object({ code: z.string(), params: z.record(z.string(), z.string()).default({}) });
 
 /** Bereiche des Abgleichs mit der Spielvorlage (Reihenfolge = Anzeige). */
-export const IMPORT_CHECK_KEYS = ['class', 'abilities', 'skills', 'background', 'species', 'feats', 'spells', 'languages', 'resistances'] as const;
+export const IMPORT_CHECK_KEYS = ['class', 'abilities', 'skills', 'background', 'species', 'feats', 'spells', 'languages', 'weapons', 'armor', 'resistances'] as const;
 export type ImportCheckKey = typeof IMPORT_CHECK_KEYS[number];
 
 /**
