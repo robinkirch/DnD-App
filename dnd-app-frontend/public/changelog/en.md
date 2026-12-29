@@ -5,6 +5,19 @@
   Keep the same versions as de.md.
 -->
 
+## 1.98.0 – 2026-12-29
+
+### New
+- **Type on weapons and armor:** In the equipment slot and in the list when equipping, the kind (e.g. "Martial weapons (melee)", "Heavy armor") and the properties (e.g. "Finesse, Light" or "AC 16, Strength 13, disadvantage on Stealth") appear below the name. In the slot the text is shortened; hover to see all of it.
+- **What an item changes:** Hover over an equipped item in the character sheet and every value it affects lights up, e.g. armor class, speed and Stealth for chain mail.
+
+### Improved
+- **Derivation over several steps:** Hovering over a value now also shows the values it is made of and what changes them, e.g. "Armor class = AC base 16 (chain mail sets 16) + AC bonus 0".
+- **Disadvantage visible:** If a skill rolls with disadvantage (e.g. Stealth in heavy armor), this is shown in front of the value, with the reason in the tooltip.
+
+### Fixed
+- **Versatile weapons:** The "Two-handed" attack (e.g. longsword, warhammer, quarterstaff) is only offered while the off hand is free. With a shield or a second weapon the one-handed attack remains.
+
 ## 1.97.0 – 2026-12-28
 
 ### New

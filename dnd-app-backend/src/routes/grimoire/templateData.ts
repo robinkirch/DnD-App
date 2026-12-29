@@ -27,7 +27,7 @@ async function listItemData(req: Request, res: Response) {
 async function saveItemData(req: Request, res: Response) {
     const { grimoireId, recipeId } = req.params as { grimoireId: string; recipeId: string };
     const { data } = req.body as z.output<typeof saveItemTemplateDataSchema>;
-    const { slot: _ignored, equipSlots: _output, ...values } = data as ItemTemplateData;
+    const { slot: _ignored, equipSlots: _output, categories: _names, ...values } = data as ItemTemplateData;
     assertValidItemData(values);
     const pool = await getGrimoirePoolUnchecked(grimoireId);
     const [recipe]: any = await pool.execute('SELECT id FROM Recipes WHERE id = ?', [recipeId]);

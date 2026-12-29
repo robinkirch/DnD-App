@@ -300,6 +300,11 @@ export interface ItemAction {
     damageType?: string;
     /** Was sie im Zug kostet (`combat.actions[].key`); ohne Angabe die erste Aktion der Vorlage. */
     turn?: string;
+    /**
+     * Plätze, die dafür frei sein müssen (z. B. vielseitige Waffe zweihändig → `nebenhand`). Belegt ein anderes
+     * ausgerüstetes Item einen davon, entfällt der Angriff. Plätze, die die Vorlage nicht kennt, gelten als frei.
+     */
+    requiresFree?: string[];
 }
 
 /**
@@ -313,6 +318,8 @@ export interface ItemTemplateData {
     occupies?: string[];
     /** Nur in Antworten: Plätze, auf die das Item in dieser Kampagne darf. */
     equipSlots?: string[];
+    /** Nur in Antworten: Namen der Grimoire-Kategorien des Items (Anzeige des Typs, z. B. „Leichte Rüstungen“). */
+    categories?: string[];
     modifiers?: Modifier[];
     actions?: ItemAction[];
     fields?: Record<string, unknown>;

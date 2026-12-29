@@ -793,6 +793,7 @@
     "Fits: {{slots}} (from the item category)": "Fits: {{slots}} (from the item category)",
     "Not equippable: no slot accepts its categories.": "Not equippable: no slot accepts its categories.",
     "Also occupies while equipped": "Also occupies while equipped",
+    "Only with free slot": "Only with free slot",
     "Which categories or items may be equipped on each slot. Without your own selection the default of the game template applies.": "Which categories or items may be equipped on each slot. Without your own selection the default of the game template applies.",
     "Template default": "Template default",
     "Own selection": "Own selection",

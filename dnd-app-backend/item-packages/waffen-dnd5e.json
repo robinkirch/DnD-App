@@ -320,7 +320,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -390,7 +393,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -557,7 +563,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -793,7 +802,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -1021,7 +1033,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -1061,7 +1076,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -1101,7 +1119,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -1585,7 +1606,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -1657,7 +1681,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -1829,7 +1856,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -2072,7 +2102,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -2307,7 +2340,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -2348,7 +2384,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -2389,7 +2428,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -2880,7 +2922,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -2952,7 +2997,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3124,7 +3172,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3367,7 +3418,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3602,7 +3656,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3643,7 +3700,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3684,7 +3744,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4175,7 +4238,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4247,7 +4313,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4419,7 +4488,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4662,7 +4734,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4897,7 +4972,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4938,7 +5016,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -4979,7 +5060,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -5256,7 +5340,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -5416,7 +5503,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -5771,7 +5861,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -5843,7 +5936,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -5884,7 +5980,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -6127,7 +6226,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -6362,7 +6464,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -6403,7 +6508,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -6444,7 +6552,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -6807,7 +6918,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -6827,7 +6941,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}+3d6",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -6909,7 +7026,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -6929,7 +7049,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}+3d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -7141,7 +7264,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -7161,7 +7287,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+3d6",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -7464,7 +7593,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -7484,7 +7616,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+3d6",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -7779,7 +7914,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -7799,7 +7937,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+3d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -7840,7 +7981,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -7860,7 +8004,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+3d6",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -7901,7 +8048,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -7921,7 +8071,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+3d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -8622,7 +8775,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -8642,7 +8798,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}+2d6",
-      "damageType": "Wucht + Feuer"
+      "damageType": "Wucht + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -8724,7 +8883,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -8744,7 +8906,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}+2d6",
-      "damageType": "Stich + Feuer"
+      "damageType": "Stich + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -8785,7 +8950,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -8805,7 +8973,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Hieb + Feuer"
+      "damageType": "Hieb + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -9108,7 +9279,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -9128,7 +9302,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Hieb + Feuer"
+      "damageType": "Hieb + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -9423,7 +9600,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -9443,7 +9623,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Stich + Feuer"
+      "damageType": "Stich + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -9484,7 +9667,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -9504,7 +9690,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Wucht + Feuer"
+      "damageType": "Wucht + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -9545,7 +9734,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -9565,7 +9757,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Stich + Feuer"
+      "damageType": "Stich + Feuer",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -9738,7 +9933,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+1d6",
-      "damageType": "Hieb + Kälte"
+      "damageType": "Hieb + Kälte",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -10184,7 +10382,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -10204,7 +10405,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}+2d6",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -10286,7 +10490,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -10306,7 +10513,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d8+{mod(str) + 1}+2d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -10518,7 +10728,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -10538,7 +10751,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+2d6",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -10841,7 +11057,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -10861,7 +11080,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+2d6",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -11156,7 +11378,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -11176,7 +11401,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+2d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -11217,7 +11445,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -11237,7 +11468,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+2d6",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -11278,7 +11512,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -11298,7 +11535,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}+2d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -11673,7 +11913,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -12005,7 +12248,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -12025,7 +12271,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}+2d10",
-      "damageType": "Wucht + Gleißend"
+      "damageType": "Wucht + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -12107,7 +12356,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -12127,7 +12379,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}+2d10",
-      "damageType": "Stich + Gleißend"
+      "damageType": "Stich + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -12339,7 +12594,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -12359,7 +12617,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}+2d10",
-      "damageType": "Hieb + Gleißend"
+      "damageType": "Hieb + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -12662,7 +12923,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -12682,7 +12946,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}+2d10",
-      "damageType": "Hieb + Gleißend"
+      "damageType": "Hieb + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -12977,7 +13244,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -12997,7 +13267,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}+2d10",
-      "damageType": "Stich + Gleißend"
+      "damageType": "Stich + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -13038,7 +13311,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -13058,7 +13334,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}+2d10",
-      "damageType": "Wucht + Gleißend"
+      "damageType": "Wucht + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -13099,7 +13378,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -13119,7 +13401,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}+2d10",
-      "damageType": "Stich + Gleißend"
+      "damageType": "Stich + Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -13625,7 +13910,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 1",
       "damage": "1d10+{mod(str) + 1}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14139,7 +14427,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14211,7 +14502,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14383,7 +14677,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14626,7 +14923,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14861,7 +15161,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14902,7 +15205,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -14943,7 +15249,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d10+{mod(str) + 2}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -15393,7 +15702,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -15657,7 +15969,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -15819,7 +16134,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Hieb + Nekrotisch"
+      "damageType": "Hieb + Nekrotisch",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16174,7 +16492,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}+2d6",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16246,7 +16567,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}+2d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16418,7 +16742,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16661,7 +16988,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16896,7 +17226,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16937,7 +17270,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -16978,7 +17314,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}+2d6",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -17338,7 +17677,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -17651,7 +17993,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -17723,7 +18068,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -17895,7 +18243,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -18138,7 +18489,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Hieb"
+      "damageType": "Hieb",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -18373,7 +18727,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -18414,7 +18771,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -18455,7 +18815,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -18756,7 +19119,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d10+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -18971,7 +19337,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -19043,7 +19412,10 @@
       "check": "angriff",
       "bonus": "ueb + max(mod(str), mod(ges)) + 2",
       "damage": "1d10+{max(mod(str), mod(ges)) + 2}",
-      "damageType": "Gleißend"
+      "damageType": "Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      },
      {
       "label": {
@@ -19063,7 +19435,10 @@
       "check": "angriff",
       "bonus": "ueb + max(mod(str), mod(ges)) + 2",
       "damage": "1d10+{max(mod(str), mod(ges)) + 2}+1d8",
-      "damageType": "Gleißend"
+      "damageType": "Gleißend",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -19146,7 +19521,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d10+{mod(str)}",
-      "damageType": "Stich"
+      "damageType": "Stich",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {

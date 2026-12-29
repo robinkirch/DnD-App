@@ -4,7 +4,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
     BODY_SIZE_LABELS, campaignDesign, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, turnGroups, valueOptions,
     type BodySize, type CampaignDesign, type CharacterData, type ComputedChip, type ComputedSheet, type EquippedItem, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
-    type TemplateValue, type TrackStatus,
+    type DerivationPart, type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
 import { Check, ChevronsDownUp, ChevronsUpDown, Feather, List, Minus, Plus, Sparkles, Undo2, Waves, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
@@ -18,7 +18,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import type { SpellRecord } from '@/lib/data-service';
 import { designImage } from '@/components/campaign-room/campaign-room';
 import { blockIcon, D20, LevelShield, Portrait, softHyphens, valueIcon, type PortraitProps } from './sheet-art';
-import { bonusOf, canEditValue, choiceIcon, derivationLines, display, edit, L, newEntryKey, sheetEmblem, signed, valueText, type Lang } from './sheet-utils';
+import { bonusOf, canEditValue, choiceIcon, derivationLines, derivationTree, display, edit, hasDerivation, L, newEntryKey, sheetEmblem, signed, valueText, type Lang } from './sheet-utils';
+import { SheetHighlightProvider, useAffected, useSheetContext } from './sheet-highlight';
 import { TemplateIconView } from '@/components/templates/template-icon';
 import { CatalogDetailDialog } from './catalog-detail';
 import type { TurnControl } from '@/components/combat/use-turn-control';
@@ -82,6 +83,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
     const portrait = props.portrait ? { ...props.portrait, emblem } : undefined;
     return (
         <TooltipProvider delayDuration={150}>
+            <SheetHighlightProvider template={template} sheet={props.sheet}>
             <div data-tour="character-sheet" className="cr-sheet" data-testid="character-sheet">
                 <div className="cr-cols" data-cols={props.singleColumn ? 1 : Math.min(3, columns.length)}>
                     {columns.map((column, c) => (
@@ -96,6 +98,7 @@ export function CharacterSheet(props: CharacterSheetProps) {
                     ))}
                 </div>
             </div>
+            </SheetHighlightProvider>
         </TooltipProvider>
     );
 }
@@ -133,9 +136,11 @@ export function SheetSectionView(props: CharacterSheetProps & { block: LayoutBlo
     const withPortrait = props.portrait && props.block.block === 'valueList' && props.block.style !== 'tiles';
     return (
         <TooltipProvider delayDuration={150}>
-            <div className="cr-sheet" data-testid="sheet-section" data-block={props.block.block}>
-                <Block {...props} design={design} portrait={withPortrait ? { ...props.portrait!, emblem } : undefined} />
-            </div>
+            <SheetHighlightProvider template={props.template} sheet={props.sheet}>
+                <div className="cr-sheet" data-testid="sheet-section" data-block={props.block.block}>
+                    <Block {...props} design={design} portrait={withPortrait ? { ...props.portrait!, emblem } : undefined} />
+                </div>
+            </SheetHighlightProvider>
         </TooltipProvider>
     );
 }
@@ -154,23 +159,47 @@ function Card({ title, block, children, testId, tour }: { title?: string; block?
     );
 }
 
-/** Wert mit Herleitung im Tooltip (nur wenn Modifikatoren wirken). */
-function Derived({ parts, children }: { parts?: { op: string }[]; children: ReactNode }) {
-    const { t } = useI18n();
-    if (!parts || parts.length <= 1) return <>{children}</>;
-    const lines = derivationLines(parts as any, t);
+/**
+ * Wert mit Herleitung im Tooltip (sobald etwas darauf wirkt, auch über gelesene Werte: RK ← RK-Basis ← Kettenhemd).
+ * `target` = Wert `<key>` oder Eintrag `<liste>.<eintrag>`; leuchtet, wenn das gerade überfahrene Item darauf wirkt.
+ */
+function Derived({ target, parts, children }: { target?: string; parts?: DerivationPart[]; children: ReactNode }) {
+    const { t, language } = useI18n();
+    const ctx = useSheetContext();
+    const affected = useAffected(target);
+    const show = ctx ? hasDerivation(ctx.sheet, target, parts) : (parts?.length ?? 0) > 1;
+    if (!show) return <span className={cn(affected && 'cr-affected')} data-affected={affected || undefined}>{children}</span>;
+    const lines = ctx && target
+        ? derivationTree(ctx.template, ctx.sheet, target, parts ?? [], language as Lang, t)
+        : derivationLines(parts ?? [], t).map(line => ({ ...line, depth: 0 }));
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <span className="cr-derived">{children}</span>
+                <span className={cn('cr-derived', affected && 'cr-affected')} data-affected={affected || undefined}>{children}</span>
             </TooltipTrigger>
-            <TooltipContent className="max-w-xs">
+            <TooltipContent className="max-w-sm" data-testid="derivation">
                 <p className="font-semibold mb-1">{t('How this value is made up')}</p>
                 {lines.map((line, i) => (
-                    <div key={i} className="flex justify-between gap-4 text-xs"><span>{line.label}</span><span className="font-mono">{line.value}</span></div>
+                    <div key={i} className={cn('flex justify-between gap-4 text-xs', line.depth > 0 && 'text-muted-foreground')} style={{ paddingLeft: `${line.depth * 0.6}rem` }}
+                        data-testid="derivation-line" data-depth={line.depth}>
+                        <span>{line.label}</span><span className="font-mono">{line.value}</span>
+                    </div>
                 ))}
             </TooltipContent>
         </Tooltip>
+    );
+}
+
+/** Kurzes Zeichen vor dem Wert, wenn eine Probe abgewandelt würfelt (z. B. „Nachteil“ auf Heimlichkeit durch eine Rüstung). */
+function VariantTag({ template, sheet, target, lang }: { template: GameTemplate; sheet: ComputedSheet; target: string; lang: Lang }) {
+    const list = sheet.variantSources?.[target] ?? [];
+    if (!list.length) return null;
+    const value = list[list.length - 1].value;
+    const variant = (template.checks ?? []).flatMap(c => c.variants ?? []).find(v => v.key === value);
+    const label = L(variant?.label, lang) || value;
+    return (
+        <span className="cr-variant mr-1.5 align-middle text-[0.65rem] font-semibold uppercase" title={list.map(v => `${v.source}: ${L((template.checks ?? []).flatMap(c => c.variants ?? []).find(x => x.key === v.value)?.label, lang) || v.value}`).join('\n')}
+            data-testid="sheet-variant" data-variant={value}>{label}</span>
     );
 }
 
@@ -308,7 +337,7 @@ function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onCh
                     const content = (
                         <>
                             <BoxCaption def={def} lang={lang} />
-                            <b><Derived parts={computed?.parts}>{big}</Derived></b>
+                            <b><Derived target={def.key} parts={computed?.parts}>{big}</Derived></b>
                             {block.show === 'mod' && <span className="block text-sm leading-tight">({display(computed?.value)})</span>}
                         </>
                     );
@@ -344,7 +373,7 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                         const inner = (
                             <>
                                 <BoxCaption def={def} lang={lang} />
-                                <b className={cn(String(value).length > 5 && 'cr-word')}><Derived parts={computed?.parts}>{value}</Derived></b>
+                                <b className={cn(String(value).length > 5 && 'cr-word')}><Derived target={def.key} parts={computed?.parts}>{value}</Derived></b>
                             </>
                         );
                         return (
@@ -375,7 +404,7 @@ function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly,
                                     : sheet.catalogs?.[def.key]
                                         ? <CatalogValue template={template} def={def} sheet={sheet} data={data} lang={lang} onTakeStartItems={readOnly ? undefined : onTakeStartItems}
                                             isDm={isDm} onPick={readOnly ? undefined : (id, keys, removed) => onChange(edit.choice(id, keys, removed))} />
-                                        : <Derived parts={computed?.parts}><ChoiceEmblem template={template} def={def} value={computed?.value} />{valueText(def, computed?.value, lang, template)}</Derived>}
+                                        : <Derived target={def.key} parts={computed?.parts}><ChoiceEmblem template={template} def={def} value={computed?.value} />{valueText(def, computed?.value, lang, template)}</Derived>}
                             </dd>
                         </div>
                     );
@@ -602,7 +631,8 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
                                     min={f.min} max={f.max} onChange={e => onChange(edit.entryField(list.key, entry.key, f.key, e.target.value === '' ? null : Number(e.target.value)))} />
                             )) : entry.value !== null && !spellField && (
                                 <span className="font-bold tabular-nums">
-                                    <Derived parts={entry.parts}>{showSigned ? signed(entry.value) : display(entry.value)}</Derived>
+                                    <VariantTag template={template} sheet={sheet} target={`${list.key}.${entry.key}`} lang={lang} />
+                                    <Derived target={`${list.key}.${entry.key}`} parts={entry.parts}>{showSigned ? signed(entry.value) : display(entry.value)}</Derived>
                                 </span>
                             )}
                             {rollable && (
@@ -653,7 +683,7 @@ function PairsBlock({ block, list, sheet, editing, isDm, readOnly, onChange, onR
                             {editing && !locked
                                 ? <Input type="number" className="h-7 px-1 text-right" min={0} max={sum} value={pair.left} aria-label={pair.leftLabel}
                                     onChange={e => onChange(edit.pair(list.key, pair.key, { left: Math.max(0, Math.min(sum, Number(e.target.value) || 0)) }))} />
-                                : <span className="text-right font-semibold tabular-nums"><Derived parts={pair.parts}>{pair.left}</Derived></span>}
+                                : <span className="text-right font-semibold tabular-nums"><Derived target={`${list.key}.${pair.key}`} parts={pair.parts}>{pair.left}</Derived></span>}
                             <div className="cr-meter"><i style={{ width: `${(pair.left / sum) * 100}%` }} /></div>
                             <span className="font-semibold tabular-nums">{pair.right}</span>
                             <button type="button" className={cn('text-right', hl(pair.right) && 'cr-hot font-bold')} onClick={() => roll('right')}>{pair.rightLabel}</button>

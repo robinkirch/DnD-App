@@ -5,6 +5,19 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.98.0 – 2026-12-29
+
+### Neu
+- **Typ an Waffen und Rüstungen:** Im Ausrüstungsplatz und in der Auswahl beim Ausrüsten steht unter dem Namen die Art (z. B. „Kriegswaffen (Nahkampf)“, „Schwere Rüstungen“) und die Eigenschaften (z. B. „Finesse, Leicht“ oder „RK 16, Stärke 13, Nachteil auf Heimlichkeit“). Im Platz ist der Text gekürzt, mit der Maus darüber siehst du ihn ganz.
+- **Was ein Gegenstand verändert:** Fährst du im Charakterbogen über einen ausgerüsteten Gegenstand, leuchten alle Werte auf, die er beeinflusst, z. B. beim Kettenpanzer Rüstungsklasse, Bewegung und Heimlichkeit.
+
+### Verbessert
+- **Herleitung über mehrere Stufen:** Fährst du über einen Wert, zeigt der Tooltip auch die Werte, aus denen er sich zusammensetzt, und was diese verändert, z. B. „Rüstungsklasse = RK-Basis 16 (Kettenpanzer setzt 16) + RK-Bonus 0“.
+- **Nachteil sichtbar:** Würfelt eine Fertigkeit mit Nachteil (z. B. Heimlichkeit in schwerer Rüstung), steht das vor dem Wert, mit dem Grund im Tooltip.
+
+### Behoben
+- **Vielseitige Waffen:** Den Angriff „Zweihändig“ (z. B. Langschwert, Kriegshammer, Kampfstab) gibt es nur noch, solange die Nebenhand frei ist. Mit Schild oder zweiter Waffe bleibt der einhändige Angriff.
+
 ## 1.97.0 – 2026-12-28
 
 ### Neu

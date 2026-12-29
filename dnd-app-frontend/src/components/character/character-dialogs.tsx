@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-    ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
+    actionAvailable, ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
     scopeFromSheet,
     type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
     type InventoryItem, type ItemTemplateData, type RollSource, type SpellAccess, type TemplateDiff, type TrackStatus, spellAllowed,
@@ -28,6 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cleanItemData, ItemDataEditor, modifierTargets } from './item-data-editor';
 import { edit, L, signed, type Lang } from './sheet-utils';
 import { ChoicePicker, OptionText, useReason } from './choice-picker';
+import { useHighlightSource } from './sheet-highlight';
 
 // ============================================================================= Aufstieg
 
@@ -612,10 +613,8 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                         <div key={`${slot.key}-${n}`} className="cr-slot" data-filled={!!item} data-testid={`equip-slot-${slot.key}`}>
                             <p>{L(slot.label, lang)}</p>
                             {item ? (
-                                <div className="flex items-center justify-between gap-1">
-                                    <span className={cn('min-w-0', blocked && 'font-normal italic')}>{item.name}</span>
-                                    {!readOnly && !blocked && <button type="button" aria-label={t('Unequip')} onClick={() => onEquip(item.id, null)} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>}
-                                </div>
+                                <EquippedName item={item} blocked={!!blocked} type={blocked ? '' : itemTypeText(template, itemData[item.recipeId ?? ''] ?? item.data)}
+                                    onUnequip={!readOnly && !blocked ? () => onEquip(item.id, null) : undefined} />
                             ) : !readOnly ? (
                                 <button type="button" className="hover:underline" onClick={() => setPicking(slot.key)}>{t('Equip…')}</button>
                             ) : <span className="text-muted-foreground">–</span>}
@@ -625,8 +624,8 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
             </div>
             {equipped.some(e => (e.data.actions ?? []).length) && (
                 <div className="flex flex-col gap-1">
-                    {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => (
-                        <div key={`${e.id}-${index}`} className="flex items-center gap-2 text-sm">
+                    {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => !actionAvailable(template, e, a, equipped) ? null : (
+                        <div key={`${e.id}-${index}`} className="flex items-center gap-2 text-sm" data-testid="equip-action">
                             <Swords className="h-4 w-4 text-muted-foreground" />
                             <span className="min-w-0 flex-1">{e.name}: {L(a.label, lang)}</span>
                             {!readOnly && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
@@ -642,16 +641,52 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                         <DialogDescription>{t('Items from your main inventory that fit this slot.')}</DialogDescription>
                     </DialogHeader>
                     <div className="flex flex-col gap-1">
-                        {picking && candidates(picking).map(item => (
-                            <button key={item.id} type="button" className="flex items-center gap-2 rounded border p-2 text-left hover:bg-muted text-sm"
-                                onClick={() => { onEquip(item.id, picking); setPicking(null); }}>
-                                <Shield className="h-4 w-4 text-muted-foreground" />{item.name}
-                            </button>
-                        ))}
+                        {picking && candidates(picking).map(item => {
+                            const type = itemTypeText(template, itemData[item.recipeId ?? '']);
+                            return (
+                                <button key={item.id} type="button" className="flex items-center gap-2 rounded border p-2 text-left hover:bg-muted text-sm" data-testid="equip-candidate"
+                                    onClick={() => { onEquip(item.id, picking); setPicking(null); }}>
+                                    <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                    <span className="min-w-0">
+                                        <span className="block">{item.name}</span>
+                                        {type && <span className="block text-xs text-muted-foreground" data-testid="equip-type">{type}</span>}
+                                    </span>
+                                </button>
+                            );
+                        })}
                         {picking && candidates(picking).length === 0 && <p className="text-sm text-muted-foreground">{t('No matching item in the main inventory.')}</p>}
                     </div>
                 </DialogContent>
             </Dialog>
+        </div>
+    );
+}
+
+/**
+ * Typ eines Items für die Anzeige: Kategorien (ohne die allgemeine Oberkategorie, wenn es eine genauere gibt) und das
+ * erste Textfeld der Vorlage für Items (D&D: „Eigenschaften“, z. B. „Finesse, Leicht“ oder „RK 16, Stärke 13 …“).
+ */
+export function itemTypeText(template: GameTemplate, data: ItemTemplateData | undefined): string {
+    if (!data) return '';
+    const categories = data.categories ?? [];
+    // „Waffen“ neben „Kriegswaffen (Nahkampf)“ sagt nichts Neues
+    const specific = categories.filter(c => !categories.some(o => o !== c && o.toLowerCase().includes(c.toLowerCase().replace(/en$|e$/, ''))));
+    const textField = (template.itemFields ?? []).find(f => f.type === 'text' && typeof data.fields?.[f.key] === 'string' && String(data.fields[f.key]).trim());
+    const props = textField ? String(data.fields![textField.key]).trim() : '';
+    return [ (specific.length ? specific : categories).join(', '), props ].filter(Boolean).join(' · ');
+}
+
+/** Name im Ausrüstungsplatz mit Typ darunter; Hovern hebt im Bogen alles hervor, worauf das Item wirkt. */
+function EquippedName({ item, blocked, type, onUnequip }: { item: EquippedItem; blocked: boolean; type: string; onUnequip?: () => void }) {
+    const { t } = useI18n();
+    const hover = useHighlightSource(blocked ? null : item.name);
+    return (
+        <div className="flex items-start justify-between gap-1" {...hover} tabIndex={blocked ? undefined : 0} data-testid="equip-item">
+            <span className="min-w-0">
+                <span className={cn('block', blocked && 'font-normal italic')}>{item.name}</span>
+                {type && <span className="line-clamp-2 text-xs font-normal leading-tight text-muted-foreground" title={type} data-testid="equip-type">{type}</span>}
+            </span>
+            {onUnequip && <button type="button" aria-label={t('Unequip')} onClick={onUnequip} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>}
         </div>
     );
 }

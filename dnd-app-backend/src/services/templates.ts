@@ -312,8 +312,11 @@ export async function campaignEquipSlots(db: Queryable, campaignId: string): Pro
 }
 
 /** Plätze, auf die jedes Rezept in dieser Kampagne darf (Vorlage + Abweichungen der Kampagne). */
-export async function equipSlotsByRecipe(db: Queryable, campaignId: string, template: GameTemplate, recipeIds?: string[]): Promise<Map<string, string[]>> {
-    const [categories, settings] = await Promise.all([recipeCategoriesOf(db, recipeIds), campaignEquipSlots(db, campaignId)]);
+export async function equipSlotsByRecipe(
+    db: Queryable, campaignId: string, template: GameTemplate, recipeIds?: string[],
+    knownCategories?: Map<string, { id: string; name: string }[]>,
+): Promise<Map<string, string[]>> {
+    const [categories, settings] = await Promise.all([knownCategories ?? recipeCategoriesOf(db, recipeIds), campaignEquipSlots(db, campaignId)]);
     const result = new Map<string, string[]>();
     const ids = recipeIds ?? [...categories.keys()];
     for (const recipeId of ids) result.set(recipeId, equipSlotsFor(template, settings, { recipeId, categories: categories.get(recipeId) ?? [] }));

@@ -3499,6 +3499,14 @@
                       },
                       "maxItems": 50
                     },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "maxItems": 50
+                    },
                     "modifiers": {
                       "type": "array",
                       "items": {
@@ -3581,6 +3589,14 @@
                           "turn": {
                             "type": "string",
                             "maxLength": 64
+                          },
+                          "requiresFree": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "maxItems": 10
                           }
                         },
                         "required": [
@@ -4019,6 +4035,14 @@
                           },
                           "maxItems": 50
                         },
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "maxItems": 50
+                        },
                         "modifiers": {
                           "type": "array",
                           "items": {
@@ -4101,6 +4125,14 @@
                               "turn": {
                                 "type": "string",
                                 "maxLength": 64
+                              },
+                              "requiresFree": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "maxItems": 10
                               }
                             },
                             "required": [
@@ -4240,6 +4272,14 @@
                 },
                 "maxItems": 50
               },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "maxItems": 50
+              },
               "modifiers": {
                 "type": "array",
                 "items": {
@@ -4322,6 +4362,14 @@
                     "turn": {
                       "type": "string",
                       "maxLength": 64
+                    },
+                    "requiresFree": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -4770,6 +4818,14 @@
             },
             "maxItems": 50
           },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "maxItems": 50
+          },
           "modifiers": {
             "type": "array",
             "items": {
@@ -4852,6 +4908,14 @@
                 "turn": {
                   "type": "string",
                   "maxLength": 64
+                },
+                "requiresFree": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "maxItems": 10
                 }
               },
               "required": [
@@ -4894,6 +4958,14 @@
               "items": {
                 "type": "string",
                 "maxLength": 64
+              },
+              "maxItems": 50
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
               },
               "maxItems": 50
             },
@@ -4979,6 +5051,14 @@
                   "turn": {
                     "type": "string",
                     "maxLength": 64
+                  },
+                  "requiresFree": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "maxItems": 10
                   }
                 },
                 "required": [
@@ -5290,6 +5370,14 @@
                       },
                       "maxItems": 50
                     },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "maxItems": 50
+                    },
                     "modifiers": {
                       "type": "array",
                       "items": {
@@ -5372,6 +5460,14 @@
                           "turn": {
                             "type": "string",
                             "maxLength": 64
+                          },
+                          "requiresFree": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "maxItems": 10
                           }
                         },
                         "required": [
@@ -14145,7 +14241,7 @@
           "Characters"
         ],
         "summary": "Systemwerte aller Items in dieser Kampagne",
-        "description": "Werte am Item (gleich für jede Vorlage), feldweise überschrieben durch Ausnahmen der Kampagne. `equipSlots` = Plätze, auf die das Item darf (Zuordnung Kategorie → Platz aus Vorlage und Kampagne); Items ohne Werte erscheinen nur, wenn sie einen Platz haben.",
+        "description": "Werte am Item (gleich für jede Vorlage), feldweise überschrieben durch Ausnahmen der Kampagne. `equipSlots` = Plätze, auf die das Item darf (Zuordnung Kategorie → Platz aus Vorlage und Kampagne), `categories` = Namen seiner Grimoire-Kategorien; Items ohne Werte erscheinen nur, wenn sie einen Platz haben.",
         "security": [
           {
             "bearerAuth": []
@@ -14321,6 +14417,14 @@
                         },
                         "maxItems": 50
                       },
+                      "categories": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "maxItems": 50
+                      },
                       "modifiers": {
                         "type": "array",
                         "items": {
@@ -14403,6 +14507,14 @@
                             "turn": {
                               "type": "string",
                               "maxLength": 64
+                            },
+                            "requiresFree": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "maxItems": 10
                             }
                           },
                           "required": [
@@ -26202,6 +26314,14 @@
                         },
                         "maxItems": 50
                       },
+                      "categories": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "maxItems": 50
+                      },
                       "modifiers": {
                         "type": "array",
                         "items": {
@@ -26284,6 +26404,14 @@
                             "turn": {
                               "type": "string",
                               "maxLength": 64
+                            },
+                            "requiresFree": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "maxItems": 10
                             }
                           },
                           "required": [
@@ -26544,6 +26672,14 @@
                         },
                         "maxItems": 50
                       },
+                      "categories": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "maxItems": 50
+                      },
                       "modifiers": {
                         "type": "array",
                         "items": {
@@ -26626,6 +26762,14 @@
                             "turn": {
                               "type": "string",
                               "maxLength": 64
+                            },
+                            "requiresFree": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "maxItems": 10
                             }
                           },
                           "required": [

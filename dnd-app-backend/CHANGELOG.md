@@ -9,6 +9,12 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.65.0 – 2026-12-29 (Frontend 1.98.0, Shared 0.85.0)
+
+🟡 **Vielseitige Waffen zweihändig nur mit freier Nebenhand:** Neues Feld an Item-Aktionen `requiresFree: string[]` (Plätze, die von **anderen** ausgerüsteten Items frei sein müssen; Plätze, die die Vorlage nicht kennt, gelten als frei). Regel `actionAvailable` in Shared; `turnGroups` lässt solche Angriffe weg, Würfe darauf (`POST /rolls` mit `source.type = action`) antworten 400. Pakete `waffen-dnd5e` und `magische-gegenstaende-dnd5e`: jeder Angriff „Zweihändig …“ einer vielseitigen Waffe trägt `requiresFree: ["nebenhand"]`. **Grimoire-Migration 044** ergänzt das an schon importierten Items (Items mit „Einhändig …“ und „Zweihändig …“) → vorher Grimoire-DB sichern.
+- 🟢 `GET /campaigns/:id/item-data` liefert je Rezept zusätzlich `categories` (Namen der Grimoire-Kategorien, für die Anzeige des Typs). Wie `equipSlots` nur Ausgabe, beim Speichern verworfen.
+- 🟢 Shared: `computeSheet` liefert `deps` (was jeder Wert beim Rechnen gelesen hat) und `variantSources` (Varianten wie Nachteil mit Quelle); dazu `affectedTargets(sheet, quelle)`, `isModified(sheet, ziel)`, `itemOccupiedSlots`.
+
 ## 3.64.0 – 2026-12-28 (Frontend 1.97.0, Shared 0.84.0)
 
 🟡 **Systemwerte am Item, Ausrüstungsplatz aus der Kategorie:** Systemwerte (Modifikatoren, Aktionen, Felder, `occupies`) liegen jetzt **einmal je Item** und gelten für jede Spielvorlage (Grimoire-Tabelle `RecipeItemData`, **Grimoire-Migrationen 042–043** → vorher Grimoire-DB sichern). Die Migration übernimmt die Fassung für `builtin-dnd5e`, sonst die zuletzt geänderte; `RecipeTemplateData` bleibt als Sicherung liegen und wird nicht mehr gelesen. Damit funktionieren Items auch in kopierten oder eigenen Vorlagen (vorher waren die Werte dort leer, Waffen ließen sich nicht ausrüsten).

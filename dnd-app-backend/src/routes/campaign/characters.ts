@@ -28,7 +28,7 @@ import { withTransaction } from '../../db';
 import {
     assertCanUseTemplate, assertEquipPossible, characterDataOf, effectiveItemData, ensureSpellsImported, getCampaignTemplateInfo,
     latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadSpell, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
-    serverRng, slotsOccupiedBy, equipSlotsByRecipe,
+    serverRng, slotsOccupiedBy, equipSlotsByRecipe, recipeCategoriesOf,
 } from '../../services/templates';
 
 /**
@@ -225,15 +225,17 @@ r.delete('/spells/:key', {
 
 r.get('/item-data', {
     summary: 'Systemwerte aller Items in dieser Kampagne',
-    description: 'Werte am Item (gleich für jede Vorlage), feldweise überschrieben durch Ausnahmen der Kampagne. `equipSlots` = Plätze, auf die das Item darf (Zuordnung Kategorie → Platz aus Vorlage und Kampagne); Items ohne Werte erscheinen nur, wenn sie einen Platz haben.',
+    description: 'Werte am Item (gleich für jede Vorlage), feldweise überschrieben durch Ausnahmen der Kampagne. `equipSlots` = Plätze, auf die das Item darf (Zuordnung Kategorie → Platz aus Vorlage und Kampagne), `categories` = Namen seiner Grimoire-Kategorien; Items ohne Werte erscheinen nur, wenn sie einen Platz haben.',
     response: { schema: schemas.ItemTemplateDataMap },
 }, async (req, res) => {
     const ctx = ctxOf(req);
     const t = await loadCampaignTemplate(ctx);
-    const [data, slots] = await Promise.all([effectiveItemData(ctx.pool, ctx.campaignId), equipSlotsByRecipe(ctx.pool, ctx.campaignId, t.template)]);
+    const categories = await recipeCategoriesOf(ctx.pool);
+    const [data, slots] = await Promise.all([effectiveItemData(ctx.pool, ctx.campaignId), equipSlotsByRecipe(ctx.pool, ctx.campaignId, t.template, undefined, categories)]);
     const result: Record<string, ItemTemplateData> = {};
-    for (const [recipeId, values] of data) result[recipeId] = { ...values, equipSlots: slots.get(recipeId) ?? [] };
-    for (const [recipeId, equipSlots] of slots) if (!result[recipeId] && equipSlots.length) result[recipeId] = { equipSlots };
+    const names = (recipeId: string) => (categories.get(recipeId) ?? []).map(c => c.name).sort((x, y) => x.localeCompare(y, 'de'));
+    for (const [recipeId, values] of data) result[recipeId] = { ...values, equipSlots: slots.get(recipeId) ?? [], categories: names(recipeId) };
+    for (const [recipeId, equipSlots] of slots) if (!result[recipeId] && equipSlots.length) result[recipeId] = { equipSlots, categories: names(recipeId) };
     res.json(result);
 });
 

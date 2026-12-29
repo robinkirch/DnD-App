@@ -11,7 +11,7 @@ import {
 import {
     BLOCK_TYPES, BODY_SIZES, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, optionLabel, parseIcon, TEMPLATE_ICON_MAX,
     type AdvancementStep, type BodySize, type MovementMode, type CatalogChoice, type CatalogEntry, type FeatureEffect, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
-    type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
+    type ItemAction, type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateTurnAction, type TemplateValue,
 } from './types';
 
@@ -544,6 +544,13 @@ export interface ComputedSheet {
     resources: Record<string, { current: number; max: number; temp: number; error?: string }>;
     /** Ziel (Wert/Eintrag) → Variante der Probe aus Modifikatoren (z. B. Nachteil). */
     variants: Record<string, string>;
+    /** Ziel → alle wirkenden Varianten mit Quelle (z. B. Nachteil durch „Kettenhemd“); `variants` nimmt davon die letzte. */
+    variantSources: Record<string, { value: string; source: string }[]>;
+    /**
+     * Was jeder berechnete Wert beim Rechnen gelesen hat: Ziel (`<wert>`, `<liste>.<eintrag>`, Ressource) → direkt
+     * gelesene Ziele. Grundlage für Herleitung über mehrere Stufen und das Hervorheben betroffener Werte.
+     */
+    deps: Record<string, string[]>;
     /** Eingeschaltete Kataloge: gewählter Eintrag mit Beschreibung und Merkmalen (Schlüssel = Wert). */
     catalogs: Record<string, ComputedCatalog>;
     /** Körpergröße (siehe `characterSize`). */
@@ -725,16 +732,26 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
         return { value, parts };
     };
 
+    // Abhängigkeiten: jeder Aufruf merkt sich beim gerade rechnenden Wert, dass er gelesen wurde
+    const deps = new Map<string, Set<string>>();
+    const readStack: Set<string>[] = [];
     const guarded = (memoKey: string, fn: () => ComputedValue): ComputedValue => {
+        const target = memoKey.slice(2);
+        readStack[readStack.length - 1]?.add(target);
         const cached = memo.get(memoKey);
         if (cached) return cached;
         if (visiting.has(memoKey)) throw new FormulaError(`Circular reference via "${memoKey}"`);
         visiting.add(memoKey);
+        const reads = new Set<string>();
+        readStack.push(reads);
         try {
             const result = fn();
             memo.set(memoKey, result);
+            reads.delete(target);
+            deps.set(target, reads);
             return result;
         } finally {
+            readStack.pop();
             visiting.delete(memoKey);
         }
     };
@@ -964,7 +981,12 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
     }
 
     const variants: Record<string, string> = {};
-    for (const mod of mods.filter(m => m.op === 'variant' && applies(m))) variants[mod.target] = mod.value.replace(/^["']|["']$/g, '');
+    const variantSources: Record<string, { value: string; source: string }[]> = {};
+    for (const mod of mods.filter(m => m.op === 'variant' && applies(m))) {
+        const value = mod.value.replace(/^["']|["']$/g, '');
+        variants[mod.target] = value;
+        (variantSources[mod.target] ??= []).push({ value, source: mod.source });
+    }
 
     const resources: ComputedSheet['resources'] = {};
     for (const def of template.resources ?? []) {
@@ -1080,7 +1102,8 @@ export function computeSheet(template: GameTemplate, data: CharacterData, equipp
     const pendingChoices = choices.filter(c => c.active && !c.optional && c.missing > 0).length;
 
     return {
-        values, entries, pairs, tables, chips, resources, variants, catalogs,
+        values, entries, pairs, tables, chips, resources, variants, variantSources, catalogs,
+        deps: Object.fromEntries([...deps].map(([k, v]) => [k, [...v]])),
         size: characterSize(template, data, language), movement: characterMovement(template, data, values),
         choices, picks, pendingChoices, turnFeatures, pickCounts: Object.fromEntries(pickCount), slots: [...slotSet], errors,
     };
@@ -1231,6 +1254,7 @@ export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, 
             const item = equipped.find(i => i.id === source.itemId);
             const action = item?.data?.actions?.[source.index];
             if (!item || !action) throw new FormulaError('Unknown item action');
+            if (!actionAvailable(template, item, action, equipped)) throw new FormulaError('This attack needs a free slot');
             const label = `${item.name}: ${labelText(action.label, language)}`;
             if (source.part === 'damage') {
                 if (!action.damage) throw new FormulaError('Action has no damage');
@@ -1252,6 +1276,68 @@ export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, 
         default:
             return { label: source.label || source.dice, dice: resolveDiceText(source.dice, scope) };
     }
+}
+
+// ============================================================================= Ausrüstung, Herleitung
+
+/** Plätze, die ein ausgerüstetes Item belegt (sein Platz + `occupies`). */
+export function itemOccupiedSlots(item: Pick<EquippedItem, 'slot' | 'data'>): string[] {
+    return [...new Set([item.slot, ...(item.data?.occupies ?? [])].filter((s): s is string => !!s))];
+}
+
+/**
+ * Geht der Angriff gerade? Alle Plätze aus `requiresFree`, die die Vorlage kennt, müssen frei von **anderen**
+ * ausgerüsteten Items sein (z. B. Langschwert zweihändig nur ohne Schild in der Nebenhand).
+ */
+export function actionAvailable(template: Pick<GameTemplate, 'slots'>, item: Pick<EquippedItem, 'id'>, action: ItemAction, equipped: Pick<EquippedItem, 'id' | 'slot' | 'data'>[]): boolean {
+    const needed = action.requiresFree ?? [];
+    if (!needed.length) return true;
+    const known = new Set((template.slots ?? []).map(s => s.key));
+    const taken = new Set(equipped.filter(e => e.id !== item.id).flatMap(itemOccupiedSlots));
+    return needed.every(slot => !known.has(slot) || !taken.has(slot));
+}
+
+/** Hat eine Quelle (Item, Bonus, Merkmal) direkt Einfluss auf dieses Ziel? */
+function touchedBy(sheet: ComputedSheet, target: string, source: string): boolean {
+    const parts = sheet.values[target]?.parts ?? entryParts(sheet, target);
+    if (parts?.some(p => p.op !== 'base' && p.source === source)) return true;
+    return (sheet.variantSources?.[target] ?? []).some(v => v.source === source);
+}
+
+function entryParts(sheet: ComputedSheet, target: string): DerivationPart[] | undefined {
+    const dot = target.indexOf('.');
+    if (dot < 0) return undefined;
+    const list = target.slice(0, dot);
+    const key = target.slice(dot + 1);
+    return sheet.entries[list]?.find(e => e.key === key)?.parts ?? sheet.pairs[list]?.find(p => p.key === key)?.parts;
+}
+
+/**
+ * Alle Ziele (Werte `<wert>`, Einträge `<liste>.<eintrag>`, Ressourcen), auf die eine Quelle wirkt – direkt
+ * (Modifikator, Variante) oder über Formeln (Kettenhemd → RK-Basis → RK). Für das Hervorheben im Bogen.
+ */
+export function affectedTargets(sheet: ComputedSheet, source: string): Set<string> {
+    const deps = sheet.deps ?? {};
+    const all = new Set<string>([...Object.keys(deps), ...Object.keys(sheet.variantSources ?? {})]);
+    const affected = new Set([...all].filter(t => touchedBy(sheet, t, source)));
+    // rückwärts: wer liest ein betroffenes Ziel?
+    const readers = new Map<string, string[]>();
+    for (const [target, reads] of Object.entries(deps)) for (const r of reads) readers.set(r, [...(readers.get(r) ?? []), target]);
+    const queue = [...affected];
+    while (queue.length) {
+        const next = queue.pop()!;
+        for (const reader of readers.get(next) ?? []) if (!affected.has(reader)) { affected.add(reader); queue.push(reader); }
+    }
+    return affected;
+}
+
+/** Wirkt irgendein Modifikator (auch über gelesene Werte) auf das Ziel? */
+export function isModified(sheet: ComputedSheet, target: string, seen = new Set<string>()): boolean {
+    if (seen.has(target)) return false;
+    seen.add(target);
+    const parts = sheet.values[target]?.parts ?? entryParts(sheet, target) ?? [];
+    if (parts.some(p => p.op !== 'base') || sheet.variantSources?.[target]?.length) return true;
+    return (sheet.deps?.[target] ?? []).some(dep => isModified(sheet, dep, seen));
 }
 
 // ============================================================================= Fortschritt
@@ -2586,7 +2672,7 @@ export function turnGroups(
     for (const item of equipped) {
         (item.data?.actions ?? []).forEach((action, index) => {
             const group = (action.turn ? byKey.get(action.turn) : undefined) ?? groups[0];
-            if (!group) return;
+            if (!group || !actionAvailable(template, item, action, equipped)) return;
             let bonus: number | null = null;
             let damage = '';
             try { bonus = action.bonus ? formulaNumber(evaluateFormula(action.bonus, scope)) : 0; } catch { /* Formel passt nicht: ohne Zahl */ }

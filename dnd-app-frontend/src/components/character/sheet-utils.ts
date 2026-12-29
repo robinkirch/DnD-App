@@ -1,5 +1,5 @@
 import {
-    catalogOf, defaultValueOf, evaluateFormula, formulaNumber, labelText, optionKey, optionLabel, parseIcon, progressionControlledValues, scopeFromSheet, valueOptions,
+    catalogOf, defaultValueOf, indexTemplate, isModified, evaluateFormula, formulaNumber, labelText, optionKey, optionLabel, parseIcon, progressionControlledValues, scopeFromSheet, valueOptions,
     type BodySize, type CharacterData, type MovementMode, type ComputedSheet, type DerivationPart, type GameTemplate, type TemplateEmblem, type TemplateIcon, type TemplateLabel, type TemplateValue,
 } from '@tavern/shared';
 
@@ -82,6 +82,80 @@ export function derivationLines(parts: DerivationPart[], t: (key: any, vars?: an
             default: return { label: part.source ?? '', value: display(part.value) };
         }
     });
+}
+
+export interface DerivationLine { label: string; value: string; depth: number }
+
+/** Name eines Ziels (`<wert>`, `<liste>.<eintrag>`, Ressource) für die Herleitung. */
+function targetLabel(template: GameTemplate, sheet: ComputedSheet, target: string, lang: Lang): string {
+    const idx = indexTemplate(template);
+    const value = idx.values.get(target);
+    if (value) return L(value.label, lang) || target;
+    const resource = idx.resources.get(target);
+    if (resource) return L(resource.label, lang) || target;
+    const dot = target.indexOf('.');
+    if (dot > 0) {
+        const list = target.slice(0, dot), key = target.slice(dot + 1);
+        const entry = sheet.entries[list]?.find(e => e.key === key);
+        if (entry) return entry.label;
+        const pair = sheet.pairs[list]?.find(p => p.key === key);
+        if (pair) return pair.leftLabel;
+    }
+    return target;
+}
+
+function targetValue(sheet: ComputedSheet, target: string) {
+    if (sheet.values[target]) return { value: sheet.values[target].value, parts: sheet.values[target].parts };
+    if (sheet.resources[target]) return { value: sheet.resources[target].max, parts: [] as DerivationPart[] };
+    const dot = target.indexOf('.');
+    const list = target.slice(0, dot), key = target.slice(dot + 1);
+    const entry = sheet.entries[list]?.find(e => e.key === key) ?? sheet.pairs[list]?.find(p => p.key === key);
+    if (!entry) return null;
+    return { value: 'value' in entry ? entry.value : entry.left, parts: entry.parts };
+}
+
+/** Wirkt etwas (auch über gelesene Werte) auf das Ziel? Dann lohnt sich eine Herleitung. */
+export function hasDerivation(sheet: ComputedSheet, target: string | undefined, parts?: { op: string }[]): boolean {
+    if ((parts?.length ?? 0) > 1) return true;
+    return !!target && isModified(sheet, target);
+}
+
+/**
+ * Herleitung über mehrere Stufen: Grundwert (Formel), darunter die Werte, die sie liest (eingerückt, veränderte weiter
+ * aufgeklappt), dann Modifikatoren und Proben-Varianten (z. B. Nachteil durch eine Rüstung). Z. B. RK 16 = RK-Basis 16
+ * (Kettenhemd setzt 16) + RK-Bonus 0.
+ */
+export function derivationTree(template: GameTemplate, sheet: ComputedSheet, target: string, parts: DerivationPart[], lang: Lang, t: (key: any, vars?: any) => string): DerivationLine[] {
+    const out: DerivationLine[] = [];
+    const seen = new Set<string>([target]);
+    const variantLabel = (value: string) => {
+        for (const check of template.checks ?? []) {
+            const variant = (check.variants ?? []).find(v => v.key === value);
+            if (variant) return L(variant.label, lang) || value;
+        }
+        return value;
+    };
+    const walk = (key: string, own: DerivationPart[], depth: number) => {
+        const lines = derivationLines(own, t);
+        const replaced = own.some(p => p.op === 'set');
+        own.forEach((part, i) => {
+            out.push({ ...lines[i], depth });
+            // gelesene Werte nur unter dem Grundwert und nur, wenn er zählt (nicht durch „setzt“ ersetzt)
+            if (part.op !== 'base' || replaced || depth > 3) return;
+            for (const dep of sheet.deps?.[key] ?? []) {
+                if (seen.has(dep)) continue;
+                const found = targetValue(sheet, dep);
+                if (!found) continue;
+                seen.add(dep);
+                out.push({ label: targetLabel(template, sheet, dep, lang), value: display(found.value), depth: depth + 1 });
+                // veränderte Werte weiter aufklappen (z. B. RK-Basis ← Kettenhemd)
+                if (isModified(sheet, dep) && found.parts.length) walk(dep, found.parts, depth + 2);
+            }
+        });
+        for (const v of sheet.variantSources?.[key] ?? []) out.push({ label: `${v.source} (${variantLabel(v.value)})`, value: '', depth });
+    };
+    walk(target, parts, 0);
+    return out;
 }
 
 /** Darf der Betrachter diesen Eingabewert direkt ändern? */

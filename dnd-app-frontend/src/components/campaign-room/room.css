@@ -224,6 +224,8 @@ html[data-tavern='dark'] .cr-glass { border-color: #ffffff2e; background: linear
 .cr-field.cr-field, .cr-sheet input:not([type='checkbox']), .cr-sheet textarea, .cr-opts input, .cr-opts [role='combobox'], .cr-sheet [role='combobox'] { border-color: var(--cr-edge); background: #fffaeacc; color: var(--cr-ink); font-size: 0.9375rem; }
 .cr-field.cr-field { border: 0; background: none; }
 .cr-derived { border-bottom: 2px dotted var(--cr-a); cursor: help; }
+.cr-affected { border-radius: 0.25rem; background: color-mix(in srgb, var(--cr-hl) 70%, transparent); box-shadow: 0 0 0 2px var(--cr-e), 0 0 0.625rem 2px var(--cr-e); transition: box-shadow .15s, background .15s; }
+.cr-variant { display: inline-block; padding: 0 0.25rem; border-radius: 3px; border: 1px solid var(--cr-a); color: var(--cr-a); letter-spacing: .02em; cursor: help; }
 .cr-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0.625rem; padding: 0.25rem 0; border-bottom: 1px solid var(--cr-line); }
 .cr-log li:last-child { border: 0; }
 /* ---------- Übrige Seiten: Listen, Werkbank, Protokoll ---------- */

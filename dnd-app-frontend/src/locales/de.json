@@ -793,6 +793,7 @@
     "Fits: {{slots}} (from the item category)": "Passt auf: {{slots}} (aus der Kategorie)",
     "Not equippable: no slot accepts its categories.": "Nicht ausrüstbar: kein Platz nimmt seine Kategorien.",
     "Also occupies while equipped": "Belegt ausgerüstet zusätzlich",
+    "Only with free slot": "Nur mit freiem Platz",
     "Which categories or items may be equipped on each slot. Without your own selection the default of the game template applies.": "Welche Kategorien oder Items auf welchen Platz dürfen. Ohne eigene Auswahl gilt der Standard der Spielvorlage.",
     "Template default": "Standard der Vorlage",
     "Own selection": "Eigene Auswahl",

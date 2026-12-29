@@ -180,7 +180,7 @@ export async function importItemPackage(
                 if (categoryId) await connection.execute('INSERT INTO RecipeCategories (recipeId, categoryId) VALUES (?, ?)', [id, categoryId]);
             }
             if (item.systemValues) {
-                const { slot: _slot, equipSlots: _equipSlots, ...values } = item.systemValues as ItemTemplateData;
+                const { slot: _slot, equipSlots: _equipSlots, categories: _categories, ...values } = item.systemValues as ItemTemplateData;
                 await connection.execute(
                     `INSERT INTO RecipeItemData (recipeId, data, updatedAt) VALUES (?, ?, ?)
                      ON DUPLICATE KEY UPDATE data = VALUES(data), updatedAt = VALUES(updatedAt)`,

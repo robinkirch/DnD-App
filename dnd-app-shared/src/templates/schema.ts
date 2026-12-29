@@ -246,6 +246,7 @@ export const itemTemplateDataSchema = z.object({
     slot: z.string().max(64).nullish(),
     occupies: z.array(z.string().max(64)).max(10).optional(),
     equipSlots: z.array(z.string().max(64)).max(50).optional(),
+    categories: z.array(z.string().max(100)).max(50).optional(),
     modifiers: z.array(modifierSchema).max(50).optional(),
     actions: z.array(z.object({
         label,
@@ -254,6 +255,7 @@ export const itemTemplateDataSchema = z.object({
         damage: z.string().max(500).optional(),
         damageType: z.string().max(100).optional(),
         turn: z.string().max(64).optional(),
+        requiresFree: z.array(z.string().max(64)).max(10).optional(),
     }).loose()).max(10).optional(),
     fields: z.record(z.string(), z.unknown()).optional(),
 }).loose();

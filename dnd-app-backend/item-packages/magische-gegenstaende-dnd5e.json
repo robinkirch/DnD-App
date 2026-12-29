@@ -3061,7 +3061,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3100,7 +3103,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 3",
       "damage": "1d8+{mod(str) + 3}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3163,7 +3169,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3226,7 +3235,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3265,7 +3277,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str) + 2",
       "damage": "1d8+{mod(str) + 2}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
@@ -3304,7 +3319,10 @@
       "check": "angriff",
       "bonus": "ueb + mod(str)",
       "damage": "1d8+{mod(str)}",
-      "damageType": "Wucht"
+      "damageType": "Wucht",
+      "requiresFree": [
+       "nebenhand"
+      ]
      }
     ],
     "fields": {
