@@ -22,11 +22,11 @@ import {
   ContextMenuSubTrigger
 } from "./ui/context-menu";
 import { InventoryItem, Recipe, Grimoire, User, Rarity } from '@/lib/types';
-import { Archive, BowArrow, Check, ChevronRight, CircleHelp, LayoutGrid, Pencil, Plus, Table as TableIcon, Tag, User as UserIcon, X } from 'lucide-react';
+import { Archive, BowArrow, Check, ChevronRight, CircleHelp, LayoutGrid, Pencil, Plus, Shield, Table as TableIcon, Tag, User as UserIcon, X } from 'lucide-react';
 import { MAX_BAG_SLOTS, MAX_BAG_NAME, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, bagAccepts } from '@tavern/shared';
 import type { BagInfo } from './inventory/inventory-utils';
 import { bagItemOf, isOnAmmoSlot } from './inventory/inventory-utils';
-import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CardSelection } from './recipe-card';
 import {
   Dialog,
@@ -75,10 +75,12 @@ function ItemComponent ({ item, recipe, rarities, showFoodInfo, isDraggable }: {
   const foodLevel: string = (showFoodInfo || item.id == "-9999") ? meta.food ?? 0 : "";
 
   const color = rarities?.find(r => r.id == recipe?.rarityId)?.color ?? "none";
+  const equipped = !!item.equipSlot;
   const title = rarities?.find(r => r.id == recipe?.rarityId)?.name ?? "-";
 
   return (
-      <div {...draggableProps} data-testid="inventory-item" data-item-name={item.name} data-quantity={item.quantity} data-for-sale={isForSale || undefined} className={`w-full h-full p-1 relative group ${dragClasses}`}>
+      <div {...draggableProps} data-testid="inventory-item" data-item-name={item.name} data-quantity={item.quantity} data-for-sale={isForSale || undefined}
+        data-equipped={equipped || undefined} className={`w-full h-full p-1 relative group ${dragClasses}`}>
       {item.image ? (
           <img onError={handleImageError} src={thumbnailUrl(item.image)} alt={item.name} draggable={false} className="w-full h-full object-contain rounded" style={{ border }}/>
         ) : (
@@ -106,7 +108,22 @@ function ItemComponent ({ item, recipe, rarities, showFoodInfo, isDraggable }: {
           style={{ backgroundColor: color }}
           title={title}
         />
+        {/* Ausgerüstet: bleibt im Inventar sichtbar, zählt aber nicht zu dessen Grenze */}
+        {equipped && <EquippedMark />}
     </div>
+  );
+}
+
+function EquippedMark() {
+  const { t } = useI18n();
+  return (
+    <>
+      <span className="pointer-events-none absolute inset-1 rounded ring-2 ring-sky-600/80" />
+      <span data-testid="equipped-badge" title={t('Equipped: does not count towards the inventory')}
+        className="absolute left-1.5 top-4 rounded bg-sky-700/90 p-0.5 text-white">
+        <Shield size={10} aria-label={t('Equipped')} />
+      </span>
+    </>
   );
 }
 
@@ -140,6 +157,15 @@ interface InventoryGridProps {
   ammo?: GridAmmo;
   /** Hauptinventar eines Spielers: ein Abschnitt je Beutel statt eines Rasters. */
   bags?: GridBags;
+  /** Ausrüstungsplätze im selben Drag-&-Drop-Bereich (Drop-IDs `equip:<platz>`), stehen unter dem Raster. */
+  equipment?: GridEquipment;
+}
+
+export interface GridEquipment {
+  /** Inhalt (Ausrüstungsplätze mit `useEquipDrop`-Zielen). */
+  node: ReactNode;
+  /** Item auf Platz `slot` ausrüsten. */
+  onEquip: (item: InventoryItem, slot: string) => void;
 }
 
 export interface GridBags {
@@ -168,7 +194,7 @@ export interface GridAmmo {
 
 
 // --- Grid Komponente ---
-export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitClick, onMoveItem, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, otherInventories, campaignPlayers, grimoire, hasDraggableItems, currentInventory = "default", inventoryType = "normal", ammo, bags}: InventoryGridProps) {
+export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitClick, onMoveItem, onSendToPlayer, onSendToInventory, onDeleteItem, onChangeAmount, onEditItem, otherInventories, campaignPlayers, grimoire, hasDraggableItems, currentInventory = "default", inventoryType = "normal", ammo, bags, equipment}: InventoryGridProps) {
   const { t } = useI18n();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(null);
   const [activeDetailItem, setActiveDetailItem] = useState<InventoryItem | null>(null);
@@ -231,6 +257,13 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
       const [, bagId, slotText] = overId.split(':');
       const slot = parseInt(slotText, 10);
       if (!isNaN(slot) && !(item.bagId === bagId && Number(item.slotNumber) === slot)) onMoveItem(item, slot, currentInventory, bagId);
+      return;
+    }
+
+    if (overId.startsWith('equip:')) {
+      // weitere Plätze derselben Art: `equip:<platz>#<n>`
+      const slot = overId.slice('equip:'.length).split('#')[0];
+      if (equipment && slot && item.equipSlot !== slot) equipment.onEquip(item, slot);
       return;
     }
 
@@ -406,6 +439,8 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
             onBackToInventory={(item, slot) => onMoveItem(item, bags ? -1 : slot, currentInventory)}
           />
         )}
+
+        {equipment?.node}
 
         <DragOverlay>
           {activeItem ? (
@@ -595,7 +630,8 @@ function useGridColumns(): number {
  * bis zu diesem plus höchstens 5 freie Plätze – nie mehr, als der Beutel hat (`MAX_BAG_SLOTS` ohne eigene Größe).
  */
 function bagCells(info: BagInfo, weight: boolean, extent: number, cols: number): number {
-  const room = !weight && info.size !== null ? info.size
+  // Ausgerüstete Items zählen nicht, belegen aber je einen Platz
+  const room = !weight && info.size !== null ? info.size + (info.equipped ?? 0)
     : !weight && info.free !== null ? info.used + info.free
     : MAX_BAG_SLOTS;
   return Math.min(MAX_BAG_SLOTS, Math.max(Math.min(room, Math.max(2 * cols, extent + 5)), extent, 1));
@@ -751,7 +787,13 @@ function BagTable({ items, recipeOf, rarities, cell, overText, weightOf, unit }:
                   </td>
                   <td className="py-1">
                     <span className="font-medium">{item.name}</span>
-                    {over && <span className="ml-2 rounded bg-red-700/85 px-1 text-white">{over}</span>}
+                    {item.equipSlot && (
+                      <span data-testid="equipped-badge" title={t('Equipped: does not count towards the inventory')}
+                        className="ml-2 inline-flex items-center gap-1 rounded bg-sky-700/90 px-1 text-white">
+                        <Shield size={10} />{t('Equipped')}
+                      </span>
+                    )}
+                    {over &&<span className="ml-2 rounded bg-red-700/85 px-1 text-white">{over}</span>}
                   </td>
                   <td className="py-1 text-right font-mono">{item.quantity}</td>
                   <td className="py-1 pl-3">

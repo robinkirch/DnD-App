@@ -184,6 +184,11 @@ export interface BagItem {
     key: boolean;
     /** Gewicht des ganzen Stapels (nur im Gewichtsmodus wichtig). */
     weight: number;
+    /**
+     * Ausgerüstet (Wunsch des Users): liegt weiter im Beutel und wird dort angezeigt, zählt aber weder zur Größe des
+     * Beutels noch zur Gesamtgrenze und ist nie zu viel. Im Platzmodus bekommt der Beutel dafür einen Platz mehr.
+     */
+    equipped?: boolean;
 }
 
 /**
@@ -213,6 +218,8 @@ export interface BagState {
     free: number;
     /** Höchster belegter Platz + 1 (0 = leer). */
     extent: number;
+    /** Ausgerüstete Items darin (zählen nicht, belegen aber einen Platz im Raster). */
+    equipped: number;
 }
 
 export interface BagLayout {
@@ -231,7 +238,8 @@ const EPS = 1e-9;
  * Was belegt ist und was zu viel ist. Reihenfolge: Beutel wie konfiguriert, darin nach Platz.
  * Ein Item ist zu viel, wenn es nicht in seinen Beutel passt (`fit`), über dessen eigene Größe geht (`bag`)
  * oder die Gesamtgrenze überschreitet (`total`). Items ohne gültigen Beutel gehören zum ersten Beutel.
- * Plätze: jedes Item belegt einen Platz, ein Platz ab `size` ist zu viel. Gewicht: Stapelgewicht.
+ * Plätze: jedes Item belegt einen Platz, ein Platz ab `size` (+ ausgerüstete darin) ist zu viel. Gewicht: Stapelgewicht.
+ * Ausgerüstete Items (`equipped`) zählen nie und sind nie zu viel.
  */
 export function layoutBags(bags: readonly BagDef[], items: readonly BagItem[], options: { total: number | null; weight?: boolean }): BagLayout {
     const weight = !!options.weight;
@@ -246,12 +254,15 @@ export function layoutBags(bags: readonly BagDef[], items: readonly BagItem[], o
     let used = 0;
     for (const bag of bags) {
         const its = [...byBag.get(bag.id)!].sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id));
+        const equipped = its.filter(i => i.equipped).length;
+        const slotLimit = bagSlotLimit(bag, equipped);
         let own = 0;
         const accepted: BagItem[] = [];
         for (const item of its) {
+            if (item.equipped) continue;
             if (!bagAccepts(bag, item)) { over.set(item.id, 'fit'); continue; }
             const amount = weight ? Math.max(0, item.weight) : 1;
-            const beyond = bag.size !== null && (weight ? own + amount > bag.size + EPS : item.slot >= bag.size);
+            const beyond = bag.size !== null && (weight ? own + amount > bag.size + EPS : item.slot >= slotLimit);
             if (beyond) { over.set(item.id, 'bag'); continue; }
             if (bag.count === 'yes') {
                 if (amount > remaining + EPS) { over.set(item.id, 'total'); continue; }
@@ -271,7 +282,7 @@ export function layoutBags(bags: readonly BagDef[], items: readonly BagItem[], o
             }
         }
         used += counted;
-        states.push({ id: bag.id, used: Math.round(own * 100) / 100, counted, free: 0, extent: its.reduce((max, i) => Math.max(max, i.slot + 1), 0) });
+        states.push({ id: bag.id, used: Math.round(own * 100) / 100, counted, free: 0, extent: its.reduce((max, i) => Math.max(max, i.slot + 1), 0), equipped });
     }
     // Freier Platz erst nach allen Beuteln: die Gesamtgrenze ist geteilt
     for (const [index, bag] of bags.entries()) {
@@ -301,10 +312,17 @@ export function pickBag(bags: readonly BagDef[], layout: BagLayout, item: Pick<B
     return (candidates.find(c => room(c.bag)) ?? candidates[0])?.bag ?? bags[0];
 }
 
-/** Erster freier Platz in einem Beutel (unterhalb der eigenen Größe im Platzmodus), sonst hinter dem letzten. */
-export function freeBagSlot(bag: Pick<BagDef, 'size'>, usedSlots: Iterable<number>, weight = false): number {
+/** Plätze eines Beutels im Platzmodus: eigene Größe + ausgerüstete Items darin (die zählen nicht), ohne Größe unbegrenzt. */
+export const bagSlotLimit = (bag: Pick<BagDef, 'size'>, equipped = 0): number =>
+    bag.size === null ? Number.POSITIVE_INFINITY : bag.size + Math.max(0, equipped);
+
+/**
+ * Erster freier Platz in einem Beutel (unterhalb der eigenen Größe + `equipped` im Platzmodus), sonst hinter dem letzten.
+ * `equipped` = ausgerüstete Items im Beutel.
+ */
+export function freeBagSlot(bag: Pick<BagDef, 'size'>, usedSlots: Iterable<number>, weight = false, equipped = 0): number {
     const used = new Set(usedSlots);
-    const limit = !weight && bag.size !== null ? bag.size : Number.POSITIVE_INFINITY;
+    const limit = !weight ? bagSlotLimit(bag, equipped) : Number.POSITIVE_INFINITY;
     for (let slot = 0; slot < limit && slot < MAX_BAG_SLOTS; slot++) if (!used.has(slot)) return slot;
     let slot = 0;
     for (const s of used) slot = Math.max(slot, s + 1);

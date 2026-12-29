@@ -711,6 +711,7 @@ export const inventoryItemResponseSchema = z.object({
     inventoryName: z.string().nullable(),
     slotNumber: z.number(),
     bagId: z.string().nullable().optional().describe('Beutel im Hauptinventar eines Spielers'),
+    equipSlot: z.string().nullable().optional().describe('Ausrüstungsplatz (nur Hauptinventar); ausgerüstete Items zählen nicht zur Grenze an Plätzen oder Gewicht'),
     isCustom: z.boolean(),
     isLocked: z.boolean(),
     isTemporary: z.boolean(),
@@ -749,6 +750,7 @@ export const capacityResponseSchema = z.object({
         counted: z.number(),
         free: z.number().nullable().describe('So viel passt noch hinein, null = unbegrenzt'),
         extent: z.number(),
+        equipped: z.number().optional().describe('Ausgerüstete Items im Beutel: zählen nicht, belegen aber je einen Platz (der Beutel hat so viele Plätze mehr)'),
     })).optional(),
 });
 

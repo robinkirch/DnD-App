@@ -872,6 +872,8 @@
     "Equip: {{slot}}": "Equip: {{slot}}",
     "Equipment slot": "Equipment slot",
     "Equipment slots": "Equipment slots",
+    "Equipped": "Equipped",
+    "Equipped: does not count towards the inventory": "Equipped: does not count towards the inventory",
     "Equip…": "Equip…",
     "Errors prevent publishing, warnings do not.": "Errors prevent publishing, warnings do not.",
     "Events": "Events",

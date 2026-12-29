@@ -19,7 +19,7 @@ import { useInventoryData } from './use-inventory-data';
 import { useInventoryActions } from './use-inventory-actions';
 import { InventoryStatusBar } from './inventory-status-bar';
 import { CraftingPanel } from './crafting-panel';
-import { EquipmentPanel } from './equipment-panel';
+import { EquipmentPanel, useEquipDrop } from './equipment-panel';
 import { BackpackSlot } from './backpack-slot';
 import type { AmmoSlots, BagInfo } from './inventory-utils';
 import { thumbnailUrl } from '@/lib/image-url';
@@ -72,6 +72,7 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
     const actions = useInventoryActions({ campaignId: campaign.id, username, otherInventories: data.otherInventories,
         nameOf: name => campaign.invitedUsernames.find(p => p.username === name)?.characterName || undefined });
     useTourPage('inventory', { isDm, ready: view === 'inventory' });
+    const equipDrop = useEquipDrop(campaign.id);
 
     // Gewicht je Stapel für die Tabellenansicht der Beutel (nur im Gewichtsmodus)
     const anyWeight = !!data.weightMode || data.otherInventories.some(inv => inv.weightMode);
@@ -272,12 +273,13 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                     hasDraggableItems
                                     ammo={ammoFor(data.ammo)}
                                     bags={gridBags(data.bags, data.weightMode)}
+                                    // Ausrüstung im selben Drag-&-Drop-Bereich: Items aus dem Inventar auf einen Platz ziehen
+                                    equipment={{
+                                        onEquip: (item, slot) => void equipDrop(username, item, slot),
+                                        node: <div className="mt-6"><EquipmentPanel campaignId={campaign.id} username={username} droppable
+                                            backpack={backpackEnabled && <BackpackSlot backpacks={data.backpacks} unit={data.weight?.unit} onSelect={actions.selectBackpack} />} /></div>,
+                                    }}
                                 />
-                            </div></section>
-
-                            <section className="cr-pan"><div className="cr-in space-y-3">
-                            <EquipmentPanel campaignId={campaign.id} username={username}
-                                backpack={backpackEnabled && <BackpackSlot backpacks={data.backpacks} unit={data.weight?.unit} onSelect={actions.selectBackpack} />} />
                             </div></section>
                         </TabsContent>
                     )}
@@ -302,10 +304,13 @@ export function PlayerDashboard({ grimoire, campaign, hasOwnInventory = true, pl
                                 hasDraggableItems
                                 ammo={inv.type === 'player' ? ammoFor(inv.ammo, inv.name) : undefined}
                                 bags={inv.type === 'player' ? gridBags(inv.bags, !!inv.weightMode, inv.name) : undefined}
+                                // DM-Ansicht eines Spielers: dessen Ausrüstung, Items lassen sich auf die Plätze ziehen
+                                equipment={inv.type === 'player' ? {
+                                    onEquip: (item, slot) => void equipDrop(inv.name, item, slot),
+                                    node: <div className="mt-6"><EquipmentPanel campaignId={campaign.id} username={inv.name} droppable
+                                        backpack={backpackEnabled && <BackpackSlot backpacks={inv.backpacks ?? []} unit={inv.weight?.unit} onSelect={b => actions.selectBackpack(b, inv.name)} />} /></div>,
+                                } : undefined}
                             />
-                            {/* DM-Ansicht eines Spielers: dessen Ausrüstung */}
-                            {inv.type === 'player' && <EquipmentPanel campaignId={campaign.id} username={inv.name}
-                                backpack={backpackEnabled && <BackpackSlot backpacks={inv.backpacks ?? []} unit={inv.weight?.unit} onSelect={b => actions.selectBackpack(b, inv.name)} />} />}
                         </div></section></TabsContent>
                     ))}
                 </Tabs>

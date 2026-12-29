@@ -872,6 +872,8 @@
     "Equip: {{slot}}": "Ausrüsten: {{slot}}",
     "Equipment slot": "Ausrüstungsplatz",
     "Equipment slots": "Ausrüstungsplätze",
+    "Equipped": "Ausgerüstet",
+    "Equipped: does not count towards the inventory": "Ausgerüstet: zählt nicht zum Inventar",
     "Equip…": "Ausrüsten …",
     "Errors prevent publishing, warnings do not.": "Fehler verhindern das Veröffentlichen, Warnungen nicht.",
     "Events": "Ereignisse",

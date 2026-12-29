@@ -8,6 +8,7 @@ import {
     type InventoryItem, type ItemTemplateData, type RollSource, type SpellAccess, type TemplateDiff, type TrackStatus, spellAllowed,
 } from '@tavern/shared';
 import { Dices, Pencil, Shield, Swords, Trash2, X } from 'lucide-react';
+import { useDndContext, useDroppable } from '@dnd-kit/core';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
@@ -590,7 +591,9 @@ export function PhasePanel({ template, state, isDm, onStart, onConfirm }: {
 
 // ============================================================================= Ausrüstung
 
-export function EquipmentSlots({ template, equipped, items, itemData, readOnly, extra, sheet, onEquip, onRoll }: {
+export function EquipmentSlots({ template, equipped, items, itemData, readOnly, extra, sheet, droppable, onEquip, onRoll }: {
+    /** Plätze nehmen Items aus dem Inventar per Drag & Drop (Drop-ID `equip:<platz>`, nur innerhalb des `DndContext` des Inventars). */
+    droppable?: boolean;
     /** Berechneter Bogen (Übung mit Items), sonst aus dem umgebenden Bogen */
     sheet?: ComputedSheet;
     /** Zusätzlicher Platz vor denen der Vorlage (Rucksack). */
@@ -622,7 +625,9 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                     const item = occupying(slot.key)[n];
                     const blocked = item && item.slot !== slot.key;
                     return (
-                        <div key={`${slot.key}-${n}`} className={cn('cr-slot', item && !blocked && !proficient(item) && UNPROFICIENT_ROW)} data-filled={!!item} data-testid={`equip-slot-${slot.key}`}
+                        <EquipSlotBox key={`${slot.key}-${n}`} slotKey={slot.key} index={n} droppable={!!droppable && !readOnly && !blocked}
+                            fits={dragged => !!dragged?.recipeId && Number(dragged.slotNumber) >= 0 && (itemData[dragged.recipeId]?.equipSlots ?? []).includes(slot.key)}
+                            className={cn('cr-slot', item && !blocked && !proficient(item) && UNPROFICIENT_ROW)} data-filled={!!item} data-testid={`equip-slot-${slot.key}`}
                             data-proficient={item && !blocked ? proficient(item) : undefined}>
                             <p>{L(slot.label, lang)}</p>
                             {item ? (
@@ -631,7 +636,7 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                             ) : !readOnly ? (
                                 <button type="button" className="hover:underline" onClick={() => setPicking(slot.key)}>{t('Equip…')}</button>
                             ) : <span className="text-muted-foreground">–</span>}
-                        </div>
+                        </EquipSlotBox>
                     );
                 })}
             </div>
@@ -672,6 +677,31 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
                     </div>
                 </DialogContent>
             </Dialog>
+        </div>
+    );
+}
+
+/**
+ * Ein Ausrüstungsplatz; mit `droppable` Ablageziel für Items aus dem Inventar. Während ein Item gezogen wird, leuchten
+ * die Plätze auf, auf die es darf; die anderen nehmen nichts an. Nur der erste Platz einer Art ist Ziel (alle gleich).
+ */
+function EquipSlotBox({ slotKey, index, droppable, fits, className, children, ...rest }: {
+    slotKey: string;
+    index: number;
+    droppable: boolean;
+    fits: (item: InventoryItem | undefined) => boolean;
+    className?: string;
+    children: React.ReactNode;
+    [data: `data-${string}`]: unknown;
+}) {
+    const { active } = useDndContext();
+    const dragged = active?.data.current as InventoryItem | undefined;
+    const accepts = droppable && !!dragged && fits(dragged);
+    const { setNodeRef, isOver } = useDroppable({ id: index === 0 ? `equip:${slotKey}` : `equip:${slotKey}#${index}`, disabled: !accepts });
+    return (
+        <div ref={setNodeRef} {...rest} data-drop={accepts || undefined}
+            className={cn(className, accepts && 'outline-dashed outline-2 outline-offset-1 outline-sky-600', accepts && isOver && 'bg-sky-500/20 outline-solid')}>
+            {children}
         </div>
     );
 }

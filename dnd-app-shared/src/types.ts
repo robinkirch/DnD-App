@@ -108,6 +108,8 @@ export interface InventoryItem {
     slotNumber: number | null;
     /** Beutel im Hauptinventar eines Spielers (siehe bags.ts); null in Gruppeninventaren. */
     bagId?: string | null;
+    /** Ausrüstungsplatz, auf dem das Item liegt (nur Hauptinventar); zählt dann nicht zur Grenze des Inventars. */
+    equipSlot?: string | null;
     isLocked: boolean;
     isTemporary: boolean;
     image: string | null;

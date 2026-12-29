@@ -4,7 +4,7 @@ import { badRequest, forbidden, notFound } from '../httpError';
 import { generateId, parseJson } from '../util';
 import type { CampaignContext } from '../campaignAccess';
 import {
-    MAX_BAG_SLOTS, bagAccepts, bagsFor, freeBagSlot, layoutBags, pickBag, sanitizeBagList, sanitizePlayerBags, baseBags, sanitizeEquipSlots,
+    MAX_BAG_SLOTS, bagAccepts, bagSlotLimit, bagsFor, freeBagSlot, layoutBags, pickBag, sanitizeBagList, sanitizePlayerBags, baseBags, sanitizeEquipSlots,
     type BagDef, type BagItem, type BagLayout, type PlayerBagSettings, type EffectiveBag,
     AMMO_SLOT_BASE, MAX_AMMO_SLOTS, MAX_CARRY_WEIGHT, MAX_PLAYER_INVENTORY_SIZE, ammoSlotIndex, ammoSlotsFor, inventoryRuleOf, isAmmoRecipe,
     overweightItems, playerBaseSize, playerUsesWeight, playerWeightLimit, type AmmoSettings, type TemplateInventory,
@@ -267,7 +267,7 @@ export async function loadPlayerBags(db: Queryable, campaignId: string, userId: 
     const backpack = await backpackBonus(db, campaignId, userId);
 
     const [rows]: any = await db.execute(
-        `SELECT i.id, i.bagId, i.slotNumber, i.recipeId, i.quantity, ${FOOD_SQL()} AS isFood, ${KEY_SQL()} AS isKey,
+        `SELECT i.id, i.bagId, i.slotNumber, i.recipeId, i.quantity, i.equipSlot, ${FOOD_SQL()} AS isFood, ${KEY_SQL()} AS isKey,
                 (SELECT GROUP_CONCAT(rc.categoryId) FROM RecipeCategories rc WHERE rc.recipeId = i.recipeId) AS categoryIds
          FROM InventoryItems i LEFT JOIN Recipes r ON r.id = i.recipeId
          WHERE i.campaignId = ? AND i.userId = ? AND i.inventoryName IS NULL AND i.isCurrentBackpack = 0 AND i.slotNumber >= 0
@@ -292,6 +292,7 @@ export async function loadPlayerBags(db: Queryable, campaignId: string, userId: 
             key: Number(row.isKey) === 1,
             quantity,
             weight: weightOf({ recipeId: row.recipeId ?? null, quantity }),
+            ...(row.equipSlot ? { equipped: true } : {}),
         };
     });
     let total: number | null;
@@ -304,10 +305,14 @@ export async function loadPlayerBags(db: Queryable, campaignId: string, userId: 
     return { username, bags, names, items, weight, unit: rule.unit ?? 'kg', total, backpack, layout: layoutBags(bags, items, { total, weight }) };
 }
 
-/** Sitzt das Item richtig (gültiger Beutel, passt hinein, Platz innerhalb der eigenen Größe)? */
-function wellPlaced(pb: Pick<PlayerBags, 'bags' | 'weight'>, item: BagItem): boolean {
+/** Ausgerüstete Items in einem Beutel (zählen nicht, belegen aber einen Platz). */
+export const equippedInBag = (items: readonly BagItem[], bagId: string) => items.filter(i => i.equipped && i.bagId === bagId).length;
+
+/** Sitzt das Item richtig (gültiger Beutel, passt hinein, Platz innerhalb der eigenen Größe + ausgerüstete)? */
+export function wellPlaced(pb: Pick<PlayerBags, 'bags' | 'weight' | 'items'>, item: BagItem): boolean {
     const bag = pb.bags.find(b => b.id === item.bagId);
-    return !!bag && bagAccepts(bag, item) && (pb.weight || bag.size === null || item.slot < bag.size) && item.slot < MAX_BAG_SLOTS;
+    return !!bag && (item.equipped || bagAccepts(bag, item))
+        && (pb.weight || item.slot < bagSlotLimit(bag, equippedInBag(pb.items, bag.id))) && item.slot < MAX_BAG_SLOTS;
 }
 
 /**
@@ -320,11 +325,12 @@ function choosePlace(pb: PlayerBags, item: BagItem, others: BagItem[], wish: { b
     const bag = wished && bagAccepts(wished, item) ? wished : pickBag(pb.bags, layout, item, pb.weight);
     if (!bag) throw badRequest('This inventory has no bags.');
     const used = others.filter(o => o.bagId === bag.id).map(o => o.slot);
+    const limit = bagSlotLimit(bag, equippedInBag(others, bag.id) + (item.equipped ? 1 : 0));
     // Wunsch-Platz nur im gewünschten Beutel; ohne Wunsch-Beutel (Altdaten) nur im ersten Beutel (dort lag es vorher)
     const slot = bag === wished || (!wished && bag === pb.bags[0]) ? wish.slot : null;
     const fits = slot !== null && slot !== undefined && Number.isInteger(slot) && slot >= 0 && slot < MAX_BAG_SLOTS
-        && !used.includes(slot) && (pb.weight || bag.size === null || slot < bag.size);
-    return { bagId: bag.id, slot: fits ? slot : freeBagSlot(bag, used, pb.weight) };
+        && !used.includes(slot) && (pb.weight || slot < limit);
+    return { bagId: bag.id, slot: fits ? slot : freeBagSlot(bag, used, pb.weight, equippedInBag(others, bag.id) + (item.equipped ? 1 : 0)) };
 }
 
 /**
@@ -388,6 +394,7 @@ export function bagStates(pb: PlayerBags) {
             size: bag.size, count: bag.count, flat: bag.flat,
             ...(bag.overridden ? { overridden: true } : {}), ...(bag.own ? { own: true } : {}),
             used: state.used, counted: state.counted, free: Number.isFinite(state.free) ? state.free : null, extent: state.extent,
+            ...(state.equipped ? { equipped: state.equipped } : {}),
         };
     });
 }

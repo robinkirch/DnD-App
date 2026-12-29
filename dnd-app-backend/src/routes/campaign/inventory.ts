@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import type { PoolConnection } from 'mysql2/promise';
-import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, bagAccepts, freeBagSlot, MAX_BAG_SLOTS, pickBag, ingredientTotal, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
+import { ammoSlotIndex, ammoSlotNumber, ammoSlotsFor, bagAccepts, bagSlotLimit, freeBagSlot, MAX_BAG_SLOTS, pickBag, ingredientTotal, isMoneyItemId, moneyItemId, MONEY_ITEM_PREFIX, recipePermission } from '@tavern/shared';
 import {
     ammoMoveSchema, backpackSchema, bagNameSchema, craftingSchema, createInventoryItemSchema, moneySchema, moveItemSchema, setQuantitySchema,
     splitItemSchema, updateInventoryItemSchema, type FormerPlayer, type InventoryTarget, type z,
@@ -14,7 +14,7 @@ import { baseUrlOf, imageUrlFactory } from '../../services/images';
 import { campaignMemberNames } from '../../services/campaignMembers';
 import { loadPlayerPermissions } from '../../services/permissions';
 import {
-    ammoItems, ammoOf, assertAmmoItem, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, bagStates, changeBackpack, containerWhere, ensureBags, findSlot, firstFreeSlot,
+    ammoItems, ammoOf, assertAmmoItem, equippedInBag, wellPlaced, assertCanModifyItem, assertGroupInventoryExists, assertSelfOrDm, bagStates, changeBackpack, containerWhere, ensureBags, findSlot, firstFreeSlot,
     bagItemInfo, formatMoney, getCapacity, getOccupiedSlots, INVENTORY_SELECT, isFreeInventory, loadInventorySettings, loadItem, loadPlayerBags, placeItemInBag,
     normalizeInventoryName, playerContainer, sameContainer, saveItem, transformItem, type Container, type InventoryItemRow, type InventorySettings, type PlayerBags,
 } from '../../services/inventory';
@@ -40,9 +40,8 @@ async function playerBagsOf(ctx: CampaignContext, userId: string, settings?: Inv
     const pb = await loadPlayerBags(ctx.pool, ctx.campaignId, userId, settings);
     const seen = new Set<string>();
     const clean = pb.items.every(item => {
-        const bag = pb.bags.find(b => b.id === item.bagId);
         const key = `${item.bagId}:${item.slot}`;
-        const ok = !!bag && !seen.has(key) && bagAccepts(bag, item) && (pb.weight || bag.size === null || item.slot < bag.size);
+        const ok = !seen.has(key) && wellPlaced(pb, item);
         seen.add(key);
         return ok;
     });
@@ -563,8 +562,11 @@ async function moveInBags(connection: PoolConnection, ctx: CampaignContext, item
     if (!bag) throw badRequest('Unknown bag.');
     if (!bagAccepts(bag, info)) throw badRequest('This bag does not take this item.');
     // Ohne Platz (z. B. zurück vom Munitionsplatz): erster freier Platz im Beutel
-    const slot = wishedSlot ?? freeBagSlot(bag, pb.items.filter(i => i.id !== item.id && i.bagId === bag.id).map(i => i.slot), pb.weight);
-    if (slot >= MAX_BAG_SLOTS || (!pb.weight && bag.size !== null && slot >= bag.size)) throw badRequest('This slot is outside the bag.');
+    // Ausgerüstete Items zählen nicht, belegen aber einen Platz → der Beutel hat entsprechend mehr Plätze
+    const others = pb.items.filter(i => i.id !== item.id);
+    const equipped = equippedInBag(others, bag.id) + (self?.equipped ? 1 : 0);
+    const slot = wishedSlot ?? freeBagSlot(bag, others.filter(i => i.bagId === bag.id).map(i => i.slot), pb.weight, equipped);
+    if (slot >= MAX_BAG_SLOTS || (!pb.weight && slot >= bagSlotLimit(bag, equipped))) throw badRequest('This slot is outside the bag.');
     if (self && self.bagId === bag.id && self.slot === slot) return { result: 'unchanged' as const };
 
     const other = pb.items.find(i => i.id !== item.id && i.bagId === bag.id && i.slot === slot);

@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
-import { computeSheet } from '@tavern/shared';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { computeSheet, type InventoryItem } from '@tavern/shared';
 import { Shield } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -18,7 +18,37 @@ import { EquipmentSlots } from '@/components/character/character-dialogs';
  * aus dem Grimoire bzw. den Ausnahmen der Kampagne. Gleiche Darstellung wie im Charakterbogen.
  * `username` = eigener Charakter oder (DM-Ansicht) ein Spieler.
  */
-export function EquipmentPanel({ campaignId, username, backpack }: { campaignId: string; username: string; /** Rucksack-Platz, steht vor den Plätzen der Vorlage. */ backpack?: ReactNode }) {
+/**
+ * Ablegen eines Items aus dem Inventar auf einem Ausrüstungsplatz (Drag & Drop). Liegt dort schon etwas (nur dieser
+ * Platz, kein zweihändig belegter), wird es vorher abgelegt; sonst meldet der Server, warum es nicht geht.
+ */
+export function useEquipDrop(campaignId: string) {
+    const { t } = useI18n();
+    const invalidate = useInvalidate();
+    const template = useCampaignTemplate(campaignId);
+    const characters = useCharacters(campaignId, !!template.data?.template.slots?.length);
+    return useCallback(async (username: string, item: InventoryItem, slot: string) => {
+        const equipped = (characters.data ?? []).find(c => c.username === username)?.equipped ?? [];
+        const count = template.data?.template.slots?.find(s => s.key === slot)?.count ?? 1;
+        const inSlot = equipped.filter(e => e.slot === slot && e.id !== item.id);
+        try {
+            if (inSlot.length >= count) await equipItem(campaignId, inSlot[inSlot.length - 1].id, null);
+            await equipItem(campaignId, item.id, slot);
+        } catch (error) {
+            toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
+        } finally {
+            await invalidate(queryKeys.characters(campaignId), queryKeys.inventory(campaignId));
+        }
+    }, [campaignId, characters.data, template.data, invalidate, t]);
+}
+
+export function EquipmentPanel({ campaignId, username, backpack, droppable }: {
+    campaignId: string; username: string;
+    /** Rucksack-Platz, steht vor den Plätzen der Vorlage. */
+    backpack?: ReactNode;
+    /** Plätze nehmen Items per Drag & Drop (nur innerhalb des `InventoryGrid`, siehe `GridEquipment`). */
+    droppable?: boolean;
+}) {
     const { t, language } = useI18n();
     const { user } = useAuth();
     const invalidate = useInvalidate();
@@ -45,6 +75,7 @@ export function EquipmentPanel({ campaignId, username, backpack }: { campaignId:
                 <Shield size={14} /> {t('Active Equipment')}
             </h4>
             <EquipmentSlots
+                droppable={droppable}
                 extra={backpack}
                 sheet={sheet}
                 template={template.data.template}

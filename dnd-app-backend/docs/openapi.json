@@ -2878,6 +2878,13 @@
             ],
             "description": "Beutel im Hauptinventar eines Spielers"
           },
+          "equipSlot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ausrüstungsplatz (nur Hauptinventar); ausgerüstete Items zählen nicht zur Grenze an Plätzen oder Gewicht"
+          },
           "isCustom": {
             "type": "boolean"
           },
@@ -3066,6 +3073,10 @@
                 },
                 "extent": {
                   "type": "number"
+                },
+                "equipped": {
+                  "type": "number",
+                  "description": "Ausgerüstete Items im Beutel: zählen nicht, belegen aber je einen Platz (der Beutel hat so viele Plätze mehr)"
                 }
               },
               "required": [

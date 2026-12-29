@@ -5,7 +5,7 @@ import {
 } from '../src/services/inventory';
 import type { CampaignContext } from '../src/campaignAccess';
 import { fakeDb } from './fakeDb';
-import { bagsFor, defaultBags, layoutBags, pickBag, freeBagSlot, sanitizeBagList, sanitizePlayerBags, type BagItem } from '@tavern/shared';
+import { bagsFor, bagSlotLimit, defaultBags, layoutBags, pickBag, freeBagSlot, sanitizeBagList, sanitizePlayerBags, type BagItem } from '@tavern/shared';
 import { sanitizeInventorySettings } from '../src/services/inventory';
 
 const ctx = (overrides: Partial<CampaignContext> = {}): CampaignContext => ({
@@ -89,6 +89,26 @@ describe('Beutel', () => {
             bagItem({ id: 'pfeil', bagId: 'pf', slot: 2, categoryIds: ['pfeil'] }),
         ], { total: null });
         expect(layout.over).toEqual(new Map([['seil', 'fit'], ['pfeil', 'bag']]));
+    });
+
+    it('Ausgerüstetes zählt nicht: weder Plätze noch Gewicht, nie zu viel, der Beutel bekommt einen Platz mehr', () => {
+        const bags = sanitizeBagList([{ id: 'general', accepts: 'all', size: 2 }])!;
+        const items = [
+            bagItem({ id: 'ruestung', slot: 0, equipped: true }),
+            bagItem({ id: 'a', slot: 1 }), bagItem({ id: 'b', slot: 2 }),
+        ];
+        const layout = layoutBags(bags, items, { total: 2 });
+        expect(layout.over.size).toBe(0);
+        expect(layout.used).toBe(2);
+        expect(layout.bags[0]).toMatchObject({ used: 2, equipped: 1, free: 0 });
+        // ohne Ausrüstung ist „b“ zu viel
+        expect(layoutBags(bags, items.map(i => ({ ...i, equipped: false })), { total: 2 }).over.has('b')).toBe(true);
+        expect(freeBagSlot({ size: 2 }, [0, 1], false, 1)).toBe(2);
+        expect(bagSlotLimit({ size: 2 }, 1)).toBe(3);
+
+        const heavy = layoutBags(bagsFor({}, 'a', true), [bagItem({ id: 'platte', weight: 30, equipped: true }), bagItem({ id: 'seil', slot: 1, weight: 5 })], { total: 10, weight: true });
+        expect(heavy.over.size).toBe(0);
+        expect(heavy.used).toBe(5);
     });
 
     it('neues Item: passendster Beutel mit Platz, dann der für alles', () => {
