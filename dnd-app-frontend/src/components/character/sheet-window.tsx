@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, PictureInPicture2, ScrollText 
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { errorText } from '@/lib/api-error';
-import { applyCharacterEvent, castSpell, equipItem, rollDice, takeStartItems, type CharacterRecord, type SpellRecord } from '@/lib/data-service';
+import { applyCharacterEvent, castSpell, setItemCharges, equipItem, rollDice, takeStartItems, type CharacterRecord, type SpellRecord } from '@/lib/data-service';
 import { queryKeys, useCharacters, useInvalidate, useItemData, useOwnInventory, usePlayerInventories, useSpells } from '@/lib/queries';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
 import { audienceFlags } from '@/components/dice/roll-audience';
@@ -230,10 +230,10 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
         }
     };
     /** Zauber wirken: Platz verbrauchen, im Kampf hakt der Server die Aktion ab. */
-    const onCast = async (spell: string, slot: string | null): Promise<boolean> => {
+    const onCast = async (spell: string, slot: string | null, item?: { itemId: string; level?: number }): Promise<boolean> => {
         try {
             await flush();
-            const result = await castSpell(campaign.id, username, spell, slot);
+            const result = await castSpell(campaign.id, username, spell, slot, item);
             updateRecord(result);
             setDraft(result.data);
             toast({ title: t('{{name}} cast', { name: spells.find(s => s.key === spell)?.label ?? '' }) });
@@ -242,6 +242,15 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
         } catch (error) {
             toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
             return false;
+        }
+    };
+    /** Ladungen eines Items von Hand setzen. */
+    const onCharges = async (itemId: string, current: number) => {
+        try {
+            const result = await setItemCharges(campaign.id, username, itemId, current);
+            updateRecord(result);
+        } catch (error) {
+            toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
         }
     };
     const run = async (action: () => Promise<unknown>, success?: string) => {
@@ -259,7 +268,7 @@ function CharacterWindows({ campaign, viewer, username, api }: { campaign: Campa
         <SheetSectionView
             block={section.block} template={template} data={draft} sheet={sheet} tracks={tracks} editing={false} isDm={isDm} spells={spells} equipped={record?.equipped ?? NO_ITEMS}
             design={designOf(campaign, viewer)} portrait={{ image: member?.characterImage || member?.avatar, name }}
-            onChange={onChange} onRoll={onRoll} onCast={onCast} turn={turn} outdated={(editor.info?.latestVersion ?? 0) > (editor.info?.version ?? 0)}
+            onChange={onChange} onRoll={onRoll} onCast={onCast} onCharges={onCharges} turn={turn} outdated={(editor.info?.latestVersion ?? 0) > (editor.info?.version ?? 0)}
             onEvent={event => run(() => applyCharacterEvent(campaign.id, username, event))}
             onTakeStartItems={id => run(async () => {
                 const result = await takeStartItems(campaign.id, username, id);

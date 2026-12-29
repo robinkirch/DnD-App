@@ -532,9 +532,14 @@ export async function applyCharacterEvent(campaignId: string, username: string, 
     return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/events`), { event })).data;
 }
 
-/** Zauber wirken; `slot` = Ressource des Zauberplatzes, null = ohne. */
-export async function castSpell(campaignId: string, username: string, spell: string, slot: string | null): Promise<CharacterRecord> {
-    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/cast`), { spell, ...(slot ? { slot } : {}) })).data;
+/** Zauber wirken; `slot` = Ressource des Zauberplatzes, null = ohne; `item` = Zauber eines ausgerüsteten Items. */
+export async function castSpell(campaignId: string, username: string, spell: string, slot: string | null, item?: { itemId: string; level?: number }): Promise<CharacterRecord> {
+    return (await api.post(campaignPath(campaignId, `/characters/${enc(username)}/cast`), { spell, ...(slot ? { slot } : {}), ...(item ?? {}) })).data;
+}
+
+/** Verbleibende Ladungen eines Items von Hand setzen. */
+export async function setItemCharges(campaignId: string, username: string, itemId: string, current: number): Promise<CharacterRecord> {
+    return (await api.put(campaignPath(campaignId, `/characters/${enc(username)}/items/${enc(itemId)}/charges`), { current })).data;
 }
 
 export async function advanceCharacter(campaignId: string, username: string, track: string, choices: Record<string, Record<string, unknown>>): Promise<CharacterRecord> {

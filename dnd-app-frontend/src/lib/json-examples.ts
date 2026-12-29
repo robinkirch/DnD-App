@@ -113,7 +113,7 @@ export const TEMPLATE_EXAMPLE = {
     progression: [],
     advancement: [],
     spells: null,
-    layout: { columns: [[{ block: 'text', source: 'notes', title: { de: 'Notizen', en: 'Notes' } }], [], []] },
+    layout: { bands: [{ split: '1-1-1', columns: [[{ block: 'text', source: 'notes', title: { de: 'Notizen', en: 'Notes' } }], [], []] }] },
 };
 
 export const TEMPLATE_ROWS: JsonHelpRow[] = [

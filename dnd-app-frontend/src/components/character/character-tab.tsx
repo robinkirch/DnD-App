@@ -13,7 +13,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { errorText } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import {
-    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, castSpell, confirmPhase, equipItem, requestAdvance, rollDice, takeStartItems,
+    advanceCharacter, applyCharacterEvent, approveAdvance, awardProgression, castSpell, setItemCharges, confirmPhase, equipItem, requestAdvance, rollDice, takeStartItems,
     startPhase, undoAdvance, type CharacterRecord, type SpellRecord,
 } from '@/lib/data-service';
 import { useDiceOverlay } from '@/components/dice/dice-overlay';
@@ -107,11 +107,11 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
     // ---------------------------------------------------------------- Aktionen
     const turn = useTurnControl(campaign.id, campaign.grimoireId ? selected : undefined, isDm);
     /** Zauber wirken: Platz verbrauchen, im Kampf hakt der Server die Aktion ab. */
-    const onCast = async (spell: string, slot: string | null): Promise<boolean> => {
+    const onCast = async (spell: string, slot: string | null, item?: { itemId: string; level?: number }): Promise<boolean> => {
         if (!selected) return false;
         try {
             await flushNow();
-            const result = await castSpell(campaign.id, selected, spell, slot);
+            const result = await castSpell(campaign.id, selected, spell, slot, item);
             updateRecord(result);
             setDraft(result.data);
             toast({ title: t('{{name}} cast', { name: (spellsQuery.data ?? []).find(s => s.key === spell)?.label ?? '' }) });
@@ -120,6 +120,16 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
         } catch (error) {
             toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
             return false;
+        }
+    };
+    /** Ladungen eines Items von Hand setzen. */
+    const onCharges = async (itemId: string, current: number) => {
+        if (!selected) return;
+        try {
+            const result = await setItemCharges(campaign.id, selected, itemId, current);
+            updateRecord(result);
+        } catch (error) {
+            toast({ title: t('Action failed'), description: errorText(error), variant: 'destructive' });
         }
     };
     const run = async (action: () => Promise<CharacterRecord | CharacterRecord[] | unknown>, success?: string) => {
@@ -228,7 +238,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                 <CharacterSheet
                     template={template} data={draft} sheet={sheet} tracks={tracks} editing={editing} isDm={isDm} spells={spells} equipped={record?.equipped ?? NO_ITEMS}
                     design={designOf(campaign, user?.username)} portrait={{ image: member?.characterImage || member?.avatar, name: record?.characterName || record?.username }}
-                    onChange={onChange} onRoll={onRoll} onCast={onCast} turn={turn} outdated={updateAvailable}
+                    onChange={onChange} onRoll={onRoll} onCast={onCast} onCharges={onCharges} turn={turn} outdated={updateAvailable}
                     onEvent={event => selected && run(() => applyCharacterEvent(campaign.id, selected, event))}
                     onTakeStartItems={id => selected && run(async () => {
                         // erst den Entwurf speichern (z. B. gerade gewählte Klasse), dann übernehmen
@@ -306,7 +316,7 @@ export function CharacterTab({ campaign, username }: { campaign: Campaign; usern
                     }} />
             )}
             {isDm && template.spells && <SpellLibraryDialog open={libraryOpen} onOpenChange={setLibraryOpen} campaignId={campaign.id} template={template} spells={spells} />}
-            {draft && <BonusDialog open={bonusOpen} onOpenChange={setBonusOpen} template={template} data={draft} isDm={isDm} onChange={onChange} />}
+            {draft && <BonusDialog open={bonusOpen} onOpenChange={setBonusOpen} template={template} data={draft} isDm={isDm} spells={spellsQuery.data} onChange={onChange} />}
             {spellList && (
                 <SpellPickerDialog open={!!spellList} onOpenChange={open => !open && setSpellList(null)} template={template} spells={spells} existing={ownSpellKeys(spellList)}
                     listKey={spellList} access={sheet ? spellAccessFor(template, sheet, spellList) : null} isDm={isDm}

@@ -3610,9 +3610,107 @@
                     "fields": {
                       "type": "object",
                       "additionalProperties": {}
+                    },
+                    "charges": {
+                      "type": "object",
+                      "properties": {
+                        "max": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "recharge": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "event": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "amount": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "event",
+                              "amount"
+                            ]
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "max"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "spells": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "spell": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "use": {
+                            "type": "string",
+                            "enum": [
+                              "charges",
+                              "free",
+                              "slot"
+                            ]
+                          },
+                          "cost": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "level": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 30
+                          },
+                          "upcast": {
+                            "type": "boolean"
+                          },
+                          "dc": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "attack": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": -50,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "spell",
+                          "use"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "maxItems": 20
                     }
                   },
                   "additionalProperties": {}
+                },
+                "chargesUsed": {
+                  "type": "number"
                 }
               },
               "required": [
@@ -4146,9 +4244,107 @@
                         "fields": {
                           "type": "object",
                           "additionalProperties": {}
+                        },
+                        "charges": {
+                          "type": "object",
+                          "properties": {
+                            "max": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "recharge": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "event": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "amount": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": [
+                                  "event",
+                                  "amount"
+                                ]
+                              },
+                              "maxItems": 5
+                            }
+                          },
+                          "required": [
+                            "max"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "spells": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "spell": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "use": {
+                                "type": "string",
+                                "enum": [
+                                  "charges",
+                                  "free",
+                                  "slot"
+                                ]
+                              },
+                              "cost": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "level": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 30
+                              },
+                              "upcast": {
+                                "type": "boolean"
+                              },
+                              "dc": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "attack": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": -50,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "spell",
+                              "use"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          "maxItems": 20
                         }
                       },
                       "additionalProperties": {}
+                    },
+                    "chargesUsed": {
+                      "type": "number"
                     }
                   },
                   "required": [
@@ -4383,9 +4579,107 @@
               "fields": {
                 "type": "object",
                 "additionalProperties": {}
+              },
+              "charges": {
+                "type": "object",
+                "properties": {
+                  "max": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "recharge": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "amount": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "amount"
+                      ]
+                    },
+                    "maxItems": 5
+                  }
+                },
+                "required": [
+                  "max"
+                ],
+                "additionalProperties": {}
+              },
+              "spells": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "spell": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "use": {
+                      "type": "string",
+                      "enum": [
+                        "charges",
+                        "free",
+                        "slot"
+                      ]
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "level": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 30
+                    },
+                    "upcast": {
+                      "type": "boolean"
+                    },
+                    "dc": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "attack": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": -50,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "spell",
+                    "use"
+                  ],
+                  "additionalProperties": {}
+                },
+                "maxItems": 20
               }
             },
             "additionalProperties": {}
+          },
+          "chargesUsed": {
+            "type": "number"
           }
         },
         "required": [
@@ -4929,6 +5223,101 @@
           "fields": {
             "type": "object",
             "additionalProperties": {}
+          },
+          "charges": {
+            "type": "object",
+            "properties": {
+              "max": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "recharge": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "amount": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "amount"
+                  ]
+                },
+                "maxItems": 5
+              }
+            },
+            "required": [
+              "max"
+            ],
+            "additionalProperties": {}
+          },
+          "spells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "spell": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "use": {
+                  "type": "string",
+                  "enum": [
+                    "charges",
+                    "free",
+                    "slot"
+                  ]
+                },
+                "cost": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "level": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "upcast": {
+                  "type": "boolean"
+                },
+                "dc": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "attack": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": -50,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "spell",
+                "use"
+              ],
+              "additionalProperties": {}
+            },
+            "maxItems": 20
           }
         },
         "additionalProperties": {}
@@ -5072,6 +5461,101 @@
             "fields": {
               "type": "object",
               "additionalProperties": {}
+            },
+            "charges": {
+              "type": "object",
+              "properties": {
+                "max": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "recharge": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "amount": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "event",
+                      "amount"
+                    ]
+                  },
+                  "maxItems": 5
+                }
+              },
+              "required": [
+                "max"
+              ],
+              "additionalProperties": {}
+            },
+            "spells": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "spell": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "use": {
+                    "type": "string",
+                    "enum": [
+                      "charges",
+                      "free",
+                      "slot"
+                    ]
+                  },
+                  "cost": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "level": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  "upcast": {
+                    "type": "boolean"
+                  },
+                  "dc": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "attack": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": -50,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "spell",
+                  "use"
+                ],
+                "additionalProperties": {}
+              },
+              "maxItems": 20
             }
           },
           "additionalProperties": {}
@@ -5481,6 +5965,101 @@
                     "fields": {
                       "type": "object",
                       "additionalProperties": {}
+                    },
+                    "charges": {
+                      "type": "object",
+                      "properties": {
+                        "max": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "recharge": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "event": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "amount": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "event",
+                              "amount"
+                            ]
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "max"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "spells": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "spell": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "use": {
+                            "type": "string",
+                            "enum": [
+                              "charges",
+                              "free",
+                              "slot"
+                            ]
+                          },
+                          "cost": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "level": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 30
+                          },
+                          "upcast": {
+                            "type": "boolean"
+                          },
+                          "dc": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "attack": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": -50,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "spell",
+                          "use"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "maxItems": 20
                     }
                   },
                   "additionalProperties": {}
@@ -14528,6 +15107,101 @@
                       "fields": {
                         "type": "object",
                         "additionalProperties": {}
+                      },
+                      "charges": {
+                        "type": "object",
+                        "properties": {
+                          "max": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "recharge": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "event": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "event",
+                                "amount"
+                              ]
+                            },
+                            "maxItems": 5
+                          }
+                        },
+                        "required": [
+                          "max"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "spells": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "spell": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "use": {
+                              "type": "string",
+                              "enum": [
+                                "charges",
+                                "free",
+                                "slot"
+                              ]
+                            },
+                            "cost": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "level": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 30
+                            },
+                            "upcast": {
+                              "type": "boolean"
+                            },
+                            "dc": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "attack": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": -50,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "spell",
+                            "use"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "maxItems": 20
                       }
                     },
                     "additionalProperties": {}
@@ -15195,7 +15869,7 @@
           "Characters"
         ],
         "summary": "Ereignis anwenden (z. B. Rast)",
-        "description": "Setzt Ressourcen nach den Regeln der Vorlage (`resources[].on`). Eigener Charakter oder DM. Steht im Protokoll.",
+        "description": "Setzt Ressourcen nach den Regeln der Vorlage (`resources[].on`) und lädt Items im Hauptinventar nach ihren Systemwerten auf (`charges.recharge`, auch nicht ausgerüstete; Würfel würfelt der Server). Eigener Charakter oder DM. Steht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -15298,7 +15972,7 @@
           "Characters"
         ],
         "summary": "Zauber wirken",
-        "description": "Eigener Charakter oder DM. Der Zauber muss auf einer Zauberliste des Charakters stehen. `slot` = Ressource des Zauberplatzes (`combat.spells.slots` der Vorlage), davon geht einer ab; ohne `slot` kostet er nichts (Zaubertrick, Ritual, Merkmal). 409, wenn keiner mehr da ist, 400, wenn sein Grad zu niedrig ist. Im laufenden Kampf hakt der Server die Aktion laut Zeitaufwand ab. Gewürfelt wird extra (`POST /rolls`, `source.type = spell`). Steht im Protokoll.",
+        "description": "Eigener Charakter oder DM. Der Zauber muss auf einer Zauberliste des Charakters stehen. `slot` = Ressource des Zauberplatzes (`combat.spells.slots` der Vorlage), davon geht einer ab; ohne `slot` kostet er nichts (Zaubertrick, Ritual, Merkmal). 409, wenn keiner mehr da ist, 400, wenn sein Grad zu niedrig ist. Mit `itemId`: Zauber eines ausgerüsteten Items (nicht auf der Zauberliste). Kosten laut Item: Ladungen (`level` = höherer Grad, wenn erlaubt; 409 ohne genug Ladungen), frei oder Zauberplatz wie oben. Im laufenden Kampf hakt der Server die Aktion laut Zeitaufwand ab. Gewürfelt wird extra (`POST /rolls`, `source.type = spell`). Steht im Protokoll.",
         "security": [
           {
             "bearerAuth": []
@@ -15340,6 +16014,15 @@
                     ],
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "itemId": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30
                   }
                 },
                 "required": [
@@ -15402,6 +16085,117 @@
           },
           "409": {
             "description": "Konflikt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{campaignId}/characters/{username}/items/{itemId}/charges": {
+      "put": {
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Ladungen eines Items setzen",
+        "description": "Eigener Charakter oder DM. Setzt die verbleibenden Ladungen eines Items im Hauptinventar (höchstens die Höchstzahl). 400, wenn das Item keine Ladungen hat.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "current": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                },
+                "required": [
+                  "current"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16672,6 +17466,10 @@
                           },
                           "cast": {
                             "type": "boolean"
+                          },
+                          "itemId": {
+                            "type": "string",
+                            "maxLength": 255
                           }
                         },
                         "required": [
@@ -26425,6 +27223,101 @@
                       "fields": {
                         "type": "object",
                         "additionalProperties": {}
+                      },
+                      "charges": {
+                        "type": "object",
+                        "properties": {
+                          "max": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "recharge": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "event": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "event",
+                                "amount"
+                              ]
+                            },
+                            "maxItems": 5
+                          }
+                        },
+                        "required": [
+                          "max"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "spells": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "spell": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "use": {
+                              "type": "string",
+                              "enum": [
+                                "charges",
+                                "free",
+                                "slot"
+                              ]
+                            },
+                            "cost": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "level": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 30
+                            },
+                            "upcast": {
+                              "type": "boolean"
+                            },
+                            "dc": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "attack": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": -50,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "spell",
+                            "use"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "maxItems": 20
                       }
                     },
                     "additionalProperties": {}
@@ -26783,6 +27676,101 @@
                       "fields": {
                         "type": "object",
                         "additionalProperties": {}
+                      },
+                      "charges": {
+                        "type": "object",
+                        "properties": {
+                          "max": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "recharge": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "event": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "event",
+                                "amount"
+                              ]
+                            },
+                            "maxItems": 5
+                          }
+                        },
+                        "required": [
+                          "max"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "spells": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "spell": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "use": {
+                              "type": "string",
+                              "enum": [
+                                "charges",
+                                "free",
+                                "slot"
+                              ]
+                            },
+                            "cost": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "level": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 30
+                            },
+                            "upcast": {
+                              "type": "boolean"
+                            },
+                            "dc": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "attack": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": -50,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "spell",
+                            "use"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "maxItems": 20
                       }
                     },
                     "additionalProperties": {}

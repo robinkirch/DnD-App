@@ -5,9 +5,14 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.98.0 – 2026-12-29
+## 1.100.0 – 2026-12-29
 
 ### Neu
+- **Bogen-Layout mit Bändern (Spielleiter):** Im Vorlagen-Builder besteht der Charakterbogen jetzt aus Bändern untereinander. Jedes Band hat eigene Spalten: drei gleich breite, breit links und schmal rechts, umgekehrt oder eine über die ganze Breite. So passen z. B. alle Attribute in eine Zeile, oder die Rettungswürfe nehmen zwei Drittel der Breite ein. Bestehende Bögen bleiben, wie sie sind.
+- **Darstellung und Größe je Block (Spielleiter):** Jeder Block hat die Größen S, M und L. Wertelisten gibt es als Tabelle, Kacheln oder kompakt (kleine Pillen nebeneinander), Listen wie Rettungswürfe und Fertigkeiten als Tabelle oder kompakt, Attribute als Kacheln oder in einer Zeile und Trefferpunkte groß oder kompakt in einer Zeile.
+- **Zauber und Ladungen an Gegenständen (Spielleiter):** In den Systemwerten eines Gegenstands legst du Ladungen fest (z. B. 7, nach einer langen Rast kommen 1W6+1 zurück) und welche Zauber er mitbringt. Je Zauber wählst du, ob er Ladungen kostet, nichts kostet oder einen Zauberplatz des Charakters braucht, auf welchem Grad er wirkt (oder wie beim Zauber selbst), ob ein höherer Grad für mehr Ladungen geht, und ob SG und Zauberangriff fest sind oder vom Charakter kommen.
+- **Zauber vom Gegenstand im Bogen:** Solange der Gegenstand ausgerüstet ist, stehen seine Zauber unter der Zauberliste in einer eigenen Gruppe mit den Ladungen und unter „Im Kampf“ bei der passenden Aktion. Wirken zieht die Ladungen ab, mit „−“ und „+“ setzt du sie von Hand (z. B. „im Morgengrauen“). Am Ausrüstungsplatz steht, wie viele Ladungen übrig sind.
+- **Auswahl statt Tippen:** Im Boni-Menü und bei den Modifikatoren eines Gegenstands suchst du Sprachen, Resistenzen, Zustände, Merkmale, Vorteil/Nachteil sowie Zauber und Zauberlisten für den Zauberzugang aus einer Liste, statt Schlüssel wie „#feuerball“ einzutippen.
 - **Typ an Waffen und Rüstungen:** Im Ausrüstungsplatz und in der Auswahl beim Ausrüsten steht unter dem Namen die Art (z. B. „Kriegswaffen (Nahkampf)“, „Schwere Rüstungen“) und die Eigenschaften (z. B. „Finesse, Leicht“ oder „RK 16, Stärke 13, Nachteil auf Heimlichkeit“). Im Platz ist der Text gekürzt, mit der Maus darüber siehst du ihn ganz.
 - **Was ein Gegenstand verändert:** Fährst du im Charakterbogen über einen ausgerüsteten Gegenstand, leuchten alle Werte auf, die er beeinflusst, z. B. beim Kettenpanzer Rüstungsklasse, Bewegung und Heimlichkeit.
 
@@ -16,6 +21,7 @@
 - **Nachteil sichtbar:** Würfelt eine Fertigkeit mit Nachteil (z. B. Heimlichkeit in schwerer Rüstung), steht das vor dem Wert, mit dem Grund im Tooltip.
 
 ### Behoben
+- **Liste in zwei Spalten:** Der Schalter „Zwei Spalten“ bei Listen im Bogen-Layout wirkt jetzt, sobald der Block breit genug ist.
 - **Vielseitige Waffen:** Den Angriff „Zweihändig“ (z. B. Langschwert, Kriegshammer, Kampfstab) gibt es nur noch, solange die Nebenhand frei ist. Mit Schild oder zweiter Waffe bleibt der einhändige Angriff.
 
 ## 1.97.0 – 2026-12-28

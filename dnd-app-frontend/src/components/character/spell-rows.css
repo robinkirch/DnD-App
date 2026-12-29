@@ -68,3 +68,5 @@
     .sp-cast { grid-column: 7; }
     .sp-controls { grid-column: 8; }
 }
+/* Zauber eines ausgerüsteten Items („Im Kampf“): Name des Items klein neben dem Zauber */
+.sp-item { display: inline-block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; font-size: .6875rem; font-style: italic; opacity: .75; }

@@ -9,10 +9,10 @@ import {
     type FormulaScope, type FormulaValue,
 } from './formula';
 import {
-    BLOCK_TYPES, BODY_SIZES, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, optionLabel, parseIcon, TEMPLATE_ICON_MAX,
+    BLOCK_TYPES, BLOCK_VARIANTS, BODY_SIZES, layoutBands, splitColumnCount, DEFAULT_BODY_SIZE, isBodySize, isMovementMode, labelText, optionKey, optionLabel, parseIcon, TEMPLATE_ICON_MAX,
     type AdvancementStep, type BodySize, type MovementMode, type CatalogChoice, type CatalogEntry, type FeatureEffect, type CatalogFeature, type CatalogItem, type TemplateCatalog, type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type CharacterScalar, type GameTemplate,
-    type ItemAction, type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
-    type TemplateList, type TemplateTurnAction, type TemplateValue,
+    type ItemAction, type ItemSpell, type ItemTemplateData, type ListEntry, type ListField, type Modifier, type ModifierOp, type ProgressionTrack, type TemplateCheck,
+    type TemplateList, type TemplateTurnAction, type TemplateValue, type LayoutBlock, type TemplateLayout,
 } from './types';
 
 // ============================================================================= Hilfen
@@ -501,6 +501,8 @@ export interface EquippedItem {
     recipeId?: string | null;
     slot: string;
     data: ItemTemplateData;
+    /** Verbrauchte Ladungen (`InventoryItems.chargesUsed`). */
+    chargesUsed?: number;
 }
 
 export interface DerivationPart {
@@ -1210,7 +1212,7 @@ export type RollSource =
     | { type: 'entry'; list: string; entry: string; side?: 'left' | 'right' }
     | { type: 'action'; itemId: string; index: number; part: 'attack' | 'damage' }
     /** `cast`: gehört zu einem schon gewirkten Zauber und verbraucht keine Aktion. */
-    | { type: 'spell'; spell: string; part: 'attack' | 'effect'; level?: number; cast?: boolean }
+    | { type: 'spell'; spell: string; part: 'attack' | 'effect'; level?: number; cast?: boolean; itemId?: string }
     | { type: 'dice'; dice: string; label?: string };
 
 export interface ResolvedRollSource {
@@ -1265,7 +1267,15 @@ export function resolveRollSource(template: GameTemplate, sheet: ComputedSheet, 
         }
         case 'spell': {
             if (!spell) throw new FormulaError('Unknown spell');
-            const cast = spellCast(template, sheet, spell, source.level, language);
+            let viaItem: ItemSpell | undefined;
+            let level = source.level;
+            if (source.itemId) {
+                const item = equipped.find(i => i.id === source.itemId);
+                viaItem = item?.data?.spells?.find(x => x.spell === spell.key);
+                if (!viaItem) throw new FormulaError('This item has no such spell');
+                if (viaItem.use !== 'slot') level = itemSpellLevel(viaItem, spellLevel(template, spell), source.level) ?? undefined;
+            }
+            const cast = spellCast(template, sheet, spell, level, language, viaItem);
             if (source.part === 'attack') {
                 if (!cast.attack?.check) throw new FormulaError('This spell has no attack roll');
                 return { label: spell.label, check: cast.attack.check, value: cast.attack.bonus, bonus: cast.attack.bonus };
@@ -2322,7 +2332,7 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
             checkEntryFeatures(e, ep, 0);
         });
     });
-    (template.layout?.columns ?? []).forEach((col, i) => col.forEach((b, j) => checkIcon(b.icon, `layout.columns[${i}][${j}].icon`)));
+    layoutBlocks(template.layout).forEach(({ block, path }) => checkIcon(block.icon, `${path}.icon`));
     if (template.body?.sizeCatalog && !idx.catalogs.has(template.body.sizeCatalog)) error('body.sizeCatalog', `Unknown catalog "${template.body.sizeCatalog}"`);
     const movementModes = new Set<string>();
     (template.body?.movement ?? []).forEach((m, i) => {
@@ -2448,8 +2458,11 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
     // Layout
     if (template.layout) {
         const used = new Set<string>();
-        template.layout.columns.forEach((column, c) => column.forEach((block, b) => {
-            const path = `layout.columns[${c}][${b}]`;
+        for (const band of template.layout.bands ?? []) {
+            const columns = splitColumnCount(band.split);
+            if (band.columns.length !== columns) error('layout.bands', `Band "${band.split}" needs ${columns} columns`);
+        }
+        layoutBlocks(template.layout).forEach(({ block, path }) => {
             if (!(BLOCK_TYPES as readonly string[]).includes(block.block)) { error(path, `Unknown block type "${block.block}"`); return; }
             const sources = block.source === undefined ? [] : Array.isArray(block.source) ? block.source : [block.source];
             for (const source of sources) {
@@ -2471,7 +2484,9 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
                 if (!ok) error(path, `"${source}" does not fit block type "${block.block}"`);
             }
             for (const event of block.events ?? []) if (!eventKeys.has(event)) error(path, `Unknown event "${event}"`);
-        }));
+            const variants = BLOCK_VARIANTS[block.block] ?? [];
+            if (block.variant && !variants.includes(block.variant)) error(path, `Unknown variant "${block.variant}" for block type "${block.block}"`);
+        });
         for (const v of template.values ?? []) {
             const isTrackValue = (template.progression ?? []).some(p => p.value === v.key || p.level === v.key);
             if (!used.has(v.key) && !isTrackValue && !v.hidden) warn(`values.${v.key}`, `"${labelText(v.label) || v.key}" is not shown on the sheet`);
@@ -2479,6 +2494,15 @@ export function validateTemplate(template: GameTemplate): TemplateIssue[] {
         for (const l of template.lists ?? []) if (!used.has(l.key)) warn(`lists.${l.key}`, `"${labelText(l.label) || l.key}" is not shown on the sheet`);
     }
     return issues;
+}
+
+/** Alle Blöcke des Layouts mit Pfad (`layout.bands[i].columns[c][b]` bzw. alt `layout.columns[c][b]`), in Lesereihenfolge. */
+export function layoutBlocks(layout: TemplateLayout | null | undefined): { block: LayoutBlock; path: string; band: number; column: number; index: number }[] {
+    const legacy = !layout?.bands?.length;
+    return layoutBands(layout).flatMap((band, i) => band.columns.flatMap((column, c) => column.map((block, b) => ({
+        block, band: i, column: c, index: b,
+        path: legacy ? `layout.columns[${c}][${b}]` : `layout.bands[${i}].columns[${c}][${b}]`,
+    }))));
 }
 
 // ============================================================================= Versionen vergleichen
@@ -2509,10 +2533,10 @@ export function generateDefaultLayout(template: GameTemplate): NonNullable<GameT
     const inputs = (template.values ?? []).filter(v => v.kind === 'input' && (v.type ?? 'number') === 'number' && !(template.progression ?? []).some(p => p.value === v.key || p.level === v.key));
     const texts = (template.values ?? []).filter(v => v.kind === 'input' && (v.type ?? 'number') !== 'number');
     const derived = (template.values ?? []).filter(v => v.kind === 'derived');
-    const col1: NonNullable<GameTemplate['layout']>['columns'][number] = [];
-    const col2: NonNullable<GameTemplate['layout']>['columns'][number] = [];
-    const col3: NonNullable<GameTemplate['layout']>['columns'][number] = [];
-    if (texts.length) col1.push({ block: 'valueList', title: '', source: texts.map(v => v.key), style: 'rows' });
+    const col1: LayoutBlock[] = [];
+    const col2: LayoutBlock[] = [];
+    const col3: LayoutBlock[] = [];
+    if (texts.length) col1.push({ block: 'valueList', title: '', source: texts.map(v => v.key), variant: 'rows' });
     if (inputs.length) col1.push({ block: 'grid', title: '', source: inputs.map(v => v.key) });
     for (const r of template.resources ?? []) (r.type === 'bar' ? col1 : col3).push({ block: r.type === 'bar' ? 'bar' : 'counters', source: r.key, events: r.type === 'bar' ? undefined : (template.events ?? []).map(e => e.key) });
     for (const p of template.progression ?? []) if (p.mode === 'xp' || p.mode === 'thresholds') col1.push({ block: 'progress', source: p.key });
@@ -2520,11 +2544,11 @@ export function generateDefaultLayout(template: GameTemplate): NonNullable<GameT
         const block = l.type === 'entries' ? 'list' : l.type;
         (l.type === 'table' || l.type === 'chips' ? col3 : col2).push({ block, source: l.key, title: l.label });
     }
-    if (derived.length) col3.unshift({ block: 'valueList', source: derived.map(v => v.key), style: 'tiles' });
+    if (derived.length) col3.unshift({ block: 'valueList', source: derived.map(v => v.key), variant: 'tiles' });
     if (template.combat?.actions?.length) col3.push({ block: 'actions', title: { de: 'Im Kampf', en: 'In combat' } });
     if ((template.slots ?? []).length) col3.push({ block: 'equipment' });
     col3.push({ block: 'text', title: { de: 'Notizen', en: 'Notes' }, source: 'notes' });
-    return { columns: [col1, col2, col3] };
+    return { bands: [{ split: '1-1-1', columns: [col1, col2, col3] }] };
 }
 
 // ============================================================================= Im Kampf: was kann der Charakter je Aktion tun?
@@ -2581,7 +2605,7 @@ export function scaleDice(base: string, extra: string, steps: number): string {
 }
 
 /** Zauberangriff, Rettungswurf und Würfel eines Zaubers, gewirkt mit Grad `castLevel` (Standard und Minimum: eigener Grad). */
-export function spellCast(template: GameTemplate, sheet: ComputedSheet, spell: SpellLike, castLevel?: number | null, language = 'de'): SpellCast {
+export function spellCast(template: GameTemplate, sheet: ComputedSheet, spell: SpellLike, castLevel?: number | null, language = 'de', viaItem?: ItemSpell): SpellCast {
     const rule = template.combat?.spells;
     const own = spellLevel(template, spell);
     const level = own === null || own === 0 ? own : Math.max(own, castLevel ?? own);
@@ -2600,6 +2624,11 @@ export function spellCast(template: GameTemplate, sheet: ComputedSheet, spell: S
     if (raw(rule.saveField)) {
         result.save = { label: text(rule.saveField), dc: rule.saveValue && sheet.values[rule.saveValue] ? num(sheet.values[rule.saveValue].value) : null };
     }
+    // Item mit festen Werten (z. B. Zauberstab: SG 15)
+    if (viaItem?.attack !== undefined && viaItem.attack !== null && raw(rule.attackField)) {
+        result.attack = { label: text(rule.attackField), bonus: viaItem.attack, check: rule.attackCheck ?? null };
+    }
+    if (viaItem?.dc !== undefined && viaItem.dc !== null && result.save) result.save = { ...result.save, dc: viaItem.dc };
     const base = raw(rule.effectField);
     if (base) {
         const scale = raw(rule.scaleField);
@@ -2628,7 +2657,81 @@ export function attacksPerAction(template: GameTemplate, values: Record<string, 
     return key ? Math.max(1, Math.floor(num(values[key]?.value, 1)) || 1) : 1;
 }
 
-export interface TurnSpell { key: string; label: string; level: number | null; /** bereit (vorbereitet, Grad 0 oder Liste ohne Vorbereitung) */ ready: boolean }
+// ----------------------------------------------------------------------------- Zauber und Ladungen an Items
+
+export interface ItemChargeState { current: number; max: number }
+
+/** Ladungen eines Items (null = Item hat keine). */
+export function itemChargeState(template: GameTemplate, sheet: ComputedSheet, item: Pick<EquippedItem, 'data' | 'chargesUsed'>): ItemChargeState | null {
+    const charges = item.data?.charges;
+    if (!charges?.max?.trim()) return null;
+    let max = 0;
+    try { max = Math.max(0, Math.floor(formulaNumber(evaluateFormula(charges.max, scopeFromSheet(template, sheet))))); } catch { /* Formel passt nicht: 0 */ }
+    return { max, current: Math.max(0, Math.min(max, max - Math.max(0, item.chargesUsed ?? 0))) };
+}
+
+/**
+ * Ladungen nach einem Ereignis (z. B. lange Rast): neue verbrauchte Ladungen oder null, wenn das Item dabei nichts zurückbekommt.
+ * Menge `max` = alle, Würfel („1d6+1“) würfelt `rng`, sonst Formel (mit `current`/`max`).
+ */
+export function itemRechargeUsed(template: GameTemplate, sheet: ComputedSheet, item: Pick<EquippedItem, 'data' | 'chargesUsed'>, event: string, rng: DiceRng): number | null {
+    const state = itemChargeState(template, sheet, item);
+    const rules = (item.data?.charges?.recharge ?? []).filter(r => r.event === event);
+    if (!state || !rules.length) return null;
+    let current = state.current;
+    for (const rule of rules) {
+        const amount = rule.amount.trim();
+        if (amount.toLowerCase() === 'max') { current = state.max; continue; }
+        let gain = 0;
+        try {
+            const scope = scopeFromSheet(template, sheet, { current, max: state.max });
+            gain = isDiceNotation(amount) ? rollDice(amount, rng).total : formulaNumber(evaluateFormula(amount, scope));
+        } catch { gain = 0; }
+        current = Math.min(state.max, current + Math.max(0, Math.round(gain)));
+    }
+    return state.max - current;
+}
+
+/** Grad, mit dem ein Item-Zauber wirkt: `level` des Items, sonst Grad des Zaubers; höher nur mit `upcast` (Ladungen). */
+export function itemSpellLevel(spell: ItemSpell, ownLevel: number | null, castLevel?: number | null): number | null {
+    const base = spell.level ?? ownLevel;
+    if (base === null || base === 0) return base;
+    return spell.use === 'charges' && spell.upcast && castLevel !== undefined && castLevel !== null ? Math.max(base, castLevel) : base;
+}
+
+/** Ladungen für ein Wirken: `cost` (Standard 1), mit `upcast` je Grad über dem Grundgrad eine mehr. */
+export function itemSpellCost(spell: ItemSpell, ownLevel: number | null, castLevel?: number | null): number {
+    if (spell.use !== 'charges') return 0;
+    const base = spell.level ?? ownLevel ?? 0;
+    const level = itemSpellLevel(spell, ownLevel, castLevel) ?? base;
+    return Math.max(0, spell.cost ?? 1) + Math.max(0, level - base);
+}
+
+export interface ItemSpellInfo extends ItemSpell {
+    itemId: string;
+    itemName: string;
+    charges: ItemChargeState | null;
+}
+
+/** Zauber aller ausgerüsteten Items (nur ausgerüstete wirken). */
+export function itemSpellsOf(template: GameTemplate, sheet: ComputedSheet, equipped: EquippedItem[]): ItemSpellInfo[] {
+    return equipped.flatMap(item => {
+        const spells = item.data?.spells ?? [];
+        if (!spells.length) return [];
+        const charges = itemChargeState(template, sheet, item);
+        return spells.map(spell => ({ ...spell, itemId: item.id, itemName: item.name, charges }));
+    });
+}
+
+export interface TurnSpell {
+    key: string;
+    label: string;
+    level: number | null;
+    /** bereit (vorbereitet, Grad 0 oder Liste ohne Vorbereitung) */
+    ready: boolean;
+    /** Zauber eines ausgerüsteten Items */
+    item?: ItemSpellInfo;
+}
 export interface TurnGroup {
     key: string;
     label: string;
@@ -2702,6 +2805,15 @@ export function turnGroups(
                 if (!group || group.spells.some(s => s.key === spell.key)) continue;
                 group.spells.push({ key: spell.key, label: spell.label, level, ready: !usesPrepared || prepared || level === 0 });
             }
+        }
+        for (const info of itemSpellsOf(template, sheet, equipped)) {
+            const spell = known.get(info.spell);
+            if (!spell) continue;
+            const group = byKey.get(turnOfCastingTime(actions, String(spell.data[rule.time] ?? '')) ?? '');
+            if (!group) continue;
+            const level = itemSpellLevel(info, spellLevel(template, spell));
+            // Immer bereit (nicht „nicht vorbereitet“); fehlen Ladungen, sperrt die Anzeige das Wirken
+            group.spells.push({ key: spell.key, label: spell.label, level, ready: true, item: info });
         }
         for (const g of groups) g.spells.sort((a, b) => (a.level ?? 0) - (b.level ?? 0) || a.label.localeCompare(b.label, language));
     }

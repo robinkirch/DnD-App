@@ -5,9 +5,14 @@
   Keep the same versions as de.md.
 -->
 
-## 1.98.0 – 2026-12-29
+## 1.100.0 – 2026-12-29
 
 ### New
+- **Sheet layout with bands (game master):** In the template builder the character sheet now consists of bands one below the other. Each band has its own columns: three equal ones, wide left and narrow right, the other way round, or one across the full width. This way all abilities fit in one row, or the saving throws take two thirds of the width. Existing sheets stay as they are.
+- **Display and size per block (game master):** Every block has the sizes S, M and L. Value lists come as a table, tiles or compact (small pills side by side), lists such as saving throws and skills as a table or compact, abilities as tiles or in one row, and hit points large or compact in one row.
+- **Spells and charges on items (game master):** In the system values of an item you set charges (e.g. 7, regaining 1d6+1 after a long rest) and which spells it grants. For each spell you choose whether it costs charges, costs nothing or uses one of the character's spell slots, at which level it is cast (or the spell's own), whether a higher level is possible for more charges, and whether DC and spell attack are fixed or come from the character.
+- **Item spells on the sheet:** While the item is equipped, its spells appear below the spell list in their own group with the charges, and under "In combat" with the matching action. Casting removes the charges, "−" and "+" set them by hand (e.g. "at dawn"). The equipment slot shows how many charges are left.
+- **Pick instead of typing:** In the bonus menu and in the modifiers of an item you pick languages, resistances, conditions, features, advantage/disadvantage, and spells and spell lists for spell access from a list instead of typing keys like "#feuerball".
 - **Type on weapons and armor:** In the equipment slot and in the list when equipping, the kind (e.g. "Martial weapons (melee)", "Heavy armor") and the properties (e.g. "Finesse, Light" or "AC 16, Strength 13, disadvantage on Stealth") appear below the name. In the slot the text is shortened; hover to see all of it.
 - **What an item changes:** Hover over an equipped item in the character sheet and every value it affects lights up, e.g. armor class, speed and Stealth for chain mail.
 
@@ -16,6 +21,7 @@
 - **Disadvantage visible:** If a skill rolls with disadvantage (e.g. Stealth in heavy armor), this is shown in front of the value, with the reason in the tooltip.
 
 ### Fixed
+- **List in two columns:** The "Two columns" switch for lists in the sheet layout now works as soon as the block is wide enough.
 - **Versatile weapons:** The "Two-handed" attack (e.g. longsword, warhammer, quarterstaff) is only offered while the off hand is free. With a shield or a second weapon the one-handed attack remains.
 
 ## 1.97.0 – 2026-12-28

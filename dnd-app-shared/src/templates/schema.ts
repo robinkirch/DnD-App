@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, BODY_SIZES, FEATURE_EFFECTS, MOVEMENT_MODES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
+    ADVANCEMENT_STEP_TYPES, BLOCK_SIZES, BLOCK_TYPES, BODY_SIZES, LAYOUT_SPLITS, FEATURE_EFFECTS, ITEM_SPELL_USES, MOVEMENT_MODES, INVENTORY_MODES, LIST_FIELD_TYPES, LIST_TYPES, MODIFIER_OPS, PROGRESSION_MODES, TEMPLATE_FORMAT, TEMPLATE_ICON_MAX, VALUE_TYPES,
 } from './types';
 
 /**
@@ -16,6 +16,20 @@ const formula = z.string().max(2000);
 const longLabel = z.union([z.string().max(8000), z.record(z.string(), z.string().max(8000))]);
 /** Symbol (`lucide:…`, `emblem:…`, Data-URI eines kleinen Bildes). */
 const icon = z.string().max(TEMPLATE_ICON_MAX);
+
+const layoutColumnsSchema = z.array(z.array(z.object({
+    block: z.enum(BLOCK_TYPES),
+    title: label.optional(),
+    icon: icon.optional(),
+    source: z.union([z.string().max(64), z.array(z.string().max(64)).max(100)]).optional(),
+    show: z.enum(['value', 'mod']).optional(),
+    columns: z.number().int().min(1).max(4).optional(),
+    events: z.array(z.string().max(64)).max(10).optional(),
+    style: z.enum(['tiles', 'rows']).optional(),
+    variant: z.string().max(32).optional(),
+    size: z.enum(BLOCK_SIZES).optional(),
+    dmOnly: z.boolean().optional(),
+}).loose()).max(50)).min(1).max(3);
 const choiceOption = z.union([z.string().max(100), z.number(), z.object({ key: z.string().max(100), label: label.optional(), icon: icon.optional() }).loose()]);
 
 export const modifierSchema = z.object({
@@ -228,17 +242,8 @@ export const gameTemplateSchema = z.object({
         entries: z.array(z.object({ key, label }).loose()).max(5000),
     }).loose().nullish(),
     layout: z.object({
-        columns: z.array(z.array(z.object({
-            block: z.enum(BLOCK_TYPES),
-            title: label.optional(),
-            icon: icon.optional(),
-            source: z.union([z.string().max(64), z.array(z.string().max(64)).max(100)]).optional(),
-            show: z.enum(['value', 'mod']).optional(),
-            columns: z.number().int().min(1).max(4).optional(),
-            events: z.array(z.string().max(64)).max(10).optional(),
-            style: z.enum(['tiles', 'rows']).optional(),
-            dmOnly: z.boolean().optional(),
-        }).loose()).max(50)).min(1).max(3),
+        columns: layoutColumnsSchema.optional(),
+        bands: z.array(z.object({ split: z.enum(LAYOUT_SPLITS), columns: layoutColumnsSchema }).loose()).max(30).optional(),
     }).loose().nullish(),
 }).loose();
 
@@ -258,6 +263,19 @@ export const itemTemplateDataSchema = z.object({
         requiresFree: z.array(z.string().max(64)).max(10).optional(),
     }).loose()).max(10).optional(),
     fields: z.record(z.string(), z.unknown()).optional(),
+    charges: z.object({
+        max: formula,
+        recharge: z.array(z.object({ event: z.string().min(1).max(64), amount: z.string().min(1).max(100) })).max(5).optional(),
+    }).loose().optional(),
+    spells: z.array(z.object({
+        spell: z.string().min(1).max(64),
+        use: z.enum(ITEM_SPELL_USES),
+        cost: z.number().int().min(0).max(100).optional(),
+        level: z.number().int().min(0).max(30).nullish(),
+        upcast: z.boolean().optional(),
+        dc: z.number().int().min(0).max(100).nullish(),
+        attack: z.number().int().min(-50).max(100).nullish(),
+    }).loose()).max(20).optional(),
 }).loose();
 
 export const campaignTemplateSettingsSchema = z.object({
@@ -301,12 +319,23 @@ export const rollSourceSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('entry'), list: z.string().max(64), entry: z.string().max(64), side: z.enum(['left', 'right']).optional() }),
     z.object({ type: z.literal('action'), itemId: z.string().max(255), index: z.number().int().min(0).max(20), part: z.enum(['attack', 'damage']) }),
     /** Zauber: `level` = Grad, mit dem er gewirkt wird (Standard: eigener Grad). */
-    z.object({ type: z.literal('spell'), spell: z.string().min(1).max(64), part: z.enum(['attack', 'effect']), level: z.number().int().min(0).max(30).optional(), cast: z.boolean().optional() }),
+    /** `itemId`: Zauber eines ausgerüsteten Items (Werte laut Item, z. B. fester SG). */
+    z.object({ type: z.literal('spell'), spell: z.string().min(1).max(64), part: z.enum(['attack', 'effect']), level: z.number().int().min(0).max(30).optional(), cast: z.boolean().optional(), itemId: z.string().max(255).optional() }),
     z.object({ type: z.literal('dice'), dice: z.string().min(1).max(200), label: z.string().max(100).optional() }),
 ]);
 
 /** POST /campaigns/:id/characters/:username/cast – Zauber wirken. `slot` = Ressource des Zauberplatzes, null = ohne Platz. */
-export const castSpellSchema = z.object({ spell: z.string().min(1).max(64), slot: z.string().min(1).max(64).nullish() });
+export const castSpellSchema = z.object({
+    spell: z.string().min(1).max(64),
+    slot: z.string().min(1).max(64).nullish(),
+    /** Zauber eines ausgerüsteten Items: Kosten laut Item (Ladungen, frei oder `slot`). */
+    itemId: z.string().max(255).optional(),
+    /** Grad beim Wirken mit Ladungen (höher nur, wenn das Item es erlaubt). */
+    level: z.number().int().min(0).max(30).optional(),
+});
+
+/** PUT /campaigns/:id/characters/:username/items/:itemId/charges – Ladungen von Hand setzen. */
+export const itemChargesSchema = z.object({ current: z.number().int().min(0).max(1000) });
 
 /** POST /campaigns/:id/rolls – Server würfelt. `username` = für wessen Charakter (DM darf jeden). */
 export const rollRequestSchema = z.object({
@@ -394,6 +423,8 @@ export const equippedItemSchema = z.object({
     recipeId: z.string().nullable(),
     slot: z.string(),
     data: itemTemplateDataSchema,
+    /** Verbrauchte Ladungen (nur bei Items mit `data.charges`). */
+    chargesUsed: z.number().optional(),
 });
 
 export const characterResponseSchema = z.object({

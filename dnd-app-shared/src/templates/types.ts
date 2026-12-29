@@ -276,11 +276,55 @@ export interface LayoutBlock {
     show?: 'value' | 'mod';
     columns?: number;
     events?: string[];
+    /** Veraltet: `tiles` bei Wertelisten, heute `variant`. */
     style?: 'tiles' | 'rows';
+    /** Darstellung des Blocks (`BLOCK_VARIANTS`), ohne Angabe die erste. */
+    variant?: string;
+    /** Größe des Inhalts, ohne Angabe normal. */
+    size?: BlockSize;
     dmOnly?: boolean;
 }
 
-export interface TemplateLayout { columns: LayoutBlock[][] }
+export const BLOCK_SIZES = ['sm', 'md', 'lg'] as const;
+export type BlockSize = typeof BLOCK_SIZES[number];
+
+/** Darstellungen je Blockart; die erste ist der Standard. Blockarten ohne Eintrag haben nur eine. */
+export const BLOCK_VARIANTS: Partial<Record<BlockType, readonly string[]>> = {
+    grid: ['tiles', 'line'],
+    valueList: ['rows', 'tiles', 'compact'],
+    list: ['rows', 'compact'],
+    bar: ['full', 'compact'],
+};
+
+/** Aufteilung eines Bands: Breiten der Spalten in Dritteln. */
+export const LAYOUT_SPLITS = ['1-1-1', '2-1', '1-2', '3'] as const;
+export type LayoutSplit = typeof LAYOUT_SPLITS[number];
+export const splitColumnCount = (split: LayoutSplit): number => split.split('-').length;
+
+/** Ein Band des Bogens: Spalten nach `split`, darin Blöcke untereinander. */
+export interface LayoutBand { split: LayoutSplit; columns: LayoutBlock[][] }
+
+/**
+ * Bogen-Layout. Alte Vorlagen haben nur `columns` (= ein Band mit drei Spalten), neue `bands`.
+ * Lesen immer über `layoutBands`.
+ */
+export interface TemplateLayout { columns?: LayoutBlock[][]; bands?: LayoutBand[] }
+
+/** Bänder des Layouts (alte Vorlagen: ein Band aus `columns`). */
+export function layoutBands(layout: TemplateLayout | null | undefined): LayoutBand[] {
+    if (!layout) return [];
+    if (layout.bands?.length) return layout.bands;
+    return layout.columns?.length ? [{ split: '1-1-1', columns: layout.columns }] : [];
+}
+
+/** Darstellung eines Blocks (berücksichtigt das alte `style`). */
+export function blockVariant(block: LayoutBlock): string {
+    const variants = BLOCK_VARIANTS[block.block];
+    if (!variants) return '';
+    if (block.variant && variants.includes(block.variant)) return block.variant;
+    if (block.block === 'valueList' && block.style === 'tiles') return 'tiles';
+    return variants[0];
+}
 
 export const MODIFIER_OPS = ['add', 'set', 'min', 'max', 'append', 'variant'] as const;
 export type ModifierOp = typeof MODIFIER_OPS[number];
@@ -307,6 +351,37 @@ export interface ItemAction {
     requiresFree?: string[];
 }
 
+/** Wie ein Zauber am Item gewirkt wird: Ladungen des Items, ohne Kosten oder mit einem Zauberplatz des Charakters. */
+export const ITEM_SPELL_USES = ['charges', 'free', 'slot'] as const;
+export type ItemSpellUse = typeof ITEM_SPELL_USES[number];
+
+/**
+ * Ladungen eines Items (z. B. Zauberstab mit 7 Ladungen). Der Stand liegt am Gegenstand im Inventar (jeder Stab für sich).
+ * `recharge`: bei einem Ereignis der Vorlage (`events`, z. B. lange Rast) kommen Ladungen zurück – `max` = alle, sonst Zahl,
+ * Formel oder Würfel („1d6+1“, würfelt der Server).
+ */
+export interface ItemCharges {
+    /** Höchstzahl (Formel, meist eine Zahl). */
+    max: string;
+    recharge?: { event: string; amount: string }[];
+}
+
+/** Zauber, den ein ausgerüstetes Item mitbringt (steht nicht auf der Zauberliste des Charakters). */
+export interface ItemSpell {
+    /** Schlüssel des Zaubers (Zauber der Vorlage oder eigene Zauber). */
+    spell: string;
+    use: ItemSpellUse;
+    /** Ladungen je Wirken (nur `charges`, Standard 1). */
+    cost?: number;
+    /** Grad, mit dem das Item wirkt; leer = Grad des Zaubers. */
+    level?: number | null;
+    /** Nur `charges`: höherer Grad möglich, je Grad über `level` eine Ladung mehr. */
+    upcast?: boolean;
+    /** Fester Rettungswurf-SG bzw. Angriffsbonus; leer = Werte des Charakters. */
+    dc?: number | null;
+    attack?: number | null;
+}
+
 /**
  * Systemwerte eines Grimoire-Items (Grimoire-DB `RecipeItemData`, eine Fassung je Item für alle Vorlagen; Werte, die
  * eine Vorlage nicht kennt, bleiben ohne Wirkung).
@@ -323,6 +398,8 @@ export interface ItemTemplateData {
     modifiers?: Modifier[];
     actions?: ItemAction[];
     fields?: Record<string, unknown>;
+    charges?: ItemCharges;
+    spells?: ItemSpell[];
 }
 
 export interface TemplateSpells {

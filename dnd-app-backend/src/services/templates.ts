@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import {
-    BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText, parseFormula, equipSlotsFor, sanitizeEquipSlots,
+    BUILTIN_TEMPLATE_IDS, DEFAULT_TEMPLATE_ID, emptyCharacterData, defaultCharacterData, indexTemplate, labelText, parseFormula, isDiceNotation, equipSlotsFor, sanitizeEquipSlots,
     type CampaignTemplateSettings, type CharacterData, type DiceRng, type EquippedItem, type GameTemplate, type ItemTemplateData, type SpellLike, type EquipSlotSettings,
 } from '@tavern/shared';
 import { gameTemplateSchema, itemTemplateDataSchema } from '@tavern/shared/schemas';
@@ -332,20 +332,41 @@ export async function equipSlotsByRecipe(
 /** Ausgerüstete Items eines Spielers (Hauptinventar, normale Slots) mit wirksamen Systemwerten. */
 export async function loadEquipped(db: Queryable, campaignId: string, userId: string): Promise<EquippedItem[]> {
     const [rows]: any = await db.execute(
-        `SELECT i.id, i.recipeId, COALESCE(NULLIF(i.name, ''), r.name) AS name, i.equipSlot
+        `SELECT i.id, i.recipeId, COALESCE(NULLIF(i.name, ''), r.name) AS name, i.equipSlot, i.chargesUsed
          FROM InventoryItems i LEFT JOIN Recipes r ON r.id = i.recipeId
          WHERE i.campaignId = ? AND i.userId = ? AND i.inventoryName IS NULL AND i.equipSlot IS NOT NULL AND i.slotNumber >= 0`,
         [campaignId, userId],
     );
     if (rows.length === 0) return [];
     const data = await effectiveItemData(db, campaignId, [...new Set<string>(rows.map((r: any) => r.recipeId).filter(Boolean))]);
-    return rows.map((row: any) => ({
-        id: row.id,
-        name: row.name ?? '',
-        recipeId: row.recipeId ?? null,
-        slot: row.equipSlot,
-        data: row.recipeId ? data.get(row.recipeId) ?? {} : {},
-    }));
+    return rows.map((row: any) => {
+        const itemData: ItemTemplateData = row.recipeId ? data.get(row.recipeId) ?? {} : {};
+        return {
+            id: row.id,
+            name: row.name ?? '',
+            recipeId: row.recipeId ?? null,
+            slot: row.equipSlot,
+            data: itemData,
+            ...(itemData.charges ? { chargesUsed: Number(row.chargesUsed ?? 0) || 0 } : {}),
+        };
+    });
+}
+
+/** Items des Hauptinventars mit Ladungen (auch nicht ausgerüstete, z. B. für die Rast). */
+export async function loadChargedItems(db: Queryable, campaignId: string, userId: string): Promise<EquippedItem[]> {
+    const [rows]: any = await db.execute(
+        `SELECT i.id, i.recipeId, COALESCE(NULLIF(i.name, ''), r.name) AS name, i.equipSlot, i.chargesUsed
+         FROM InventoryItems i LEFT JOIN Recipes r ON r.id = i.recipeId
+         WHERE i.campaignId = ? AND i.userId = ? AND i.inventoryName IS NULL AND i.recipeId IS NOT NULL AND i.slotNumber >= 0`,
+        [campaignId, userId],
+    );
+    if (rows.length === 0) return [];
+    const data = await effectiveItemData(db, campaignId, [...new Set<string>(rows.map((r: any) => r.recipeId))]);
+    return rows.flatMap((row: any) => {
+        const itemData = data.get(row.recipeId);
+        if (!itemData?.charges) return [];
+        return [{ id: row.id, name: row.name ?? '', recipeId: row.recipeId, slot: row.equipSlot ?? '', data: itemData, chargesUsed: Number(row.chargesUsed ?? 0) || 0 }];
+    });
 }
 
 // ============================================================================= Charaktere
@@ -456,5 +477,13 @@ export function assertValidItemData(data: ItemTemplateData) {
     for (const mod of data.modifiers ?? []) {
         if (mod.op === 'append' || mod.op === 'variant') continue;
         try { parseFormula(mod.value); } catch (error) { throw badRequest(`Modifier ${mod.target}: ${(error as Error).message}`); }
+    }
+    if (data.charges) {
+        try { parseFormula(data.charges.max); } catch (error) { throw badRequest(`Charges: ${(error as Error).message}`); }
+        for (const rule of data.charges.recharge ?? []) {
+            const amount = rule.amount.trim();
+            if (amount.toLowerCase() === 'max' || isDiceNotation(amount)) continue;
+            try { parseFormula(amount); } catch (error) { throw badRequest(`Recharge: ${(error as Error).message}`); }
+        }
     }
 }

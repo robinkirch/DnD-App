@@ -175,4 +175,56 @@ describe('API: wirken und würfeln im Kampf', () => {
         await cast({ spell: 'licht' });
         expect(spent()).toEqual(['reaktion']);
     });
+
+    describe('Zauber eines Items', () => {
+        let used: number;
+        const useItem = (spell: Record<string, unknown>) => {
+            used = 0;
+            const data = JSON.stringify({ charges: { max: '7', recharge: [{ event: 'lange_rast', amount: '1d6+1' }] }, spells: [{ spell: 'feuerball', ...spell }] });
+            grimoire.on(/FROM InventoryItems i LEFT JOIN Recipes r/, () => [{ id: 'wand', recipeId: 'rw', name: 'Zauberstab', equipSlot: 'haupthand', chargesUsed: used }]);
+            grimoire.on(/FROM RecipeItemData/, [{ recipeId: 'rw', data }]);
+            grimoire.on(/SELECT chargesUsed FROM InventoryItems/, () => [{ chargesUsed: used }]);
+            grimoire.on(/UPDATE InventoryItems SET chargesUsed = \?/, (p: unknown[]) => { used = Number(p[0]); return { affectedRows: 1 }; });
+        };
+        const nonCaster = () => { stored['u-player'] = JSON.stringify(character({ klasse: 'kaempfer', stufe: 5 })); };
+
+        it('mit Ladungen: auch ohne Zauberliste, höherer Grad kostet mehr, zu wenige = 409', async () => {
+            nonCaster();
+            useItem({ use: 'charges', cost: 1, upcast: true });
+            expect((await cast({ spell: 'feuerball' })).status).toBe(400); // ohne Item: nicht auf der Liste
+            expect((await cast({ spell: 'feuerball', itemId: 'wand' })).status).toBe(200);
+            expect(used).toBe(1);
+            expect((await cast({ spell: 'feuerball', itemId: 'wand', level: 5 })).status).toBe(200);
+            expect(used).toBe(4);
+            expect((await cast({ spell: 'feuerball', itemId: 'wand', level: 6 })).status).toBe(409);
+            expect(used).toBe(4);
+            expect(spent()).toEqual(['aktion']);
+        });
+
+        it('frei kostet nichts, Zauberplatz nutzt den Vorrat des Charakters', async () => {
+            useItem({ use: 'free' });
+            expect((await cast({ spell: 'feuerball', itemId: 'wand' })).status).toBe(200);
+            expect(used).toBe(0);
+            useItem({ use: 'slot' });
+            expect((await cast({ spell: 'feuerball', itemId: 'wand', slot: 'zauber_3' })).status).toBe(200);
+            expect(current('zauber_3')).toBe(1);
+        });
+
+        it('fremdes Item, Ladungen von Hand, Rast lädt auf', async () => {
+            useItem({ use: 'charges' });
+            expect((await cast({ spell: 'feuerball', itemId: 'quatsch' })).status).toBe(400);
+            const set = (current: number) => request(app).put('/api/campaigns/c1/characters/player/items/wand/charges').set('Authorization', auth('player')).send({ current });
+            expect((await set(2)).status).toBe(200);
+            expect(used).toBe(5);
+            expect((await set(99)).status).toBe(200);
+            expect(used).toBe(0);
+            await set(0);
+            const rest = await request(app).post('/api/campaigns/c1/characters/player/events').set('Authorization', auth('player')).send({ event: 'lange_rast' });
+            expect(rest.status).toBe(200);
+            // 1W6+1: zwischen 2 und 7 zurück
+            expect(used).toBeGreaterThanOrEqual(0);
+            expect(used).toBeLessThanOrEqual(5);
+            expect((await request(app).put('/api/campaigns/c1/characters/player/items/sword/charges').set('Authorization', auth('player')).send({ current: 1 })).status).toBe(404);
+        });
+    });
 });

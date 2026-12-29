@@ -2,11 +2,11 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-    ADVANCEMENT_STEP_TYPES, BLOCK_TYPES, labelText, LIST_FIELD_TYPES, LIST_TYPES, PROGRESSION_MODES, validateTemplate, VALUE_TYPES,
-    type AdvancementStep, type GameTemplate, type LayoutBlock, type ListEntry, type ListField, type ProgressionTrack, type TemplateCheck,
+    ADVANCEMENT_STEP_TYPES, BLOCK_SIZES, BLOCK_TYPES, BLOCK_VARIANTS, blockVariant, labelText, LAYOUT_SPLITS, layoutBands, splitColumnCount, LIST_FIELD_TYPES, LIST_TYPES, PROGRESSION_MODES, validateTemplate, VALUE_TYPES,
+    type AdvancementStep, type GameTemplate, type LayoutBand, type LayoutBlock, type LayoutSplit, type ListEntry, type ListField, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateResource, type TemplateValue,
 } from '@tavern/shared';
-import { AlertTriangle, FileUp, GripVertical, Plus, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, FileUp, GripVertical, Plus, Trash2, Wand2, X } from 'lucide-react';
 import {
     DndContext, DragOverlay, KeyboardSensor, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
     type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent,
@@ -570,9 +570,15 @@ export function AdvancementStep({ template, onChange, readOnly }: StepProps) {
 // ============================================================================= 11 · Bogen-Layout
 
 /** Drag-&-Drop-IDs: Block `block:<spalte>:<index>`, Ablageziel `drop:<spalte>:<index>` (Index = Einfügeposition). */
-const blockId = (c: number, b: number) => `block:${c}:${b}`;
-const dropId = (c: number, b: number) => `drop:${c}:${b}`;
-const parseId = (id: string) => { const [, c, b] = id.split(':'); return { c: Number(c), b: Number(b) }; };
+interface Pos { band: number; c: number; b: number }
+const blockId = (p: Pos) => `block:${p.band}:${p.c}:${p.b}`;
+const dropId = (p: Pos) => `drop:${p.band}:${p.c}:${p.b}`;
+const parseId = (id: string): Pos => { const [, band, c, b] = id.split(':'); return { band: Number(band), c: Number(c), b: Number(b) }; };
+const samePos = (a: Pos | null, b: Pos | null) => !!a && !!b && a.band === b.band && a.c === b.c && a.b === b.b;
+const posKey = (p: Pos) => `${p.band}-${p.c}-${p.b}`;
+/** Spaltenbreiten im Builder (ab lg) je Aufteilung. */
+const SPLIT_GRID: Record<LayoutSplit, string> = { '1-1-1': 'lg:grid-cols-3', '2-1': 'lg:grid-cols-[2fr_1fr]', '1-2': 'lg:grid-cols-[1fr_2fr]', '3': '' };
+const EMPTY_BAND: LayoutBand = { split: '1-1-1', columns: [[], [], []] };
 
 /** Ablageziel: ein Block bzw. das Spaltenende. `marker` = Einfüge-Linie oberhalb (Einfügeposition = dieser Index). */
 function DropZone({ id, end, marker, children }: { id: string; end?: boolean; marker?: boolean; children?: ReactNode }) {
@@ -613,42 +619,65 @@ function DraggableBlock({ id, disabled, invalid, children }: { id: string; disab
 
 export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepProps & { onGenerate: () => void }) {
     const { t, language } = useI18n();
-    const columns = template.layout?.columns ?? [[], [], []];
-    const [dragging, setDragging] = useState<{ c: number; b: number } | null>(null);
-    // Aktuelle Einfügeposition (Spalte, Index) während des Ziehens
-    const [insertAt, setInsertAt] = useState<{ c: number; b: number } | null>(null);
+    const stored = layoutBands(template.layout);
+    const bands = stored.length ? stored : [EMPTY_BAND];
+    const [dragging, setDragging] = useState<Pos | null>(null);
+    // Aktuelle Einfügeposition (Band, Spalte, Index) während des Ziehens
+    const [insertAt, setInsertAt] = useState<Pos | null>(null);
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
         useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
         useSensor(KeyboardSensor),
     );
-    const setColumns = (next: LayoutBlock[][]) => onChange({ ...template, layout: { columns: next } });
-    const update = (c: number, b: number, patch: Partial<LayoutBlock>) => setColumns(columns.map((col, i) => (i === c ? col.map((block, j) => (j === b ? { ...block, ...patch } : block)) : col)));
-    const remove = (c: number, b: number) => setColumns(columns.map((col, i) => (i === c ? col.filter((_, j) => j !== b) : col)));
+    // Gespeichert wird immer als Bänder (alte Vorlagen mit `columns` werden beim ersten Ändern umgestellt)
+    const setBands = (next: LayoutBand[]) => onChange({ ...template, layout: { bands: next } });
+    const mapColumns = (band: number, fn: (columns: LayoutBlock[][]) => LayoutBlock[][]) => setBands(bands.map((x, i) => (i === band ? { ...x, columns: fn(x.columns) } : x)));
+    const update = (p: Pos, patch: Partial<LayoutBlock>) => mapColumns(p.band, cols => cols.map((col, i) => (i === p.c ? col.map((block, j) => (j === p.b ? { ...block, ...patch } : block)) : col)));
+    const remove = (p: Pos) => mapColumns(p.band, cols => cols.map((col, i) => (i === p.c ? col.filter((_, j) => j !== p.b) : col)));
 
-    /** Block von (c, b) an Einfügeposition (tc, tb) verschieben. */
-    const moveTo = (from: { c: number; b: number }, to: { c: number; b: number }) => {
+    /** Aufteilung ändern: fehlende Spalten leer anhängen, überzählige in die letzte verbleibende schieben. */
+    const setSplit = (band: number, split: LayoutSplit) => {
+        const n = splitColumnCount(split);
+        setBands(bands.map((x, i) => {
+            if (i !== band) return x;
+            const columns = x.columns.slice(0, n).map(col => [...col]);
+            while (columns.length < n) columns.push([]);
+            columns[n - 1].push(...x.columns.slice(n).flat());
+            return { split, columns };
+        }));
+    };
+    const moveBand = (band: number, dir: -1 | 1) => {
+        const next = [...bands];
+        const [x] = next.splice(band, 1);
+        next.splice(band + dir, 0, x);
+        setBands(next);
+    };
+
+    /** Block von `from` an Einfügeposition `to` verschieben (auch in ein anderes Band). */
+    const moveTo = (from: Pos, to: Pos) => {
         let target = to.b;
-        if (from.c === to.c && from.b < target) target -= 1; // Entfernen verschiebt die folgenden Indizes
-        if (from.c === to.c && from.b === target) return;
-        const next = columns.map(col => [...col]);
-        const [block] = next[from.c].splice(from.b, 1);
-        next[to.c].splice(Math.max(0, Math.min(next[to.c].length, target)), 0, block);
-        setColumns(next);
+        const sameColumn = from.band === to.band && from.c === to.c;
+        if (sameColumn && from.b < target) target -= 1; // Entfernen verschiebt die folgenden Indizes
+        if (sameColumn && from.b === target) return;
+        const next = bands.map(x => ({ ...x, columns: x.columns.map(col => [...col]) }));
+        const [block] = next[from.band].columns[from.c].splice(from.b, 1);
+        const column = next[to.band].columns[to.c];
+        column.splice(Math.max(0, Math.min(column.length, target)), 0, block);
+        setBands(next);
     };
     /** Einfügeposition: über einem Block obere Hälfte = davor, untere Hälfte = danach; Spaltenende = ans Ende. */
-    const insertionOf = (event: DragMoveEvent | DragEndEvent): { c: number; b: number } | null => {
+    const insertionOf = (event: DragMoveEvent | DragEndEvent): Pos | null => {
         if (!event.over) return null;
         const over = parseId(String(event.over.id));
-        if (over.b >= (columns[over.c]?.length ?? 0)) return over;
+        if (over.b >= (bands[over.band]?.columns[over.c]?.length ?? 0)) return over;
         const y = pointerY(event.activatorEvent, event.delta.y);
         const rect = event.over.rect;
-        return y !== null && y > rect.top + rect.height / 2 ? { c: over.c, b: over.b + 1 } : over;
+        return y !== null && y > rect.top + rect.height / 2 ? { ...over, b: over.b + 1 } : over;
     };
     const onDragStart = (event: DragStartEvent) => setDragging(parseId(String(event.active.id)));
     const onDragMove = (event: DragMoveEvent) => {
         const next = insertionOf(event);
-        setInsertAt(prev => (prev?.c === next?.c && prev?.b === next?.b ? prev : next));
+        setInsertAt(prev => (samePos(prev, next) || (!prev && !next) ? prev : next));
     };
     const onDragEnd = (event: DragEndEvent) => {
         setDragging(null);
@@ -672,25 +701,28 @@ export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepPro
         }
     };
     const multi = (block: LayoutBlock) => ['grid', 'valueList', 'chips', 'counters'].includes(block.block);
-    // Fehler je Block (Pfad layout.columns[c][b]) → Block rot markieren, Meldung im Block zeigen
+    // Fehler je Block (Pfad layout.bands[i].columns[c][b], alt layout.columns[c][b]) → Block rot markieren, Meldung im Block zeigen
     const blockIssues = useMemo(() => {
         const map = new Map<string, string[]>();
         for (const issue of validateTemplate(template)) {
-            const m = /^layout\.columns\[(\d+)\]\[(\d+)\]/.exec(issue.path);
-            if (m && issue.level === 'error') map.set(`${m[1]}-${m[2]}`, [...(map.get(`${m[1]}-${m[2]}`) ?? []), issue.message]);
+            if (issue.level !== 'error') continue;
+            const m = /^layout\.bands\[(\d+)\]\.columns\[(\d+)\]\[(\d+)\]/.exec(issue.path) ?? /^layout\.()columns\[(\d+)\]\[(\d+)\]/.exec(issue.path);
+            if (!m) continue;
+            const key = `${m[1] || 0}-${m[2]}-${m[3]}`;
+            map.set(key, [...(map.get(key) ?? []), issue.message]);
         }
         return map;
     }, [template]);
 
     const blockTitle = (block: LayoutBlock) => labelText(block.title, language) || t(`block_${block.block}` as any);
 
-    const renderBlock = (block: LayoutBlock, c: number, b: number, handle: ReactNode) => {
+    const renderBlock = (block: LayoutBlock, p: Pos, handle: ReactNode) => {
         const source = block.source === undefined ? [] : Array.isArray(block.source) ? block.source : [block.source];
         const options = sourceOptions(block);
         const known = new Set(options.map(o => o.value));
         // Quellen, die es nicht (mehr) gibt oder nicht zum Blocktyp passen (z. B. gelöschter Wert)
         const invalid = !['equipment', 'text', 'actions'].includes(block.block) ? source.filter(s => !known.has(s)) : [];
-        const problems = blockIssues.get(`${c}-${b}`) ?? [];
+        const problems = blockIssues.get(posKey(p)) ?? [];
         return (
             <>
                 {problems.length > 0 && (
@@ -700,17 +732,17 @@ export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepPro
                 )}
                 <div className="flex items-center gap-1">
                     {handle}
-                    <Select value={block.block} onValueChange={type => update(c, b, { block: type as LayoutBlock['block'], source: undefined })} disabled={readOnly}>
+                    <Select value={block.block} onValueChange={type => update(p, { block: type as LayoutBlock['block'], source: undefined })} disabled={readOnly}>
                         <SelectTrigger className="h-8 flex-1"><SelectValue /></SelectTrigger>
                         <SelectContent>{BLOCK_TYPES.map(bt => <SelectItem key={bt} value={bt}>{t(`block_${bt}` as any)}</SelectItem>)}</SelectContent>
                     </Select>
-                    {!readOnly && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => remove(c, b)} aria-label={t('Remove')}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                    {!readOnly && <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => remove(p)} aria-label={t('Remove')}><Trash2 className="h-3.5 w-3.5" /></Button>}
                 </div>
                 <div className="flex items-center gap-1">
                     <Input className="h-8 flex-1" placeholder={t('Heading (optional)')} value={labelText(block.title, language)} readOnly={readOnly}
-                        onChange={e => update(c, b, { title: setLabel(block.title, e.target.value, language) || undefined })} />
+                        onChange={e => update(p, { title: setLabel(block.title, e.target.value, language) || undefined })} />
                     <IconField compact value={block.icon} readOnly={readOnly} label={t('Symbol of the block')} testId="layout-block-icon"
-                        onChange={icon => update(c, b, { icon })} />
+                        onChange={icon => update(p, { icon })} />
                 </div>
                 {invalid.length > 0 && (
                     <div className="flex flex-wrap gap-1">
@@ -719,7 +751,7 @@ export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepPro
                                 {s}
                                 {!readOnly && (
                                     <button type="button" aria-label={t('Remove from block')} title={t('Remove from block')}
-                                        onClick={() => update(c, b, { source: multi(block) ? source.filter(x => x !== s) : undefined })}>
+                                        onClick={() => update(p, { source: multi(block) ? source.filter(x => x !== s) : undefined })}>
                                         <X className="h-3 w-3" />
                                     </button>
                                 )}
@@ -734,67 +766,120 @@ export function LayoutStep({ template, onChange, readOnly, onGenerate }: StepPro
                             return (
                                 <button key={o.value} type="button" disabled={readOnly}
                                     className={cn('rounded-full border px-2 py-0.5 text-xs', on ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground')}
-                                    onClick={() => update(c, b, { source: on ? source.filter(s => s !== o.value) : [...source, o.value] })}>
+                                    onClick={() => update(p, { source: on ? source.filter(s => s !== o.value) : [...source, o.value] })}>
                                     {o.label.replace(/ \(.*\)$/, '')}
                                 </button>
                             );
                         })}
                     </div>
                 ) : (
-                    <Select value={source[0] && known.has(source[0]) ? source[0] : '__none__'} onValueChange={v => update(c, b, { source: v === '__none__' ? undefined : v })} disabled={readOnly}>
+                    <Select value={source[0] && known.has(source[0]) ? source[0] : '__none__'} onValueChange={v => update(p, { source: v === '__none__' ? undefined : v })} disabled={readOnly}>
                         <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="__none__">–</SelectItem>{options.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
                     </Select>
                 ))}
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {(BLOCK_VARIANTS[block.block]?.length ?? 0) > 1 && (
+                        <Select value={blockVariant(block)} disabled={readOnly} onValueChange={variant => update(p, { variant, style: undefined })}>
+                            <SelectTrigger className="h-7 w-auto min-w-32 text-xs" aria-label={t('Display')} data-testid="layout-block-variant"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {BLOCK_VARIANTS[block.block]!.map(v => <SelectItem key={v} value={v} data-testid={`layout-variant-${v}`}>{t(`variant_${v}` as any)}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    )}
+                    <div className="flex rounded-md border" role="group" aria-label={t('Size')} data-testid="layout-block-size">
+                        {BLOCK_SIZES.map(size => {
+                            const on = (block.size ?? 'md') === size;
+                            return (
+                                <button key={size} type="button" disabled={readOnly} aria-pressed={on} title={t(`size_${size}` as any)}
+                                    className={cn('px-2 py-1 first:rounded-l-md last:rounded-r-md', on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}
+                                    onClick={() => update(p, { size: size === 'md' ? undefined : size })} data-testid={`layout-size-${size}`}>
+                                    {size === 'sm' ? 'S' : size === 'md' ? 'M' : 'L'}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
                 <div className="flex flex-wrap gap-3 text-xs">
                     {block.block === 'grid' && (
-                        <label className="flex items-center gap-1"><Switch checked={block.show === 'mod'} disabled={readOnly} onCheckedChange={on => update(c, b, { show: on ? 'mod' : 'value' })} />{t('Show bonus large')}</label>
+                        <label className="flex items-center gap-1"><Switch checked={block.show === 'mod'} disabled={readOnly} onCheckedChange={on => update(p, { show: on ? 'mod' : 'value' })} />{t('Show bonus large')}</label>
                     )}
-                    {block.block === 'valueList' && (
-                        <label className="flex items-center gap-1"><Switch checked={block.style === 'tiles'} disabled={readOnly} onCheckedChange={on => update(c, b, { style: on ? 'tiles' : 'rows' })} />{t('Tiles')}</label>
-                    )}
-                    {block.block === 'list' && (
-                        <label className="flex items-center gap-1"><Switch checked={block.columns === 2} disabled={readOnly} onCheckedChange={on => update(c, b, { columns: on ? 2 : undefined })} />{t('Two columns')}</label>
+                    {block.block === 'list' && blockVariant(block) === 'rows' && (
+                        <label className="flex items-center gap-1"><Switch checked={block.columns === 2} disabled={readOnly} onCheckedChange={on => update(p, { columns: on ? 2 : undefined })} />{t('Two columns')}</label>
                     )}
                     {(block.block === 'counters' || block.block === 'bar') && (template.events ?? []).map(e => (
                         <label key={e.key} className="flex items-center gap-1">
                             <Switch checked={(block.events ?? []).includes(e.key)} disabled={readOnly}
-                                onCheckedChange={on => update(c, b, { events: on ? [...(block.events ?? []), e.key] : (block.events ?? []).filter(x => x !== e.key) })} />
+                                onCheckedChange={on => update(p, { events: on ? [...(block.events ?? []), e.key] : (block.events ?? []).filter(x => x !== e.key) })} />
                             {labelText(e.label, language)}
                         </label>
                     ))}
-                    <label className="flex items-center gap-1"><Switch checked={!!block.dmOnly} disabled={readOnly} onCheckedChange={dmOnly => update(c, b, { dmOnly: dmOnly || undefined })} />{t('DM only')}</label>
+                    <label className="flex items-center gap-1"><Switch checked={!!block.dmOnly} disabled={readOnly} onCheckedChange={dmOnly => update(p, { dmOnly: dmOnly || undefined })} />{t('DM only')}</label>
                 </div>
             </>
         );
     };
 
-    const draggedBlock = dragging ? columns[dragging.c]?.[dragging.b] : null;
+    const draggedBlock = dragging ? bands[dragging.band]?.columns[dragging.c]?.[dragging.b] : null;
 
     return (
-        <Section title={t('Sheet layout')} description={t('Three columns of blocks; on phones they are stacked (column 1, 2, 3). Drag blocks by the handle to reorder them or move them to another column.')}>
+        <Section title={t('Sheet layout')} description={t('The sheet consists of bands one below the other. Each band has its own columns: three equal ones, a wide one on the left or right, or one across the full width. On phones everything is stacked. Drag blocks by the handle to reorder them or move them to another column or band.')}>
             {!readOnly && <Button size="sm" variant="outline" className="self-start" onClick={onGenerate}><Wand2 className="mr-1 h-4 w-4" />{t('Generate default sheet')}</Button>}
             <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd}
                 onDragCancel={() => { setDragging(null); setInsertAt(null); }}>
-                <div className="grid gap-3 lg:grid-cols-3">
-                    {columns.map((column, c) => (
-                        <div key={c} className="flex flex-col gap-2 rounded-md border border-dashed p-2" data-testid={`layout-column-${c}`}>
-                            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('Column {{n}}', { n: String(c + 1) })}</p>
-                            {column.map((block, b) => (
-                                <DropZone key={`${c}-${b}`} id={dropId(c, b)} marker={insertAt?.c === c && insertAt.b === b}>
-                                    <DraggableBlock id={blockId(c, b)} disabled={readOnly} invalid={(blockIssues.get(`${c}-${b}`) ?? []).length > 0}>
-                                        {handle => renderBlock(block, c, b, handle)}
-                                    </DraggableBlock>
-                                </DropZone>
-                            ))}
-                            <DropZone id={dropId(c, column.length)} end marker={insertAt?.c === c && insertAt.b === column.length} />
-                            {!readOnly && (
-                                <Button size="sm" variant="outline" onClick={() => setColumns(columns.map((col, i) => (i === c ? [...col, { block: 'valueList' as const }] : col)))}>
-                                    <Plus className="mr-1 h-4 w-4" />{t('Add block')}
-                                </Button>
-                            )}
-                        </div>
-                    ))}
+                <div className="flex flex-col gap-4">
+                    {bands.map((band, i) => {
+                        const empty = band.columns.every(col => col.length === 0);
+                        return (
+                            <div key={i} className="flex flex-col gap-2 rounded-lg border p-2" data-testid="layout-band" data-split={band.split}>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Band {{n}}', { n: String(i + 1) })}</span>
+                                    <Select value={band.split} disabled={readOnly} onValueChange={v => setSplit(i, v as LayoutSplit)}>
+                                        <SelectTrigger className="h-7 w-auto min-w-40 text-xs" aria-label={t('Columns of the band')} data-testid="layout-band-split"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            {LAYOUT_SPLITS.map(split => <SelectItem key={split} value={split} data-testid={`layout-split-${split}`}>{t(`split_${split}` as any)}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    {!readOnly && (
+                                        <div className="ml-auto flex items-center gap-1">
+                                            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => moveBand(i, -1)} aria-label={t('Move up')} title={t('Move up')} data-testid="layout-band-up"><ArrowUp className="h-3.5 w-3.5" /></Button>
+                                            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === bands.length - 1} onClick={() => moveBand(i, 1)} aria-label={t('Move down')} title={t('Move down')} data-testid="layout-band-down"><ArrowDown className="h-3.5 w-3.5" /></Button>
+                                            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={!empty || bands.length === 1} onClick={() => setBands(bands.filter((_, j) => j !== i))}
+                                                aria-label={t('Remove band')} title={empty ? t('Remove band') : t('Only empty bands can be removed')} data-testid="layout-band-remove"><Trash2 className="h-3.5 w-3.5" /></Button>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className={cn('grid gap-3', SPLIT_GRID[band.split])}>
+                                    {band.columns.map((column, c) => (
+                                        <div key={c} className="flex flex-col gap-2 rounded-md border border-dashed p-2" data-testid={`layout-column-${c}`}>
+                                            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('Column {{n}}', { n: String(c + 1) })}</p>
+                                            {column.map((block, b) => {
+                                                const p = { band: i, c, b };
+                                                return (
+                                                    <DropZone key={`${c}-${b}`} id={dropId(p)} marker={samePos(insertAt, p)}>
+                                                        <DraggableBlock id={blockId(p)} disabled={readOnly} invalid={(blockIssues.get(posKey(p)) ?? []).length > 0}>
+                                                            {handle => renderBlock(block, p, handle)}
+                                                        </DraggableBlock>
+                                                    </DropZone>
+                                                );
+                                            })}
+                                            <DropZone id={dropId({ band: i, c, b: column.length })} end marker={samePos(insertAt, { band: i, c, b: column.length })} />
+                                            {!readOnly && (
+                                                <Button size="sm" variant="outline" onClick={() => mapColumns(i, cols => cols.map((col, k) => (k === c ? [...col, { block: 'valueList' as const }] : col)))}>
+                                                    <Plus className="mr-1 h-4 w-4" />{t('Add block')}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {!readOnly && (
+                        <Button size="sm" variant="outline" className="self-start" onClick={() => setBands([...bands, { split: '1-1-1', columns: [[], [], []] }])} data-testid="layout-band-add">
+                            <Plus className="mr-1 h-4 w-4" />{t('Add band')}
+                        </Button>
+                    )}
                 </div>
                 <DragOverlay dropAnimation={null}>
                     {draggedBlock ? (

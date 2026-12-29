@@ -1,10 +1,10 @@
 import {
-    applyAdvancement, applyPhaseResults, computeSheet, knowsSpell, spellLevel, spellSlotsOf, evaluateFormula, formulaNumber, labelText, pendingStartItems,
+    applyAdvancement, applyPhaseResults, computeSheet, itemChargeState, itemRechargeUsed, itemSpellCost, itemSpellLevel, knowsSpell, spellLevel, spellSlotsOf, evaluateFormula, formulaNumber, labelText, pendingStartItems,
     rollCheckmarkPhase, maskedFaces, rollFaces, sanitizeCharacterData, scopeFromSheet, trackStatus,
     type AdvancementChoice, type CharacterData, type DiceRng, type GameTemplate, type ItemTemplateData,
 } from '@tavern/shared';
 import {
-    advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, castSpellSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, progressionAwardSchema,
+    advanceSchema, approveAdvanceSchema, campaignDesignSchema, campaignDiceColorSchema, castSpellSchema, characterEventSchema, confirmPhaseSchema, equipItemSchema, itemChargesSchema, progressionAwardSchema,
     characterImportSchema, importSpellsPdfSchema, importSpellsSchema, saveSpellSchema, requestAdvanceSchema, rollAnimationSchema, undoAdvanceSchema, rollFeedQuerySchema, rollRequestSchema, rollsQuerySchema, saveCharacterSchema, saveItemTemplateDataSchema, startItemsSchema, startPhaseSchema,
     updateCampaignTemplateSchema, type z,
 } from '@tavern/shared/schemas';
@@ -27,7 +27,7 @@ import { loadInventorySettings, loadItem, saveItem } from '../../services/invent
 import { withTransaction } from '../../db';
 import {
     assertCanUseTemplate, assertEquipPossible, characterDataOf, effectiveItemData, ensureSpellsImported, getCampaignTemplateInfo,
-    latestVersionOf, listSpells, loadCampaignTemplate, loadEquipped, loadSpell, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
+    latestVersionOf, listSpells, loadCampaignTemplate, loadChargedItems, loadEquipped, loadSpell, loadTemplateVersion, saveCampaignTemplateSettings, saveCharacterData,
     serverRng, slotsOccupiedBy, equipSlotsByRecipe, recipeCategoriesOf,
 } from '../../services/templates';
 
@@ -411,7 +411,10 @@ r.put('/characters/:username', {
 r.post('/characters/:username/events', {
     live: req => ({ topic: 'characters', id: (req.params as { username: string }).username }),
     summary: 'Ereignis anwenden (z. B. Rast)',
-    description: 'Setzt Ressourcen nach den Regeln der Vorlage (`resources[].on`). Eigener Charakter oder DM. Steht im Protokoll.',
+    description: [
+        'Setzt Ressourcen nach den Regeln der Vorlage (`resources[].on`) und lädt Items im Hauptinventar nach ihren Systemwerten auf',
+        '(`charges.recharge`, auch nicht ausgerüstete; Würfel würfelt der Server). Eigener Charakter oder DM. Steht im Protokoll.',
+    ].join(' '),
     body: characterEventSchema,
     response: { schema: schemas.Character },
     errors: [403],
@@ -438,6 +441,14 @@ r.post('/characters/:username/events', {
         }
     });
     await saveCharacterData(ctx.pool, ctx.campaignId, user.id, t.version, next);
+    let recharged = false;
+    for (const item of await loadChargedItems(ctx.pool, ctx.campaignId, user.id)) {
+        const used = engine(() => itemRechargeUsed(t.template, sheet, item, event, serverRng));
+        if (used === null || used === item.chargesUsed) continue;
+        await ctx.pool.execute('UPDATE InventoryItems SET chargesUsed = ? WHERE id = ? AND campaignId = ?', [used, item.id, ctx.campaignId]);
+        recharged = true;
+    }
+    if (recharged) res.locals.live = [{ topic: 'inventory' }];
     await customLogger({
         level: 'info', message: `${userRef(user.id)}: ${labelText(eventDef.label, languageOf(t.template))}`,
         user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
@@ -451,6 +462,8 @@ r.post('/characters/:username/cast', {
     description: [
         'Eigener Charakter oder DM. Der Zauber muss auf einer Zauberliste des Charakters stehen. `slot` = Ressource des Zauberplatzes (`combat.spells.slots` der Vorlage),',
         'davon geht einer ab; ohne `slot` kostet er nichts (Zaubertrick, Ritual, Merkmal). 409, wenn keiner mehr da ist, 400, wenn sein Grad zu niedrig ist.',
+        'Mit `itemId`: Zauber eines ausgerüsteten Items (nicht auf der Zauberliste). Kosten laut Item: Ladungen (`level` = höherer Grad, wenn erlaubt; 409 ohne genug Ladungen),',
+        'frei oder Zauberplatz wie oben.',
         'Im laufenden Kampf hakt der Server die Aktion laut Zeitaufwand ab. Gewürfelt wird extra (`POST /rolls`, `source.type = spell`). Steht im Protokoll.',
     ].join(' '),
     body: castSpellSchema,
@@ -471,7 +484,26 @@ r.post('/characters/:username/cast', {
         await conn.execute('SELECT userId FROM Characters WHERE userId = ? FOR UPDATE', [user.id]);
         const { data } = await characterDataOf(conn, user.id, t.template);
         const sheet = computeSheet(t.template, data, equipped, language);
-        if (!knowsSpell(t.template, sheet, spell.key)) throw badRequest('This spell is not on the spell list of the character.');
+        const item = input.itemId ? equipped.find(i => i.id === input.itemId) : undefined;
+        const viaItem = item?.data?.spells?.find(x => x.spell === spell.key);
+        if (input.itemId) {
+            if (!item) throw badRequest('This item is not equipped.');
+            if (!viaItem) throw badRequest('This item has no such spell.');
+            const own = spellLevel(t.template, spell);
+            if (viaItem.use === 'free') { castLevel = itemSpellLevel(viaItem, own); return; }
+            if (viaItem.use === 'charges') {
+                const state = itemChargeState(t.template, sheet, item);
+                const cost = itemSpellCost(viaItem, own, input.level);
+                if (!state || state.current < cost) throw new HttpError(409, 'Not enough charges left.');
+                castLevel = itemSpellLevel(viaItem, own, input.level);
+                // Zeile sperren, damit zwei Klicks nicht dieselbe Ladung verbrauchen
+                const [rows]: any = await conn.execute('SELECT chargesUsed FROM InventoryItems WHERE id = ? AND campaignId = ? FOR UPDATE', [item.id, ctx.campaignId]);
+                const used = Number(rows[0]?.chargesUsed ?? 0) || 0;
+                if (state.max - used < cost) throw new HttpError(409, 'Not enough charges left.');
+                await conn.execute('UPDATE InventoryItems SET chargesUsed = ? WHERE id = ? AND campaignId = ?', [used + cost, item.id, ctx.campaignId]);
+                return;
+            }
+        } else if (!knowsSpell(t.template, sheet, spell.key)) throw badRequest('This spell is not on the spell list of the character.');
         if (!input.slot) return;
         const slot = spellSlotsOf(t.template, sheet, language).find(s => s.resource === input.slot);
         if (!slot) throw badRequest('Unknown spell slot.');
@@ -482,11 +514,38 @@ r.post('/characters/:username/cast', {
             ...data, resources: { ...data.resources, [slot.resource]: { ...(data.resources?.[slot.resource] ?? {}), current: slot.current - 1 } },
         });
     });
-    if (await noteTurnUse(ctx, user.id, { cast: spell })) res.locals.live = [{ topic: 'combat' }];
+    const live: { topic: 'combat' | 'inventory' }[] = [];
+    if (await noteTurnUse(ctx, user.id, { cast: spell })) live.push({ topic: 'combat' });
+    if (input.itemId) live.push({ topic: 'inventory' });
+    if (live.length) res.locals.live = live;
     await customLogger({
         level: 'info', message: `${userRef(user.id)} cast ${spell.label}${castLevel === null ? '' : ` (level ${castLevel})`}`,
         user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId,
     });
+    res.json(await characterResponse(ctx, user, t));
+});
+
+r.put('/characters/:username/items/:itemId/charges', {
+    live: req => [{ topic: 'characters', id: (req.params as { username: string }).username }, { topic: 'inventory' }],
+    summary: 'Ladungen eines Items setzen',
+    description: 'Eigener Charakter oder DM. Setzt die verbleibenden Ladungen eines Items im Hauptinventar (höchstens die Höchstzahl). 400, wenn das Item keine Ladungen hat.',
+    body: itemChargesSchema,
+    response: { schema: schemas.Character },
+    errors: [400, 403, 404],
+}, async (req, res) => {
+    const ctx = ctxOf(req);
+    const { username, itemId } = req.params as { username: string; itemId: string };
+    const user = await userOf(ctx, username);
+    assertSelfOrDm(ctx, user);
+    const { current } = req.body as z.output<typeof itemChargesSchema>;
+    const t = await loadCampaignTemplate(ctx);
+    const item = (await loadChargedItems(ctx.pool, ctx.campaignId, user.id)).find(i => i.id === itemId);
+    if (!item) throw notFound('Item with charges not found.');
+    const { data } = await characterDataOf(ctx.pool, user.id, t.template);
+    const sheet = computeSheet(t.template, data, await loadEquipped(ctx.pool, ctx.campaignId, user.id), languageOf(t.template));
+    const state = itemChargeState(t.template, sheet, item);
+    if (!state) throw badRequest('This item has no charges.');
+    await ctx.pool.execute('UPDATE InventoryItems SET chargesUsed = ? WHERE id = ? AND campaignId = ?', [state.max - Math.min(state.max, current), item.id, ctx.campaignId]);
     res.json(await characterResponse(ctx, user, t));
 });
 

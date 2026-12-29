@@ -39,7 +39,7 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
     const attacks = attacksPerAction(template, sheet.values);
     const rowsOf = (list: TurnGroup['spells']) => (
         <SpellRows template={template} sheet={sheet} turnKey={turn?.key} outdated={outdated} onRoll={onRoll} onCast={onCast} onShowSpell={onShowSpell}
-            items={list.flatMap(s => { const spell = spells.find(x => x.key === s.key); return spell ? [{ spell }] : []; })} />
+            items={list.flatMap(s => { const spell = spells.find(x => x.key === s.key); return spell ? [{ spell, ...(s.item ? { viaItem: s.item } : {}) }] : []; })} />
     );
     return (
         <div className="flex flex-col gap-4" data-testid="turn-options">

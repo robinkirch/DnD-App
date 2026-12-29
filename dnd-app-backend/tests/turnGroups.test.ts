@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { attacksPerAction, computeSheet, defaultCharacterData, turnGroups, turnOfCastingTime, validateTemplate, type CharacterData, type EquippedItem, type GameTemplate } from '@tavern/shared';
+import { attacksPerAction, computeSheet, layoutBlocks, defaultCharacterData, turnGroups, turnOfCastingTime, validateTemplate, type CharacterData, type EquippedItem, type GameTemplate } from '@tavern/shared';
 
 /** Bereich „Im Kampf“: Angriffe, Merkmale und Zauber nach Aktion, Bonusaktion und Reaktion. */
 const dnd = JSON.parse(readFileSync(path.join(__dirname, '../templates/dnd5e.json'), 'utf8')) as GameTemplate;
@@ -20,7 +20,7 @@ const keys = (list: { key: string }[]) => list.map(x => x.key);
 describe('Im Kampf (turnGroups)', () => {
     it('Vorlage: gültig, nur bekannte Aktionen, Bereich im Bogen', () => {
         expect(validateTemplate(dnd).filter(i => i.level === 'error' || /turn/i.test(i.message))).toEqual([]);
-        expect(dnd.layout!.columns.flat().filter(b => b.block === 'actions')).toHaveLength(1);
+        expect(layoutBlocks(dnd.layout).filter(({ block: b }) => b.block === 'actions')).toHaveLength(1);
     });
 
     it('Merkmale erst ab ihrer Stufe, unter der richtigen Aktion', () => {

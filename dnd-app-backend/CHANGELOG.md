@@ -9,6 +9,22 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.67.0 – 2026-12-29 (Frontend 1.100.0, Shared 0.87.0)
+
+🟢 **Bogen-Layout mit Bändern:** `layout` einer Vorlage nimmt `bands: [{ split: '1-1-1'|'2-1'|'1-2'|'3', columns: LayoutBlock[][] }]` (Spaltenzahl = Teile von `split`). Alte Vorlagen mit `layout.columns` bleiben gültig (= ein Band `1-1-1`); lesen immer über `layoutBands(layout)` bzw. `layoutBlocks(layout)` (Shared, mit Pfad für Prüfmeldungen `layout.bands[i].columns[c][b]`). Blöcke tragen optional `variant` (`BLOCK_VARIANTS`: grid `tiles|line`, valueList `rows|tiles|compact`, list `rows|compact`, bar `full|compact`; `blockVariant` liest auch das alte `style: 'tiles'`) und `size` (`sm|md|lg`). `validateTemplate` meldet falsche Spaltenzahl und unbekannte Varianten. `generateDefaultLayout` liefert Bänder.
+
+## 3.66.0 – 2026-12-29 (Frontend 1.99.0, Shared 0.86.0)
+
+🟢 **Zauber und Ladungen an Items:** Systemwerte kennen zwei neue Felder (wirken nur, solange das Item ausgerüstet ist):
+- `charges = { max: <formel>, recharge?: [{ event, amount }] }` – Ladungen; `event` = Ereignis der Vorlage (z. B. `lange_rast`), `amount` = `max`, Zahl/Formel (`current`, `max`) oder Würfel (`1d6+1`, würfelt der Server).
+- `spells = [{ spell, use: 'charges'|'free'|'slot', cost?, level?, upcast?, dc?, attack? }]` – Zauber des Items. `level` leer = Grad des Zaubers, `upcast` = höherer Grad für je eine Ladung mehr, `dc`/`attack` leer = Werte des Charakters.
+- 🟢 Der Ladungsstand liegt am Gegenstand im Inventar (**Grimoire-Migration 045** `InventoryItems.chargesUsed` → vorher Grimoire-DB sichern). `equipped[]` in Charakter-Antworten trägt bei Items mit Ladungen `chargesUsed`.
+- 🟢 `POST …/characters/:username/cast` nimmt `itemId` und `level`: Zauber eines ausgerüsteten Items, auch ohne Zauberliste. Ladungen werden abgezogen (409 bei zu wenigen), `free` kostet nichts, `slot` nimmt wie bisher `slot`. 400, wenn das Item nicht ausgerüstet ist oder den Zauber nicht hat.
+- 🟢 `source.type = spell` bei `POST /rolls` nimmt `itemId` (fester SG/Angriff und Grad laut Item).
+- 🟢 Neu `PUT …/characters/:username/items/:itemId/charges` `{ current }` – Ladungen von Hand setzen (eigener Charakter oder DM; 404 ohne Ladungen).
+- 🟡 `POST …/characters/:username/events` lädt zusätzlich alle Items des Hauptinventars mit passender `charges.recharge` auf (auch nicht ausgerüstete) und sendet dann zusätzlich `inventory`.
+- 🟢 Shared: `itemChargeState`, `itemSpellsOf`, `itemSpellLevel`, `itemSpellCost`, `itemRechargeUsed`; `spellCast` nimmt das Item als 6. Parameter; `turnGroups` führt Item-Zauber nach Zeitaufwand (`TurnSpell.item`).
+
 ## 3.65.0 – 2026-12-29 (Frontend 1.98.0, Shared 0.85.0)
 
 🟡 **Vielseitige Waffen zweihändig nur mit freier Nebenhand:** Neues Feld an Item-Aktionen `requiresFree: string[]` (Plätze, die von **anderen** ausgerüsteten Items frei sein müssen; Plätze, die die Vorlage nicht kennt, gelten als frei). Regel `actionAvailable` in Shared; `turnGroups` lässt solche Angriffe weg, Würfe darauf (`POST /rolls` mit `source.type = action`) antworten 400. Pakete `waffen-dnd5e` und `magische-gegenstaende-dnd5e`: jeder Angriff „Zweihändig …“ einer vielseitigen Waffe trägt `requiresFree: ["nebenhand"]`. **Grimoire-Migration 044** ergänzt das an schon importierten Items (Items mit „Einhändig …“ und „Zweihändig …“) → vorher Grimoire-DB sichern.

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
     actionAvailable, ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
-    scopeFromSheet,
+    itemChargeState, scopeFromSheet,
     type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
     type InventoryItem, type ItemTemplateData, type RollSource, type SpellAccess, type TemplateDiff, type TrackStatus, spellAllowed,
 } from '@tavern/shared';
@@ -16,7 +16,7 @@ import {
     deleteItemOverride, getTemplateVersion, saveItemOverride, updateCampaignTemplate,
     type CampaignTemplateInfo, type CharacterRecord, type ProgressionState, type SpellRecord,
 } from '@/lib/data-service';
-import { queryKeys, useCampaignGrimoire, useInvalidate, useItemOverrides, useTemplates } from '@/lib/queries';
+import { queryKeys, useCampaignGrimoire, useInvalidate, useItemOverrides, useSpells, useTemplates } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,10 +25,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cleanItemData, ItemDataEditor, modifierTargets } from './item-data-editor';
+import { cleanItemData, ItemDataEditor, ModifierValueField, modifierTargets } from './item-data-editor';
+import { modifierValueOptions, spellOptionsOf, type SpellOption } from './search-select';
 import { edit, L, signed, type Lang } from './sheet-utils';
 import { ChoicePicker, OptionText, useReason } from './choice-picker';
-import { useHighlightSource } from './sheet-highlight';
+import { useHighlightSource, useSheetContext } from './sheet-highlight';
 
 // ============================================================================= Aufstieg
 
@@ -351,12 +352,14 @@ export function AwardDialog({ open, onOpenChange, template, characters, onSubmit
 
 // ============================================================================= Sonstiger Bonus
 
-export function BonusDialog({ open, onOpenChange, template, data, isDm, onChange }: {
+export function BonusDialog({ open, onOpenChange, template, data, isDm, spells, onChange }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     template: GameTemplate;
     data: CharacterData;
     isDm: boolean;
+    /** Zauber der Kampagne (Auswahl beim Zauberzugang). */
+    spells?: SpellOption[];
     onChange: (update: (d: CharacterData) => CharacterData) => void;
 }) {
     const { t, language } = useI18n();
@@ -370,6 +373,9 @@ export function BonusDialog({ open, onOpenChange, template, data, isDm, onChange
         setDraft({ ...draft, value: '1', reason: '', until: '' });
     };
     const label = (key: string) => targets.find(target => target.key === key)?.label ?? key;
+    const spellOptions = spellOptionsOf(template, spells, lang);
+    const valueLabel = (b: Pick<CharacterBonus, 'target' | 'op' | 'value'>) =>
+        modifierValueOptions(template, b.target, b.op, spellOptions, lang, t).find(o => o.value === b.value)?.label ?? b.value;
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-xl" data-testid="bonus-dialog">
@@ -380,7 +386,7 @@ export function BonusDialog({ open, onOpenChange, template, data, isDm, onChange
                 <div className="flex flex-col gap-2">
                     {bonuses.map(b => (
                         <div key={b.id} className="flex items-center gap-2 rounded border p-2 text-sm">
-                            <span className="flex-1">{label(b.target)}: <span className="font-mono">{b.op === 'add' ? signed(b.value) : `${t(`op_${b.op}` as any)} ${b.value}`}</span>
+                            <span className="flex-1">{label(b.target)}: <span className="font-mono">{b.op === 'add' ? signed(b.value) : `${t(`op_${b.op}` as any)} ${valueLabel(b)}`}</span>
                                 {b.reason && <span className="text-muted-foreground"> · {b.reason}</span>}{b.until && <span className="text-muted-foreground"> ({t('until')} {b.until})</span>}
                                 {b.by === 'dm' && <span className="ml-1 rounded bg-amber-100 dark:bg-amber-950 px-1 text-xs">DM</span>}</span>
                             {(isDm || b.by !== 'dm') && <Button size="icon" variant="ghost" aria-label={t('Remove')} onClick={() => onChange(d => ({ ...d, bonuses: (d.bonuses ?? []).filter(x => x.id !== b.id) }))}><X className="h-4 w-4" /></Button>}
@@ -397,7 +403,7 @@ export function BonusDialog({ open, onOpenChange, template, data, isDm, onChange
                         <SelectTrigger aria-label={t('Operation')}><SelectValue /></SelectTrigger>
                         <SelectContent>{MODIFIER_OPS.map(op => <SelectItem key={op} value={op}>{t(`op_${op}` as any)}</SelectItem>)}</SelectContent>
                     </Select>
-                    <Input className="font-mono" aria-label={t('Value or formula')} value={draft.value} onChange={e => setDraft({ ...draft, value: e.target.value })} />
+                    <ModifierValueField template={template} modifier={draft} spells={spellOptions} onChange={value => setDraft({ ...draft, value })} />
                     <Input aria-label={t('Reason')} placeholder={t('Reason')} value={draft.reason} onChange={e => setDraft({ ...draft, reason: e.target.value })} />
                     <Input aria-label={t('Valid until')} placeholder={t('Valid until (e.g. end of scene)')} value={draft.until ?? ''} onChange={e => setDraft({ ...draft, until: e.target.value })} />
                     <Button className="col-span-2" onClick={add} data-testid="bonus-add">{t('Add bonus')}</Button>
@@ -680,11 +686,15 @@ export function itemTypeText(template: GameTemplate, data: ItemTemplateData | un
 function EquippedName({ item, blocked, type, onUnequip }: { item: EquippedItem; blocked: boolean; type: string; onUnequip?: () => void }) {
     const { t } = useI18n();
     const hover = useHighlightSource(blocked ? null : item.name);
+    const context = useSheetContext();
+    const charges = !blocked && context ? itemChargeState(context.template, context.sheet, item) : null;
     return (
         <div className="flex items-start justify-between gap-1" {...hover} tabIndex={blocked ? undefined : 0} data-testid="equip-item">
             <span className="min-w-0">
                 <span className={cn('block', blocked && 'font-normal italic')}>{item.name}</span>
                 {type && <span className="line-clamp-2 text-xs font-normal leading-tight text-muted-foreground" title={type} data-testid="equip-type">{type}</span>}
+                {charges && <span className="block text-xs font-normal tabular-nums" data-testid="equip-charges" data-current={charges.current} data-max={charges.max}>
+                    {t('{{n}} of {{max}} charges', { n: String(charges.current), max: String(charges.max) })}</span>}
             </span>
             {onUnequip && <button type="button" aria-label={t('Unequip')} onClick={onUnequip} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>}
         </div>
@@ -705,6 +715,7 @@ export function TemplateSettingsPanel({ campaignId, info }: { campaignId: string
     const templates = useTemplates(open);
     const grimoire = useCampaignGrimoire(campaignId, open);
     const overrides = useItemOverrides(campaignId, open);
+    const campaignSpells = useSpells(campaignId, open && !!info.template.spells);
     const [diff, setDiff] = useState<TemplateDiff | null>(null);
     const [busy, setBusy] = useState(false);
     const [editing, setEditing] = useState<{ recipeId: string; data: ItemTemplateData } | null>(null);
@@ -820,7 +831,7 @@ export function TemplateSettingsPanel({ campaignId, info }: { campaignId: string
                 <Dialog open={!!editing} onOpenChange={o => !o && setEditing(null)}>
                     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader><DialogTitle>{t('Exception: {{name}}', { name: grimoire.data?.recipes.find(r => r.id === editing?.recipeId)?.name ?? '' })}</DialogTitle></DialogHeader>
-                        {editing && <ItemDataEditor template={info.template} value={editing.data} onChange={data => setEditing({ ...editing, data })} />}
+                        {editing && <ItemDataEditor template={info.template} value={editing.data} spells={campaignSpells.data} onChange={data => setEditing({ ...editing, data })} />}
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setEditing(null)}>{t('Cancel')}</Button>
                             <Button type="button" onClick={saveOverride}>{t('Save')}</Button>

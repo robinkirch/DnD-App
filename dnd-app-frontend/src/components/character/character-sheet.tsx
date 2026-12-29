@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-    BODY_SIZE_LABELS, campaignDesign, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, turnGroups, valueOptions,
+    BODY_SIZE_LABELS, blockVariant, campaignDesign, layoutBands, layoutBlocks, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, itemSpellsOf, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, turnGroups, valueOptions,
     type BodySize, type CampaignDesign, type CharacterData, type ComputedChip, type ComputedSheet, type EquippedItem, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
     type DerivationPart, type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
@@ -47,6 +47,8 @@ export interface CharacterSheetProps {
     onChange: (update: (d: CharacterData) => CharacterData) => void;
     onRoll?: (source: RollSource) => void;
     onCast?: CastHandler;
+    /** Ladungen eines Items von Hand setzen (Inventar-ID, verbleibende Ladungen). */
+    onCharges?: (itemId: string, current: number) => void;
     /** Zug des Charakters im laufenden Kampf. */
     turn?: TurnControl | null;
     /** Für die Kampagne gibt es eine neuere Version der Vorlage. */
@@ -72,11 +74,12 @@ export interface CharacterSheetProps {
 
 export function CharacterSheet(props: CharacterSheetProps) {
     const { template, isDm } = props;
-    const columns = template.layout?.columns ?? [[]];
+    const bands = layoutBands(template.layout);
     const design = campaignDesign(props.design);
     // Das Bild sitzt neben den Angaben im ersten Block, sonst in einem eigenen Feld darüber
-    const first = columns[0]?.find(block => !block.dmOnly || isDm);
-    const beside = first?.block === 'valueList' && first.style !== 'tiles';
+    // Erste Werteliste als Tabelle (in Lesereihenfolge); ohne eine steht das Bild für sich oben links
+    const first = layoutBlocks(template.layout).map(x => x.block).find(block => (!block.dmOnly || isDm) && block.block === 'valueList' && blockVariant(block) === 'rows');
+    const beside = !!first;
     const { language } = useI18n();
     // Klassen-Medaillon o. Ä. aus der Vorlage am Bild
     const emblem = useMemo(() => sheetEmblem(template, props.data, language as Lang), [template, props.data, language]);
@@ -85,14 +88,19 @@ export function CharacterSheet(props: CharacterSheetProps) {
         <TooltipProvider delayDuration={150}>
             <SheetHighlightProvider template={template} sheet={props.sheet}>
             <div data-tour="character-sheet" className="cr-sheet" data-testid="character-sheet">
-                <div className="cr-cols" data-cols={props.singleColumn ? 1 : Math.min(3, columns.length)}>
-                    {columns.map((column, c) => (
-                        <div key={c} className="cr-col">
-                            {c === 0 && portrait && !beside && (
-                                <Card><div className="cr-info"><Portrait design={design} {...portrait} /><b className="self-center text-xl">{portrait.name}</b></div></Card>
-                            )}
-                            {column.filter(block => !block.dmOnly || isDm).map((block, b) => (
-                                <Block key={`${c}-${b}`} block={block} {...props} design={design} portrait={block === first && beside ? portrait : undefined} />
+                <div className="cr-bands">
+                    {(bands.length ? bands : [{ split: '1-1-1' as const, columns: [[]] }]).map((band, i) => (
+                        <div key={i} className="cr-cols" data-split={props.singleColumn ? '3' : band.split} data-testid="sheet-band"
+                            data-cols={props.singleColumn ? 1 : Math.min(3, band.columns.length)}>
+                            {band.columns.map((column, c) => (
+                                <div key={c} className="cr-col">
+                                    {i === 0 && c === 0 && portrait && !beside && (
+                                        <div className="cr-portrait-card"><Card><div className="cr-info"><Portrait design={design} {...portrait} /><b className="self-center text-xl">{portrait.name}</b></div></Card></div>
+                                    )}
+                                    {column.filter(block => !block.dmOnly || isDm).map((block, b) => (
+                                        <Block key={`${c}-${b}`} block={block} {...props} design={design} portrait={block === first && beside ? portrait : undefined} />
+                                    ))}
+                                </div>
                             ))}
                         </div>
                     ))}
@@ -111,8 +119,8 @@ export function sheetSections(template: GameTemplate, isDm: boolean, lang: Lang,
     const idx = indexTemplate(template);
     const seen = new Map<string, number>();
     const out: SheetSection[] = [];
-    for (const column of template.layout?.columns ?? []) {
-        for (const block of column) {
+    for (const { block } of layoutBlocks(template.layout)) {
+        {
             if (block.dmOnly && !isDm) continue;
             const base = `${block.block}:${sources(block).join(',')}`;
             const n = (seen.get(base) ?? 0) + 1;
@@ -133,7 +141,7 @@ export function SheetSectionView(props: CharacterSheetProps & { block: LayoutBlo
     const design = campaignDesign(props.design);
     const { language } = useI18n();
     const emblem = useMemo(() => sheetEmblem(props.template, props.data, language as Lang), [props.template, props.data, language]);
-    const withPortrait = props.portrait && props.block.block === 'valueList' && props.block.style !== 'tiles';
+    const withPortrait = props.portrait && props.block.block === 'valueList' && blockVariant(props.block) === 'rows';
     return (
         <TooltipProvider delayDuration={150}>
             <SheetHighlightProvider template={props.template} sheet={props.sheet}>
@@ -150,7 +158,8 @@ const sources = (block: LayoutBlock): string[] => (block.source === undefined ? 
 function Card({ title, block, children, testId, tour }: { title?: string; block?: LayoutBlock; children: ReactNode; testId?: string; tour?: string }) {
     const Icon = block && blockIcon(block);
     return (
-        <section className="cr-pan" data-testid={testId} data-tour={tour}>
+        <section className="cr-pan" data-testid={testId} data-tour={tour} data-size={block?.size && block.size !== 'md' ? block.size : undefined}
+            data-variant={block ? blockVariant(block) || undefined : undefined}>
             <div className="cr-in">
                 {title && <h3 className="cr-rib">{block?.icon ? <TemplateIconView icon={block.icon} className="cr-rib-icon" fallback={Icon && <Icon />} testId="block-icon" /> : Icon && <Icon />}{title}</h3>}
                 {children}
@@ -361,7 +370,33 @@ function GridBlock({ block, template, sheet, data, editing, isDm, readOnly, onCh
 
 function ValueListBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang, design, portrait, onTakeStartItems }: BlockProps) {
     const defs = visibleDefs(template, sources(block));
-    if (block.style === 'tiles') {
+    const variant = blockVariant(block);
+    // Kompakt: kleine Pillen nebeneinander (beim Bearbeiten als Zeilen, die Eingaben brauchen Platz)
+    if (variant === 'compact' && !editing) {
+        return (
+            <Card title={title} block={block}>
+                <div className="cr-pills">
+                    {defs.map(def => {
+                        const computed = sheet.values[def.key];
+                        const rollable = !!def.check && !!onRoll && !readOnly;
+                        const value = def.check && !def.checkBonus && def.kind === 'derived' && typeof computed?.value === 'number' ? signed(computed.value) : valueText(def, computed?.value, lang, template);
+                        const inner = (
+                            <>
+                                <span className="cr-pill-n">{def.short || L(def.label, lang)}</span>
+                                <b><Derived target={def.key} parts={computed?.parts}>{value}</Derived></b>
+                            </>
+                        );
+                        return (
+                            <div key={def.key} className="cr-pill" data-testid={`sheet-value-${def.key}`} title={L(def.label, lang)}>
+                                {rollable ? <button type="button" onClick={() => onRoll!({ type: 'value', key: def.key })}>{inner}</button> : inner}
+                            </div>
+                        );
+                    })}
+                </div>
+            </Card>
+        );
+    }
+    if (variant === 'tiles') {
         return (
             <Card title={title} block={block}>
                 <div className="cr-boxes" style={boxes(Math.max(2, Math.min(4, defs.length)))}>
@@ -531,7 +566,61 @@ function Dots({ field, value, onValue, disabled }: { field: ListField; value: un
     );
 }
 
-function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spells, turn, outdated, onChange, onRoll, onCast, onPickSpell, onShowSpell, title, lang }: BlockProps & { list: TemplateList }) {
+/**
+ * Zauber ausgerüsteter Items unter der ersten Zauberliste: je Item eine Gruppe mit Ladungen (von Hand änderbar) und den Zauberzeilen.
+ */
+function ItemSpellGroups({ template, sheet, equipped, spells, readOnly, turn, outdated, onRoll, onCast, onCharges, onShowSpell }: BlockProps) {
+    const { t } = useI18n();
+    const spellMap = useMemo(() => new Map((spells ?? []).map(s => [s.key, s])), [spells]);
+    const groups = useMemo(() => {
+        const infos = itemSpellsOf(template, sheet, equipped ?? []);
+        const byItem = new Map<string, typeof infos>();
+        for (const info of infos) byItem.set(info.itemId, [...(byItem.get(info.itemId) ?? []), info]);
+        return [...byItem.values()];
+    }, [template, sheet, equipped]);
+    if (!groups.length) return null;
+    return (
+        <>
+            {groups.map(infos => {
+                const first = infos[0];
+                const items = infos.flatMap(info => {
+                    const spell = spellMap.get(info.spell);
+                    return spell ? [{ spell, viaItem: info }] : [];
+                });
+                const charges = first.charges;
+                const label = charges ? t('{{n}} of {{max}} charges', { n: String(charges.current), max: String(charges.max) }) : '';
+                return (
+                    <section key={first.itemId} className="sp-level" data-testid="item-spell-group" data-item={first.itemId}>
+                        <h4>
+                            {t('From item: {{name}}', { name: first.itemName })}
+                            {charges && (
+                                <span className="sp-pips" title={label} role="img" aria-label={label} data-testid="item-charges-pips" data-current={charges.current} data-max={charges.max}>
+                                    {charges.max <= 12
+                                        ? Array.from({ length: charges.max }, (_, i) => <i key={i} data-used={i >= charges.current} />)
+                                        : <span className="tabular-nums">{charges.current} / {charges.max}</span>}
+                                </span>
+                            )}
+                            {charges && onCharges && !readOnly && (
+                                <span className="ml-auto flex items-center gap-1">
+                                    <button type="button" className="sp-slot" disabled={charges.current <= 0} onClick={() => onCharges(first.itemId, charges.current - 1)}
+                                        aria-label={t('One charge less')} data-testid="item-charges-minus">−</button>
+                                    <button type="button" className="sp-slot" disabled={charges.current >= charges.max} onClick={() => onCharges(first.itemId, charges.current + 1)}
+                                        aria-label={t('One charge more')} data-testid="item-charges-plus">+</button>
+                                </span>
+                            )}
+                        </h4>
+                        {items.length > 0
+                            ? <SpellRows template={template} sheet={sheet} items={items} itemTag={false} turnKey={turn?.key} outdated={outdated} onRoll={readOnly ? undefined : onRoll} onCast={readOnly ? undefined : onCast} onShowSpell={onShowSpell} />
+                            : <p className="text-sm text-muted-foreground">{t('The spells of this item are unknown in this campaign.')}</p>}
+                    </section>
+                );
+            })}
+        </>
+    );
+}
+
+function ListBlock(props: BlockProps & { list: TemplateList }) {
+    const { list, block, template, sheet, editing, isDm, readOnly, spells, turn, outdated, onChange, onRoll, onCast, onPickSpell, onShowSpell, title, lang } = props;
     const { t } = useI18n();
     const [newLabel, setNewLabel] = useState('');
     const entries = sheet.entries[list.key] ?? [];
@@ -546,6 +635,13 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
     const idx = indexTemplate(template);
     const rollable = !!list.check && !!onRoll && !readOnly;
     const spellMap = useMemo(() => new Map((spells ?? []).map(s => [s.key, s])), [spells]);
+    // Kompakt: Pillen nebeneinander, nur Name und Wert (beim Bearbeiten als Zeilen)
+    const compact = blockVariant(block) === 'compact' && !editing;
+    /** Kurzer Name: heißt der Eintrag wie sein Bezugswert (Rettungswurf „Stärke“), dessen Kürzel. */
+    const shortLabel = (entry: { label: string; fields: Record<string, unknown> }) => {
+        const ref = refField ? idx.values.get(String(entry.fields[refField.key] ?? '')) : undefined;
+        return ref?.short && L(ref.label, lang) === entry.label ? ref.short : entry.label;
+    };
 
     const addCustom = () => {
         if (!newLabel.trim()) return;
@@ -592,10 +688,31 @@ function ListBlock({ list, block, template, sheet, editing, isDm, readOnly, spel
             {spellItems.length > 0 && (
                 <SpellRows template={template} sheet={sheet} items={spellItems} sections turnKey={turn?.key} outdated={outdated} onRoll={readOnly ? undefined : onRoll} onCast={readOnly ? undefined : onCast} onShowSpell={onShowSpell} />
             )}
-            <div>
+            {/* Zauber der Items einmal, unter der ersten Zauberliste */}
+            {spellField && (template.lists ?? []).find(l => (l.fields ?? []).some(f => f.type === 'spellRef'))?.key === list.key && <ItemSpellGroups {...props} />}
+            <div className={compact ? 'cr-pills' : 'cr-entries'} data-cols={!compact && block.columns === 2 ? 2 : undefined}>
                 {entries.filter(entry => !spellOf(entry)).map(entry => {
                     const label = entry.label;
                     const highlight = list.highlightFrom !== undefined && typeof entry.value === 'number' && entry.value >= list.highlightFrom;
+                    if (compact) {
+                        const name = shortLabel(entry);
+                        return (
+                            <div key={entry.key} className="cr-pill" data-roll={rollable} data-testid="sheet-entry" data-entry={entry.key} title={label}>
+                                {dotFields.slice(0, 1).map(f => <Dots key={f.key} field={f} value={entry.fields[f.key]} disabled onValue={() => {}} />)}
+                                <span className="cr-pill-n">
+                                    {rollable
+                                        ? <button type="button" className={cn(highlight && 'cr-hot')} onClick={() => onRoll!({ type: 'entry', list: list.key, entry: entry.key })}>{name}</button>
+                                        : <span className={cn(highlight && 'cr-hot')}>{name}</span>}
+                                </span>
+                                {entry.value !== null && !spellField && (
+                                    <b className="tabular-nums">
+                                        <VariantTag template={template} sheet={sheet} target={`${list.key}.${entry.key}`} lang={lang} />
+                                        <Derived target={`${list.key}.${entry.key}`} parts={entry.parts}>{showSigned ? signed(entry.value) : display(entry.value)}</Derived>
+                                    </b>
+                                )}
+                            </div>
+                        );
+                    }
                     return (
                         <div key={entry.key} className="cr-entry" data-roll={rollable} data-testid="sheet-entry" data-entry={entry.key}>
                             {list.checkmarks && (
@@ -916,13 +1033,25 @@ function BarBlock({ block, template, sheet, readOnly, onChange, onEvent, title, 
         const at = m.at === '0' ? 0 : Number((sheet.values as any)[m.at]?.value ?? m.at);
         return { label: L(m.label, lang), at };
     }).filter(m => Number.isFinite(m.at));
+    const meter = <div className="cr-meter"><i style={{ width: `${pct}%`, background: pct > 50 ? '#3f8a55' : pct > 25 ? '#c98a24' : '#b03030' }} /></div>;
+    const compact = blockVariant(block) === 'compact';
     return (
         <Card title={title || L(resource.label, lang)} block={block} testId={`sheet-bar-${resource.key}`}>
-            <div className="flex items-baseline justify-between text-sm">
-                <span className="text-3xl font-bold tabular-nums" data-testid="bar-value">{state.current} / {state.max}</span>
-                {resource.temp && state.temp > 0 && <span>+{state.temp} {t('temporary')}</span>}
-            </div>
-            <div className="cr-meter"><i style={{ width: `${pct}%`, background: pct > 50 ? '#3f8a55' : pct > 25 ? '#c98a24' : '#b03030' }} /></div>
+            {compact ? (
+                <div className="cr-bar-line">
+                    <span className="text-xl font-bold tabular-nums" data-testid="bar-value">{state.current} / {state.max}</span>
+                    {resource.temp && state.temp > 0 && <span className="text-sm">+{state.temp}</span>}
+                    {meter}
+                </div>
+            ) : (
+                <>
+                    <div className="flex items-baseline justify-between text-sm">
+                        <span className="text-3xl font-bold tabular-nums" data-testid="bar-value">{state.current} / {state.max}</span>
+                        {resource.temp && state.temp > 0 && <span>+{state.temp} {t('temporary')}</span>}
+                    </div>
+                    {meter}
+                </>
+            )}
             {markers.length > 0 && <p className="cr-soft">{markers.map(m => `${m.label}: ${m.at}`).join(' · ')}</p>}
             {!readOnly && (
                 <div className="mt-2 flex items-center gap-2">
