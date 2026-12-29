@@ -5,9 +5,10 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.101.0 – 2026-12-29
+## 1.101.2 – 2026-12-29
 
 ### Neu
+- **Neue Spielvorlage „D&D 5e (2014)“:** Klassen nach den Regeln von 2014 (Unterklasse z. B. beim Kleriker schon ab Stufe 1, beim Magier ab Stufe 2), Völker mit Untervölkern (Hügelzwerg, Hochelf …), deren Attributserhöhung vom Volk kommt, und Hintergründe aus dem Spielerhandbuch 2014. Bei Stufe 4, 8, 12, 16 und 19 wählst du weiter zwischen Attributserhöhung und Talent. Dazu alle Unterklassen aus dem Spielerhandbuch 2014, Xanathar und Tasha mit ihren Stufen von 2014 (z. B. Göttlicher Schlag des Klerikers auf Stufe 8). Die Zauber sind die Fassung von 2024. Dazu die Talente von 2014: alle aus dem Spielerhandbuch 2014, die Volkstalente aus Xanathar (z. B. Orkische Wut nur für Halborks) und die Talente aus Tasha, ohne Stufenvoraussetzung, damit der Variante-Mensch schon auf Stufe 1 eines wählen kann.
 - **Waffen- und Rüstungsübungen:** Der D&D-Bogen kennt jetzt Waffenübungen (z. B. Kriegswaffen, Langbogen) und Rüstungsübungen. Sie kommen automatisch aus Klasse, Unterklasse und Talenten, weitere trägst du selbst ein. Ohne Übung zählt der Übungsbonus beim Angriff nicht, ein Schild gibt keine Rüstungsklasse, und bei Rüstung steht ein Hinweis. Ungeübte Ausrüstung ist gelb markiert, der Grund steht im Tooltip. Für bestehende Kampagnen braucht es das Vorlagen-Update.
 - **Übung am Gegenstand (Spielleiter):** In den Systemwerten legst du fest, wann ein Charakter mit dem Gegenstand geübt ist, und ob Modifikatoren nur mit oder nur ohne Übung wirken. Schon importierte Waffen und Rüstungen aus den Paketen werden umgestellt.
 - **Import aus D&D Beyond:** übernimmt auch Waffen- und Rüstungsübungen.

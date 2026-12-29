@@ -9,6 +9,21 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.71.0 – 2026-12-29
+
+🟢 **„D&D 5e (2014)“, Teil 3: Talente nach 2014** (72 statt 1): alle 42 Talente aus dem Spielerhandbuch 2014 als eigene Kurzfassungen mit den Regeln von 2014, die 15 Volkstalente aus Xanathar (Voraussetzung mit den Völkern von 2014, Kategorie `volk`) und die 15 Talente aus Tasha. Keine Stufenvoraussetzung (der Variante-Mensch wählt auf Stufe 1). Rüstungsvoraussetzungen prüfen die Rüstungsübungen (`has(ruestungsuebung, …)`), Werte wie Wachsam (+5 Initiative), Zäh, Flink, Aufmerksam, Waffenmeister und Magie-Eingeweihter (Zauberzugang der gewählten Klasse) werden gerechnet. „Kampfstil-Eingeweihter“ wählt aus dem Katalog `kampfstile` und öffnet ihn für jede Klasse.
+- **Auswirkung aufs Frontend:** keine Code-Änderung.
+
+## 3.70.0 – 2026-12-29
+
+🟢 **„D&D 5e (2014)“, Teil 2: alle Unterklassen nach 2014** (101 statt 16): Spielerhandbuch 2014, Xanathar und Tasha als eigene Kurzfassungen mit den Stufen und Merkmalen von 2014 (Kleriker-Domänen mit Göttlichem Schlag bzw. Mächtigem Zauberwirken auf Stufe 8, Göttliche Macht ab Stufe 2; Ki statt Fokus; erweiterte Zauberlisten des Hexenmeisters zur Auswahl statt vorbereitet). Zauber aus Unterklassen-Listen sind im Zauberzugang, Arkaner Ritter und Arkaner Betrüger erhalten die Magierliste. Neuer Pool-Katalog `runen` (Runenritter). Die 2024-Vorlage bleibt unverändert.
+- **Auswirkung aufs Frontend:** keine Code-Änderung.
+
+## 3.69.0 – 2026-12-29
+
+🟢 **Neue mitgelieferte Vorlage „D&D 5e (2014)“** (`builtin-dnd5e-2014`, Datei `templates/dnd5e-2014.json`): Kopie der D&D-Vorlage (Werte, Bogen, Kampf, Licht, Übungen) mit Inhalten nach 2014: 12 Klassen nach SRD 5.1 (Unterklasse ab Stufe 1/2/3 wie 2014) plus Magieschmied, 9 Völker mit 21 Untervölkern (Attributserhöhung vom Volk), 13 Hintergründe ohne Attributserhöhung, Kampfstile, Paktgaben, 32 Anrufungen, 8 Metamagie-Optionen, Infusionen. Halbe Zauberwirker ab Stufe 2. Zauberliste wie 2024 (Hinweis in der Beschreibung). Noch nicht enthalten: Unterklassen außerhalb des SRD und Talente nach 2014 (folgen).
+- **Auswirkung aufs Frontend:** keine Code-Änderung; die Vorlage erscheint in der Vorlagenauswahl. Item-Pakete passen ohne Änderung (Waffenmeisterschaften wirken in dieser Vorlage nicht).
+
 ## 3.68.0 – 2026-12-29 (Frontend 1.101.0, Shared 0.88.0)
 
 🟢 **Waffen- und Rüstungsübungen:** Systemwerte eines Items kennen `proficient` (Formel, wahr = geübt; leer = immer geübt) und `unproficientNote` (Hinweis ohne Übung). In Formeln des Items steht `item.proficient` (1/0, sonst 1). Modifikatoren am Item nehmen `proficiency: 'proficient'|'unproficient'` (wirken nur mit bzw. ohne Übung). `assertValidItemData` prüft `proficient`.

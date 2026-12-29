@@ -5,9 +5,10 @@
   Keep the same versions as de.md.
 -->
 
-## 1.101.0 – 2026-12-29
+## 1.101.2 – 2026-12-29
 
 ### New
+- **New game template "D&D 5e (2014)":** classes following the 2014 rules (e.g. the cleric picks a subclass at level 1, the wizard at level 2), races with subraces (hill dwarf, high elf …) that give the ability score increase, and backgrounds from the 2014 Player's Handbook. At levels 4, 8, 12, 16 and 19 you still choose between an ability score improvement and a feat. It also has all subclasses from the 2014 Player's Handbook, Xanathar and Tasha at their 2014 levels (e.g. the cleric's Divine Strike at level 8). Spells are the 2024 version. It also has the 2014 feats: all from the 2014 Player's Handbook, the racial feats from Xanathar (e.g. Orcish Fury only for half-orcs) and the feats from Tasha, without a level prerequisite, so the variant human can pick one at level 1.
 - **Weapon and armor proficiencies:** The D&D sheet now knows weapon proficiencies (e.g. martial weapons, longbow) and armor training. They come automatically from class, subclass and feats; you can add more yourself. Without proficiency the proficiency bonus is not added to attacks, a shield gives no armor class, and armor shows a note. Unproficient equipment is marked yellow, with the reason in the tooltip. Existing campaigns need the template update.
 - **Proficiency on items (game master):** In the system values you set when a character is proficient with an item, and whether modifiers only apply with or without proficiency. Weapons and armor already imported from the packages are converted.
 - **D&D Beyond import:** also takes over weapon and armor proficiencies.
