@@ -38853,7 +38853,63 @@
       "description": {
        "de": "Ein Angriff mit einer Waffe oder ein waffenloser Schlag.",
        "en": "One attack with a weapon or an unarmed strike."
-      }
+      },
+      "strikes": [
+       {
+        "if": "klasse == \"moench\"",
+        "label": {
+         "de": "Waffenloser Schlag",
+         "en": "Unarmed Strike"
+        },
+        "check": "angriff",
+        "bonus": "ueb + max(mod(str), mod(ges))",
+        "damage": "1d{if(stufe >= 17, 12, if(stufe >= 11, 10, if(stufe >= 5, 8, 6)))}+{max(mod(str), mod(ges))}",
+        "damageType": "Wucht"
+       },
+       {
+        "if": "talente.waffenloser_kampf >= 1",
+        "label": {
+         "de": "Waffenloser Schlag",
+         "en": "Unarmed Strike"
+        },
+        "check": "angriff",
+        "bonus": "ueb + mod(str)",
+        "damage": "1d{if(slot.haupthand + slot.nebenhand == 0, 8, 6)}+{mod(str)}",
+        "damageType": "Wucht"
+       },
+       {
+        "if": "talente.kneipenschlaeger >= 1",
+        "label": {
+         "de": "Waffenloser Schlag",
+         "en": "Unarmed Strike"
+        },
+        "check": "angriff",
+        "bonus": "ueb + mod(str)",
+        "damage": "1d4+{mod(str)}",
+        "damageType": "Wucht"
+       },
+       {
+        "if": "talente.drachenhaut >= 1",
+        "label": {
+         "de": "Waffenloser Schlag",
+         "en": "Unarmed Strike"
+        },
+        "check": "angriff",
+        "bonus": "ueb + mod(str)",
+        "damage": "1d4+{mod(str)}",
+        "damageType": "Wucht"
+       },
+       {
+        "label": {
+         "de": "Waffenloser Schlag",
+         "en": "Unarmed Strike"
+        },
+        "check": "angriff",
+        "bonus": "ueb + mod(str)",
+        "damage": "{1 + mod(str)}",
+        "damageType": "Wucht"
+       }
+      ]
      },
      {
       "key": "magie",
@@ -38908,7 +38964,10 @@
       "description": {
        "de": "Eine andere Kreatur erhält Vorteil auf ihren nächsten passenden Wurf oder Angriff, oder du stabilisierst jemanden.",
        "en": "Another creature gains advantage on its next suitable check or attack, or you stabilise someone."
-      }
+      },
+      "rolls": [
+       "entry:fertigkeiten:heilkunde"
+      ]
      },
      {
       "key": "verstecken",
@@ -38919,7 +38978,10 @@
       "description": {
        "de": "Heimlichkeit gegen SG 15, wenn dich niemand sieht oder du gute Deckung hast.",
        "en": "Stealth against DC 15 while out of sight or behind solid cover."
-      }
+      },
+      "rolls": [
+       "entry:fertigkeiten:heimlichkeit"
+      ]
      },
      {
       "key": "vorbereiten",
@@ -38941,7 +39003,13 @@
       "description": {
        "de": "Ein Weisheitswurf, z. B. Wahrnehmung, Motiv erkennen oder Heilkunde.",
        "en": "A Wisdom check such as Perception, Insight or Medicine."
-      }
+      },
+      "rolls": [
+       "entry:fertigkeiten:wahrnehmung",
+       "entry:fertigkeiten:motiv_erkennen",
+       "entry:fertigkeiten:heilkunde",
+       "entry:fertigkeiten:ueberlebenskunst"
+      ]
      },
      {
       "key": "studieren",
@@ -38952,7 +39020,14 @@
       "description": {
        "de": "Ein Intelligenzwurf, z. B. Arkane Kunde, Nachforschungen oder Naturkunde.",
        "en": "An Intelligence check such as Arcana, Investigation or Nature."
-      }
+      },
+      "rolls": [
+       "entry:fertigkeiten:arkane_kunde",
+       "entry:fertigkeiten:geschichte",
+       "entry:fertigkeiten:nachforschungen",
+       "entry:fertigkeiten:naturkunde",
+       "entry:fertigkeiten:religion"
+      ]
      },
      {
       "key": "beeinflussen",
@@ -38963,7 +39038,14 @@
       "description": {
        "de": "Ein Charismawurf (oder Mit Tieren umgehen), um das Verhalten einer Kreatur zu ändern.",
        "en": "A Charisma check (or Animal Handling) to change a creature's behaviour."
-      }
+      },
+      "rolls": [
+       "entry:fertigkeiten:auftreten",
+       "entry:fertigkeiten:einschuechtern",
+       "entry:fertigkeiten:taeuschen",
+       "entry:fertigkeiten:ueberzeugen",
+       "entry:fertigkeiten:mit_tieren_umgehen"
+      ]
      },
      {
       "key": "benutzen",
@@ -38995,6 +39077,12 @@
       "description": {
        "de": "Nach einem Angriff mit einer leichten Waffe greifst du mit einer anderen leichten Waffe an; der Attributsmodifikator zählt nicht zum Schaden, außer er ist negativ.",
        "en": "After attacking with a light weapon, attack with a different light weapon; do not add the ability modifier to the damage unless it is negative."
+      },
+      "attacks": {
+       "match": [
+        "Leicht",
+        "Light"
+       ]
       }
      }
     ]
@@ -39017,6 +39105,13 @@
       "description": {
        "de": "Verlässt eine Kreatur, die du siehst, deine Reichweite, greifst du sie einmal im Nahkampf an.",
        "en": "When a creature you can see leaves your reach, make one melee attack against it."
+      },
+      "attacks": {
+       "exclude": [
+        "Geschosse",
+        "Munition",
+        "Ammunition"
+       ]
       }
      },
      {

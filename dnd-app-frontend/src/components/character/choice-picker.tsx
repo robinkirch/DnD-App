@@ -164,7 +164,7 @@ function FeatureList({ features }: { features: ComputedPick['features'] }) {
  * Ein Merkmal/Talent als aufklappbare Zeile (statt Detailfenster): Kopf mit Name, Quelle, Wirkung und offenen Auswahlen,
  * aufgeklappt Beschreibung, Merkmale des Eintrags und die Auswahlen daran.
  */
-export function FeatureRow({ chip, sheet, isDm, readOnly, onPick, open, onToggle, openCount, removeButton }: {
+export function FeatureRow({ chip, sheet, isDm, readOnly, onPick, open, onToggle, openCount, removeButton, extra }: {
     chip: ComputedChip;
     sheet: ComputedSheet;
     isDm: boolean;
@@ -176,6 +176,8 @@ export function FeatureRow({ chip, sheet, isDm, readOnly, onPick, open, onToggle
     openCount: number;
     /** im Bearbeiten-Modus: Knopf zum Entfernen (eigene/alte Einträge) */
     removeButton?: ReactNode;
+    /** weitere Knöpfe in der Kopfzeile (Würfe und Bearbeiten eigener Merkmale) */
+    extra?: ReactNode;
 }) {
     const { t } = useI18n();
     const pick = sheet.picks.find(p => p.key === chip.key && p.source === chip.source && p.active);
@@ -184,8 +186,8 @@ export function FeatureRow({ chip, sheet, isDm, readOnly, onPick, open, onToggle
     return (
         <div className="rounded-md border border-[hsl(var(--border))] bg-background/40" data-testid="sheet-chip" data-key={chip.key} data-effect={chip.effect}
             data-open={openCount || undefined} data-expanded={open}>
-            <div className="flex items-center gap-1">
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-sm" onClick={onToggle}
+            <div className="flex flex-wrap items-center gap-1">
+                <button type="button" className={cn('flex flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-sm', extra ? 'min-w-[9rem]' : 'min-w-0')} onClick={onToggle}
                     aria-expanded={open} aria-controls={bodyId} data-testid="sheet-chip-toggle">
                     <ChevronRight className={cn('h-4 w-4 shrink-0 transition-transform', open && 'rotate-90')} />
                     {pick?.icon && <TemplateIconView icon={pick.icon} className="h-4 w-4 shrink-0" />}
@@ -196,6 +198,7 @@ export function FeatureRow({ chip, sheet, isDm, readOnly, onPick, open, onToggle
                         {openCount > 0 && <span className="rounded-full bg-amber-600 px-1.5 text-[10px] font-bold leading-4 text-white" title={t('{{n}} open', { n: String(openCount) })}>{openCount}</span>}
                     </span>
                 </button>
+                {extra && <span className="ml-auto flex flex-wrap items-center justify-end gap-1 py-1 pl-2 pr-1">{extra}</span>}
                 {removeButton && <span className="pr-2">{removeButton}</span>}
             </div>
             {open && (

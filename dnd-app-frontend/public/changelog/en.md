@@ -5,15 +5,23 @@
   Keep the same versions as de.md.
 -->
 
-## 1.103.0 – 2026-12-30
+## 1.106.1 – 2026-12-30
 
 ### New
+- **All spells in the template builder:** In the "Lists" step, "Show and edit spells" opens the whole spell list with search and filters by level and class. In your own templates you can change, add and delete spells there; built-in templates can only be viewed.
+- **Spell overview for the game master:** The "Character" tab has a "Spells" sub-tab with every spell of the campaign to look up, own spells are marked. Players don't see it.
+- **Unarmed strike:** Under "In combat → Anyone can do this → Attack" there are now attack and damage rolls for an unarmed strike, for every class. Monks roll their Martial Arts die (with Strength or Dexterity), Tavern Brawler and Dragon Hide 1d4, the Unarmed Fighting style 1d6, or 1d8 with free hands, everyone else 1 + Strength. In combat the roll counts like a weapon attack. Existing campaigns need the template update.
+- **Own features and actions (game master):** Under "In combat", use "+" next to action, bonus action or reaction to add your own one directly; under features use "Own feature". Each can have up to four rolls: a roll from the sheet (e.g. Athletics) or your own dice like `1d6+{mod(str)}`. The dice buttons sit right on the entry.
+- **"Anyone can do this" with rolls:** Hide, Search, Study, Influence and Help show the fitting skills as dice buttons, following the 2024 or 2014 rules. Opportunity attack and second light weapon highlight your fitting equipped weapons, even when collapsed. Existing campaigns need the template update.
 - **Equip by dragging:** Drag an item from the inventory straight onto an equipment slot. While you drag, the slots it fits light up. Anything already there is unequipped.
 
 ### Improved
+- **Versatile weapons:** If the other hand is in use, the two-handed attack no longer disappears but is greyed out. The question mark behind it tells you what is in that hand.
+- **"Use" in combat:** The button stays clickable after use, and the action is no longer struck through or greyed out. Whether it is used up is shown next to it.
 - **Equipped items don't count towards the inventory:** Equipped items stay visible in the inventory (blue frame with a shield) but no longer count towards slots or carrying weight. Unequip them and they count again.
 
 ### Fixed
+- **Progression with milestones:** Switching a track from XP to milestones in the template builder still showed XP on the sheet (or "0" if the XP value had been deleted). Now only what belongs to the chosen mode counts.
 - **Dragging in the inventory:** Dropping shortly after starting a drag sometimes hit the slot next to it, and after a cancelled drag (e.g. with Esc) the "Move to …" fields at the top stayed open.
 
 ## 1.102.1 – 2026-12-29

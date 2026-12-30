@@ -5,15 +5,23 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.103.0 – 2026-12-30
+## 1.106.1 – 2026-12-30
 
 ### Neu
+- **Alle Zauber im Vorlagen-Builder:** Im Schritt „Listen“ öffnet „Zauber ansehen und bearbeiten“ die ganze Zauberliste mit Suche und Filtern nach Grad und Klasse. In eigenen Vorlagen kannst du Zauber dort ändern, neu anlegen und löschen; mitgelieferte Vorlagen lassen sich nur ansehen.
+- **Zauber-Übersicht für den Spielleiter:** Im Reiter „Charakter“ gibt es den Unterreiter „Zauber“ mit allen Zaubern der Kampagne zum Nachschlagen, eigene Zauber sind gekennzeichnet. Spieler sehen ihn nicht.
+- **Waffenloser Schlag:** Unter „Im Kampf → Kann jeder → Angriff“ stehen jetzt Treffer- und Schadenswurf für einen waffenlosen Schlag, für alle Klassen. Mönche würfeln ihren Kampfkunst-Würfel (mit Stärke oder Geschicklichkeit), Kneipenschläger und Drachenhaut 1W4, der Kampfstil Waffenloser Kampf 1W6 bzw. 1W8 mit freien Händen, alle anderen 1 + Stärke. Im Kampf zählt der Wurf wie ein Waffenangriff. Für bestehende Kampagnen braucht es das Vorlagen-Update.
+- **Eigene Merkmale und Aktionen (Spielleiter):** Unter „Im Kampf“ legst du mit „+“ neben Aktion, Bonusaktion oder Reaktion direkt eine eigene an, bei den Merkmalen mit „Eigenes Merkmal“. Jede kann bis zu vier Würfe haben: einen Wurf aus dem Bogen (z. B. Athletik) oder eigene Würfel wie `1d6+{mod(str)}`. Die Würfelknöpfe stehen direkt am Eintrag.
+- **„Kann jeder“ mit Würfen:** Verstecken, Suchen, Studieren, Beeinflussen und Helfen zeigen die passenden Fertigkeiten als Würfelknöpfe, nach den Regeln von 2024 bzw. 2014. Gelegenheitsangriff und Zweite leichte Waffe heben deine passenden ausgerüsteten Waffen hervor, auch im zugeklappten Bereich. Für bestehende Kampagnen braucht es das Vorlagen-Update.
 - **Ausrüsten per Ziehen:** Ziehe einen Gegenstand aus dem Inventar direkt auf einen Ausrüstungsplatz. Während du ziehst, leuchten die Plätze auf, auf die er passt. Liegt dort schon etwas, wird es abgelegt.
 
 ### Verbessert
+- **Vielseitige Waffen:** Ist die zweite Hand belegt, verschwindet der zweihändige Angriff nicht mehr, sondern ist ausgegraut. Das Fragezeichen dahinter sagt, was die Hand belegt.
+- **„Anwenden“ im Kampf:** Der Knopf bleibt nach dem Anwenden klickbar, und die Aktion wird nicht mehr durchgestrichen oder ausgegraut. Ob sie verbraucht ist, steht daneben.
 - **Ausgerüstetes zählt nicht zum Inventar:** Ausgerüstete Gegenstände bleiben im Inventar sichtbar (blau umrandet mit Schild), zählen aber nicht mehr zu Plätzen oder Tragegewicht. Legst du sie ab, zählen sie wieder.
 
 ### Behoben
+- **Fortschritt mit Meilensteinen:** Stellt man eine Spur im Vorlagen-Builder von EP auf Meilensteine um, zeigte der Bogen weiter EP an (oder „0“, wenn der EP-Wert gelöscht war). Jetzt zählt nur noch, was zur gewählten Art gehört.
 - **Ziehen im Inventar:** Ablegen traf kurz nach Beginn des Ziehens manchmal den Platz daneben, und nach einem abgebrochenen Ziehen (z. B. mit Esc) blieben die Felder „Verschieben nach …“ oben offen.
 
 ## 1.102.1 – 2026-12-29

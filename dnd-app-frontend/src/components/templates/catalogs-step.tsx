@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { modifierTargets } from '@/components/character/item-data-editor';
 import { type Lang } from '@/components/character/sheet-utils';
-import { setLabel } from './rows-editor';
+import { CsvInput, setLabel } from './rows-editor';
 import { IconField, TemplateIconView } from './template-icon';
 import { Section, type StepProps } from './builder-steps';
 
@@ -626,14 +626,40 @@ function TurnOptionRows({ value, readOnly, onChange }: { value: TemplateTurnOpti
                 <ChevronDown className="h-3.5 w-3.5" />{t('Anyone can do this ({{count}})', { count: String(value.length) })}
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-1 flex flex-col gap-1.5">
-                {value.map((o, i) => (
-                    <div key={o.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-1.5">
-                        <Input className="h-8" aria-label={t('Label')} value={labelText(o.label, language)} readOnly={readOnly} onChange={e => set(i, { label: setLabel(o.label, e.target.value, language) })} />
-                        <Input className="h-8" aria-label={t('Description')} placeholder={t('Description')} value={labelText(o.description, language)} readOnly={readOnly}
-                            onChange={e => set(i, { description: e.target.value ? setLabel(o.description, e.target.value, language) : undefined })} />
-                        {!readOnly && <Button type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Remove')} onClick={() => save(value.filter((_, j) => j !== i))}><X className="h-3.5 w-3.5" /></Button>}
-                    </div>
-                ))}
+                {value.map((o, i) => {
+                    const attacks = (patch: { match?: string[]; exclude?: string[] }) => {
+                        const next = { ...(o.attacks ?? {}), ...patch };
+                        if (!next.match?.length) delete next.match;
+                        if (!next.exclude?.length) delete next.exclude;
+                        // ohne Wörter, aber eingeschaltet = alle Waffen
+                        set(i, { attacks: next });
+                    };
+                    return (
+                        <div key={o.key} className="flex flex-col gap-1 rounded-md border border-dashed p-1.5" data-testid="turn-option-row">
+                            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-1.5">
+                                <Input className="h-8" aria-label={t('Label')} value={labelText(o.label, language)} readOnly={readOnly} onChange={e => set(i, { label: setLabel(o.label, e.target.value, language) })} />
+                                <Input className="h-8" aria-label={t('Description')} placeholder={t('Description')} value={labelText(o.description, language)} readOnly={readOnly}
+                                    onChange={e => set(i, { description: e.target.value ? setLabel(o.description, e.target.value, language) : undefined })} />
+                                {!readOnly && <Button type="button" size="icon" variant="ghost" className="h-7 w-7" aria-label={t('Remove')} onClick={() => save(value.filter((_, j) => j !== i))}><X className="h-3.5 w-3.5" /></Button>}
+                            </div>
+                            <div className="grid grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-1.5">
+                                <CsvInput value={o.rolls ?? []} readOnly={readOnly} label={t('Rolls')} placeholder={t('Rolls: entry:fertigkeiten:heimlichkeit, value:str')}
+                                    testId="turn-option-rolls" onValue={v => set(i, { rolls: (v as string[]).length ? v as string[] : undefined })} />
+                                <label className="flex items-center gap-1 text-xs text-muted-foreground" title={t('Show fitting equipped weapons as a hint')}>
+                                    <Switch checked={!!o.attacks} disabled={readOnly} onCheckedChange={on => set(i, { attacks: on ? {} : undefined })} data-testid="turn-option-attacks" />{t('Weapons')}
+                                </label>
+                                {o.attacks ? (
+                                    <>
+                                        <CsvInput value={o.attacks.match ?? []} readOnly={readOnly} label={t('Weapon has one of the words')} placeholder={t('has: Light')}
+                                            testId="turn-option-attacks-match" onValue={v => attacks({ match: v as string[] })} />
+                                        <CsvInput value={o.attacks.exclude ?? []} readOnly={readOnly} label={t('Weapon has none of the words')} placeholder={t('not: Ammunition')}
+                                            testId="turn-option-attacks-exclude" onValue={v => attacks({ exclude: v as string[] })} />
+                                    </>
+                                ) : <span className="col-span-2" />}
+                            </div>
+                        </div>
+                    );
+                })}
                 {!readOnly && value.length < 40 && <Button type="button" size="sm" variant="ghost" className="h-7 self-start"
                     onClick={() => save([...value, { key: freshKey('option', value.map(o => o.key)), label: setLabel(undefined, t('New entry'), language) }])}><Plus className="mr-1 h-3.5 w-3.5" />{t('Add')}</Button>}
             </CollapsibleContent>

@@ -2,11 +2,11 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-    BODY_SIZE_LABELS, blockVariant, campaignDesign, layoutBands, layoutBlocks, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, itemSpellsOf, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, turnGroups, valueOptions,
-    type BodySize, type CampaignDesign, type CharacterData, type ComputedChip, type ComputedSheet, type EquippedItem, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
+    BODY_SIZE_LABELS, blockVariant, campaignDesign, customFeatureList, layoutBands, layoutBlocks, MOVEMENT_MODE_LABELS, catalogOf, indexTemplate, itemSpellsOf, optionKey, optionLabel, pendingStartItems, resolveDiceText, scopeFromSheet, turnGroups, valueOptions,
+    type BodySize, type CampaignDesign, type CharacterCustomFeature, type CharacterData, type ComputedChip, type ComputedSheet, type EquippedItem, type GameTemplate, type LayoutBlock, type ListField, type RollSource, type TemplateList,
     type DerivationPart, type TemplateValue, type TrackStatus,
 } from '@tavern/shared';
-import { Check, ChevronsDownUp, ChevronsUpDown, Feather, List, Minus, Plus, Sparkles, Undo2, Waves, X } from 'lucide-react';
+import { Check, ChevronsDownUp, ChevronsUpDown, Feather, List, Minus, Pencil, Plus, Sparkles, Undo2, Waves, X } from 'lucide-react';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,7 @@ import type { TurnControl } from '@/components/combat/use-turn-control';
 import { SpellRows, type CastHandler } from './spell-rows';
 import { TurnOptions } from './turn-options';
 import { ChoicesButton, ChoicesDialog, EffectBadge, FeatureRow, type PickHandler } from './choice-picker';
+import { CustomFeatureDialog, CustomRolls, removeCustomFeature, upsertCustomFeature } from './custom-feature';
 
 /**
  * Charakterbogen aus dem Layout der Vorlage (Spalten mit Blöcken, auf dem Handy untereinander).
@@ -247,13 +248,13 @@ function Block(props: CharacterSheetProps & { block: LayoutBlock }) {
 type BlockProps = CharacterSheetProps & { block: LayoutBlock; title: string; lang: Lang };
 
 /** „Im Kampf“: Angriffe, Merkmale und Zauber nach Aktion, Bonusaktion, Reaktion … (Regeln der Vorlage). */
-function ActionsBlock({ block, template, sheet, equipped, spells, readOnly, turn, outdated, onRoll, onCast, onShowSpell, title, lang }: BlockProps) {
+function ActionsBlock({ block, template, sheet, equipped, spells, readOnly, turn, outdated, onRoll, onCast, onShowSpell, isDm, onChange, title, lang }: BlockProps) {
     const { t } = useI18n();
     const groups = useMemo(() => turnGroups(template, sheet, equipped ?? [], spells ?? [], lang), [template, sheet, equipped, spells, lang]);
     return (
         <Card title={title || t('In combat')} block={block} testId="sheet-actions">
             <TurnOptions template={template} sheet={sheet} groups={groups} spells={spells ?? []} turn={readOnly ? null : turn} outdated={outdated}
-                onRoll={readOnly ? undefined : onRoll} onCast={readOnly ? undefined : onCast} onShowSpell={onShowSpell} />
+                onRoll={readOnly ? undefined : onRoll} onCast={readOnly ? undefined : onCast} onShowSpell={onShowSpell} isDm={isDm} onChange={readOnly ? undefined : onChange} />
         </Card>
     );
 }
@@ -856,10 +857,14 @@ function readFeaturesOpen(): boolean {
     try { return localStorage.getItem(FEATURES_OPEN_KEY) === '1'; } catch { return false; }
 }
 
-function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, title, lang, design }: BlockProps) {
+function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onChange, onRoll, title, lang, design }: BlockProps) {
     const { t } = useI18n();
     const [free, setFree] = useState<Record<string, string>>({});
     const [overview, setOverview] = useState(false);
+    // eigenes Merkmal anlegen (leer) oder bearbeiten (nur DM)
+    const [customDialog, setCustomDialog] = useState<{ feature?: CharacterCustomFeature } | null>(null);
+    const customList = customFeatureList(template);
+    const mayCustom = isDm && !readOnly;
     // aufgeklappt = Standard (alle auf/zu) außer den einzeln umgeschalteten Zeilen
     const [allOpen, setAllOpen] = useState(readFeaturesOpen);
     const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
@@ -869,7 +874,7 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
     const featureBlock = lists.some(l => (template.catalogs ?? []).some(c => c.featureList === l.key && !c.disabled)) && sheet.choices.length > 0;
     const onPick: PickHandler | undefined = readOnly ? undefined : (id, keys, removed) => onChange(edit.choice(id, keys, removed));
     const openChips = (chip: ComputedChip) => (chip.choiceIds ?? []).reduce((n, id) => n + (sheet.choices.find(c => c.id === id && c.active)?.missing ?? 0), 0);
-    const detailedOf = (chip: ComputedChip) => !!(chip.description || chip.effect || chip.choiceIds?.length);
+    const detailedOf = (chip: ComputedChip) => !!(chip.custom || chip.description || chip.effect || chip.choiceIds?.length);
     const anyDetailed = lists.some(list => (sheet.chips[list.key] ?? []).some(detailedOf));
     const rowKey = (listKey: string, chip: ComputedChip, i: number) => `${listKey}:${chip.key}:${chip.source ?? ''}:${i}`;
     const toggleAll = () => {
@@ -898,6 +903,10 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
                 </div>
             )}
             {overview && <ChoicesDialog template={template} sheet={sheet} isDm={isDm} readOnly={readOnly} onPick={onPick} onOpenChange={setOverview} />}
+            {customDialog && (
+                <CustomFeatureDialog template={template} sheet={sheet} feature={customDialog.feature}
+                    onSave={f => onChange(upsertCustomFeature(f))} onDelete={id => onChange(removeCustomFeature(id))} onOpenChange={o => { if (!o) setCustomDialog(null); }} />
+            )}
             <div className="flex flex-col gap-3">
                 {lists.map(list => {
                     const own = Array.isArray(data.lists?.[list.key]) ? (data.lists[list.key] as string[]) : [];
@@ -922,7 +931,16 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
                                         return (
                                             <FeatureRow key={key} chip={chip} sheet={sheet} isDm={isDm} readOnly={readOnly} onPick={onPick}
                                                 open={allOpen !== flipped.has(key)} onToggle={() => toggleRow(key)} openCount={openChips(chip)}
-                                                removeButton={removableOf(chip) ? removeButton(chip) : undefined} />
+                                                removeButton={removableOf(chip) ? removeButton(chip) : undefined}
+                                                extra={chip.custom ? (
+                                                    <>
+                                                        <CustomRolls template={template} sheet={sheet} id={chip.custom} onRoll={readOnly ? undefined : onRoll} />
+                                                        {mayCustom && (
+                                                            <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted" aria-label={t('Edit')} data-testid="sheet-custom-edit"
+                                                                onClick={() => { const feature = sheet.customFeatures.find(c => c.id === chip.custom); if (feature) setCustomDialog({ feature }); }}><Pencil className="h-3.5 w-3.5" /></button>
+                                                        )}
+                                                    </>
+                                                ) : undefined} />
                                         );
                                     })}
                                 </div>
@@ -936,6 +954,11 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
                                 ))}
                                 {chips.length === 0 && !editing && <span className="text-sm text-muted-foreground">–</span>}
                             </div>
+                            {mayCustom && list.key === customList && (
+                                <Button size="sm" variant="outline" className="cr-btn cr-sm mt-2" onClick={() => setCustomDialog({})} data-testid="sheet-custom-add">
+                                    <Plus className="mr-1 h-4 w-4" />{t('Own feature')}
+                                </Button>
+                            )}
                             {editing && !locked && (
                                 <div className="mt-2 flex flex-wrap gap-2">
                                     {available.length > 0 && (

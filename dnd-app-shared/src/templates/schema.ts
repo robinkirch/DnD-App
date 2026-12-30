@@ -191,7 +191,15 @@ export const gameTemplateSchema = z.object({
     combat: z.object({
         speed: z.object({ value: z.string().max(64), unit: z.enum(['m', 'ft']).optional() }).loose().nullish(),
         actions: z.array(z.object({ key, label, icon: z.string().max(TEMPLATE_ICON_MAX).optional(), anytime: z.boolean().optional(),
-            options: z.array(z.object({ key, label, description: longLabel.optional() }).loose()).max(40).optional() }).loose()).max(8).optional(),
+            options: z.array(z.object({
+                key, label, description: longLabel.optional(),
+                rolls: z.array(z.string().max(140)).max(8).optional(),
+                attacks: z.object({ match: z.array(z.string().max(40)).max(10).optional(), exclude: z.array(z.string().max(40)).max(10).optional() }).loose().optional(),
+                strikes: z.array(z.object({
+                    if: formula.optional(), label: label.optional(), check: z.string().max(64).optional(), bonus: formula.optional(),
+                    damage: z.string().max(200).optional(), damageType: z.string().max(40).optional(),
+                }).loose()).max(10).optional(),
+            }).loose()).max(40).optional() }).loose()).max(8).optional(),
         attacks: z.string().max(64).optional(),
         spells: z.object({
             time: z.string().max(64), prepared: z.string().max(64).optional(), level: z.string().max(64).optional(),
@@ -325,6 +333,10 @@ export const rollSourceSchema = z.discriminatedUnion('type', [
     /** `itemId`: Zauber eines ausgerüsteten Items (Werte laut Item, z. B. fester SG). */
     z.object({ type: z.literal('spell'), spell: z.string().min(1).max(64), part: z.enum(['attack', 'effect']), level: z.number().int().min(0).max(30).optional(), cast: z.boolean().optional(), itemId: z.string().max(255).optional() }),
     z.object({ type: z.literal('dice'), dice: z.string().min(1).max(200), label: z.string().max(100).optional() }),
+    /** Wurf eines eigenen Merkmals (`CharacterData.customFeatures`): `index` = Nummer des Wurfs. */
+    z.object({ type: z.literal('custom'), id: z.string().max(40), index: z.number().int().min(0).max(10) }),
+    /** Angriff eines Eintrags „Kann jeder“ (`combat.actions[].options[].strikes`, z. B. waffenloser Schlag). */
+    z.object({ type: z.literal('option'), action: z.string().max(64), option: z.string().max(64), part: z.enum(['attack', 'damage']) }),
 ]);
 
 /** POST /campaigns/:id/characters/:username/cast – Zauber wirken. `slot` = Ressource des Zauberplatzes, null = ohne Platz. */

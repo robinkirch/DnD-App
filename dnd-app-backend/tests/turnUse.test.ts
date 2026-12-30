@@ -169,6 +169,17 @@ describe('API: wirken und würfeln im Kampf', () => {
         expect(turnUse(spent(), 'reaktion').used).toBe(1);
     });
 
+    it('Waffenloser Schlag („Kann jeder“) zählt wie ein Waffenangriff', async () => {
+        stored['u-player'] = JSON.stringify(character({ klasse: 'kaempfer', stufe: 5, str: 16 }));
+        const strike = { type: 'option', action: 'aktion', option: 'angriff', part: 'attack' };
+        expect((await roll(strike)).status).toBe(201);
+        expect((await roll({ ...strike, part: 'damage' })).status).toBe(201);
+        expect(spent()).toEqual(['aktion', '~aktion']);
+        await roll(strike);
+        expect(turnUse(spent(), 'aktion', 2)).toMatchObject({ used: 1, attacks: 2 });
+        expect((await roll({ ...strike, option: 'spurt' })).status).toBe(400);
+    });
+
     it('Reaktionszauber im fremden Zug zählt, ein Aktionszauber dort nicht', async () => {
         currentId = 'p-gob';
         await cast({ spell: 'schild', slot: 'zauber_1' });

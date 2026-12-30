@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-    actionAvailable, ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
+    actionBlockers, ADVANCEMENT_CATALOG_PREFIX, ADVANCEMENT_CHOICE_PREFIX, advancementPreview, advancementStepsFor, averageDice, diffTemplates, evaluateFormula, formulaNumber, indexTemplate, labelText, MODIFIER_OPS, resolveDiceText,
     itemChargeState, itemProficient, scopeFromSheet,
     type CampaignTemplateSettings, type CharacterBonus, type CharacterData, type ComputedSheet, type EquippedItem, type GameTemplate,
     type InventoryItem, type ItemTemplateData, type RollSource, type SpellAccess, type TemplateDiff, type TrackStatus, spellAllowed,
@@ -28,6 +28,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cleanItemData, ItemDataEditor, ModifierValueField, modifierTargets } from './item-data-editor';
 import { UNPROFICIENT_ROW, UnproficientBadge } from './proficiency-badge';
+import { BlockedHint } from './blocked-hint';
 import { modifierValueOptions, spellOptionsOf, type SpellOption } from './search-select';
 import { edit, L, signed, type Lang } from './sheet-utils';
 import { ChoicePicker, OptionText, useReason } from './choice-picker';
@@ -642,15 +643,23 @@ export function EquipmentSlots({ template, equipped, items, itemData, readOnly, 
             </div>
             {equipped.some(e => (e.data.actions ?? []).length) && (
                 <div className="flex flex-col gap-1">
-                    {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => !actionAvailable(template, e, a, equipped) ? null : (
-                        <div key={`${e.id}-${index}`} className={cn('flex items-center gap-2 text-sm', !proficient(e) && cn('rounded-md border px-1', UNPROFICIENT_ROW))} data-testid="equip-action" data-proficient={proficient(e)}>
-                            <Swords className="h-4 w-4 text-muted-foreground" />
-                            <span className="min-w-0 flex-1">{e.name}: {L(a.label, lang)}</span>
-                            {!proficient(e) && <UnproficientBadge note={e.data.unproficientNote} />}
-                            {!readOnly && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
-                            {!readOnly && a.damage && <Button size="sm" variant="outline" className="cr-btn cr-sm" onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'damage' })}>{t('Damage')}</Button>}
-                        </div>
-                    )))}
+                    {equipped.flatMap(e => (e.data.actions ?? []).map((a, index) => {
+                        // Geht gerade nicht (z. B. zweihändig, Nebenhand belegt): ausgegraut mit „?“ statt ausgeblendet
+                        const block = actionBlockers(template, e, a, equipped);
+                        const blockText = block ? t('Only with a free {{slots}}. There is: {{items}}', {
+                            slots: block.slots.map(k => L(slots.find(s => s.key === k)?.label, lang) || k).join(', '), items: block.items.join(', '),
+                        }) : undefined;
+                        return (
+                            <div key={`${e.id}-${index}`} className={cn('flex items-center gap-2 text-sm', !proficient(e) && cn('rounded-md border px-1', UNPROFICIENT_ROW))} data-testid="equip-action" data-proficient={proficient(e)} data-blocked={block ? 'true' : undefined}>
+                                <Swords className="h-4 w-4 text-muted-foreground" />
+                                <span className={cn('min-w-0 flex-1', block && 'opacity-60')}>{e.name}: {L(a.label, lang)}</span>
+                                {!proficient(e) && <UnproficientBadge note={e.data.unproficientNote} />}
+                                {!readOnly && <Button size="sm" variant="outline" className="cr-btn cr-sm" disabled={!!block} onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'attack' })}><Dices className="mr-1 h-3.5 w-3.5" />{t('Attack')}</Button>}
+                                {!readOnly && a.damage && <Button size="sm" variant="outline" className="cr-btn cr-sm" disabled={!!block} onClick={() => onRoll({ type: 'action', itemId: e.id, index, part: 'damage' })}>{t('Damage')}</Button>}
+                                {blockText && <BlockedHint text={blockText} />}
+                            </div>
+                        );
+                    }))}
                 </div>
             )}
             <Dialog open={!!picking} onOpenChange={open => !open && setPicking(null)}>

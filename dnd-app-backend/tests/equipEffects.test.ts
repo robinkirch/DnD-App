@@ -59,10 +59,10 @@ describe('Vielseitige Waffen', () => {
         expect(actionAvailable(dnd, longsword, longsword.data.actions[0], [longsword, shield])).toBe(true);
     });
 
-    it('„Im Kampf“ zeigt mit Schild nur den einhändigen Angriff', () => {
+    it('„Im Kampf“ zeigt mit Schild den zweihändigen Angriff gesperrt', () => {
         const sheet = computeSheet(dnd, defaultCharacterData(dnd), [longsword, shield]);
         const attacks = turnGroups(dnd, sheet, [longsword, shield], []).flatMap(g => g.attacks).filter(a => a.itemId === 'longsword');
-        expect(attacks.map(a => a.label)).toEqual(['Einhändig']);
+        expect(attacks.map(a => [a.label, !!a.blocked])).toEqual([['Einhändig', false], ['Zweihändig', true]]);
     });
 
     it('echte Zweihänder brauchen keine Angabe (belegen beide Hände)', () => {

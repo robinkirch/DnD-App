@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { attacksPerAction, type ComputedSheet, type GameTemplate, type RollSource, type TurnAttack, type TurnGroup } from '@tavern/shared';
-import { ChevronRight, Dices, Swords } from 'lucide-react';
+import { attacksPerAction, type CharacterCustomFeature, type CharacterData, type ComputedSheet, type GameTemplate, type RollSource, type TurnAttack, type TurnGroup } from '@tavern/shared';
+import { ChevronRight, Dices, Pencil, Plus, Swords } from 'lucide-react';
+import { BlockedHint } from './blocked-hint';
 import { useI18n } from '@/context/i18n-context';
 import { cn } from '@/lib/utils';
 import { TemplateIconView } from '@/components/templates/template-icon';
@@ -13,13 +14,14 @@ import { EffectBadge } from './choice-picker';
 import { SpellRows, type CastHandler } from './spell-rows';
 import { signed } from './sheet-utils';
 import { UNPROFICIENT_ROW, UnproficientBadge } from './proficiency-badge';
+import { CustomFeatureDialog, CustomRolls, RollButtons, removeCustomFeature, upsertCustomFeature } from './custom-feature';
 
 /**
  * Was der Charakter je Aktion des Zugs tun kann (Aktion, Bonusaktion, Reaktion … laut Vorlage): Angriffe der ausgerüsteten
  * Items, Merkmale, Zauber und was jedem offensteht. Sortiert hat die Engine (`turnGroups`), hier Anzeige, Würfe und „Anwenden“.
  * Mit `turn` (laufender Kampf) zeigt jede Aktion, ob sie schon verbraucht ist; Angriffe und Zauber hakt der Server beim Würfeln ab.
  */
-export function TurnOptions({ template, sheet, groups, spells, turn, outdated, onRoll, onCast, onShowSpell }: {
+export function TurnOptions({ template, sheet, groups, spells, turn, outdated, onRoll, onCast, onShowSpell, isDm, onChange }: {
     template: GameTemplate;
     sheet: ComputedSheet;
     groups: TurnGroup[];
@@ -29,9 +31,15 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
     onRoll?: (source: RollSource) => void;
     onCast?: CastHandler;
     onShowSpell?: (spell: SpellRecord) => void;
+    /** DM: eigene Aktionen anlegen und bearbeiten (über `onChange`) */
+    isDm?: boolean;
+    onChange?: (update: (d: CharacterData) => CharacterData) => void;
 }) {
     const { t } = useI18n();
     const [open, setOpen] = useState<Set<string>>(() => new Set());
+    // Dialog für eigene Aktionen: neu (mit Aktionsart) oder vorhandenes Merkmal
+    const [dialog, setDialog] = useState<{ feature?: CharacterCustomFeature; turn?: string } | null>(null);
+    const mayEdit = !!isDm && !!onChange;
     const toggle = (key: string) => setOpen(prev => {
         const next = new Set(prev);
         if (next.has(key)) next.delete(key); else next.add(key);
@@ -57,15 +65,20 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
                     if (!turn || (!extraTurn?.length && !turn.open(group.key))) return undefined;
                     return extraTurn?.length
                         ? { label: `+1 ${groups.find(g => g.key === extraTurn[0])?.label ?? ''}`.trim(), disabled: turn.busy || !turn.isTurn, run: () => extraTurn.forEach(turn.extra) }
-                        : { label: t('Use'), disabled: turn.busy || spent, run: () => turn.spend(group.key) };
+                        : { label: t('Use'), disabled: turn.busy, run: () => turn.spend(group.key) }; // bleibt klickbar, auch wenn verbraucht (Wunsch des Users)
                 };
                 return (
                     <section key={group.key} aria-label={group.label} data-testid="turn-group" data-action={group.key}>
                         <h4 className="mb-1.5 flex items-center gap-1.5 border-b border-[hsl(var(--border))] pb-1 font-bold">
                             {group.icon && <TemplateIconView icon={group.icon} className="h-4 w-4 shrink-0" />}
-                            <span className={cn(spent && 'line-through opacity-60')}>{group.label}</span>
+                            <span>{group.label}</span>
                             {n === 0 && attacks > 1 && <span className="text-xs font-normal text-muted-foreground">· {t('{{n}} attacks per action', { n: String(attacks) })}</span>}
                             {group.anytime && <span className="text-xs font-normal text-muted-foreground">· {t('also on the turns of others')}</span>}
+                            {mayEdit && (
+                                <button type="button" className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[hsl(var(--border))] bg-background hover:bg-muted', !use && 'ml-auto')}
+                                    onClick={() => setDialog({ turn: group.key })} aria-label={t('Add own {{action}}', { action: group.label })} title={t('Add own {{action}}', { action: group.label })}
+                                    data-testid="turn-custom-add" data-action={group.key}><Plus className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                            )}
                             {use && (
                                 <span className="ml-auto whitespace-nowrap text-xs font-bold" data-testid="turn-group-state" data-used={use.used} data-max={use.max}>
                                     {attacksLeft ? t('{{n}} attack(s) left', { n: String(attacksLeft) }) : spent ? t('used up') : use.max > 1 ? t('{{n}} of {{max}} free', { n: String(use.max - use.used), max: String(use.max) }) : t('still free')}
@@ -77,8 +90,17 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
                             {group.features.map((f, i) => {
                                 const key = `${group.key}:${f.source}:${f.key}:${i}`;
                                 return (
-                                    <Row key={key} label={f.label} hint={f.source} open={open.has(key)} onToggle={() => toggle(key)} testId="turn-feature" dataKey={f.key} apply={apply(f.extraTurn)}>
-                                        <EffectBadge effect={f.effect} />
+                                    <Row key={key} label={f.label} hint={f.source} open={open.has(key)} onToggle={() => toggle(key)} testId="turn-feature" dataKey={f.key} apply={apply(f.extraTurn)}
+                                        extra={f.custom ? (
+                                            <>
+                                                <CustomRolls template={template} sheet={sheet} id={f.custom} onRoll={onRoll} />
+                                                {mayEdit && (
+                                                    <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted" aria-label={t('Edit')} data-testid="turn-custom-edit"
+                                                        onClick={() => { const feature = sheet.customFeatures.find(c => c.id === f.custom); if (feature) setDialog({ feature }); }}><Pencil className="h-3.5 w-3.5" /></button>
+                                                )}
+                                            </>
+                                        ) : undefined}>
+                                        {!f.custom && <EffectBadge effect={f.effect} />}
                                         {f.description
                                             ? <div className="prose prose-sm max-w-none text-sm dark:prose-invert [&_p]:my-1"><ReactMarkdown>{f.description}</ReactMarkdown></div>
                                             : <p className="text-sm text-muted-foreground">{t('No description.')}</p>}
@@ -93,12 +115,28 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
                             )}
                             {!own && group.options.length === 0 && <p className="text-sm text-muted-foreground">{t('Nothing of your own here.')}</p>}
                             {group.options.length > 0 && (
-                                <Row label={t('Anyone can do this ({{count}})', { count: String(group.options.length) })} open={open.has(more)} onToggle={() => toggle(more)} testId="turn-anyone" quiet>
+                                <Row label={t('Anyone can do this ({{count}})', { count: String(group.options.length) })} open={open.has(more)} onToggle={() => toggle(more)} testId="turn-anyone" quiet
+                                    tags={[...new Set(group.options.flatMap(o => o.attacks.map(a => a.name)))]}>
                                     <ul className="flex flex-col gap-1.5 text-sm">
                                         {group.options.map(o => (
-                                            <li key={o.key} className="flex items-start gap-2">
-                                                <span className="min-w-0 flex-1"><b>{o.label}</b>{o.description && `: ${o.description}`}</span>
-                                                <ApplyButton name={o.label} apply={apply()} />
+                                            <li key={o.key} className="flex flex-col gap-1" data-testid="turn-option" data-key={o.key}>
+                                                <div className="flex items-start gap-2">
+                                                    <span className="min-w-0 flex-1"><b>{o.label}</b>{o.description && `: ${o.description}`}</span>
+                                                    <ApplyButton name={o.label} apply={apply()} />
+                                                </div>
+                                                {o.strike && (
+                                                    <StrikeRow name={o.strike.label} bonus={o.strike.bonus} damage={o.strike.damage} damageType={o.strike.damageType} testId="turn-option-strike"
+                                                        dataKey={o.key} onRoll={onRoll && (part => onRoll({ type: 'option', action: group.key, option: o.key, part }))} />
+                                                )}
+                                                {(o.rolls.length > 0 || o.attacks.length > 0) && (
+                                                    <div className="flex flex-wrap items-center gap-1">
+                                                        {o.attacks.map(a => (
+                                                            <span key={a.itemId} className="cr-chip inline-flex items-center gap-1" data-testid="turn-option-attack" data-item={a.itemId}
+                                                                title={t('Fitting equipped weapon')}><Swords className="h-3 w-3" aria-hidden="true" />{a.name}</span>
+                                                        ))}
+                                                        <RollButtons rolls={o.rolls} onRoll={onRoll} testId="turn-option-roll" />
+                                                    </div>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>
@@ -108,6 +146,10 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
                     </section>
                 );
             })}
+            {dialog && onChange && (
+                <CustomFeatureDialog template={template} sheet={sheet} feature={dialog.feature} defaultTurn={dialog.turn}
+                    onSave={f => onChange(upsertCustomFeature(f))} onDelete={id => onChange(removeCustomFeature(id))} onOpenChange={o => { if (!o) setDialog(null); }} />
+            )}
         </div>
     );
 }
@@ -123,17 +165,23 @@ function ApplyButton({ name, apply }: { name: string; apply?: Apply }) {
     );
 }
 
-function Row({ label, hint, open, onToggle, children, testId, dataKey, quiet, apply }: {
+function Row({ label, hint, open, onToggle, children, testId, dataKey, quiet, apply, extra, tags }: {
     label: string; hint?: string; open: boolean; onToggle: () => void; children: React.ReactNode; testId: string; dataKey?: string; quiet?: boolean; apply?: Apply;
+    /** weitere Knöpfe in der Kopfzeile (z. B. Würfe eines eigenen Merkmals) */
+    extra?: React.ReactNode;
+    /** hervorgehobene Namen im Kopf (passende Waffen), auch zugeklappt sichtbar */
+    tags?: string[];
 }) {
     return (
         <div className={cn('rounded-md border border-[hsl(var(--border))]', quiet ? 'border-dashed' : 'bg-background/40')} data-testid={testId} data-key={dataKey}>
-            <div className="flex items-center gap-1 pr-1">
-            <button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-sm" onClick={onToggle} aria-expanded={open}>
+            <div className="flex flex-wrap items-center gap-1 pr-1">
+            <button type="button" className="flex min-w-[9rem] flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-sm" onClick={onToggle} aria-expanded={open}>
                 <ChevronRight className={cn('h-4 w-4 shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
                 <span className={cn('min-w-0', quiet ? 'text-muted-foreground' : 'font-semibold')}>{label}</span>
                 {hint && <span className="min-w-0 truncate text-xs text-muted-foreground">· {hint}</span>}
+                {tags?.map(tag => <span key={tag} className="cr-chip inline-flex shrink-0 items-center gap-1 text-xs" data-testid="turn-anyone-tag"><Swords className="h-3 w-3" aria-hidden="true" />{tag}</span>)}
             </button>
+            {extra && <span className="ml-auto flex flex-wrap items-center justify-end gap-1 py-1 pl-2">{extra}</span>}
             <ApplyButton name={label} apply={apply} />
             </div>
             {open && <div className="space-y-2 border-t border-[hsl(var(--border))] px-3 py-2">{children}</div>}
@@ -143,25 +191,44 @@ function Row({ label, hint, open, onToggle, children, testId, dataKey, quiet, ap
 
 function AttackRow({ attack: a, onRoll }: { attack: TurnAttack; onRoll?: (source: RollSource) => void }) {
     const { t } = useI18n();
-    const bonus = a.bonus === null ? '' : signed(a.bonus);
-    const damage = [a.damage?.replace(/(\w)[+-]0(?!\d)/g, '$1'), a.damageType].filter(Boolean).join(' ');
-    const roll = (part: 'attack' | 'damage') => onRoll?.({ type: 'action', itemId: a.itemId, index: a.index, part });
+    const blocked = a.blocked
+        ? t('Only with a free {{slots}}. There is: {{items}}', { slots: a.blocked.slots.join(', '), items: a.blocked.items.join(', ') })
+        : undefined;
     return (
-        <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1.5 text-sm', a.proficient ? 'border-[hsl(var(--border))] bg-background/40' : UNPROFICIENT_ROW)}
-            data-testid="turn-attack" data-item={a.itemId} data-proficient={a.proficient}>
+        <StrikeRow name={a.name} label={a.label} bonus={a.bonus} damage={a.damage} damageType={a.damageType} proficient={a.proficient} unproficientNote={a.unproficientNote}
+            blocked={blocked} testId="turn-attack" dataItem={a.itemId}
+            onRoll={onRoll && (part => onRoll({ type: 'action', itemId: a.itemId, index: a.index, part }))} />
+    );
+}
+
+/** Ein Angriff mit Treffer- und Schadenswurf (Waffe oder „Kann jeder“, z. B. waffenloser Schlag). */
+export function StrikeRow({ name, label, bonus: value, damage: dice, damageType, proficient = true, unproficientNote, blocked, testId, dataItem, dataKey, onRoll }: {
+    name: string; label?: string; bonus: number | null; damage?: string; damageType?: string; proficient?: boolean; unproficientNote?: string;
+    /** Geht gerade nicht (Text für das „?“), Knöpfe ausgegraut */
+    blocked?: string;
+    testId: string; dataItem?: string; dataKey?: string;
+    onRoll?: (part: 'attack' | 'damage') => void;
+}) {
+    const { t } = useI18n();
+    const bonus = value === null ? '' : signed(value);
+    const damage = [dice?.replace(/(\w)[+-]0(?!\d)/g, '$1'), damageType].filter(Boolean).join(' ');
+    return (
+        <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1.5 text-sm', proficient ? 'border-[hsl(var(--border))] bg-background/40' : UNPROFICIENT_ROW)}
+            data-testid={testId} data-item={dataItem} data-key={dataKey} data-proficient={proficient} data-blocked={blocked ? 'true' : undefined}>
             <Swords className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1 basis-24"><b>{a.name}</b>{a.label && <span className="text-xs text-muted-foreground"> · {a.label}</span>}</span>
-            {!a.proficient && <UnproficientBadge note={a.unproficientNote} />}
+            <span className={cn('min-w-0 flex-1 basis-24', blocked && 'opacity-60')}><b>{name}</b>{label && <span className="text-xs text-muted-foreground"> · {label}</span>}</span>
+            {!proficient && <UnproficientBadge note={unproficientNote} />}
             {onRoll ? (
-                <span className="flex flex-wrap gap-1">
-                    <button type="button" className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[hsl(var(--border))] bg-background px-2 font-semibold hover:bg-muted" onClick={() => roll('attack')}
-                        aria-label={`${t('Attack')}: ${a.name} ${bonus}`} data-testid="turn-attack-roll"><Dices className="h-3.5 w-3.5" aria-hidden="true" />{bonus || t('Attack')}</button>
+                <span className="flex flex-wrap items-center gap-1">
+                    <button type="button" disabled={!!blocked} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[hsl(var(--border))] bg-background px-2 font-semibold hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50" onClick={() => onRoll('attack')}
+                        aria-label={`${t('Attack')}: ${name} ${bonus}`} data-testid="turn-attack-roll"><Dices className="h-3.5 w-3.5" aria-hidden="true" />{bonus || t('Attack')}</button>
                     {damage && (
-                        <button type="button" className="inline-flex min-h-8 items-center rounded-md border border-[hsl(var(--border))] bg-background px-2 hover:bg-muted" onClick={() => roll('damage')}
-                            aria-label={`${t('Damage')}: ${a.name} ${damage}`} data-testid="turn-damage-roll">{damage}</button>
+                        <button type="button" disabled={!!blocked} className="inline-flex min-h-8 items-center rounded-md border border-[hsl(var(--border))] bg-background px-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50" onClick={() => onRoll('damage')}
+                            aria-label={`${t('Damage')}: ${name} ${damage}`} data-testid="turn-damage-roll">{damage}</button>
                     )}
+                    {blocked && <BlockedHint text={blocked} />}
                 </span>
-            ) : <span>{[bonus, damage].filter(Boolean).join(' · ')}</span>}
+            ) : <span className={cn(blocked && 'opacity-60')}>{[bonus, damage].filter(Boolean).join(' · ')}{blocked && <BlockedHint text={blocked} />}</span>}
         </div>
     );
 }

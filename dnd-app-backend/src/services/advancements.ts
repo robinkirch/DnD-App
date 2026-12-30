@@ -1,4 +1,4 @@
-import { labelText, type CharacterData, type GameTemplate } from '@tavern/shared';
+import { labelText, trackValueKey, type CharacterData, type GameTemplate } from '@tavern/shared';
 import type { Queryable } from '../db';
 import { HttpError, notFound } from '../httpError';
 import { generateId, parseJson } from '../util';
@@ -102,7 +102,8 @@ export function restoredData(template: GameTemplate, before: CharacterData, curr
     const values = { ...(before.values ?? {}) };
     const progression: NonNullable<CharacterData['progression']> = { ...(before.progression ?? {}) };
     for (const track of template.progression ?? []) {
-        if (track.value && current.values && track.value in current.values) values[track.value] = current.values[track.value];
+        const value = trackValueKey(track);
+        if (value && current.values && value in current.values) values[value] = current.values[value];
         const granted = current.progression?.[track.key]?.granted;
         if (granted !== undefined) progression[track.key] = { ...(progression[track.key] ?? {}), granted };
     }

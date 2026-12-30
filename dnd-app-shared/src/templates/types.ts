@@ -529,7 +529,39 @@ export interface TemplateTurnAction {
     options?: TemplateTurnOption[];
 }
 
-export interface TemplateTurnOption { key: string; label: TemplateLabel; description?: TemplateLabel }
+export interface TemplateTurnOption {
+    key: string;
+    label: TemplateLabel;
+    description?: TemplateLabel;
+    /** Würfe dazu als Knöpfe: `value:<wert>` (Wert mit Probe) oder `entry:<liste>:<eintrag>` (z. B. Fertigkeit). */
+    rolls?: string[];
+    /** Hinweis auf passende ausgerüstete Angriffe (z. B. Gelegenheitsangriff → Nahkampfwaffen), nur Anzeige. */
+    attacks?: TurnOptionAttacks;
+    /**
+     * Angriff ohne Gegenstand (z. B. waffenloser Schlag): die erste Fassung, deren `if` gilt (leer = immer), gibt Treffer
+     * und Schaden. Zählt im Kampf wie ein Waffenangriff.
+     */
+    strikes?: TurnOptionStrike[];
+}
+
+export interface TurnOptionStrike {
+    if?: string;
+    /** Name des Angriffs (Standard: Name der Option) */
+    label?: TemplateLabel;
+    /** Probe des Trefferwurfs (Standard: erste Probe der Vorlage) */
+    check?: string;
+    /** Formel für den Trefferbonus */
+    bonus?: string;
+    /** Schaden: Würfel mit Formeln in `{…}`, z. B. `1d4+{mod(str)}` oder nur `{1 + mod(str)}` */
+    damage?: string;
+    damageType?: string;
+}
+
+/**
+ * Welche ausgerüsteten Items mit Angriff passen: verglichen wird mit den Textfeldern des Items (z. B. „Eigenschaften“),
+ * ganze Wörter, Groß-/Kleinschreibung egal. `match` = mindestens eins muss vorkommen (leer = alle), `exclude` = keins.
+ */
+export interface TurnOptionAttacks { match?: string[]; exclude?: string[] }
 
 /** Welche Felder der Zauberliste für den Zug zählen. */
 export interface TemplateTurnSpells {
@@ -693,7 +725,28 @@ export interface CharacterData {
     choices?: Record<string, string[]>;
     /** Eingeschaltete Bewegungsarten (nur wirksam, solange die Fähigkeit besteht). */
     movement?: MovementMode[];
+    /** Eigene Merkmale/Aktionen, die der DM direkt am Bogen anlegt (nur der DM ändert sie). */
+    customFeatures?: CharacterCustomFeature[];
 }
+
+/**
+ * Eigenes Merkmal bzw. eigene Aktion am Charakter: steht in der Merkmalsliste (`customFeatureList`) und, mit `turn`,
+ * unter dieser Aktion im Bereich „Im Kampf“. Würfe: Verweis auf einen Wurf des Bogens (`ref`, wie bei `rolls` der
+ * Vorlage) oder freie Würfel (`dice`, Formeln in `{…}` wie bei Item-Schaden).
+ */
+export interface CharacterCustomFeature {
+    id: string;
+    label: string;
+    description?: string;
+    /** Schlüssel aus `combat.actions` (Aktion, Bonusaktion, Reaktion …), leer = kostet nichts im Zug. */
+    turn?: string | null;
+    rolls?: CharacterCustomRoll[];
+}
+
+export interface CharacterCustomRoll { label?: string; ref?: string; dice?: string }
+
+export const MAX_CUSTOM_FEATURES = 50;
+export const MAX_CUSTOM_ROLLS = 4;
 
 export const emptyCharacterData = (): CharacterData => ({ values: {}, lists: {}, resources: {}, bonuses: [], notes: {}, progression: {} });
 

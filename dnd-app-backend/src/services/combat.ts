@@ -134,7 +134,7 @@ export async function changeSpent(ctx: CampaignContext, participantId: string, c
  * true = etwas abgehakt (Signal `combat` senden).
  */
 export async function noteTurnUse(ctx: CampaignContext, userId: string, use: { source: RollSource } | { cast: SpellLike }): Promise<boolean> {
-    if ('source' in use && !(use.source.type === 'spell' || (use.source.type === 'action' && use.source.part === 'attack'))) return false;
+    if ('source' in use && !(use.source.type === 'spell' || ((use.source.type === 'action' || use.source.type === 'option') && use.source.part === 'attack'))) return false;
     // Wurf zu einem schon gewirkten Zauber: die Aktion hat `/cast` abgehakt
     if ('source' in use && use.source.type === 'spell' && use.source.cast) return false;
     try {
@@ -154,6 +154,11 @@ export async function noteTurnUse(ctx: CampaignContext, userId: string, use: { s
             const action = (await loadEquipped(ctx.pool, ctx.campaignId, userId)).find(i => i.id === itemId)?.data?.actions?.[index];
             if (!action) return false;
             key = actions.find(a => a.key === action.turn)?.key ?? actions[0]?.key ?? null;
+            weapon = true;
+        } else if ('source' in use && use.source.type === 'option') {
+            // Angriff „Kann jeder“ (z. B. waffenloser Schlag): zählt wie ein Waffenangriff der Aktion, unter der er steht
+            const action = use.source.action;
+            key = actions.find(a => a.key === action)?.key ?? null;
             weapon = true;
         } else {
             const spell = 'cast' in use ? use.cast : use.source.type === 'spell' ? await loadSpell(ctx.pool, t.templateId, use.source.spell) : null;

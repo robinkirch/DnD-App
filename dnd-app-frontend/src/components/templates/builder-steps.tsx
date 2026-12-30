@@ -6,7 +6,10 @@ import {
     type AdvancementStep, type GameTemplate, type LayoutBand, type LayoutBlock, type LayoutSplit, type ListEntry, type ListField, type ProgressionTrack, type TemplateCheck,
     type TemplateList, type TemplateResource, type TemplateValue,
 } from '@tavern/shared';
-import { AlertTriangle, ArrowDown, ArrowUp, FileUp, GripVertical, Plus, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, BookOpen, FileUp, GripVertical, Plus, Trash2, Wand2, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { SpellBrowser, type SpellDraftSave } from '@/components/character/spell-library';
+import type { SpellRecord } from '@/lib/data-service';
 import {
     DndContext, DragOverlay, KeyboardSensor, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
     type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent,
@@ -342,6 +345,7 @@ function SpellsSection({ template, onChange, readOnly }: StepProps) {
     const { t, language } = useI18n();
     const file = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
+    const [browsing, setBrowsing] = useState(false);
     const spells = template.spells;
     const enable = (on: boolean) => onChange({ ...template, spells: on ? { fields: [{ key: 'grad', label: { de: 'Grad', en: 'Level' }, type: 'number', min: 0, max: 9 }, { key: 'beschreibung', label: { de: 'Beschreibung', en: 'Description' }, type: 'longText' }], entries: [] } : null });
     const importEntries = async (f: File) => {
@@ -366,6 +370,7 @@ function SpellsSection({ template, onChange, readOnly }: StepProps) {
                         newRow={() => ({ key: freshKey('feld', (spells.fields ?? []).map(f => f.key)), type: 'text' as const })} />
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm">{t('{{count}} spells', { count: String(spells.entries.length) })}</span>
+                        <Button size="sm" variant="outline" onClick={() => setBrowsing(true)} data-testid="builder-spells-open"><BookOpen className="mr-1 h-4 w-4" />{readOnly ? t('Show spells') : t('Show and edit spells')}</Button>
                         {!readOnly && (
                             <>
                                 <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) void importEntries(f); e.target.value = ''; }} />
@@ -382,9 +387,48 @@ function SpellsSection({ template, onChange, readOnly }: StepProps) {
                         )}
                     </div>
                     {error && <p className="text-sm text-destructive">{error}</p>}
+                    <BuilderSpellsDialog open={browsing} onOpenChange={setBrowsing} template={template} onChange={onChange} readOnly={readOnly} />
                 </>
             )}
         </Section>
+    );
+}
+
+/** Schlüssel aus einem Namen (Kleinbuchstaben, Umlaute ausgeschrieben). */
+const spellKeyOf = (name: string) => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'zauber';
+
+/** Alle Zauber der Vorlage ansehen und (im Entwurf) ändern, anlegen, löschen; gespeichert wird mit der Vorlage. */
+function BuilderSpellsDialog({ open, onOpenChange, template, onChange, readOnly }: StepProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+    const { t, language } = useI18n();
+    const spells = template.spells;
+    const records = useMemo<SpellRecord[]>(() => (spells?.entries ?? []).map(({ key, label, ...rest }) => ({
+        key, label: labelText(label, language) || key, source: 'template' as const, removedFromTemplate: false, data: { ...rest, label },
+    })), [spells, language]);
+    if (!spells) return null;
+    const setEntries = (entries: typeof spells.entries) => onChange({ ...template, spells: { ...spells, entries } });
+    const save = async (draft: SpellDraftSave) => {
+        const { label: _drop, incomplete: _incomplete, ...data } = draft.data;
+        const base = spellKeyOf(draft.label.de || draft.label.en);
+        const taken = spells.entries.map(e => e.key);
+        const key = draft.key ?? (taken.includes(base) ? freshKey(`${base}_`, taken) : base);
+        const entry = { ...data, key, label: draft.label };
+        setEntries(draft.key ? spells.entries.map(e => (e.key === draft.key ? entry : e)) : [...spells.entries, entry]);
+        return key;
+    };
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="flex h-[90vh] flex-col sm:max-w-3xl" data-testid="builder-spells">
+                <DialogHeader>
+                    <DialogTitle>{t('Spells')}</DialogTitle>
+                    <DialogDescription>{readOnly ? t('{{count}} spells', { count: String(spells.entries.length) }) : t('Changes become part of the draft and apply after publishing.')}</DialogDescription>
+                </DialogHeader>
+                <SpellBrowser template={template} spells={records}
+                    onSave={readOnly ? undefined : save}
+                    onDelete={readOnly ? undefined : async key => setEntries(spells.entries.filter(e => e.key !== key))}
+                    deleteText={name => t('"{{name}}" is removed from the template. Campaigns notice it only after updating the template.', { name })} />
+            </DialogContent>
+        </Dialog>
     );
 }
 

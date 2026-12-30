@@ -75,13 +75,13 @@ const textToOptions = (text: string, previous: unknown) => text.split(',').map(s
 const parseCsv = (text: string) => text.split(',').map(s => s.trim()).filter(Boolean);
 
 /** Kommagetrennte Liste; der Text bleibt beim Tippen stehen (sonst verschwänden Komma und Leerzeichen sofort). */
-function CsvInput({ value, readOnly, label, placeholder, onValue }: { value: string[]; readOnly?: boolean; label: string; placeholder: string; onValue: (v: unknown) => void }) {
+export function CsvInput({ value, readOnly, label, placeholder, onValue, testId }: { value: string[]; readOnly?: boolean; label: string; placeholder: string; onValue: (v: unknown) => void; testId?: string }) {
     const [text, setText] = useState(value.join(', '));
     useEffect(() => {
         if (parseCsv(text).join('\u0000') !== value.join('\u0000')) setText(value.join(', '));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value.join('\u0000')]);
-    return <Input className="h-8" value={text} readOnly={readOnly} aria-label={label} placeholder={placeholder}
+    return <Input className="h-8" value={text} readOnly={readOnly} aria-label={label} placeholder={placeholder} data-testid={testId}
         onChange={e => { setText(e.target.value); onValue(parseCsv(e.target.value)); }} />;
 }
 

@@ -2,7 +2,7 @@
 
 import { useLivePresence } from '@/lib/live/live-context';
 import { useEffect, useState } from 'react';
-import { Backpack, Hammer, Package, ScrollText, UserIcon, UserX } from 'lucide-react';
+import { Backpack, BookOpen, Hammer, Package, ScrollText, UserIcon, UserX } from 'lucide-react';
 import { campaignDmUsername, isCampaignDm, type TabSection } from '@tavern/shared';
 import type { Campaign, Grimoire } from '@/lib/types';
 import { useAuth } from '@/context/auth-context';
@@ -14,13 +14,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PlayerDashboard from '@/components/inventory/player-dashboard';
 import { FormerInventory } from '@/components/inventory/former-inventory';
-import { useFormerPlayers } from '@/lib/queries';
+import { useCampaignTemplate, useFormerPlayers, useSpells } from '@/lib/queries';
+import { SpellBrowser } from './spell-library';
 import { CharacterTab } from './character-tab';
 
 /** Auswahl „Gruppeninventare“ in der DM-Spielerauswahl. */
 const GROUPS = '__groups__';
-type Section = 'sheet' | 'inventory' | 'crafting';
-const SECTIONS: Section[] = ['sheet', 'inventory', 'crafting'];
+type Section = 'sheet' | 'inventory' | 'crafting' | 'spells';
+const SECTIONS: Section[] = ['sheet', 'inventory', 'crafting', 'spells'];
 
 interface Stored { section?: Section; subject?: string }
 const storageKey = (campaignId: string) => `tavern-character-hub:${campaignId}`;
@@ -35,6 +36,7 @@ function writeStored(campaignId: string, value: Stored) {
  * Reiter „Charakter“ der Kampagnenseite mit den Unterreitern Bogen · Inventar · Werkbank.
  * Spieler sehen ihren eigenen Charakter (Inventar inkl. Gruppeninventare). Der DM wählt oben einen Spieler oder
  * „Gruppeninventare“ (bei entfernten Spielern mit Inhalt nur das Inventar); die Auswahl gilt für alle Unterreiter. Unterreiter und Auswahl werden je Kampagne gemerkt.
+ * Der DM hat zusätzlich „Zauber“: alle Zauber der Vorlage und eigene, nur zum Nachschlagen.
  * Spieler wählen hier ihr Design; der DM sieht auch die Bögen der Spieler in seinem eigenen.
  * `sections`: Bereiche, die der DM für diesen Spieler freigibt (DM: alle).
  */
@@ -60,7 +62,11 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
     const current = isDm ? (subject && subjects.includes(subject) ? subject : subjects[0]) : user?.username;
     const isGroups = current === GROUPS;
     const former = isDm ? formerPlayers.find(p => p.username === current) : undefined;
-    const available: Section[] = isDm ? (isGroups || former ? ['inventory'] : ['sheet', 'inventory']) : SECTIONS.filter(s => sections.includes(s));
+    const templateQuery = useCampaignTemplate(campaign.id, isDm);
+    const hasSpells = isDm && !!templateQuery.data?.template.spells;
+    const available: Section[] = isDm
+        ? [...(isGroups || former ? ['inventory' as const] : ['sheet' as const, 'inventory' as const]), ...(hasSpells ? ['spells' as const] : [])]
+        : SECTIONS.filter(s => s !== 'spells' && sections.includes(s));
     const active = available.includes(section) ? section : available[0];
     useLivePresence('section', active ? { section: active } : null);
 
@@ -126,6 +132,9 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
                     {available.includes('crafting') && (
                         <TabsTrigger className="cr-tab" value="crafting" data-testid="subtab-crafting" data-tour="crafting-tab"><Hammer className="w-4 h-4 mr-2" />{t('Workbench')}</TabsTrigger>
                     )}
+                    {available.includes('spells') && (
+                        <TabsTrigger className="cr-tab" value="spells" data-testid="subtab-spells"><BookOpen className="w-4 h-4 mr-2" />{t('Spells')}</TabsTrigger>
+                    )}
                 </TabsList>
             </div>
 
@@ -163,6 +172,22 @@ export function CharacterHub({ campaign, grimoire, sections }: { campaign: Campa
                     {grimoire ? <PlayerDashboard grimoire={grimoire} campaign={campaign} view="crafting" /> : loadingInventory}
                 </TabsContent>
             )}
+            {available.includes('spells') && templateQuery.data && (
+                <TabsContent value="spells" className="cr-glass">
+                    <CampaignSpells campaignId={campaign.id} template={templateQuery.data.template} />
+                </TabsContent>
+            )}
         </Tabs>
+    );
+}
+
+/** DM: alle Zauber der Kampagne (Vorlage + eigene) zum Nachschlagen. Bearbeiten nur über „Zauber“ am Bogen. */
+function CampaignSpells({ campaignId, template }: { campaignId: string; template: NonNullable<ReturnType<typeof useCampaignTemplate>['data']>['template'] }) {
+    const spells = useSpells(campaignId);
+    if (!spells.data) return <Skeleton className="h-64" />;
+    return (
+        <div className="cr-pan"><div className="cr-in flex h-[75vh] flex-col" data-testid="campaign-spells">
+            <SpellBrowser template={template} spells={spells.data} />
+        </div></div>
     );
 }

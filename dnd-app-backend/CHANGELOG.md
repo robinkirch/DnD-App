@@ -9,6 +9,26 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.75.1 – 2026-12-30
+
+🟡 **Fortschritt je Art:** Eine Spur nutzt ihren Punktewert (`value`) nur bei `xp`/`thresholds` und ihren Stufenwert (`level`) nur bei `xp`/`milestone` (Shared 0.92.1 `trackValueKey`/`trackLevelKey`). Übrig gebliebene Felder nach dem Umstellen im Builder wirken nicht mehr (z. B. EP bei Meilensteinen, auch nicht mehr in `progressionControlledValues`). `trackStatus` liefert `points`/`level` nur, wenn der Wert in der Vorlage existiert.
+- **Auswirkung aufs Frontend:** keine Anpassung nötig.
+
+## 3.75.0 – 2026-12-30
+
+🟢 **Waffenloser Schlag unter „Kann jeder“ (Wunsch des Users):** Optionen in `combat.actions[].options[]` dürfen `strikes` tragen (Shared 0.92.0 `TurnOptionStrike`: `if`, `label`, `check`, `bonus`, `damage`, `damageType`; die erste mit passender Bedingung gilt). `turnGroups` liefert je Option `strike` (`label`, `bonus`, aufgelöster `damage`, `damageType`). Neue Wurfquelle `POST /rolls` → `source: { type: 'option', action, option, part: 'attack' | 'damage' }`; der Trefferwurf hakt im Kampf wie ein Waffenangriff ab (mehrere Angriffe je Aktion, außerhalb des Zugs die Reaktion), Schaden nie. Option ohne `strikes` → 400.
+- **Vorlagen:** D&D 5e (2024 und 2014): „Angriff“ = waffenloser Schlag (Mönch mit Kampfkunst-Würfel und STR/GES, 2024 Kampfstil Waffenloser Kampf 1W6/1W8, Kneipenschläger und Drachenhaut 1W4, sonst 1 + STR, Wucht). **Bestehende Kampagnen brauchen das Vorlagen-Update.**
+- 🟡 **Gesperrte Angriffe:** `turnGroups` lässt Angriffe mit belegtem `requiresFree` nicht mehr weg, sondern liefert sie mit `blocked: { slots, items }` (Namen der Plätze laut Vorlage und der Items dort; Shared `actionBlockers`). Würfeln lehnt der Server weiterhin ab.
+- **Auswirkung aufs Frontend:** Angriffe mit `blocked` ausgegraut anzeigen, nicht würfeln lassen (ab Frontend 1.105.0).
+
+## 3.74.0 – 2026-12-30
+
+🟢 **Eigene Merkmale/Aktionen am Bogen (Wunsch des Users):** `CharacterData.customFeatures` (Shared 0.91.0: `CharacterCustomFeature` mit `id`, `label`, `description`, `turn` = Aktion aus `combat.actions`, `rolls` = höchstens 4 Würfe, je `ref` (`value:<wert>` bzw. `entry:<liste>:<eintrag>`) oder `dice` (Formeln in `{…}`)). **Nur der DM** ändert sie: `PUT /characters/:username` übernimmt sie von Spielern nicht (alter Stand bleibt), bereinigt per `sanitizeCustomFeatures`. Der berechnete Bogen hat `customFeatures`, sie stehen in der Merkmalsliste (`customFeatureList`, Chip mit `custom`) und mit `turn` unter „Im Kampf“ (`ComputedTurnFeature.custom`).
+- Neue Wurfquelle `POST /rolls` → `source: { type: 'custom', id, index }`; der Server löst sie aus dem gespeicherten Charakter auf (Bogenwurf mit Probe bzw. Würfel). Hakt keine Aktion ab.
+- 🟢 **„Kann jeder“ mit Würfen:** `combat.actions[].options[].rolls` (Verweise wie oben) und `attacks` (`match`/`exclude` = Wörter in den Textfeldern ausgerüsteter Items, nur Hinweis). `turnGroups` liefert je Option `rolls` (`RollButton`: Quelle, Beschriftung, Bonus/Würfel) und `attacks` (passende ausgerüstete Items). `validateTemplate` warnt bei unbekannten Verweisen.
+- **Vorlagen:** D&D 5e (2024): Verstecken, Suchen, Studieren, Beeinflussen, Helfen mit Fertigkeiten; D&D 5e (2014): Verstecken, Suchen (Wahrnehmung/Nachforschungen). Beide: Gelegenheitsangriff → Waffen ohne „Geschosse/Munition“, Zweite leichte Waffe → „Leicht“. **Bestehende Kampagnen brauchen das Vorlagen-Update.**
+- **Auswirkung aufs Frontend:** ab Frontend 1.104.0.
+
 ## 3.73.0 – 2026-12-30
 
 🟡 **Ausgerüstetes zählt nicht zum Inventar (Wunsch des Users):** Items mit `equipSlot` bleiben in ihrem Beutel, zählen aber weder zur Größe des Beutels noch zur Gesamtgrenze (Plätze oder Gewicht) und sind nie „zu viel“ (`isTemporary`). Im Platzmodus hat ein Beutel je ausgerüstetem Item darin einen Platz mehr (Shared 0.90.0: `BagItem.equipped`, `BagState.equipped`, `bagSlotLimit`, `freeBagSlot(…, equipped)`). Wird etwas abgelegt, zählt es wieder und kann dann zu viel sein.

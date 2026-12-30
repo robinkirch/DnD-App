@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { computeSheet } from '@tavern/shared';
+import { computeSheet, trackLevelKey, trackValueKey } from '@tavern/shared';
 import { useI18n } from '@/context/i18n-context';
 import { useCampaignTemplate, useCharacters } from '@/lib/queries';
 import { thumbnailUrl } from '@/lib/image-url';
@@ -27,8 +27,8 @@ export function useSheetPreview(campaignId: string, username: string | undefined
         try {
             const sheet = computeSheet(template, record.data, record.equipped ?? [], lang);
             const out: PreviewValue[] = [];
-            const track = template.progression?.find(p => p.level || p.value);
-            const key = track?.level ?? track?.value;
+            const track = template.progression?.find(p => trackLevelKey(p) || trackValueKey(p));
+            const key = track ? trackLevelKey(track) ?? trackValueKey(track) : undefined;
             if (track && key) {
                 const def = template.values?.find(v => v.key === key);
                 out.push({ label: L(def?.label ?? track.label, lang), value: valueText(def, sheet.values[key]?.value, lang, template) });
