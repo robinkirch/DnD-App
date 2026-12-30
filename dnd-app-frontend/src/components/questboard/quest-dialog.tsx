@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type CSSProperties, type FormEvent } from 'react';
-import { Ban, CircleCheck, Coins, Hand, MapPin, Pencil, Pin, Trash2, Undo2 } from 'lucide-react';
+import { Ban, CircleCheck, Coins, EyeOff, Hand, MapPin, Pencil, Pin, Save, Trash2, Undo2 } from 'lucide-react';
 import type { Quest } from '@/lib/types';
 import { QUEST_TYPES } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { SEAL_COLOR, type QuestStatus, type QuestType } from './visuals';
 import { SEAL_ICON, TakerAvatar, useQuestLabels } from './quest-note';
 
-export type QuestDraft = Pick<Quest, 'name' | 'description' | 'reward' | 'type'>;
+export type QuestDraft = Pick<Quest, 'name' | 'description' | 'reward' | 'type' | 'hidden'>;
 
 interface Props {
     /** Quest zum Ansehen/Bearbeiten; null = neuer Aushang. */
@@ -26,19 +26,41 @@ interface Props {
     /** Karten, auf denen der Aushang markiert ist. */
     maps?: { id: string; name: string }[];
     onOpenMap?: (mapId: string) => void;
+    /** DM: darf den Aushang für Spieler verbergen. */
+    isDm?: boolean;
+    /** DM: Aushang sofort verbergen oder aufdecken (Ansicht ohne Formular). */
+    onHidden?: (hidden: boolean) => Promise<void>;
+}
+
+/** Schalter „Für Spieler sichtbar“ (nur DM), oben im Aushang. */
+function VisibilityBar({ visible, busy, onChange }: { visible: boolean; busy?: boolean; onChange: (visible: boolean) => void }) {
+    const { t } = useI18n();
+    return (
+        <div className="qb-visibility" data-visible={visible ? '' : undefined} data-testid="quest-visibility">
+            <span className="flex items-center gap-2">
+                {!visible && <EyeOff className="h-4 w-4" />}
+                <span>
+                    <b>{t('Visible to players')}</b>
+                    {!visible && <small className="block">{t('Only you see this notice.')}</small>}
+                </span>
+            </span>
+            <button type="button" role="switch" aria-checked={visible} aria-label={t('Visible to players')} disabled={busy}
+                className="qb-switch" data-testid="quest-visible-switch" onClick={() => onChange(!visible)} />
+        </div>
+    );
 }
 
 const BTN = 'inline-flex items-center gap-1.5 rounded px-3.5 py-2 text-sm font-bold text-white transition-opacity disabled:opacity-50';
 
 /** Großer Pergament-Dialog: kompletter Aushang mit allen Aktionen (auch auf Touch-Geräten) bzw. Formular. */
-export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onSave, onStatus, onDelete, maps = [], onOpenMap }: Props) {
+export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onSave, onStatus, onDelete, maps = [], onOpenMap, isDm = false, onHidden }: Props) {
     const { t } = useI18n();
     const labels = useQuestLabels();
     const [mode, setMode] = useState<'view' | 'edit'>(editing || !quest ? 'edit' : 'view');
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [busy, setBusy] = useState(false);
     const [draft, setDraft] = useState<QuestDraft>({
-        name: quest?.name ?? '', description: quest?.description ?? '', reward: quest?.reward ?? '', type: quest?.type ?? 'guild',
+        name: quest?.name ?? '', description: quest?.description ?? '', reward: quest?.reward ?? '', type: quest?.type ?? 'guild', hidden: quest?.hidden ?? false,
     });
 
     const type = (mode === 'edit' ? draft.type : quest?.type) ?? 'guild';
@@ -50,11 +72,13 @@ export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onS
         try { await fn(); } finally { setBusy(false); }
     };
 
-    const submit = async (e: FormEvent) => {
+    const submit = async (e: FormEvent, override?: Partial<QuestDraft>) => {
         e.preventDefault();
         if (!draft.name.trim()) return;
         setBusy(true);
-        const ok = await onSave({ ...draft, name: draft.name.trim() });
+        const next = { ...draft, ...override, name: draft.name.trim() };
+        if (override) setDraft(next);
+        const ok = await onSave(next);
         setBusy(false);
         if (ok && quest) setMode('view');
     };
@@ -68,6 +92,7 @@ export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onS
 
                 {mode === 'view' && quest ? (
                     <>
+                        {isDm && onHidden && <VisibilityBar visible={!quest.hidden} busy={busy} onChange={visible => act(() => onHidden(!visible))} />}
                         <span className="qb-kind">{labels.type(type)} · {boardName}</span>
                         <DialogTitle className="font-headline text-2xl md:text-3xl pr-14 mt-1">{quest.name}</DialogTitle>
                         <DialogDescription asChild>
@@ -126,6 +151,7 @@ export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onS
                     <form onSubmit={submit} className="grid gap-3">
                         <DialogTitle className="font-headline text-2xl pr-14">{quest ? t('Edit notice') : t('New notice')}</DialogTitle>
                         <DialogDescription className="sr-only">{boardName}</DialogDescription>
+                        {isDm && <VisibilityBar visible={!draft.hidden} onChange={visible => setDraft({ ...draft, hidden: !visible })} />}
                         <div className="qb-field grid gap-1">
                             <label htmlFor="qb-name" className="text-xs font-bold uppercase tracking-wider text-[color:var(--qb-ink-soft)]">{t('Title')}</label>
                             <input id="qb-name" required maxLength={255} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })}
@@ -153,7 +179,11 @@ export function QuestDialog({ quest, boardName, editing, open, onOpenChange, onS
                                 placeholder={t('Gold, items or fame...')} className="rounded px-3 py-2" />
                         </div>
                         <div className="mt-2 flex flex-wrap gap-2">
-                            <button type="submit" className={cn(BTN, 'bg-[var(--qb-stamp-green)]')} disabled={busy || !draft.name.trim()}><Pin className="h-4 w-4" />{t('Pin to board')}</button>
+                            {isDm && draft.hidden ? <>
+                                <button type="button" className={cn(BTN, 'bg-[var(--qb-stamp-green)]')} disabled={busy || !draft.name.trim()} data-testid="quest-post-now"
+                                    onClick={e => void submit(e, { hidden: false })}><Pin className="h-4 w-4" />{t('Post now')}</button>
+                                <button type="submit" className={cn(BTN, 'bg-[hsl(25_20%_35%)]')} disabled={busy || !draft.name.trim()} data-testid="quest-save-hidden"><Save className="h-4 w-4" />{t('Save')}</button>
+                            </> : <button type="submit" className={cn(BTN, 'bg-[var(--qb-stamp-green)]')} disabled={busy || !draft.name.trim()}><Pin className="h-4 w-4" />{t('Pin to board')}</button>}
                             <button type="button" className={cn(BTN, 'bg-[hsl(25_20%_35%)]')} onClick={() => quest ? setMode('view') : onOpenChange(false)}>{t('Cancel')}</button>
                         </div>
                     </form>

@@ -2721,5 +2721,16 @@
     "Show and edit spells": "Show and edit spells",
     "Changes become part of the draft and apply after publishing.": "Changes become part of the draft and apply after publishing.",
     "\"{{name}}\" is removed from the template. Campaigns notice it only after updating the template.": "\"{{name}}\" is removed from the template. Campaigns notice it only after updating the template.",
-    "Attacks": "Attacks"
+    "Attacks": "Attacks",
+    "Reveal to players": "Reveal to players",
+    "Create hidden": "Create hidden",
+    "Only you see the board until you reveal it.": "Only you see the board until you reveal it.",
+    "Only you see this board. Players see it once you reveal it.": "Only you see this board. Players see it once you reveal it.",
+    "Questboard ({{0}}) is hidden from players": "Questboard ({{0}}) is hidden from players",
+    "Questboard ({{0}}) is visible to players": "Questboard ({{0}}) is visible to players",
+    "The notice is hidden from players": "The notice is hidden from players",
+    "The notice is now visible to players": "The notice is now visible to players",
+    "Visible to players": "Visible to players",
+    "Only you see this notice.": "Only you see this notice.",
+    "Post now": "Post now"
 }

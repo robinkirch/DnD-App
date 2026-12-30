@@ -45,7 +45,7 @@ async function combineSessionAndLogs(db: Queryable, campaignId: string): Promise
 
 /** Betrachter für die Auflösung von Verweisen. */
 const viewerOf = (ctx: CampaignContext, req: Parameters<typeof baseUrlOf>[0]) =>
-    ({ baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username });
+    ({ baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, isDm: ctx.isDm });
 
 async function assertSession(ctx: CampaignContext, sessionId: string) {
     const [rows]: any = await ctx.pool.execute('SELECT * FROM Sessions WHERE id = ? AND campaignId = ?', [sessionId, ctx.campaignId]);
@@ -100,7 +100,7 @@ r.post('/sessions', {
         await combineSessionAndLogs(connection, ctx.campaignId);
     });
 
-    logger.info('Session created', { campaignId: ctx.campaignId, sessionId: id, username: ctx.username });
+    logger.info('Session created', { campaignId: ctx.campaignId, sessionId: id, username: ctx.username, isDm: ctx.isDm });
     res.status(201).json(await assertSession(ctx, id));
 });
 
@@ -137,7 +137,7 @@ r.delete('/sessions/:sessionId', {
         await connection.execute('UPDATE Logs SET sessionId = NULL WHERE sessionId = ?', [sessionId]);
         await connection.execute('DELETE FROM Sessions WHERE id = ? AND campaignId = ?', [sessionId, ctx.campaignId]); // Notizen per Kaskade
     });
-    logger.info('Session deleted', { campaignId: ctx.campaignId, sessionId, username: ctx.username });
+    logger.info('Session deleted', { campaignId: ctx.campaignId, sessionId, username: ctx.username, isDm: ctx.isDm });
     res.status(204).end();
 });
 

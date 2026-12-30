@@ -281,7 +281,14 @@ export const noteSchema = z.object({
 export const questBoardSchema = z.object({
     id: optionalId,
     cityName: requiredText(),
+    /** Nur DM: Brett für Spieler verbergen. */
+    hidden: z.boolean().optional(),
 }).loose();
+
+/** Brett verbergen/aufdecken (nur DM). */
+export const questBoardPatchSchema = z.object({
+    hidden: z.boolean(),
+});
 
 export const questSchema = z.object({
     id: optionalId,
@@ -290,6 +297,8 @@ export const questSchema = z.object({
     type: emptyToNull(z.enum(QUEST_TYPES).nullish()),
     reward: textOrNumber(150),
     status: emptyToNull(z.enum(QUEST_STATUSES).nullish()),
+    /** Nur DM: Auftrag für Spieler verbergen. Fehlt = unverändert (bzw. sichtbar beim Anlegen). */
+    hidden: z.boolean().optional(),
 }).loose();
 
 export const sessionSchema = z.object({
@@ -639,12 +648,16 @@ export const questResponseSchema = z.object({
     status: z.enum(QUEST_STATUSES).nullable(),
     /** Wer die Quest angenommen hat (Charakter, sonst Username/Benutzerbild); null bei offen/abgelehnt. */
     acceptedBy: z.object({ username: z.string(), name: z.string(), image: z.string().nullable() }).nullable().optional(),
+    /** Für Spieler verborgen (Spieler bekommen verborgene Aufträge nie). */
+    hidden: z.boolean(),
 });
 
 export const questBoardResponseSchema = z.object({
     id: z.string(),
     campaignId: z.string(),
     cityName: z.string(),
+    /** Für Spieler verborgen (Spieler bekommen verborgene Bretter nie). */
+    hidden: z.boolean(),
     quests: z.array(questResponseSchema),
 });
 

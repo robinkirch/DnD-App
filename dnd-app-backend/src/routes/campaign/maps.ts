@@ -116,6 +116,23 @@ export async function returnMarker(ctx: CampaignContext, mapId: string, markerId
     if (player) await updateSight(ctx, mapId, locals);
 }
 
+/** Verborgene Questbretter und Aufträge (auch die auf verborgenen Brettern); null für den DM. */
+async function hiddenQuestRefs(ctx: CampaignContext): Promise<{ boards: Set<string>; quests: Set<string> } | null> {
+    if (ctx.isDm) return null;
+    const [boardRows]: any = await ctx.pool.execute('SELECT id FROM QuestBoards WHERE campaignId = ? AND hidden = 1', [ctx.campaignId]);
+    const [questRows]: any = await ctx.pool.execute(
+        'SELECT q.id FROM Quests q JOIN QuestBoards qb ON qb.id = q.questBoardId WHERE qb.campaignId = ? AND (q.hidden = 1 OR qb.hidden = 1)', [ctx.campaignId]);
+    return { boards: new Set((boardRows as any[]).map(row => String(row.id))), quests: new Set((questRows as any[]).map(row => String(row.id))) };
+}
+
+/** Markierung verweist auf Verborgenes vom Questbrett → für Spieler unsichtbar. */
+function pointsAtHidden(hidden: Awaited<ReturnType<typeof hiddenQuestRefs>>, row: { refType?: string | null; refId?: unknown }) {
+    if (!hidden || !row.refId) return false;
+    if (row.refType === 'questboard') return hidden.boards.has(String(row.refId));
+    if (row.refType === 'quest') return hidden.quests.has(String(row.refId));
+    return false;
+}
+
 /** `maps` in den Signalen = Karte ohne Kacheln mit neuem Nebel. */
 function prerender(ctx: CampaignContext, mapId: string, signals: LiveSignalInput[]) {
     if (!signals.some(signal => signal.topic === 'maps' && !signal.dmOnly)) return;
@@ -135,17 +152,32 @@ async function listMaps(req: Request, ctx: CampaignContext) {
     for (const row of visible) if (row.fogVersion != null) row.fogVersion = fogVersionOf(row.id, row.fogVersion);
     const boards = new Map<string, string[]>();
     const quests = new Map<string, Set<string>>();
+    const hiddenRefs = await hiddenQuestRefs(ctx);
     if (visible.length > 0) {
         const ids = visible.map(row => row.id);
         const [linkRows]: any = await ctx.pool.execute(
             `SELECT mapId, questBoardId FROM MapQuestBoards WHERE mapId IN (${placeholders(ids)})`, ids);
-        for (const row of linkRows as any[]) boards.set(row.mapId, [...(boards.get(row.mapId) ?? []), String(row.questBoardId)]);
+        for (const row of linkRows as any[]) {
+            if (hiddenRefs?.boards.has(String(row.questBoardId))) continue;
+            boards.set(row.mapId, [...(boards.get(row.mapId) ?? []), String(row.questBoardId)]);
+        }
         const [questRows]: any = await ctx.pool.execute(
             `SELECT DISTINCT mapId, refId FROM MapMarkers WHERE campaignId = ? AND refType = 'quest' AND (visibility = 'all' OR ?)`,
             [ctx.campaignId, ctx.isDm ? 1 : 0]);
         for (const row of questRows as any[]) {
+            if (hiddenRefs?.quests.has(String(row.refId))) continue;
             if (!quests.has(row.mapId)) quests.set(row.mapId, new Set());
             quests.get(row.mapId)!.add(String(row.refId));
+        }
+        // Spieler: Markierungen mit Verweis auf Verborgenes zählen nicht
+        if (hiddenRefs && (hiddenRefs.boards.size > 0 || hiddenRefs.quests.size > 0)) {
+            const [refRows]: any = await ctx.pool.execute(
+                `SELECT mapId, refType, refId FROM MapMarkers WHERE campaignId = ? AND visibility = 'all' AND refType IN ('quest', 'questboard')`, [ctx.campaignId]);
+            const byId = new Map(visible.map(row => [row.id, row]));
+            for (const marker of refRows as any[]) {
+                const row = byId.get(marker.mapId);
+                if (row && pointsAtHidden(hiddenRefs, marker)) row.markerCount = Math.max(0, Number(row.markerCount) - 1);
+            }
         }
     }
     // Spieler: Karten mit Nebel zeigen nur Aufgedecktes (Bild, Anzahl, markierte Aufträge)
@@ -166,7 +198,7 @@ async function listMaps(req: Request, ctx: CampaignContext) {
         for (const row of fogged) {
             const { sees, sight } = await fogRules(ctx, row);
             if (sight?.key) sightKeys.set(row.id, sight.key);
-            const seen = (markerRows as any[]).filter(marker => marker.mapId === row.id && sees(marker));
+            const seen = (markerRows as any[]).filter(marker => marker.mapId === row.id && sees(marker) && !pointsAtHidden(hiddenRefs, marker));
             row.markerCount = seen.length;
             quests.set(row.id, new Set(seen.filter(marker => marker.refType === 'quest').map(marker => String(marker.refId))));
             const prefix = imageKeyPrefix.map(ctx.grimoireId, row.id);
@@ -282,13 +314,14 @@ async function loadMarkers(req: Request, ctx: CampaignContext, map: MapRow, mark
         markerId ? [mapId, ctx.campaignId, markerId] : [mapId, ctx.campaignId],
     );
     const rules = map.fog ? await fogRules(ctx, map) : null;
-    const list = (rows as any[]).filter(row => ctx.isDm || !rules || rules.sees(row) || isOwnToken(ctx, row));
+    const hiddenRefs = await hiddenQuestRefs(ctx);
+    const list = (rows as any[]).filter(row => (ctx.isDm || !rules || rules.sees(row) || isOwnToken(ctx, row)) && !pointsAtHidden(hiddenRefs, row));
     const baseUrl = baseUrlOf(req);
     const people = await loadPeople(ctx.pool, list.map(row => row.creatorId).filter(Boolean), baseUrl);
 
     // Verweise: Kampagnen-Inhalte wie im Protokoll (Rechte je Betrachter), Questbretter separat
     const targets: RefTarget[] = list.filter(row => row.refType && row.refType !== 'questboard' && row.refType !== 'creature').map(row => ({ type: row.refType as RefType, id: row.refId }));
-    const resolved = await resolveRefs({ pool: ctx.pool, grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, baseUrl }, targets, 'username');
+    const resolved = await resolveRefs({ pool: ctx.pool, grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, baseUrl, isDm: ctx.isDm }, targets, 'username');
     const boardIds = [...new Set(list.filter(row => row.refType === 'questboard').map(row => String(row.refId)))];
     const boards = new Map<string, string>();
     if (boardIds.length > 0) {

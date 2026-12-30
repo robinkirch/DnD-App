@@ -33,7 +33,7 @@ async function loadNotes(req: Request, ctx: CampaignContext, noteId?: string) {
         creatorName: names.get(row.creatorId) ?? '',
         tags: parseJson(row.tags, []),
     }));
-    return withMarkdownRefs({ pool: ctx.pool, baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username }, entries as any[], 'content');
+    return withMarkdownRefs({ pool: ctx.pool, baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, isDm: ctx.isDm }, entries as any[], 'content');
 }
 
 async function findNote(ctx: CampaignContext, id: string): Promise<{ campaignId: string; creatorId: string } | undefined> {

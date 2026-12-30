@@ -17,6 +17,8 @@ export interface RefViewer {
     /** Username des Betrachters (für die Rezept-Rechte). */
     username: string;
     baseUrl: string;
+    /** DM der Kampagne: sieht auch verborgene Aufträge (Spieler: wie gelöscht). */
+    isDm: boolean;
 }
 
 /**
@@ -78,7 +80,7 @@ export async function resolveRefs(viewer: RefViewer, targets: RefTarget[], userK
     const simple: [RefType, string][] = [
         ['monster', 'SELECT id, name FROM Monsters WHERE campaignId = ? AND id IN'],
         ['note', 'SELECT id, title AS name FROM Notes WHERE campaignId = ? AND id IN'],
-        ['quest', 'SELECT q.id, q.name FROM Quests q JOIN QuestBoards qb ON qb.id = q.questBoardId WHERE qb.campaignId = ? AND q.id IN'],
+        ['quest', `SELECT q.id, q.name FROM Quests q JOIN QuestBoards qb ON qb.id = q.questBoardId WHERE qb.campaignId = ?${viewer.isDm ? '' : ' AND q.hidden = 0 AND qb.hidden = 0'} AND q.id IN`],
     ];
     for (const [type, sql] of simple) {
         const ids = idsOf(targets, type);

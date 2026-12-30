@@ -2721,5 +2721,16 @@
     "Show and edit spells": "Zauber ansehen und bearbeiten",
     "Changes become part of the draft and apply after publishing.": "Änderungen landen im Entwurf und gelten nach dem Veröffentlichen.",
     "\"{{name}}\" is removed from the template. Campaigns notice it only after updating the template.": "„{{name}}“ wird aus der Vorlage entfernt. Kampagnen merken es erst nach dem Vorlagen-Update.",
-    "Attacks": "Angriffe"
+    "Attacks": "Angriffe",
+    "Reveal to players": "Für Spieler aufdecken",
+    "Create hidden": "Verborgen anlegen",
+    "Only you see the board until you reveal it.": "Nur du siehst das Brett, bis du es aufdeckst.",
+    "Only you see this board. Players see it once you reveal it.": "Nur du siehst dieses Brett. Die Spieler sehen es, sobald du es aufdeckst.",
+    "Questboard ({{0}}) is hidden from players": "Questbrett ({{0}}) ist für Spieler verborgen",
+    "Questboard ({{0}}) is visible to players": "Questbrett ({{0}}) ist für Spieler sichtbar",
+    "The notice is hidden from players": "Der Aushang ist für Spieler verborgen",
+    "The notice is now visible to players": "Der Aushang ist jetzt für Spieler sichtbar",
+    "Visible to players": "Für Spieler sichtbar",
+    "Only you see this notice.": "Nur du siehst diesen Aushang.",
+    "Post now": "Jetzt aushängen"
 }

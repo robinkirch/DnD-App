@@ -352,6 +352,8 @@ export interface Questboard {
     id: string;
     campaignId: string;
     cityName: string;
+    /** Für Spieler verborgen (nur der DM bekommt solche Bretter). */
+    hidden?: boolean;
     quests: Quest[];
 }
 
@@ -365,6 +367,8 @@ export interface Quest {
     status: 'accepted' | 'done' | 'declined' | 'none';
     /** Wer die Quest angenommen hat (vom Backend gesetzt). */
     acceptedBy?: { username: string; name: string; image: string | null } | null;
+    /** Für Spieler verborgen (nur der DM bekommt solche Aufträge). */
+    hidden?: boolean;
 }
 
 export interface Session {

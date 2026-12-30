@@ -444,7 +444,7 @@ describe('Einführung (Touren, Changelog)', () => {
 });
 
 describe('Questboards: wer hat angenommen?', () => {
-    const board = [/SELECT id, cityName FROM QuestBoards WHERE id = \?/, [{ id: 'b1', cityName: 'Eichenfurt' }]] as [RegExp, unknown[]];
+    const board = [/SELECT id, cityName, hidden FROM QuestBoards WHERE id = \?/, [{ id: 'b1', cityName: 'Eichenfurt', hidden: 0 }]] as [RegExp, unknown[]];
     const people = [/SELECT id, username, characterName, characterImageKey FROM Users WHERE id IN/, [{ id: 'u-player', username: 'player', characterName: 'Elara', characterImageKey: null }]] as [RegExp, unknown[]];
     const put = (status: string) => request(app).put('/api/campaigns/c1/questboards/b1/quests/q1').set('Authorization', tokenFor('player'))
         .send({ name: 'Wölfe am Mühlbach', status });
@@ -468,6 +468,83 @@ describe('Questboards: wer hat angenommen?', () => {
 
         await put('none');
         expect(current.acceptedBy).toBeNull();
+    });
+});
+
+describe('Questboards: verbergen (nur DM)', () => {
+    const logs = (g: ReturnType<typeof fakeDb>) => g.callsMatching(/INSERT INTO Logs/).map(c => String(c.params[6]));
+
+    it('Spieler bekommen verborgene Bretter und Aufträge nicht', async () => {
+        const g = fakeDb([
+            userRule,
+            [/SELECT \* FROM QuestBoards WHERE campaignId = \?/, (_p: unknown[]) => []],
+            [/SELECT q\.\* FROM Quests q/, []],
+        ]);
+        state.grimoire = g;
+        await request(app).get('/api/campaigns/c1/questboards').set('Authorization', tokenFor('player'));
+        await request(app).get('/api/campaigns/c1/questboards').set('Authorization', tokenFor('dm', 'dm'));
+        const [player, dm] = g.callsMatching(/FROM QuestBoards WHERE campaignId = \?/).map(c => c.sql);
+        expect(player).toContain('hidden = 0');
+        expect(dm).not.toContain('hidden = 0');
+        const [playerQuests, dmQuests] = g.callsMatching(/SELECT q\.\* FROM Quests q/).map(c => c.sql);
+        expect(playerQuests).toContain('q.hidden = 0');
+        expect(dmQuests).not.toContain('hidden');
+    });
+
+    it('verborgenes Brett: Spieler 404, verbergen darf nur der DM', async () => {
+        state.grimoire = fakeDb([userRule, [/SELECT id, cityName, hidden FROM QuestBoards WHERE id = \?/, [{ id: 'b1', cityName: 'Unterreich', hidden: 1 }]]]);
+        const asPlayer = await request(app).post('/api/campaigns/c1/questboards/b1/quests').set('Authorization', tokenFor('player')).send({ name: 'Q' });
+        expect(asPlayer.status).toBe(404);
+        const hide = await request(app).post('/api/campaigns/c1/questboards').set('Authorization', tokenFor('player')).send({ cityName: 'X', hidden: true });
+        expect(hide.status).toBe(403);
+        const patch = await request(app).patch('/api/campaigns/c1/questboards/b1').set('Authorization', tokenFor('player')).send({ hidden: false });
+        expect(patch.status).toBe(403);
+    });
+
+    it('verborgen anlegen landet nicht im Protokoll, Aufdecken schon', async () => {
+        let hidden = 1;
+        const g = fakeDb([
+            userRule,
+            [/SELECT id, cityName, hidden FROM QuestBoards WHERE id = \?/, () => [{ id: 'b1', cityName: 'Unterreich', hidden }]],
+            [/UPDATE QuestBoards SET hidden/, (params: unknown[]) => { hidden = Number(params[0]); return { affectedRows: 1 }; }],
+        ]);
+        state.grimoire = g;
+        const created = await request(app).post('/api/campaigns/c1/questboards').set('Authorization', tokenFor('dm', 'dm')).send({ cityName: 'Unterreich', hidden: true });
+        expect(created.status).toBe(201);
+        expect(created.body.hidden).toBe(true);
+        expect(logs(g)).toEqual([]);
+
+        const shown = await request(app).patch('/api/campaigns/c1/questboards/b1').set('Authorization', tokenFor('dm', 'dm')).send({ hidden: false });
+        expect(shown.status).toBe(200);
+        expect(shown.body.hidden).toBe(false);
+        expect(hidden).toBe(0);
+        expect(logs(g)).toEqual([expect.stringContaining('Questboard Unterreich revealed')]);
+    });
+
+    it('Auftrag: Spieler ändern ihn ohne Sichtbarkeit, Aufdecken durch den DM = Aushang im Protokoll', async () => {
+        let quest: any = { id: 'q1', questBoardId: 'b1', name: 'Gruft', status: 'none', acceptedBy: null, hidden: 1 };
+        const g = fakeDb([
+            userRule,
+            [/SELECT id, cityName, hidden FROM QuestBoards WHERE id = \?/, [{ id: 'b1', cityName: 'Wasserdeep', hidden: 0 }]],
+            [/SELECT \* FROM Quests WHERE id = \?/, () => [quest]],
+            [/UPDATE Quests SET/, (params: unknown[]) => { quest = { ...quest, hidden: params[6] }; return { affectedRows: 1 }; }],
+        ]);
+        state.grimoire = g;
+        const put = (who: string, body: object) => request(app).put('/api/campaigns/c1/questboards/b1/quests/q1')
+            .set('Authorization', who === 'dm' ? tokenFor('dm', 'dm') : tokenFor('player')).send({ name: 'Gruft', ...body });
+
+        expect((await put('player', {})).status).toBe(404);
+        expect((await put('dm', { description: 'neu' })).status).toBe(200);
+        expect(quest.hidden).toBe(1);
+        expect(logs(g)).toEqual([]);
+
+        const posted = await put('dm', { hidden: false });
+        expect(posted.body.hidden).toBe(false);
+        expect(logs(g)).toEqual([expect.stringContaining('posted at questboard Wasserdeep')]);
+
+        expect((await put('player', { hidden: true })).status).toBe(403);
+        expect((await put('player', { status: 'accepted' })).status).toBe(200);
+        expect(quest.hidden).toBe(0);
     });
 });
 

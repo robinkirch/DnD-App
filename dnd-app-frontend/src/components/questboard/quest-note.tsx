@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { Crown, MoreHorizontal, Shield, User as UserIcon } from 'lucide-react';
+import { Crown, EyeOff, MoreHorizontal, Shield, User as UserIcon } from 'lucide-react';
 import type { Quest } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
 import { thumbnailUrl } from '@/lib/image-url';
@@ -31,13 +31,14 @@ export function TakerAvatar({ person }: { person: NonNullable<Quest['acceptedBy'
 
 /** Ein Aushang am Brett: Pergament mit gerissener Kante, Wachssiegel (Typ), Stempel (Status), Belohnungsband. */
 export function QuestNote({ quest, onOpen }: { quest: Quest; onOpen: () => void }) {
+    const { t } = useI18n();
     const labels = useQuestLabels();
     const type = quest.type ?? 'other';
     const status = quest.status ?? 'none';
     const Icon = SEAL_ICON[type];
 
     return (
-        <div className="qb-note-wrap" data-type={type} data-status={status} style={{ '--rot': `${noteRotation(quest.id)}deg` } as CSSProperties}>
+        <div className="qb-note-wrap" data-type={type} data-status={status} data-hidden={quest.hidden ? '' : undefined} style={{ '--rot': `${noteRotation(quest.id)}deg` } as CSSProperties}>
             <span className="qb-pin" />
             <button
                 type="button"
@@ -46,13 +47,15 @@ export function QuestNote({ quest, onOpen }: { quest: Quest; onOpen: () => void 
                 data-testid="quest-note"
                 data-quest-name={quest.name}
                 data-status={status}
-                aria-label={`${quest.name}, ${labels.type(type)}, ${labels.status(status)}`}
+                data-hidden={quest.hidden ? '' : undefined}
+                aria-label={`${quest.name}, ${labels.type(type)}, ${labels.status(status)}${quest.hidden ? `, ${t('Hidden from players')}` : ''}`}
                 style={{ '--clip': tornEdge(quest.id), '--stain-pos': stainPosition(quest.id) } as CSSProperties}
             >
                 <span className="qb-seal" style={{ '--seal': SEAL_COLOR[type] } as CSSProperties} title={labels.type(type)}>
                     <Icon size={15} strokeWidth={2} />
                 </span>
                 <span className="qb-kind">{labels.type(type)}</span>
+                {quest.hidden && <span className="qb-dm-only" data-testid="quest-dm-only" title={t('Hidden from players')}><EyeOff size={13} />{t('DM only')}</span>}
                 <h3>{quest.name}</h3>
                 {quest.description && <p>{quest.description}</p>}
                 {quest.acceptedBy && status !== 'none' && status !== 'declined' && (

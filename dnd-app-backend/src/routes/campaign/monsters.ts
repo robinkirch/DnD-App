@@ -45,7 +45,7 @@ async function loadMonsters(req: Request, ctx: CampaignContext, monsterId?: stri
         immunities: parseJson(row.immunities, []),
         vulnerabilities: parseJson(row.vulnerabilities, []),
     }));
-    return withMarkdownRefs({ pool: ctx.pool, baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username }, entries as any[], 'description');
+    return withMarkdownRefs({ pool: ctx.pool, baseUrl: baseUrlOf(req), grimoireId: ctx.grimoireId, campaignId: ctx.campaignId, username: ctx.username, isDm: ctx.isDm }, entries as any[], 'description');
 }
 
 /** Anlegen oder vollständig ersetzen (Bild: siehe processImageField). */

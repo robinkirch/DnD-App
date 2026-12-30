@@ -222,6 +222,14 @@ describe('Markierungen', () => {
         expect(k3).toMatchObject({ creatorName: 'Kael', mine: false, ref: { type: 'note', name: 'Der alte Turm', exists: true, access: true } });
     });
 
+    it('verborgenes Questbrett: Markierungen mit Verweis darauf fehlen für Spieler, der DM sieht sie', async () => {
+        grimoire.on(/SELECT id FROM QuestBoards WHERE campaignId = \? AND hidden = 1/, [{ id: 'qb1' }]);
+        const player = await request(app).get('/api/campaigns/c1/maps/m1/markers').set('Authorization', tokenFor('player'));
+        expect(player.body.map((k: any) => k.id)).not.toContain('k1');
+        const dm = await request(app).get('/api/campaigns/c1/maps/m1/markers').set('Authorization', tokenFor('dm', 'dm'));
+        expect(dm.body.map((k: any) => k.id)).toContain('k1');
+    });
+
     it('Spielerfigur: nur der DM, nur mit Verweis auf einen Spieler', async () => {
         const post = (auth: string, body: object) => request(app).post('/api/campaigns/c1/maps/m1/markers').set('Authorization', auth).send({ type: 'player', x: 0.5, y: 0.5, ...body });
         const ref = { type: 'user', id: 'player' };

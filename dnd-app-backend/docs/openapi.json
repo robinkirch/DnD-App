@@ -2135,6 +2135,9 @@
           "cityName": {
             "type": "string"
           },
+          "hidden": {
+            "type": "boolean"
+          },
           "quests": {
             "type": "array",
             "items": {
@@ -2211,6 +2214,9 @@
                     "name",
                     "image"
                   ]
+                },
+                "hidden": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2220,7 +2226,8 @@
                 "description",
                 "type",
                 "reward",
-                "status"
+                "status",
+                "hidden"
               ]
             }
           }
@@ -2229,6 +2236,7 @@
           "id",
           "campaignId",
           "cityName",
+          "hidden",
           "quests"
         ]
       },
@@ -2306,6 +2314,9 @@
               "name",
               "image"
             ]
+          },
+          "hidden": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2315,7 +2326,8 @@
           "description",
           "type",
           "reward",
-          "status"
+          "status",
+          "hidden"
         ]
       },
       "Session": {
@@ -11343,6 +11355,9 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 255
+                  },
+                  "hidden": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -11408,6 +11423,105 @@
       }
     },
     "/campaigns/{campaignId}/questboards/{boardId}": {
+      "patch": {
+        "tags": [
+          "Questboards"
+        ],
+        "summary": "Questboard verbergen oder aufdecken (nur DM)",
+        "description": "Aufdecken wird protokolliert, Verbergen nicht.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "campaignId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "boardId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hidden": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "hidden"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestBoard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ungültige Eingabe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nicht angemeldet / Token abgelaufen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Keine Berechtigung",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nicht gefunden (oder kein Zugriff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Questboards"
@@ -11556,6 +11670,9 @@
                       "none",
                       null
                     ]
+                  },
+                  "hidden": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -11616,7 +11733,7 @@
           "Questboards"
         ],
         "summary": "Quest ändern",
-        "description": "Setzt `acceptedBy` je nach Status: angenommen/erledigt → bisheriger Annehmer oder der aufrufende User, offen/abgelehnt → null.",
+        "description": "Setzt `acceptedBy` je nach Status: angenommen/erledigt → bisheriger Annehmer oder der aufrufende User, offen/abgelehnt → null. `hidden` ändert nur der DM (fehlt = unverändert); Aufdecken wird als Aushang protokolliert, Änderungen an Verborgenem nicht.",
         "security": [
           {
             "bearerAuth": []
@@ -11712,6 +11829,9 @@
                       "none",
                       null
                     ]
+                  },
+                  "hidden": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

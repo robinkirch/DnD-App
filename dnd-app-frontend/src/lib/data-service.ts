@@ -217,8 +217,13 @@ export async function getAllQuestBoards(campaignId: string): Promise<Questboard[
     return (await api.get(campaignPath(campaignId, '/questboards'))).data;
 }
 
-export async function addQuestBoard(campaignId: string, board: Pick<Questboard, 'cityName'> & { id?: string }): Promise<Questboard> {
+export async function addQuestBoard(campaignId: string, board: Pick<Questboard, 'cityName'> & { id?: string; hidden?: boolean }): Promise<Questboard> {
     return (await api.post(campaignPath(campaignId, '/questboards'), board)).data;
+}
+
+/** Nur DM: Brett verbergen oder aufdecken. */
+export async function setQuestBoardHidden(campaignId: string, boardId: string, hidden: boolean): Promise<Questboard> {
+    return (await api.patch(campaignPath(campaignId, `/questboards/${enc(boardId)}`), { hidden })).data;
 }
 
 export async function deleteQuestboard(campaignId: string, boardId: string): Promise<void> {

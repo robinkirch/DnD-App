@@ -9,6 +9,17 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.77.0 – 2026-12-30
+
+🟢 **Verborgene Questbretter und Aufträge** (Grimoire-Migration 047: `QuestBoards.hidden`, `Quests.hidden`; vorher Grimoire-DB sichern)
+- `POST /campaigns/:id/questboards` und `POST …/questboards/:boardId/quests` nehmen `hidden` (nur DM, sonst 403). Fehlt es, ist der Eintrag sichtbar.
+- Neu: `PATCH /campaigns/:id/questboards/:boardId` `{ hidden }` (nur DM) verbirgt bzw. deckt ein Brett auf und antwortet mit dem Brett samt Aufträgen.
+- `PUT …/quests/:questId`: `hidden` ändert nur der DM (Spieler 403); fehlt es, bleibt der Wert.
+- `GET …/questboards` liefert an jedem Brett und Auftrag `hidden` (Boolean). Spieler bekommen verborgene Bretter, deren Aufträge und verborgene Aufträge nicht; Zugriff darauf → 404.
+- Karten: Für Spieler fehlen verborgene Bretter in `questBoardIds`, verborgene Aufträge in `questIds` und Markierungen mit Verweis darauf (auch in `markerCount`). Verweise auf verborgene Aufträge (Protokoll, Notizen) lösen für Spieler wie gelöschte auf.
+- Protokoll: Anlegen, Ändern und Löschen von Verborgenem wird nicht protokolliert, Verbergen auch nicht. Aufdecken schon („Questboard … revealed“, „Quest … posted at questboard …“). Live-Signale zu Verborgenem gehen nur an den DM.
+- **Aktion nötig:** keine (umgesetzt in Frontend 1.109.0).
+
 ## 3.76.0 – 2026-12-30
 
 🟢 **Positive Zustände in den D&D-Vorlagen:** `dnd5e.json` und `dnd5e-2014.json` haben in der Liste `zustaende` 13 weitere Einträge (`konzentriert`, `gesegnet`, `beschleunigt`, `inspiriert`, `ausweichend`, `versteckt`, `kampfrausch`, `heldenmut`, `schild_des_glaubens`, `zuflucht`, `vergroessert`, `fliegend`, `schutz_vor_gut_und_boese`), dadurch neue Vorlagenversionen. Positiv/negativ steht nicht in der Vorlage, das entscheidet das Frontend (`condition-badges.tsx`). Kampfzustände bleiben freier Text; selbst eingetippte positive speichert das Frontend mit `+` vorn (passt ins bestehende Schema). Keine Migration, keine API-Änderung. **Aktion nötig:** bestehende Kampagnen brauchen das Vorlagen-Update.

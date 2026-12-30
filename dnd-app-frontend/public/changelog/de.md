@@ -5,9 +5,10 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.108.0 – 2026-12-30
+## 1.109.0 – 2026-12-30
 
 ### Neu
+- **Verborgene Questbretter und Aushänge (Spielleiter):** Ein Auge am Reiter eines Questbretts verbirgt es vor den Spielern oder deckt es auf, beim Anlegen gibt es „Verborgen anlegen“. Im Aushang schaltet „Für Spieler sichtbar“ einen einzelnen Auftrag um, „Jetzt aushängen“ macht ihn mit einem Klick sichtbar. Verborgenes ist blass und als „Nur DM“ markiert; Spieler sehen es weder am Brett noch auf der Karte oder im Protokoll. Erst das Aufdecken erscheint im Protokoll. Anlegen dürfen weiterhin alle.
 - **Positive Zustände:** Neben den negativen gibt es jetzt auch positive Zustände wie Gesegnet, Beschleunigt, Inspiriert, Ausweichend, Versteckt, Kampfrausch, Heldenmut, Schild des Glaubens, Zuflucht, Vergrößert, Fliegend und Schutz vor Gut und Böse; Unsichtbar und Konzentriert zählen jetzt dazu. Auf der Karte stehen die negativen links an der Figur, die positiven rechts (mit goldenem Rand). Im Kampfbrett, auf den Schildern und im Charakterbogen sind beide getrennt. Einen selbst eingetippten Zustand markierst du beim Anlegen als positiv oder negativ. Für bestehende D&D-Kampagnen braucht es das Vorlagen-Update.
 - **Alle Zauber im Vorlagen-Builder:** Im Schritt „Listen“ öffnet „Zauber ansehen und bearbeiten“ die ganze Zauberliste mit Suche und Filtern nach Grad und Klasse. In eigenen Vorlagen kannst du Zauber dort ändern, neu anlegen und löschen; mitgelieferte Vorlagen lassen sich nur ansehen.
 - **Zauber-Übersicht für den Spielleiter:** Im Reiter „Charakter“ gibt es den Unterreiter „Zauber“ mit allen Zaubern der Kampagne zum Nachschlagen, eigene Zauber sind gekennzeichnet. Spieler sehen ihn nicht.

@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link2, Map as MapIcon, Plus, ScrollText, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Link2, Map as MapIcon, Plus, ScrollText, Trash2 } from 'lucide-react';
 import type { Quest, Questboard } from '@/lib/types';
 import { queryKeys, useInvalidate, useMaps, useQuestboards } from '@/lib/queries';
-import { addQuest, addQuestBoard, deleteQuest, deleteQuestboard, updateMap, updateQuest } from '@/lib/data-service';
+import { addQuest, addQuestBoard, deleteQuest, deleteQuestboard, setQuestBoardHidden, updateMap, updateQuest } from '@/lib/data-service';
 import { errorText } from '@/lib/api-error';
 import { useAuth } from '@/context/auth-context';
 import { useI18n } from '@/context/i18n-context';
@@ -22,7 +22,7 @@ interface QuestboardProps {
     campaignId: string;
     /** Kampagne hat ein Grimoire (ohne Grimoire gibt es keine Inhalte-DB). */
     hasGrimoire: boolean;
-    /** DM der Kampagne (verknüpft Karten mit Brettern). */
+    /** DM der Kampagne (verknüpft Karten mit Brettern, verbirgt Bretter und Aushänge). */
     isDm?: boolean;
     /** Brett (optional Aushang), das geöffnet werden soll (`at` erlaubt dasselbe Ziel erneut). */
     focusBoard?: { id: string; questId?: string; at: number } | null;
@@ -42,6 +42,7 @@ const questPayload = (quest: Quest): Quest => {
 /**
  * Questbrett: ein Brett je Stadt (Reiter), Aushänge als Pergament-Zettel mit Siegel (Typ) und Stempel (Status).
  * Ein Klick öffnet den Aushang groß mit allen Aktionen. Jedes Mitglied darf bearbeiten (gewollt).
+ * Verbergen darf nur der DM (Auge am Reiter, Schalter im Aushang); Spieler bekommen Verborgenes vom Server gar nicht.
  */
 export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focusBoard, onOpenMap }: QuestboardProps) {
     const { t } = useI18n();
@@ -57,6 +58,7 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
     const [dialog, setDialog] = useState<DialogState>(null);
     const [newBoardOpen, setNewBoardOpen] = useState(false);
     const [newBoardName, setNewBoardName] = useState('');
+    const [newBoardHidden, setNewBoardHidden] = useState(false);
 
     // Von außen gewähltes Brett/Aushang (z. B. Klick in der Karte)
     useEffect(() => {
@@ -99,10 +101,11 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
         const name = newBoardName.trim();
         if (!name) return;
         try {
-            const created = await addQuestBoard(campaignId, { cityName: name });
+            const created = await addQuestBoard(campaignId, { cityName: name, ...(isDm && newBoardHidden ? { hidden: true } : {}) });
             await refresh();
             setBoardId(created.id);
             setNewBoardName('');
+            setNewBoardHidden(false);
             setNewBoardOpen(false);
             toast({ title: t('Success'), description: t('Questboard ({{0}}) was added', { 0: name }) });
         } catch (error) {
@@ -119,13 +122,24 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
         t('Questboard ({{0}}) was deleted', { 0: target.cityName }),
     );
 
+    const toggleBoardHidden = async (target: Questboard) => {
+        const hidden = !target.hidden;
+        try {
+            await setQuestBoardHidden(campaignId, target.id, hidden);
+            await refresh();
+            toast({ title: t('Success'), description: t(hidden ? 'Questboard ({{0}}) is hidden from players' : 'Questboard ({{0}}) is visible to players', { 0: target.cityName }) });
+        } catch (error) {
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+        }
+    };
+
     const saveQuest = async (draft: QuestDraft): Promise<boolean> => {
         try {
             if (openQuest) {
-                await updateQuest(campaignId, openQuest.questBoardId, questPayload({ ...openQuest, ...draft }));
+                await updateQuest(campaignId, openQuest.questBoardId, questPayload({ ...openQuest, ...draft, hidden: isDm ? draft.hidden : undefined }));
                 toast({ title: t('Quest updated'), description: t('Quest was changed successfully') });
             } else if (board) {
-                await addQuest(campaignId, board.id, { ...draft, questBoardId: board.id, status: 'none' } as Quest);
+                await addQuest(campaignId, board.id, { ...draft, hidden: isDm ? draft.hidden : undefined, questBoardId: board.id, status: 'none' } as Quest);
                 toast({ title: t('Success'), description: t('The quest has been posted on the questboard') });
                 setDialog(null);
             }
@@ -142,6 +156,18 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
         try {
             await updateQuest(campaignId, openQuest.questBoardId, questPayload({ ...openQuest, status }));
             await refresh();
+        } catch (error) {
+            toast({ title: t('Status could not be updated'), description: errorText(error), variant: 'destructive' });
+        }
+    };
+
+    /** Nur DM: Aushang verbergen oder aufdecken (ohne Formular). */
+    const setQuestHidden = async (hidden: boolean) => {
+        if (!openQuest) return;
+        try {
+            await updateQuest(campaignId, openQuest.questBoardId, questPayload({ ...openQuest, hidden }));
+            await refresh();
+            toast({ title: t('Success'), description: t(hidden ? 'The notice is hidden from players' : 'The notice is now visible to players') });
         } catch (error) {
             toast({ title: t('Status could not be updated'), description: errorText(error), variant: 'destructive' });
         }
@@ -176,15 +202,31 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
             <div className="mb-3 flex flex-wrap items-center gap-2">
                 <div className="cr-subs flex-wrap" role="tablist" aria-label={t('Questboards')}>
                     {boards.map(b => (
-                        <button key={b.id} type="button" role="tab" aria-selected={b.id === board?.id} data-state={b.id === board?.id ? 'active' : undefined} onClick={() => setBoardId(b.id)} className="cr-tab">
-                            {b.cityName} <span className="text-sm">{openCount(b)}</span>
-                        </button>
+                        <span key={b.id} className="qb-tabbox" data-hidden={b.hidden ? '' : undefined}>
+                            <button type="button" role="tab" aria-selected={b.id === board?.id} data-state={b.id === board?.id ? 'active' : undefined} onClick={() => setBoardId(b.id)}
+                                className="cr-tab" data-testid="qb-board-tab" data-board-name={b.cityName} data-hidden={b.hidden ? '' : undefined}>
+                                {b.hidden && <EyeOff className="h-4 w-4" aria-label={t('Hidden from players')} />}
+                                {b.cityName} <span className="text-sm">{openCount(b)}</span>
+                            </button>
+                            {isDm && (
+                                <button type="button" className="qb-eye" onClick={() => void toggleBoardHidden(b)} data-testid="qb-board-visibility" data-hidden={b.hidden ? '' : undefined}
+                                    aria-label={`${b.hidden ? t('Reveal to players') : t('Hide from players')}: ${b.cityName}`} title={b.hidden ? t('Reveal to players') : t('Hide from players')}>
+                                    {b.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                            )}
+                        </span>
                     ))}
                 </div>
                 {newBoardOpen ? (
                     <form onSubmit={addBoard} className="flex flex-wrap items-center gap-2">
                         <Input autoFocus value={newBoardName} onChange={e => setNewBoardName(e.target.value)} className="w-56"
                             placeholder={t('Name of the city or region (e.g. Waterdeep)...')} aria-label={t('Name of the city or region (e.g. Waterdeep)...')} />
+                        {isDm && (
+                            <label className="flex items-center gap-1.5 text-sm" title={t('Only you see the board until you reveal it.')}>
+                                <input type="checkbox" checked={newBoardHidden} onChange={e => setNewBoardHidden(e.target.checked)} data-testid="qb-new-board-hidden" />
+                                {t('Create hidden')}
+                            </label>
+                        )}
                         <Button type="submit" className="cr-btn">{t('Create')}</Button>
                         <Button type="button" className="cr-btn" onClick={() => setNewBoardOpen(false)}>{t('Cancel')}</Button>
                     </form>
@@ -235,7 +277,10 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
                 </div></section>
 
                 {/* Schwarzes Brett: Dach, zwei Pfosten, Bretterwand, das Ortsschild hängt an Ketten */}
-                <div className="qb-stand">
+                {board.hidden && (
+                    <p className="qb-hidden-note" data-testid="qb-board-hidden-note"><EyeOff className="h-4 w-4" />{t('Only you see this board. Players see it once you reveal it.')}</p>
+                )}
+                <div className="qb-stand" data-hidden={board.hidden ? '' : undefined}>
                     <div className="qb-roof" aria-hidden="true" />
                     <section className="qb-board" aria-label={board.cityName}>
                         <h3 className="qb-plate">{board.cityName}</h3>
@@ -268,6 +313,8 @@ export default function QuestBoard({ campaignId, hasGrimoire, isDm = false, focu
                     onSave={saveQuest}
                     onStatus={setStatus}
                     onDelete={removeQuest}
+                    isDm={isDm}
+                    onHidden={setQuestHidden}
                     maps={openQuest ? maps.filter(m => m.questIds.includes(openQuest.id)).map(m => ({ id: m.id, name: m.name })) : []}
                     onOpenMap={onOpenMap ? mapId => { const questId = openQuest?.id; setDialog(null); onOpenMap(mapId, questId); } : undefined}
                 />

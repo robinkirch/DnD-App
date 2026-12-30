@@ -5,9 +5,10 @@
   Keep the same versions as de.md.
 -->
 
-## 1.108.0 – 2026-12-30
+## 1.109.0 – 2026-12-30
 
 ### New
+- **Hidden quest boards and notices (DM):** An eye on a quest board's tab hides it from players or reveals it; when you create a board you can tick "Create hidden". In a notice, "Visible to players" toggles a single quest, and "Post now" makes it visible in one click. Hidden things look pale and carry a "DM only" badge; players don't see them on the board, on maps or in the log. Only revealing shows up in the log. Everyone can still create boards and notices.
 - **Positive conditions:** Besides the negative ones there are now positive conditions like Blessed, Hasted, Inspired, Dodging, Hidden, Raging, Heroism, Shield of Faith, Sanctuary, Enlarged, Flying and Protection from Evil and Good; Invisible and Concentrating now count as positive. On the map, negative conditions sit on the left of a figure and positive ones on the right (with a golden rim). The combat board, the signs and the character sheet show both groups separately. When you type your own condition, you choose whether it is positive or negative. Existing D&D campaigns need the template update.
 - **All spells in the template builder:** In the "Lists" step, "Show and edit spells" opens the whole spell list with search and filters by level and class. In your own templates you can change, add and delete spells there; built-in templates can only be viewed.
 - **Spell overview for the game master:** The "Character" tab has a "Spells" sub-tab with every spell of the campaign to look up, own spells are marked. Players don't see it.
