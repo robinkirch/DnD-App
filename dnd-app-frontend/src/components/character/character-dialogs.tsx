@@ -700,7 +700,7 @@ function EquipSlotBox({ slotKey, index, droppable, fits, className, children, ..
     const { setNodeRef, isOver } = useDroppable({ id: index === 0 ? `equip:${slotKey}` : `equip:${slotKey}#${index}`, disabled: !accepts });
     return (
         <div ref={setNodeRef} {...rest} data-drop={accepts || undefined}
-            className={cn(className, accepts && 'outline-dashed outline-2 outline-offset-1 outline-sky-600', accepts && isOver && 'bg-sky-500/20 outline-solid')}>
+            className={cn(className, accepts && 'outline-2 outline-offset-1 outline-sky-600', accepts && (isOver ? 'outline bg-sky-500/20' : 'outline-dashed'))}>
             {children}
         </div>
     );

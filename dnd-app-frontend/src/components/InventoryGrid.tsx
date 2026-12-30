@@ -1,4 +1,4 @@
-import { useDroppable, useDraggable, DndContext, DragOverlay, DragStartEvent, DragEndEvent, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, pointerWithin, rectIntersection, type CollisionDetection } from '@dnd-kit/core';
+import { useDroppable, useDraggable, DndContext, DragOverlay, DragStartEvent, DragEndEvent, MeasuringStrategy, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, pointerWithin, rectIntersection, type CollisionDetection } from '@dnd-kit/core';
 
 /**
  * Ziel = Feld unter dem Zeiger (Maus/Finger). Der Standard (Überschneidung der Drag-Vorschau) traf je nach
@@ -9,6 +9,13 @@ const pointerFirst: CollisionDetection = args => {
   const hits = pointerWithin(args);
   return hits.length > 0 ? hits : rectIntersection(args);
 };
+
+/**
+ * Ziele während des Ziehens alle 100 ms neu messen: Beim Start klappen oben die Ablagefelder auf (Animation) und
+ * schieben alles darunter nach unten (Beutel, Köcher, Ausrüstung). Nur zu Beginn gemessen lag das Ziel danach
+ * bis zu ~75 px neben dem Zeiger.
+ */
+const MEASURING = { droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 100 } };
 import { handleImageError } from '@/lib/image-expiry';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -317,7 +324,9 @@ export function InventoryGrid({ capacity, items: rawItems, onAddClick, onSplitCl
         </DialogContent>
       </Dialog>
 
-      <DndContext sensors={sensors} collisionDetection={pointerFirst} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={pointerFirst} measuring={MEASURING} onDragStart={handleDragStart} onDragEnd={handleDragEnd}
+        // Abbruch (Esc, Fenstergröße): sonst blieben die Ablagefelder oben offen
+        onDragCancel={() => setActiveItem(null)}>
         <div className="space-y-4">
 
           {/* Drop-Zonen: Nur sichtbar wenn activeItem existiert */}

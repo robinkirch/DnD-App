@@ -5,6 +5,17 @@
   Keep the same versions as de.md.
 -->
 
+## 1.103.0 – 2026-12-30
+
+### New
+- **Equip by dragging:** Drag an item from the inventory straight onto an equipment slot. While you drag, the slots it fits light up. Anything already there is unequipped.
+
+### Improved
+- **Equipped items don't count towards the inventory:** Equipped items stay visible in the inventory (blue frame with a shield) but no longer count towards slots or carrying weight. Unequip them and they count again.
+
+### Fixed
+- **Dragging in the inventory:** Dropping shortly after starting a drag sometimes hit the slot next to it, and after a cancelled drag (e.g. with Esc) the "Move to …" fields at the top stayed open.
+
 ## 1.102.1 – 2026-12-29
 
 ### New

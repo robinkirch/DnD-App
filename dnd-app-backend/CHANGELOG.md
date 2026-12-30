@@ -9,6 +9,12 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.73.0 – 2026-12-30
+
+🟡 **Ausgerüstetes zählt nicht zum Inventar (Wunsch des Users):** Items mit `equipSlot` bleiben in ihrem Beutel, zählen aber weder zur Größe des Beutels noch zur Gesamtgrenze (Plätze oder Gewicht) und sind nie „zu viel“ (`isTemporary`). Im Platzmodus hat ein Beutel je ausgerüstetem Item darin einen Platz mehr (Shared 0.90.0: `BagItem.equipped`, `BagState.equipped`, `bagSlotLimit`, `freeBagSlot(…, equipped)`). Wird etwas abgelegt, zählt es wieder und kann dann zu viel sein.
+- Inventarlisten liefern `equipSlot` jetzt dokumentiert (stand schon in der Antwort), `GET …/inventory/players/:username/capacity` liefert je Beutel `equipped` (Anzahl, fehlt bei 0).
+- **Auswirkung aufs Frontend:** Beutel-Raster zeichnet `size + equipped` Plätze, ausgerüstete Items werden markiert (ab Frontend 1.103.0).
+
 ## 3.72.0 – 2026-12-29
 
 🟢 **Serverzeit im Würfel-Feed:** `GET /campaigns/:id/rolls/feed` liefert zusätzlich `now` (Serverzeit in ms, Shared 0.89.0 `rollFeedResponseSchema`). Das Frontend rechnet damit das Alter der Würfe; eine vorgehende Geräteuhr hat bisher alle Würfe als „älter als 60 s“ verworfen.

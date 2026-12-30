@@ -5,6 +5,17 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.103.0 – 2026-12-30
+
+### Neu
+- **Ausrüsten per Ziehen:** Ziehe einen Gegenstand aus dem Inventar direkt auf einen Ausrüstungsplatz. Während du ziehst, leuchten die Plätze auf, auf die er passt. Liegt dort schon etwas, wird es abgelegt.
+
+### Verbessert
+- **Ausgerüstetes zählt nicht zum Inventar:** Ausgerüstete Gegenstände bleiben im Inventar sichtbar (blau umrandet mit Schild), zählen aber nicht mehr zu Plätzen oder Tragegewicht. Legst du sie ab, zählen sie wieder.
+
+### Behoben
+- **Ziehen im Inventar:** Ablegen traf kurz nach Beginn des Ziehens manchmal den Platz daneben, und nach einem abgebrochenen Ziehen (z. B. mit Esc) blieben die Felder „Verschieben nach …“ oben offen.
+
 ## 1.102.1 – 2026-12-29
 
 ### Neu
