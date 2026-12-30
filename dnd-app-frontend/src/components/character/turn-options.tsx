@@ -37,6 +37,13 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
 }) {
     const { t } = useI18n();
     const [open, setOpen] = useState<Set<string>>(() => new Set());
+    // Zwischenüberschriften: anfangs auf (Angriffe, Merkmale, Zaubertricks) bzw. zu (Zauber); gemerkt wird nur, was davon abweicht
+    const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
+    const flip = (key: string) => setFlipped(prev => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key); else next.add(key);
+        return next;
+    });
     // Dialog für eigene Aktionen: neu (mit Aktionsart) oder vorhandenes Merkmal
     const [dialog, setDialog] = useState<{ feature?: CharacterCustomFeature; turn?: string } | null>(null);
     const mayEdit = !!isDm && !!onChange;
@@ -53,8 +60,13 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
     return (
         <div className="flex flex-col gap-4" data-testid="turn-options">
             {groups.map((group, n) => {
-                const ready = group.spells.filter(s => s.ready);
+                const cantrips = group.spells.filter(s => s.ready && s.level === 0);
+                const ready = group.spells.filter(s => s.ready && s.level !== 0);
                 const waiting = group.spells.filter(s => !s.ready);
+                const part = (kind: PartKind, count: number, children: React.ReactNode) => {
+                    const key = `${group.key}:part:${kind}`;
+                    return <Part kind={kind} count={count} open={PART_OPEN[kind] !== flipped.has(key)} onToggle={() => flip(key)}>{children}</Part>;
+                };
                 const own = group.attacks.length + group.features.length + group.spells.length > 0;
                 const more = `${group.key}:options`;
                 const unprepared = `${group.key}:unprepared`;
@@ -85,9 +97,10 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
                                 </span>
                             )}
                         </h4>
-                        <div className="flex flex-col gap-1">
-                            {group.attacks.map(a => <AttackRow key={`${a.itemId}-${a.index}`} attack={a} onRoll={onRoll} />)}
-                            {group.features.map((f, i) => {
+                        <div className="flex flex-col gap-2">
+                            {group.attacks.length > 0 && part('attacks', group.attacks.length,
+                                group.attacks.map(a => <AttackRow key={`${a.itemId}-${a.index}`} attack={a} onRoll={onRoll} />))}
+                            {group.features.length > 0 && part('features', group.features.length, group.features.map((f, i) => {
                                 const key = `${group.key}:${f.source}:${f.key}:${i}`;
                                 return (
                                     <Row key={key} label={f.label} hint={f.source} open={open.has(key)} onToggle={() => toggle(key)} testId="turn-feature" dataKey={f.key} apply={apply(f.extraTurn)}
@@ -106,13 +119,18 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
                                             : <p className="text-sm text-muted-foreground">{t('No description.')}</p>}
                                     </Row>
                                 );
-                            })}
-                            {ready.length > 0 && rowsOf(ready)}
-                            {waiting.length > 0 && (
-                                <Row label={t('Not prepared ({{count}})', { count: String(waiting.length) })} open={open.has(unprepared)} onToggle={() => toggle(unprepared)} testId="turn-unprepared" quiet>
-                                    {rowsOf(waiting)}
-                                </Row>
-                            )}
+                            }))}
+                            {cantrips.length > 0 && part('cantrips', cantrips.length, rowsOf(cantrips))}
+                            {ready.length + waiting.length > 0 && part('spells', ready.length, (
+                                <>
+                                    {ready.length > 0 && rowsOf(ready)}
+                                    {waiting.length > 0 && (
+                                        <Row label={t('Not prepared ({{count}})', { count: String(waiting.length) })} open={open.has(unprepared)} onToggle={() => toggle(unprepared)} testId="turn-unprepared" quiet>
+                                            {rowsOf(waiting)}
+                                        </Row>
+                                    )}
+                                </>
+                            ))}
                             {!own && group.options.length === 0 && <p className="text-sm text-muted-foreground">{t('Nothing of your own here.')}</p>}
                             {group.options.length > 0 && (
                                 <Row label={t('Anyone can do this ({{count}})', { count: String(group.options.length) })} open={open.has(more)} onToggle={() => toggle(more)} testId="turn-anyone" quiet
@@ -155,6 +173,26 @@ export function TurnOptions({ template, sheet, groups, spells, turn, outdated, o
 }
 
 interface Apply { label: string; disabled: boolean; run: () => void }
+
+type PartKind = 'attacks' | 'features' | 'cantrips' | 'spells';
+/** Anfangs aufgeklappt? (Wunsch des Users: Angriffe und Zaubertricks auf, Zauber zu) */
+const PART_OPEN: Record<PartKind, boolean> = { attacks: true, features: true, cantrips: true, spells: false };
+const PART_LABEL = { attacks: 'Attacks', features: 'Features', cantrips: 'Cantrips', spells: 'Spells' } as const satisfies Record<PartKind, string>;
+
+/** Zwischenüberschrift in einer Aktion (Angriffe, Merkmale, Zaubertricks, Zauber), einzeln zuklappbar. */
+function Part({ kind, count, open, onToggle, children }: { kind: PartKind; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+    const { t } = useI18n();
+    return (
+        <div className="flex flex-col gap-1" data-testid="turn-part" data-part={kind} data-open={open}>
+            <button type="button" onClick={onToggle} aria-expanded={open} data-testid="turn-part-toggle"
+                className="flex items-center gap-1 border-b border-[hsl(var(--border))] pb-0.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground">
+                <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
+                {t(PART_LABEL[kind])}<span className="font-normal normal-case tracking-normal">({count})</span>
+            </button>
+            {open && <div className="flex flex-col gap-1">{children}</div>}
+        </div>
+    );
+}
 
 /** „Anwenden“ im laufenden Kampf: hakt die Aktion ab bzw. gibt eine zusätzliche. */
 function ApplyButton({ name, apply }: { name: string; apply?: Apply }) {

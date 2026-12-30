@@ -5,9 +5,10 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.106.1 – 2026-12-30
+## 1.108.0 – 2026-12-30
 
 ### Neu
+- **Positive Zustände:** Neben den negativen gibt es jetzt auch positive Zustände wie Gesegnet, Beschleunigt, Inspiriert, Ausweichend, Versteckt, Kampfrausch, Heldenmut, Schild des Glaubens, Zuflucht, Vergrößert, Fliegend und Schutz vor Gut und Böse; Unsichtbar und Konzentriert zählen jetzt dazu. Auf der Karte stehen die negativen links an der Figur, die positiven rechts (mit goldenem Rand). Im Kampfbrett, auf den Schildern und im Charakterbogen sind beide getrennt. Einen selbst eingetippten Zustand markierst du beim Anlegen als positiv oder negativ. Für bestehende D&D-Kampagnen braucht es das Vorlagen-Update.
 - **Alle Zauber im Vorlagen-Builder:** Im Schritt „Listen“ öffnet „Zauber ansehen und bearbeiten“ die ganze Zauberliste mit Suche und Filtern nach Grad und Klasse. In eigenen Vorlagen kannst du Zauber dort ändern, neu anlegen und löschen; mitgelieferte Vorlagen lassen sich nur ansehen.
 - **Zauber-Übersicht für den Spielleiter:** Im Reiter „Charakter“ gibt es den Unterreiter „Zauber“ mit allen Zaubern der Kampagne zum Nachschlagen, eigene Zauber sind gekennzeichnet. Spieler sehen ihn nicht.
 - **Waffenloser Schlag:** Unter „Im Kampf → Kann jeder → Angriff“ stehen jetzt Treffer- und Schadenswurf für einen waffenlosen Schlag, für alle Klassen. Mönche würfeln ihren Kampfkunst-Würfel (mit Stärke oder Geschicklichkeit), Kneipenschläger und Drachenhaut 1W4, der Kampfstil Waffenloser Kampf 1W6 bzw. 1W8 mit freien Händen, alle anderen 1 + Stärke. Im Kampf zählt der Wurf wie ein Waffenangriff. Für bestehende Kampagnen braucht es das Vorlagen-Update.
@@ -18,6 +19,8 @@
 ### Verbessert
 - **Vielseitige Waffen:** Ist die zweite Hand belegt, verschwindet der zweihändige Angriff nicht mehr, sondern ist ausgegraut. Das Fragezeichen dahinter sagt, was die Hand belegt.
 - **„Anwenden“ im Kampf:** Der Knopf bleibt nach dem Anwenden klickbar, und die Aktion wird nicht mehr durchgestrichen oder ausgegraut. Ob sie verbraucht ist, steht daneben.
+- **„Im Kampf“ übersichtlicher:** Jede Aktion ist in Angriffe, Merkmale, Zaubertricks und Zauber unterteilt, jeweils mit Anzahl und einzeln zuklappbar. Angriffe, Merkmale und Zaubertricks sind anfangs offen, die Zauber zu. Leere Bereiche erscheinen gar nicht. Gilt im Bogen und im Fenster der Kampfleiste.
+- **Zauberknöpfe in Designfarbe:** „Schaden“ und „Wirken“ an den Zaubern sowie die Zauberplatz-Punkte waren immer rot; sie haben jetzt die Farbe deines Designs wie die übrigen Knöpfe.
 - **Ausgerüstetes zählt nicht zum Inventar:** Ausgerüstete Gegenstände bleiben im Inventar sichtbar (blau umrandet mit Schild), zählen aber nicht mehr zu Plätzen oder Tragegewicht. Legst du sie ab, zählen sie wieder.
 
 ### Behoben

@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { conditionTone, isKnownCondition } from '@/components/combat/condition-badges';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { SpellRecord } from '@/lib/data-service';
 import { designImage } from '@/components/campaign-room/campaign-room';
@@ -912,48 +913,72 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
                     const own = Array.isArray(data.lists?.[list.key]) ? (data.lists[list.key] as string[]) : [];
                     const chips = sheet.chips[list.key] ?? [];
                     const locked = readOnly || (list.editableBy === 'dm' && !isDm);
-                    const available = (list.entries ?? []).filter(e => !own.includes(e.key));
                     // eigener Chip oder alter Talent-Eintrag (zählt als gewählt): im Bearbeiten-Modus entfernbar
                     const removableOf = (chip: ComputedChip) => editing && !locked
                         && (!chip.source || sheet.picks.some(p => p.key === chip.key && p.id === `legacy:${list.key}`));
                     const removeButton = (chip: ComputedChip) => (
                         <button type="button" aria-label={t('Remove')} onClick={() => onChange(edit.listArray(list.key, own.filter(o => o !== chip.key)))}><X className="h-3 w-3" /></button>
                     );
-                    const rows = chips.map((chip, i) => ({ chip, i })).filter(({ chip }) => detailedOf(chip));
-                    const plain = chips.map((chip, i) => ({ chip, i })).filter(({ chip }) => !detailedOf(chip));
+                    // Zustandsliste (enthält bekannte Zustände der App): negative und positive getrennt
+                    const conditionList = (list.entries ?? []).some(e => isKnownCondition(e.key) || isKnownCondition(L(e.label, lang)));
+                    const toneOf = (key: string, label: string) => conditionTone(isKnownCondition(key) ? key : label);
+                    const all = chips.map((chip, i) => ({ chip, i }));
+                    const groups = conditionList
+                        ? (['negative', 'positive'] as const).map(tone => ({ tone, items: all.filter(({ chip }) => toneOf(chip.key, chip.label) === tone) })).filter(g => g.items.length > 0)
+                        : [{ tone: null, items: all }];
+                    const renderChips = (items: typeof all) => {
+                        const rows = items.filter(({ chip }) => detailedOf(chip));
+                        const plain = items.filter(({ chip }) => !detailedOf(chip));
+                        return (
+                            <>
+                                {rows.length > 0 && (
+                                    <div className="mb-1.5 flex flex-col gap-1">
+                                        {rows.map(({ chip, i }) => {
+                                            const key = rowKey(list.key, chip, i);
+                                            return (
+                                                <FeatureRow key={key} chip={chip} sheet={sheet} isDm={isDm} readOnly={readOnly} onPick={onPick}
+                                                    open={allOpen !== flipped.has(key)} onToggle={() => toggleRow(key)} openCount={openChips(chip)}
+                                                    removeButton={removableOf(chip) ? removeButton(chip) : undefined}
+                                                    extra={chip.custom ? (
+                                                        <>
+                                                            <CustomRolls template={template} sheet={sheet} id={chip.custom} onRoll={readOnly ? undefined : onRoll} />
+                                                            {mayCustom && (
+                                                                <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted" aria-label={t('Edit')} data-testid="sheet-custom-edit"
+                                                                    onClick={() => { const feature = sheet.customFeatures.find(c => c.id === chip.custom); if (feature) setCustomDialog({ feature }); }}><Pencil className="h-3.5 w-3.5" /></button>
+                                                            )}
+                                                        </>
+                                                    ) : undefined} />
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                                {plain.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {plain.map(({ chip, i }) => (
+                                            <span key={`${chip.key}-${i}`} className="cr-chip" data-testid="sheet-chip" data-key={chip.key}>
+                                                {chip.label}{chip.source && <span className="font-normal">· {chip.source}</span>}
+                                                {removableOf(chip) && removeButton(chip)}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        );
+                    };
+                    const available = (list.entries ?? []).filter(e => !own.includes(e.key));
+                    const availableGroups = conditionList
+                        ? (['negative', 'positive'] as const).map(tone => ({ tone, entries: available.filter(e => toneOf(e.key, L(e.label, lang)) === tone) })).filter(g => g.entries.length > 0)
+                        : [];
                     return (
                         <div key={list.key} data-testid={`sheet-chips-${list.key}`}>
                             {lists.length > 1 && <p className="cr-soft mb-1">{L(list.label, lang)}</p>}
-                            {rows.length > 0 && (
-                                <div className="mb-1.5 flex flex-col gap-1">
-                                    {rows.map(({ chip, i }) => {
-                                        const key = rowKey(list.key, chip, i);
-                                        return (
-                                            <FeatureRow key={key} chip={chip} sheet={sheet} isDm={isDm} readOnly={readOnly} onPick={onPick}
-                                                open={allOpen !== flipped.has(key)} onToggle={() => toggleRow(key)} openCount={openChips(chip)}
-                                                removeButton={removableOf(chip) ? removeButton(chip) : undefined}
-                                                extra={chip.custom ? (
-                                                    <>
-                                                        <CustomRolls template={template} sheet={sheet} id={chip.custom} onRoll={readOnly ? undefined : onRoll} />
-                                                        {mayCustom && (
-                                                            <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted" aria-label={t('Edit')} data-testid="sheet-custom-edit"
-                                                                onClick={() => { const feature = sheet.customFeatures.find(c => c.id === chip.custom); if (feature) setCustomDialog({ feature }); }}><Pencil className="h-3.5 w-3.5" /></button>
-                                                        )}
-                                                    </>
-                                                ) : undefined} />
-                                        );
-                                    })}
+                            {groups.map(group => (
+                                <div key={group.tone ?? 'all'} className={group.tone ? 'mb-1.5' : undefined} data-testid={group.tone ? 'sheet-condition-group' : undefined} data-tone={group.tone ?? undefined}>
+                                    {group.tone && <p className="mb-0.5 text-[11px] font-bold uppercase tracking-wide opacity-70">{t(group.tone === 'positive' ? 'Positive conditions' : 'Negative conditions')}</p>}
+                                    {renderChips(group.items)}
                                 </div>
-                            )}
-                            <div className="flex flex-wrap gap-1.5">
-                                {plain.map(({ chip, i }) => (
-                                    <span key={`${chip.key}-${i}`} className="cr-chip" data-testid="sheet-chip" data-key={chip.key}>
-                                        {chip.label}{chip.source && <span className="font-normal">· {chip.source}</span>}
-                                        {removableOf(chip) && removeButton(chip)}
-                                    </span>
-                                ))}
-                                {chips.length === 0 && !editing && <span className="text-sm text-muted-foreground">–</span>}
-                            </div>
+                            ))}
+                            {chips.length === 0 && !editing && <span className="text-sm text-muted-foreground">–</span>}
                             {mayCustom && list.key === customList && (
                                 <Button size="sm" variant="outline" className="cr-btn cr-sm mt-2" onClick={() => setCustomDialog({})} data-testid="sheet-custom-add">
                                     <Plus className="mr-1 h-4 w-4" />{t('Own feature')}
@@ -964,7 +989,16 @@ function ChipsBlock({ block, template, sheet, data, editing, isDm, readOnly, onC
                                     {available.length > 0 && (
                                         <Select value="" onValueChange={v => onChange(edit.listArray(list.key, [...own, v]))}>
                                             <SelectTrigger className="h-8 w-44" aria-label={t('Add')}><SelectValue placeholder={t('Add…')} /></SelectTrigger>
-                                            <SelectContent>{available.map(e => <SelectItem key={e.key} value={e.key}>{L(e.label, lang) || e.key}</SelectItem>)}</SelectContent>
+                                            <SelectContent>
+                                                {availableGroups.length > 0
+                                                    ? availableGroups.map(g => (
+                                                        <SelectGroup key={g.tone}>
+                                                            <SelectLabel>{t(g.tone === 'positive' ? 'Positive conditions' : 'Negative conditions')}</SelectLabel>
+                                                            {g.entries.map(e => <SelectItem key={e.key} value={e.key}>{L(e.label, lang) || e.key}</SelectItem>)}
+                                                        </SelectGroup>
+                                                    ))
+                                                    : available.map(e => <SelectItem key={e.key} value={e.key}>{L(e.label, lang) || e.key}</SelectItem>)}
+                                            </SelectContent>
                                         </Select>
                                     )}
                                     {list.allowCustom && (

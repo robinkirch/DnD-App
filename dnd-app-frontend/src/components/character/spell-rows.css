@@ -20,8 +20,9 @@
 .sp-btn:hover { background: hsl(var(--muted)); }
 .sp-btn:disabled { opacity: .5; cursor: not-allowed; }
 .sp-btn svg { width: .875rem; height: .875rem; flex: none; }
-.sp-btn.is-damage { border-color: #6b1f2a; background: #8a2433; color: #fff0cf; }
-.sp-btn.is-damage:hover:not(:disabled) { background: #a3323f; }
+/* Farbe des gewählten Designs (`--cr-a/b/c`, ohne Design die Taverne) */
+.sp-btn.is-damage { border-color: var(--cr-c, #2d1440); background: var(--cr-a, #4a2560); color: var(--cr-cream, #fdeccb); }
+.sp-btn.is-damage:hover:not(:disabled) { background: var(--cr-b, #6b3b84); }
 .sp-slot { display: inline-flex; align-items: center; gap: 3px; min-height: 1.75rem; padding: 0 6px; border: 1px dashed hsl(var(--foreground) / .45); border-radius: 6px; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
 .sp-slot:hover { background: hsl(var(--muted)); }
 .sp-slot.is-on { border-style: solid; background: #4a2a18; border-color: #4a2a18; color: #fdeccb; }
@@ -32,7 +33,7 @@
 .sp-level + .sp-level { margin-top: 10px; }
 .sp-level h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-bottom: 2px; border-bottom: 2px solid hsl(var(--border)); font-weight: 700; }
 .sp-pips { display: inline-flex; gap: 3px; }
-.sp-pips i { width: 11px; height: 11px; border: 2px solid #8a2433; border-radius: 3px; background: #8a2433; }
+.sp-pips i { width: 11px; height: 11px; border: 2px solid var(--cr-a, #4a2560); border-radius: 3px; background: var(--cr-a, #4a2560); }
 .sp-pips i[data-used='true'] { background: transparent; opacity: .6; }
 .sp-filter { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .sp-filter button { min-width: 2rem; min-height: 1.875rem; padding: 0 7px; border: 1px solid hsl(var(--border)); border-radius: 6px; font-size: .8125rem; font-weight: 700; }

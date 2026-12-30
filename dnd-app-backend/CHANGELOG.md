@@ -9,6 +9,10 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.76.0 – 2026-12-30
+
+🟢 **Positive Zustände in den D&D-Vorlagen:** `dnd5e.json` und `dnd5e-2014.json` haben in der Liste `zustaende` 13 weitere Einträge (`konzentriert`, `gesegnet`, `beschleunigt`, `inspiriert`, `ausweichend`, `versteckt`, `kampfrausch`, `heldenmut`, `schild_des_glaubens`, `zuflucht`, `vergroessert`, `fliegend`, `schutz_vor_gut_und_boese`), dadurch neue Vorlagenversionen. Positiv/negativ steht nicht in der Vorlage, das entscheidet das Frontend (`condition-badges.tsx`). Kampfzustände bleiben freier Text; selbst eingetippte positive speichert das Frontend mit `+` vorn (passt ins bestehende Schema). Keine Migration, keine API-Änderung. **Aktion nötig:** bestehende Kampagnen brauchen das Vorlagen-Update.
+
 ## 3.75.1 – 2026-12-30
 
 🟡 **Fortschritt je Art:** Eine Spur nutzt ihren Punktewert (`value`) nur bei `xp`/`thresholds` und ihren Stufenwert (`level`) nur bei `xp`/`milestone` (Shared 0.92.1 `trackValueKey`/`trackLevelKey`). Übrig gebliebene Felder nach dem Umstellen im Builder wirken nicht mehr (z. B. EP bei Meilensteinen, auch nicht mehr in `progressionControlledValues`). `trackStatus` liefert `points`/`level` nur, wenn der Wert in der Vorlage existiert.

@@ -1885,6 +1885,97 @@
       "de": "Bewusstlos",
       "en": "Unconscious"
      }
+    },
+    {
+     "key": "konzentriert",
+     "label": {
+      "de": "Konzentriert",
+      "en": "Concentrating"
+     }
+    },
+    {
+     "key": "gesegnet",
+     "label": {
+      "de": "Gesegnet",
+      "en": "Blessed"
+     }
+    },
+    {
+     "key": "beschleunigt",
+     "label": {
+      "de": "Beschleunigt",
+      "en": "Hasted"
+     }
+    },
+    {
+     "key": "inspiriert",
+     "label": {
+      "de": "Inspiriert",
+      "en": "Inspired"
+     }
+    },
+    {
+     "key": "ausweichend",
+     "label": {
+      "de": "Ausweichend",
+      "en": "Dodging"
+     }
+    },
+    {
+     "key": "versteckt",
+     "label": {
+      "de": "Versteckt",
+      "en": "Hidden"
+     }
+    },
+    {
+     "key": "kampfrausch",
+     "label": {
+      "de": "Kampfrausch",
+      "en": "Raging"
+     }
+    },
+    {
+     "key": "heldenmut",
+     "label": {
+      "de": "Heldenmut",
+      "en": "Heroism"
+     }
+    },
+    {
+     "key": "schild_des_glaubens",
+     "label": {
+      "de": "Schild des Glaubens",
+      "en": "Shield of Faith"
+     }
+    },
+    {
+     "key": "zuflucht",
+     "label": {
+      "de": "Zuflucht",
+      "en": "Sanctuary"
+     }
+    },
+    {
+     "key": "vergroessert",
+     "label": {
+      "de": "Vergrößert",
+      "en": "Enlarged"
+     }
+    },
+    {
+     "key": "fliegend",
+     "label": {
+      "de": "Fliegend",
+      "en": "Flying"
+     }
+    },
+    {
+     "key": "schutz_vor_gut_und_boese",
+     "label": {
+      "de": "Schutz vor Gut und Böse",
+      "en": "Protection from Evil and Good"
+     }
     }
    ]
   }

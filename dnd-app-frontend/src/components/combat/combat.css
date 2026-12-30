@@ -183,6 +183,8 @@ button.cb-action.is-used:hover { background: #3d2214; }
 .cb-conds { display: flex; flex-wrap: wrap; gap: 3px; }
 .cb-cond { display: flex; flex: none; align-items: center; justify-content: center; border: 1.5px solid #fff3d8; border-radius: 50%; color: #fff3d8; font-family: 'PT Sans', system-ui, sans-serif; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 1px 3px rgb(0 0 0 / .5); }
 .cb-cond.is-more { background: #2b160d; }
+.cb-cond.is-good { border-color: #f3d27a; box-shadow: 0 0 0 1px rgb(120 90 10 / .55), 0 1px 3px rgb(0 0 0 / .5); }
+.cb-conds.cb-cond-groups { flex-wrap: nowrap; gap: 8px; }
 .cb-cond-icon { display: block; width: 84%; height: 84%; background: #fff; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .cb-plate > .cb-conds { justify-content: center; overflow: visible; }
 .cb-row .cb-who > .cb-conds { margin: 2px 0; overflow: visible; }

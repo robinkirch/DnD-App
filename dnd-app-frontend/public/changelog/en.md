@@ -5,9 +5,10 @@
   Keep the same versions as de.md.
 -->
 
-## 1.106.1 – 2026-12-30
+## 1.108.0 – 2026-12-30
 
 ### New
+- **Positive conditions:** Besides the negative ones there are now positive conditions like Blessed, Hasted, Inspired, Dodging, Hidden, Raging, Heroism, Shield of Faith, Sanctuary, Enlarged, Flying and Protection from Evil and Good; Invisible and Concentrating now count as positive. On the map, negative conditions sit on the left of a figure and positive ones on the right (with a golden rim). The combat board, the signs and the character sheet show both groups separately. When you type your own condition, you choose whether it is positive or negative. Existing D&D campaigns need the template update.
 - **All spells in the template builder:** In the "Lists" step, "Show and edit spells" opens the whole spell list with search and filters by level and class. In your own templates you can change, add and delete spells there; built-in templates can only be viewed.
 - **Spell overview for the game master:** The "Character" tab has a "Spells" sub-tab with every spell of the campaign to look up, own spells are marked. Players don't see it.
 - **Unarmed strike:** Under "In combat → Anyone can do this → Attack" there are now attack and damage rolls for an unarmed strike, for every class. Monks roll their Martial Arts die (with Strength or Dexterity), Tavern Brawler and Dragon Hide 1d4, the Unarmed Fighting style 1d6, or 1d8 with free hands, everyone else 1 + Strength. In combat the roll counts like a weapon attack. Existing campaigns need the template update.
@@ -18,6 +19,8 @@
 ### Improved
 - **Versatile weapons:** If the other hand is in use, the two-handed attack no longer disappears but is greyed out. The question mark behind it tells you what is in that hand.
 - **"Use" in combat:** The button stays clickable after use, and the action is no longer struck through or greyed out. Whether it is used up is shown next to it.
+- **Tidier "In combat":** Each action is split into attacks, features, cantrips and spells, each with a count and collapsible on its own. Attacks, features and cantrips start open, spells closed. Empty parts are not shown. Applies to the sheet and the combat bar window.
+- **Spell buttons in your design colour:** "Damage" and "Cast" on spells and the spell slot pips were always red; they now use the colour of your design like the other buttons.
 - **Equipped items don't count towards the inventory:** Equipped items stay visible in the inventory (blue frame with a shield) but no longer count towards slots or carrying weight. Unequip them and they count again.
 
 ### Fixed
