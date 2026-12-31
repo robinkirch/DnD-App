@@ -24474,7 +24474,7 @@
           "Creatures"
         ],
         "summary": "Monster den Spielern bekannt machen",
-        "description": "Nur der DM. Legt im Bestiarium der Kampagne einen Eintrag nur mit Name und Bild an (keine Werte); die Spieler ergänzen ihn selbst. `name` ohne Angabe: Name für die Spieler, sonst der echte.",
+        "description": "Nur der DM. Legt im Bestiarium der Kampagne einen Eintrag mit Name an. Was dazukommt, wählt `include`: `image` (Standard), `hitPoints`, `damage` (Resistenzen/Immunitäten/Verwundbarkeiten aus den Kopfwerten), `description` (Wertekasten als Text, nie die Notizen des DM). `name` ohne Angabe: Name für die Spieler, sonst der echte.",
         "security": [
           {
             "bearerAuth": []
@@ -24511,6 +24511,33 @@
                     ],
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "include": {
+                    "type": "object",
+                    "properties": {
+                      "image": {
+                        "type": "boolean",
+                        "default": true
+                      },
+                      "hitPoints": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "damage": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "description": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    },
+                    "default": {
+                      "image": true,
+                      "hitPoints": false,
+                      "damage": false,
+                      "description": false
+                    }
                   }
                 }
               }

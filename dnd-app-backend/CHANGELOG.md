@@ -9,6 +9,18 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.78.0 – 2026-12-31
+
+🟡 **`POST …/creatures/:creatureId/reveal` mit Auswahl `include`**
+- Neues Feld `include: { image, hitPoints, damage, description }` (Booleans). Fehlt es oder ein Punkt darin, gilt der Standard: nur `image`. `damage` = Resistenzen/Immunitäten/Verwundbarkeiten, `description` = Wertekasten als Markdown. Die Notizen des DM werden nie übernommen.
+- **Aktion nötig:** Wer alles übernehmen will, muss `include` mitschicken (das Frontend ab 1.110.0 tut es aus dem Auswahlfeld). Schema `creatureRevealIncludeSchema`, Typ `CreatureRevealInclude` in Shared.
+
+## 3.77.1 – 2026-12-31
+
+🟡 **`POST /campaigns/:id/creatures/:creatureId/reveal` übernimmt die Werte**
+- Der neue Bestiariumseintrag bekommt `hitPoints`, `resistances`/`immunities`/`vulnerabilities` (IDs aus `DamageTypes`, gelesen aus den Kopfwerten „Resistenzen“, „Immunitäten“, „Verwundbarkeiten“ bzw. englisch; Zustandsimmunitäten zählen nicht) und als `description` den Wertekasten als Markdown (Art, Kopfwerte, Attribute, Abschnitte). Die Notizen des DM werden nicht übernommen. Weicht der Name für die Spieler vom echten ab, wird der echte Name in der Beschreibung ersetzt.
+- Regel in Shared: `revealedMonster`, `damageTypesIn`, `damageGroupOf`. Keine Aktion nötig.
+
 ## 3.77.0 – 2026-12-30
 
 🟢 **Verborgene Questbretter und Aufträge** (Grimoire-Migration 047: `QuestBoards.hidden`, `Quests.hidden`; vorher Grimoire-DB sichern)

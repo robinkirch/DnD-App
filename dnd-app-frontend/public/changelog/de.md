@@ -5,6 +5,11 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.110.0 – 2026-12-31
+
+### Behoben
+- **Monster bekannt machen:** Macht der Spielleiter ein Monster aus der Monstersammlung den Spielern bekannt, wählt er jetzt, was ins Bestiarium kommt: Bild, Trefferpunkte, Resistenzen/Immunitäten/Verwundbarkeiten und die Beschreibung (der Wertekasten mit Werten, Merkmalen und Aktionen). Anfangs ist nur das Bild ausgewählt. Die Notizen des Spielleiters bleiben immer draußen, und hat das Monster einen Decknamen, steht in den Texten dieser statt des echten Namens.
+
 ## 1.109.0 – 2026-12-30
 
 ### Neu

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { challengeValue, creatureHitPoints, creatureIcon, parseStatBlocks, statTextParts } from '@tavern/shared';
+import { challengeValue, creatureHitPoints, creatureIcon, damageTypesIn, parseStatBlocks, revealedMonster, statTextParts } from '@tavern/shared';
 import { creatureSchema } from '@tavern/shared/schemas';
 import { fakeDb, type FakeDb } from './fakeDb';
 
@@ -32,7 +32,11 @@ let participants: any[];
 let grimoire: FakeDb;
 
 beforeEach(() => {
-    creatures = [{ id: 'gob', name: 'Goblin-Boss', alias: 'Vermummte Gestalt', size: 'small', imageKey: 'grimoires/g1/creatures/gob-abc', updatedAt: 1, data: JSON.stringify({ hitPoints: 21, hitDice: '6d6', initiativeBonus: 2, speed: { distance: 9, unit: 'm' } }) }];
+    creatures = [{ id: 'gob', name: 'Goblin-Boss', alias: 'Vermummte Gestalt', size: 'small', imageKey: 'grimoires/g1/creatures/gob-abc', updatedAt: 1, data: JSON.stringify({
+        hitPoints: 21, hitDice: '6d6', initiativeBonus: 2, speed: { distance: 9, unit: 'm' }, kind: 'Kleiner Humanoide',
+        facts: [{ label: 'RK', value: '17' }, { label: 'Resistenzen', value: 'Gift, Feuer' }, { label: 'Immunitäten', value: 'Kälte; Vergiftet' }],
+        sections: [{ title: 'Aktionen', entries: [{ name: 'Säbel', text: 'Der Goblin-Boss schlägt zu.' }] }], notes: 'Geheim: flieht bei 5 TP.',
+    }) }];
     markers = [{ id: 'k1', mapId: 'm1', type: 'monster', x: 0.5, y: 0.5, label: 'Vermummte Gestalt', color: null, icon: null, size: null, refType: 'creature', refId: 'gob', visibility: 'all', creatorId: 'u-dm', hitPoints: null, updatedAt: 1 }];
     combat = null;
     participants = [];
@@ -53,6 +57,7 @@ beforeEach(() => {
         [/INSERT INTO Creatures/, ([id, name, alias, size, data, imageKey, updatedAt]: any[]) => { creatures.push({ id, name, alias, size, data, imageKey, updatedAt }); return { affectedRows: 1 }; }],
         [/UPDATE Creatures SET/, ([name, alias, size, data, imageKey, updatedAt, id]: any[]) => { Object.assign(creatures.find(c => c.id === id), { name, alias, size, data, imageKey, updatedAt }); return { affectedRows: 1 }; }],
         [/DELETE FROM Creatures/, (p: unknown[]) => { creatures = creatures.filter(c => c.id !== p[0]); return { affectedRows: 1 }; }],
+        [/SELECT id, name FROM DamageTypes/, [{ id: 1, name: 'Cold' }, { id: 2, name: 'Fire' }, { id: 3, name: 'Poison' }]],
         [/SELECT name, hitPoints, description, imageKey FROM Monsters WHERE id = \?/, (p: unknown[]) => (p[0] === 'mon1' ? [{ name: 'Wolf', hitPoints: '11', description: 'Heult.', imageKey: null }] : [])],
         [/FROM Maps m LEFT JOIN MapFog f ON f\.mapId = m\.id WHERE m\.id = \?/, (p: unknown[]) => (p[0] === 'm1' ? [{ id: 'm1', name: 'Mine', hidden: 0, imageKey: 'k', fog: 0, fogVersion: null }] : [])],
         [/SELECT name, hidden, locked, scene FROM Maps WHERE id = \?/, [{ name: 'Mine', hidden: 0, scene: null }]],
@@ -123,6 +128,21 @@ describe('Wertekasten aus Text', () => {
         expect(statTextParts('Stealth +6', { checks: true })[1]).toMatchObject({ dice: '1d20+6' });
     });
 
+    it('Bestiariumseintrag: Schadensarten aus den Kopfwerten (DE/EN), Zustände zählen nicht', () => {
+        expect(damageTypesIn('Feuer, Gift; Vergiftet')).toEqual(['Fire', 'Poison']);
+        expect(damageTypesIn('Vergiftet, Bezaubert')).toEqual([]);
+        expect(damageTypesIn('Bludgeoning, Piercing, and Slashing from Nonmagical Attacks')).toEqual(['Bludgeoning', 'Piercing', 'Slashing']);
+        expect(damageTypesIn('Wucht-, Stich- und Hiebschaden durch nichtmagische Angriffe')).toEqual(['Bludgeoning', 'Piercing', 'Slashing']);
+        const [dragon] = parseStatBlocks(MODERN);
+        const entry = revealedMonster(dragon);
+        expect(entry.hitPoints).toBe(dragon.hitPoints);
+        expect(entry.description).toContain('### ');
+        const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../monster-packages/monster-dnd5e.json'), 'utf8'));
+        const lich = revealedMonster(pkg.creatures.find((c: any) => c.key === 'lich' || c.nameEn === 'Lich').creature);
+        expect(lich.resistances.length + lich.immunities.length).toBeGreaterThan(0);
+        expect(revealedMonster({ ...dragon, facts: [{ label: 'Zustandsimmunitäten', value: 'Vergiftet' }] }).immunities).toEqual([]);
+    });
+
     it('Trefferpunkte: fester Wert vor Durchschnitt', () => {
         expect(creatureHitPoints({ hitPoints: 9, hitDice: '2d6' })).toBe(9);
         expect(creatureHitPoints({ hitPoints: null, hitDice: '3d6' })).toBe(10);
@@ -155,15 +175,30 @@ describe('Monstersammlung', () => {
         expect(logs()).toBe('');
     });
 
-    it('übernimmt aus dem Bestiarium und macht den Spielern nur Name und Bild bekannt', async () => {
+    it('übernimmt aus dem Bestiarium und macht es den Spielern mit Werten bekannt (ohne Notizen, ohne echten Namen)', async () => {
         const copy = await call('post', '/creatures/from-monster', dm, { monsterId: 'mon1' });
         expect(copy.body).toMatchObject({ name: 'Wolf', hitPoints: 11, notes: 'Heult.' });
         expect((await call('post', '/creatures/from-monster', dm, { monsterId: 'weg' })).status).toBe(404);
-        const revealed = await call('post', '/creatures/gob/reveal', dm, {});
+        // Ohne Auswahl: nur Name und Bild.
+        const plain = await call('post', '/creatures/gob/reveal', dm, {});
+        expect(plain.status).toBe(201);
+        expect(plain.body.name).toBe('Vermummte Gestalt');
+        const first = grimoire.callsMatching(/INSERT INTO Monsters/)[0].params;
+        expect(first.slice(0, 7)).toEqual(['Vermummte Gestalt', 'neutral', null, '', '[]', '[]', '[]']);
+        // Nur Werte, ohne Bild.
+        await call('post', '/creatures/gob/reveal', dm, { include: { image: false, damage: true } });
+        const second = grimoire.callsMatching(/INSERT INTO Monsters/)[1].params;
+        expect(second.slice(2, 7)).toEqual([null, '', '[2,3]', '[1]', '[]']);
+        expect(second[9]).toBeNull();
+        const revealed = await call('post', '/creatures/gob/reveal', dm, { include: { image: true, hitPoints: true, damage: true, description: true } });
         expect(revealed.status).toBe(201);
-        expect(revealed.body.name).toBe('Vermummte Gestalt');
-        const insert = grimoire.callsMatching(/INSERT INTO Monsters/)[0].params;
-        expect(insert.slice(0, 4)).toEqual(['Vermummte Gestalt', 'neutral', null, '']);
+        const insert = grimoire.callsMatching(/INSERT INTO Monsters/)[2].params;
+        expect(insert.slice(0, 3)).toEqual(['Vermummte Gestalt', 'neutral', 21]);
+        expect(insert.slice(4, 7)).toEqual(['[2,3]', '[1]', '[]']);
+        expect(insert[3]).toContain('***Säbel.*** Der Vermummte Gestalt schlägt zu.');
+        expect(insert[3]).toContain('**RK:** 17');
+        expect(insert[3]).not.toContain('Goblin-Boss');
+        expect(insert[3]).not.toContain('Geheim');
         expect(logs()).not.toContain('Goblin-Boss');
     });
 });

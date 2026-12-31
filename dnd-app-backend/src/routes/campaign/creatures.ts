@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import { emptyCreature, type CreatureValues } from '@tavern/shared';
+import { emptyCreature, revealedMonster, type CreatureValues } from '@tavern/shared';
 import { creatureFromMonsterSchema, creatureImportSchema, creatureRevealSchema, creatureSchema, type z } from '@tavern/shared/schemas';
 import { assertCampaignDm, ctxOf, type CampaignContext } from '../../campaignAccess';
 import { schemas } from '../../docs/openapi';
@@ -14,7 +14,7 @@ import { generateId } from '../../util';
 
 /**
  * Monstersammlung: gehört zum Grimoire und gilt in allen seinen Kampagnen. Alles hier nur für den DM (auch Lesen).
- * Spieler erfahren davon nur das Bild der Figuren; ins Bestiarium kommt ein Monster erst über `reveal`.
+ * Spieler erfahren davon nur das Bild der Figuren; ins Bestiarium kommt ein Monster erst über `reveal` (dann mit Werten, ohne Notizen).
  * Keine Protokolleinträge außer bei `reveal` (das Protokoll sehen alle).
  */
 const r = documentedRouter('/campaigns/:campaignId', { tags: ['Creatures'] });
@@ -154,7 +154,7 @@ r.delete('/creatures/:creatureId', {
 r.post('/creatures/:creatureId/reveal', {
     live: 'monsters',
     summary: 'Monster den Spielern bekannt machen',
-    description: 'Nur der DM. Legt im Bestiarium der Kampagne einen Eintrag nur mit Name und Bild an (keine Werte); die Spieler ergänzen ihn selbst. `name` ohne Angabe: Name für die Spieler, sonst der echte.',
+    description: 'Nur der DM. Legt im Bestiarium der Kampagne einen Eintrag mit Name an. Was dazukommt, wählt `include`: `image` (Standard), `hitPoints`, `damage` (Resistenzen/Immunitäten/Verwundbarkeiten aus den Kopfwerten), `description` (Wertekasten als Text, nie die Notizen des DM). `name` ohne Angabe: Name für die Spieler, sonst der echte.',
     body: creatureRevealSchema,
     response: { status: 201, schema: schemas.CreatureRevealed },
     errors: [403, 404],
@@ -162,13 +162,24 @@ r.post('/creatures/:creatureId/reveal', {
     const ctx = ctxOf(req);
     assertCampaignDm(ctx);
     const creature = await requireCreature(ctx, (req.params as { creatureId: string }).creatureId);
-    const name = (req.body as z.output<typeof creatureRevealSchema>).name || creature.alias || creature.name;
+    const body = req.body as z.output<typeof creatureRevealSchema>;
+    const include = body.include;
+    const name = body.name || creature.alias || creature.name;
     const id = await generateId();
-    const imageKey = await copyImage(creature.imageKey, imageKeyPrefix.monster(ctx.grimoireId, id));
+    const entry = revealedMonster(creature, name);
+    if (!include.hitPoints) entry.hitPoints = null;
+    if (!include.description) entry.description = '';
+    if (!include.damage) Object.assign(entry, { resistances: [], immunities: [], vulnerabilities: [] });
+    // Schadensarten des Bestiariums: IDs aus `DamageTypes` (je Grimoire-DB), Namen englisch.
+    const [typeRows]: any = await ctx.pool.execute('SELECT id, name FROM DamageTypes');
+    const typeIds = new Map<string, number>((typeRows as { id: number; name: string }[]).map(row => [row.name.toLowerCase(), Number(row.id)]));
+    const idsOf = (names: string[]) => JSON.stringify(names.map(n => typeIds.get(n.toLowerCase())).filter((v): v is number => v !== undefined));
+    const imageKey = include.image ? await copyImage(creature.imageKey, imageKeyPrefix.monster(ctx.grimoireId, id)) : null;
     await ctx.pool.execute(
         `INSERT INTO Monsters (name, behavior, hitPoints, description, resistances, immunities, vulnerabilities, location, isNPC,
             imageKey, id, campaignId, creatorId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [name, 'neutral', null, '', '[]', '[]', '[]', '', 0, imageKey, id, ctx.campaignId, ctx.user.id]);
+        [name, 'neutral', entry.hitPoints, entry.description, idsOf(entry.resistances), idsOf(entry.immunities), idsOf(entry.vulnerabilities),
+            '', 0, imageKey, id, ctx.campaignId, ctx.user.id]);
     await customLogger({ level: 'info', message: `Creature ${entityRef('monster', id, name)} added by ${userRef(ctx.user.id)}`, user: ctx.user, pool: ctx.pool, campaignId: ctx.campaignId });
     res.status(201).json({ monsterId: id, name });
 });

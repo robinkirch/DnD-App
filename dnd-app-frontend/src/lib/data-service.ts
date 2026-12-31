@@ -3,7 +3,7 @@ import type {
     Questboard, Rarity, Recipe, Session, SessionLog, SessionWithLogs, User, UserDTO,
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
-import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState, SpellImportResult } from '@tavern/shared/schemas';
+import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreatureRevealInclude, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState, SpellImportResult } from '@tavern/shared/schemas';
 import type { StorageStats, LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo, MapLighting, MapLightInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData, type TemplateLabel } from '@tavern/shared';
 import type {
@@ -837,8 +837,8 @@ export async function importCreaturePackage(campaignId: string, packageKey: stri
 }
 
 /** Den Spielern bekannt machen: Eintrag im Bestiarium nur mit Name und Bild. */
-export async function revealCreature(campaignId: string, creatureId: string): Promise<{ monsterId: string; name: string }> {
-    return (await api.post(campaignPath(campaignId, `/creatures/${enc(creatureId)}/reveal`), {})).data;
+export async function revealCreature(campaignId: string, creatureId: string, include: CreatureRevealInclude): Promise<{ monsterId: string; name: string }> {
+    return (await api.post(campaignPath(campaignId, `/creatures/${enc(creatureId)}/reveal`), { include })).data;
 }
 
 // ----------------------------------------------------------------------------- Kampf (Antwort immer der ganze Stand für den Betrachter)

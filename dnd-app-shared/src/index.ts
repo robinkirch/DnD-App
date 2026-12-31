@@ -12,6 +12,7 @@ export * from './combat';
 export * from './creatures';
 export * from './creaturePackages';
 export * from './creatureIcons';
+export * from './creatureReveal';
 export * from './statblock';
 export * from './tabs';
 export * from './designs';

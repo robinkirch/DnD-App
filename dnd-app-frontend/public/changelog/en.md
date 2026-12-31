@@ -5,6 +5,11 @@
   Keep the same versions as de.md.
 -->
 
+## 1.110.0 – 2026-12-31
+
+### Fixed
+- **Making monsters known:** When the game master makes a monster from the monster collection known to the players, they now choose what goes into the bestiary: image, hit points, resistances/immunities/vulnerabilities and the description (the stat block with values, traits and actions). Only the image is selected at first. The game master's notes always stay out, and if the monster has a cover name, the texts use it instead of the real name.
+
 ## 1.109.0 – 2026-12-30
 
 ### New

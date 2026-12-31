@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookPlus, ClipboardPaste, Copy, Library, Megaphone, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { DEFAULT_MONSTER_COLOR, creatureIcon, emptyCreature, parseStatBlocks, type CreatureValues } from '@tavern/shared';
-import type { CreatureInput } from '@tavern/shared/schemas';
+import type { CreatureInput, CreatureRevealInclude } from '@tavern/shared/schemas';
 import { useI18n } from '@/context/i18n-context';
 import { toast } from '@/hooks/use-toast';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
@@ -12,6 +12,7 @@ import { createCreature, createCreatureFromMonster, deleteCreature, importCreatu
 import { queryKeys, useCreature, useCreatures, useInvalidate, useMonsters } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -73,11 +74,14 @@ export function CreatureLibrary({ campaignId, open, onOpenChange }: { campaignId
             toast({ title: t('{{count}} monsters added', { count: created }), description: skipped > 0 ? t('{{count}} were already in the collection.', { count: skipped }) : undefined });
         } catch (error) { failed(error); throw error; }
     };
-    const reveal = async (id: string) => {
+    const [revealing, setRevealing] = useState(false);
+    useEffect(() => setRevealing(false), [selected, view?.kind]);
+    const reveal = async (id: string, include: CreatureRevealInclude) => {
         try {
-            const { name } = await revealCreature(campaignId, id);
+            const { name } = await revealCreature(campaignId, id, include);
             invalidate(queryKeys.monsters(campaignId));
-            toast({ title: t('"{{name}}" is now in the bestiary', { name }), description: t('Players see only the name and the image.') });
+            setRevealing(false);
+            toast({ title: t('"{{name}}" is now in the bestiary', { name }) });
         } catch (error) { failed(error); }
     };
     const remove = (id: string, name: string) =>
@@ -133,9 +137,10 @@ export function CreatureLibrary({ campaignId, open, onOpenChange }: { campaignId
                                     <Button size="sm" variant="outline" onClick={() => setView({ kind: 'edit' })} data-testid="creature-edit"><Pencil className="mr-1 h-4 w-4" />{t('Edit')}</Button>
                                     <Button size="sm" variant="outline" title={t('Create a variant with the same values (without the image)')}
                                         onClick={() => { const { image: _image, ...values } = detail; start({ kind: 'new', initial: { ...values, name: `${detail.name} (2)` } }); }}><Copy className="mr-1 h-4 w-4" />{t('Duplicate')}</Button>
-                                    <Button size="sm" variant="outline" onClick={() => void reveal(detail.id)} title={t('Adds the monster to the bestiary, only with name and image')} data-testid="creature-reveal"><Megaphone className="mr-1 h-4 w-4" />{t('Make known to the players')}</Button>
+                                    <Button size="sm" variant="outline" onClick={() => setRevealing(v => !v)} aria-expanded={revealing} title={t('Adds the monster to the bestiary; you choose what players get to see')} data-testid="creature-reveal"><Megaphone className="mr-1 h-4 w-4" />{t('Make known to the players')}</Button>
                                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove(detail.id, detail.name)} data-testid="creature-delete"><Trash2 className="mr-1 h-4 w-4" />{t('Delete')}</Button>
                                 </div>
+                                {revealing && <RevealPanel key={detail.id} name={detail.alias || detail.name} onReveal={include => reveal(detail.id, include)} onCancel={() => setRevealing(false)} />}
                                 {toggle}
                                 <StatBlock creature={detail} onRoll={roll} />
                             </div>
@@ -144,6 +149,39 @@ export function CreatureLibrary({ campaignId, open, onOpenChange }: { campaignId
                 </div>
             </DialogContent>
         </Dialog>
+    );
+}
+
+const REVEAL_PARTS = [
+    ['image', 'Image'],
+    ['hitPoints', 'Hit points'],
+    ['damage', 'Resistances, immunities, vulnerabilities'],
+    ['description', 'Description (stat block, without your notes)'],
+] as const;
+
+/** Auswahl, was beim Bekanntmachen ins Bestiarium kommt; jedes Mal neu mit nur dem Bild. */
+function RevealPanel({ name, onReveal, onCancel }: { name: string; onReveal: (include: CreatureRevealInclude) => Promise<void>; onCancel: () => void }) {
+    const { t } = useI18n();
+    const [include, setInclude] = useState<CreatureRevealInclude>({ image: true, hitPoints: false, damage: false, description: false });
+    const [busy, setBusy] = useState(false);
+    return (
+        <div className="space-y-2 rounded-md border bg-muted/40 p-3" data-testid="creature-reveal-panel">
+            <p className="text-sm">{t('What should the bestiary entry "{{name}}" contain?', { name })}</p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+                {REVEAL_PARTS.map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-2 text-sm">
+                        <Checkbox checked={include[key]} onCheckedChange={v => setInclude(cur => ({ ...cur, [key]: v === true }))} data-testid={`creature-reveal-${key}`} />
+                        {t(label)}
+                    </label>
+                ))}
+            </div>
+            <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={onCancel}>{t('Cancel')}</Button>
+                <Button size="sm" disabled={busy} onClick={() => { setBusy(true); void onReveal(include).finally(() => setBusy(false)); }} data-testid="creature-reveal-submit">
+                    <Megaphone className="mr-1 h-4 w-4" />{t('Make known to the players')}
+                </Button>
+            </div>
+        </div>
     );
 }
 

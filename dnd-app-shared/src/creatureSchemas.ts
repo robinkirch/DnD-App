@@ -35,8 +35,21 @@ export const creatureSchema = z.object({ ...creatureFields, image: z.string().nu
 /** POST /campaigns/:id/creatures/from-monster – Eintrag aus dem Bestiarium der Kampagne übernehmen. */
 export const creatureFromMonsterSchema = z.object({ monsterId: z.string().min(1).max(255) });
 
+/** Was beim Bekanntmachen ins Bestiarium übernommen wird; fehlt ein Punkt, gilt der Standard (nur das Bild). */
+export const creatureRevealIncludeSchema = z.object({
+    image: z.boolean().default(true),
+    hitPoints: z.boolean().default(false),
+    /** Resistenzen, Immunitäten, Verwundbarkeiten. */
+    damage: z.boolean().default(false),
+    /** Wertekasten als Text (ohne die Notizen des DM). */
+    description: z.boolean().default(false),
+});
+
 /** POST /campaigns/:id/creatures/:creatureId/reveal – Name im Bestiarium; ohne Angabe Name für die Spieler, sonst der echte. */
-export const creatureRevealSchema = z.object({ name: z.string().trim().min(1).max(L.name).nullish() });
+export const creatureRevealSchema = z.object({
+    name: z.string().trim().min(1).max(L.name).nullish(),
+    include: creatureRevealIncludeSchema.default({ image: true, hitPoints: false, damage: false, description: false }),
+});
 
 export const creatureRevealResponseSchema = z.object({ monsterId: z.string(), name: z.string() });
 
@@ -127,5 +140,6 @@ export type CreaturePackageContent = z.output<typeof creaturePackageContentSchem
 export type CreatureImportResult = z.output<typeof creatureImportResultSchema>;
 
 export type CreatureInput = z.input<typeof creatureSchema>;
+export type CreatureRevealInclude = z.output<typeof creatureRevealIncludeSchema>;
 export type CreatureSummary = z.output<typeof creatureSummarySchema>;
 export type Creature = z.output<typeof creatureResponseSchema>;
