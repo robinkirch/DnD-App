@@ -276,6 +276,8 @@ export const noteSchema = z.object({
     image: imageField,
     location: z.string().max(255).nullish(),
     tags: z.array(z.string()).nullish(),
+    /** Nur der DM; fehlt es beim Ändern, bleibt der Wert. */
+    hidden: z.boolean().nullish(),
 }).loose();
 
 export const questBoardSchema = z.object({
@@ -634,6 +636,7 @@ export const noteResponseSchema = z.object({
     creatorId: z.string(),
     creatorUsername: z.string(),
     creatorName: z.string().describe('Anzeigename: Charaktername in dieser Kampagne, sonst Username'),
+    hidden: z.boolean().describe('Verborgen: nur der DM sieht die Notiz (Spieler bekommen sie nie)'),
     refs: z.record(z.string(), z.lazy(() => resolvedRefSchema)).optional()
         .describe('Verweise im Markdown (`#ref/<typ>/<id>`), Schlüssel `<typ>:<id>`, für den Betrachter aufgelöst'),
 }).loose();

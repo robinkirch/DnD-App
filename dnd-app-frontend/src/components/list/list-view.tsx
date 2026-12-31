@@ -348,14 +348,14 @@ export function ListBody<T>({ list, rowKey, rowName, tile, detail, card, actions
 }
 
 /** Inhalt einer kleinen Karte: Bild oder Symbol, Name, Merkmale, zwei Zeilen Text. */
-export function TileContent({ image, fallback, color, name, meta, text }: { image?: string; fallback: ReactNode; /** Rahmenfarbe (Seltenheit). */ color?: string | null; name: string; meta?: ReactNode; text?: ReactNode }) {
+export function TileContent({ image, fallback, color, name, meta, text, muted }: { image?: string; fallback: ReactNode; /** Rahmenfarbe (Seltenheit). */ color?: string | null; name: string; meta?: ReactNode; text?: ReactNode; /** Blass (z. B. vor Spielern verborgen). */ muted?: boolean }) {
     return (
         <>
-            <span className="cr-thumbnail" style={color ? { '--rc': color } as CSSProperties : undefined}>
+            <span className={cn('cr-thumbnail', muted && 'opacity-50 grayscale')} style={color ? { '--rc': color } as CSSProperties : undefined}>
                 {image ? <img src={image} alt="" loading="lazy" onError={handleImageError} /> : fallback}
             </span>
             <span className="min-w-0">
-                <b>{name}</b>
+                <b className={cn(muted && 'opacity-60')}>{name}</b>
                 {meta && <span className="cr-meta">{meta}</span>}
                 {text && <span className="cr-clamp">{text}</span>}
             </span>
@@ -364,10 +364,10 @@ export function TileContent({ image, fallback, color, name, meta, text }: { imag
 }
 
 /** Kleines Bild plus Name, erste Spalte der Tabellen. */
-export function NameCell({ image, fallback, name }: { image?: ReactNode; fallback: ReactNode; name: string }) {
+export function NameCell({ image, fallback, name, muted }: { image?: ReactNode; fallback: ReactNode; name: string; muted?: boolean }) {
     return (
-        <span className="flex items-center gap-3 font-semibold">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground">{image ?? fallback}</span>
+        <span className={cn('flex items-center gap-3 font-semibold', muted && 'opacity-60')}>
+            <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted text-muted-foreground', muted && 'grayscale')}>{image ?? fallback}</span>
             {name}
         </span>
     );

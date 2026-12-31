@@ -2061,6 +2061,10 @@
             "type": "string",
             "description": "Anzeigename: Charaktername in dieser Kampagne, sonst Username"
           },
+          "hidden": {
+            "type": "boolean",
+            "description": "Verborgen: nur der DM sieht die Notiz (Spieler bekommen sie nie)"
+          },
           "refs": {
             "type": "object",
             "additionalProperties": {
@@ -2119,7 +2123,8 @@
           "tags",
           "creatorId",
           "creatorUsername",
-          "creatorName"
+          "creatorName",
+          "hidden"
         ],
         "additionalProperties": {}
       },
@@ -10928,7 +10933,7 @@
           "Notes"
         ],
         "summary": "Notiz anlegen",
-        "description": "Alle Mitglieder. Optional mit Wunsch-`id` (409, falls vergeben).",
+        "description": "Alle Mitglieder. Optional mit Wunsch-`id` (409, falls vergeben). `hidden: true` nur der DM (sonst 403); verborgene Notizen sehen Spieler nicht.",
         "security": [
           {
             "bearerAuth": []
@@ -10991,6 +10996,12 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "hidden": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -11061,7 +11072,7 @@
           "Notes"
         ],
         "summary": "Notiz speichern (anlegen oder ersetzen)",
-        "description": "Existiert die ID, dürfen nur Ersteller oder DM ändern.",
+        "description": "Existiert die ID, dürfen nur Ersteller oder DM ändern. `hidden` ändert nur der DM (Spieler 403), fehlt es, bleibt der Wert. Verborgene Notizen sind für Spieler 404.",
         "security": [
           {
             "bearerAuth": []
@@ -11132,6 +11143,12 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "hidden": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   }
                 },
                 "required": [

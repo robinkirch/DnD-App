@@ -10,7 +10,7 @@ import { deleteNote, saveNote } from '@/lib/data-service';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
 import { PageHead } from './character/sheet-art';
-import { BookMarked, PlusCircle, Trash2, Pencil, MapPin, ScanSearch, StickyNote } from 'lucide-react';
+import { BookMarked, PlusCircle, Trash2, Pencil, MapPin, ScanSearch, StickyNote, Eye, EyeOff } from 'lucide-react';
 import { NoteFormDialog } from './dialogs/note-form-dialog';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import Image from 'next/image';
@@ -35,6 +35,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
     const [isFormOpen, setFormOpen] = useState(false);
     const [editingNote, setEditingNote] = useState<Note | null>(null);
     const [detailId, setDetailId] = useState<string | null>(null);
+    const isDm = isCampaignDm(campaign, user?.username);
 
     // Ohne Grimoire gibt es keine Inhalte-DB (Backend: 404).
     const notes = useNotes(campaign.id, !!campaign.grimoireId).data ?? null;
@@ -71,6 +72,17 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 
     const { showConfirm, confirmDialog } = useConfirmDialog();
 
+    /** Nur DM: Notiz sofort verbergen bzw. aufdecken. */
+    const toggleHidden = async (note: Note) => {
+        try {
+            await saveNote(campaign.id, { ...note, hidden: !note.hidden });
+            await reloadNotes();
+            toast({ title: note.hidden ? t('The note is now visible to players') : t('The note is hidden from players') });
+        } catch (error) {
+            toast({ title: t('Error'), description: errorText(error), variant: 'destructive' });
+        }
+    };
+
     const handleDeleteNote = async (noteId: string) => {
         if (!user || !campaign.grimoireId) return;
         showConfirm(
@@ -96,17 +108,24 @@ export function NotesSection({ campaign }: NotesSectionProps) {
             { key: 'tag', label: t('Tags'), values: n => n.tags },
             { key: 'location', label: t('Place'), values: n => [n.location] },
             { key: 'creator', label: t('Added by'), values: n => [n.creatorName || n.creatorUsername] },
+            ...(isDm ? [{
+                key: 'visibility', label: t('Visibility'),
+                options: [{ value: 'hidden', label: t('Hidden from players') }, { value: 'visible', label: t('Visible to players') }],
+                values: (n: Note) => [n.hidden ? 'hidden' : 'visible'],
+            }] : []),
         ],
         columns: [
             {
                 key: 'title', label: t('Title'), sort: n => n.title,
-                cell: n => <NameCell name={n.title} fallback={<StickyNote className="h-4 w-4" />}
-                    image={n.image ? <img src={thumbnailUrl(n.image)} onError={handleImageError} alt="" loading="lazy" className="h-full w-full object-cover" /> : undefined} />,
+                cell: n => <span className="flex items-center gap-2"><NameCell name={n.title} fallback={<StickyNote className="h-4 w-4" />} muted={n.hidden}
+                    image={n.image ? <img src={thumbnailUrl(n.image)} onError={handleImageError} alt="" loading="lazy" className="h-full w-full object-cover" /> : undefined} />{n.hidden && dmOnly}</span>,
             },
             { key: 'location', label: t('Place'), className: 'hidden sm:table-cell', sort: n => n.location, cell: n => n.location },
             { key: 'tags', label: t('Tags'), className: 'hidden md:table-cell', sort: n => n.tags.join(', '), cell: n => <span className="flex flex-wrap gap-1">{n.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</span> },
         ],
     });
+
+    const dmOnly = <Badge className="shrink-0 gap-1 border-transparent bg-[hsl(25_40%_16%)] px-2 py-0 text-[11px] uppercase tracking-wide text-[hsl(45_80%_92%)] hover:bg-[hsl(25_40%_16%)]" data-testid="note-dm-only"><EyeOff className="h-3 w-3" />{t('DM only')}</Badge>;
 
     if (notes === null) {
         return (
@@ -120,8 +139,14 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 		);
     }
 
-    const actions = (note: Note) => (note.creatorUsername === user?.username || isCampaignDm(campaign, user?.username)) && (
+    const actions = (note: Note) => (note.creatorUsername === user?.username || isDm) && (
         <div className="flex gap-1">
+            {isDm && (
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => void toggleHidden(note)} data-testid="note-visibility-toggle" data-hidden={note.hidden ? '' : undefined}
+                    aria-label={note.hidden ? t('Reveal to players') : t('Hide from players')} title={note.hidden ? t('Reveal to players') : t('Hide from players')}>
+                    {note.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+            )}
             <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('Edit')} onClick={() => handleOpenForm(note)}><Pencil className="h-4 w-4" /></Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={t('Delete')} onClick={() => handleDeleteNote(note.id)}><Trash2 className="h-4 w-4" /></Button>
         </div>
@@ -129,7 +154,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 
     /** Karte im Detailraster und als geöffneter Eintrag. */
     const card = (note: Note) => (
-        <Card key={note.id} className="flex flex-col">
+        <Card key={note.id} className={`flex flex-col ${note.hidden ? 'border-dashed' : ''}`} data-testid="note-card" data-hidden={note.hidden ? '' : undefined}>
             {note.image && (
                 <Dialog>
                     <DialogTrigger asChild>
@@ -153,7 +178,8 @@ export function NotesSection({ campaign }: NotesSectionProps) {
             )}
             <CardHeader>
                 <div className="flex justify-between items-start">
-                    <CardTitle className="font-headline text-2xl">{note.title}</CardTitle>
+                    <CardTitle className={`font-headline text-2xl ${note.hidden ? 'opacity-70' : ''}`}>{note.title}</CardTitle>
+                    {note.hidden && dmOnly}
                 </div>
                 <CardDescription className="flex items-center gap-2 pt-1 text-xs">
                     <MapPin className="h-4 w-4" />
@@ -185,6 +211,7 @@ export function NotesSection({ campaign }: NotesSectionProps) {
                 onOpenChange={setFormOpen}
                 onSave={handleSaveNote}
                 note={editingNote}
+                isDm={isDm}
             />
             <div>
                 <PageHead icon={BookMarked} title={t('Books & Notes')}><Button className="cr-btn" onClick={() => handleOpenForm()}><PlusCircle className="h-4 w-4"/>{t('Add Note')}</Button></PageHead>
@@ -195,8 +222,8 @@ export function NotesSection({ campaign }: NotesSectionProps) {
 
                 {list.visible.length > 0 ? (
                     <ListBody list={list} rowKey={n => n.id} rowName={n => n.title} opened={detailId} onOpen={setDetailId} actions={actions}
-                        tile={n => <TileContent name={n.title} image={n.image ? thumbnailUrl(n.image) : undefined} fallback={<StickyNote />}
-                            meta={<>{n.location && <span>{n.location}</span>}{n.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</>}
+                        tile={n => <TileContent name={n.title} image={n.image ? thumbnailUrl(n.image) : undefined} fallback={<StickyNote />} muted={n.hidden}
+                            meta={<>{n.hidden && dmOnly}{n.location && <span>{n.location}</span>}{n.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</>}
                             text={markdownPlainText(n.content)} />}
                         detail={n => card(n)}
                         card={n => card(n)} />

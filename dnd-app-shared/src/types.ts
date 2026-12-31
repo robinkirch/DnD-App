@@ -91,6 +91,8 @@ export interface Note {
     creatorUsername: string;
     /** Anzeigename: Charaktername, sonst Username (setzt der Server). */
     creatorName?: string;
+    /** Verborgen: nur der DM sieht sie (setzt nur der DM). */
+    hidden?: boolean;
     /** Aufgelöste Verweise im Text (Markdown), Schlüssel `<typ>:<id>`. */
     refs?: Record<string, ResolvedRef>;
 }

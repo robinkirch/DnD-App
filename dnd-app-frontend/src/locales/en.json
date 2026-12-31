@@ -2734,5 +2734,11 @@
     "The notice is now visible to players": "The notice is now visible to players",
     "Visible to players": "Visible to players",
     "Only you see this notice.": "Only you see this notice.",
-    "Post now": "Post now"
+    "Post now": "Post now",
+    "Only you see this note.": "Only you see this note.",
+    "Only you see the note until you reveal it.": "Only you see the note until you reveal it.",
+    "Reveal now": "Reveal now",
+    "The note is now visible to players": "The note is now visible to players",
+    "The note is hidden from players": "The note is hidden from players",
+    "Visibility": "Visibility"
 }

@@ -79,7 +79,7 @@ export async function resolveRefs(viewer: RefViewer, targets: RefTarget[], userK
     // Monster/NPCs, Notizen, Quests (nur dieser Kampagne)
     const simple: [RefType, string][] = [
         ['monster', 'SELECT id, name FROM Monsters WHERE campaignId = ? AND id IN'],
-        ['note', 'SELECT id, title AS name FROM Notes WHERE campaignId = ? AND id IN'],
+        ['note', `SELECT id, title AS name FROM Notes WHERE campaignId = ?${viewer.isDm ? '' : ' AND hidden = 0'} AND id IN`],
         ['quest', `SELECT q.id, q.name FROM Quests q JOIN QuestBoards qb ON qb.id = q.questBoardId WHERE qb.campaignId = ?${viewer.isDm ? '' : ' AND q.hidden = 0 AND qb.hidden = 0'} AND q.id IN`],
     ];
     for (const [type, sql] of simple) {

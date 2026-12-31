@@ -117,19 +117,22 @@ export async function returnMarker(ctx: CampaignContext, mapId: string, markerId
 }
 
 /** Verborgene Questbretter und Aufträge (auch die auf verborgenen Brettern); null für den DM. */
-async function hiddenQuestRefs(ctx: CampaignContext): Promise<{ boards: Set<string>; quests: Set<string> } | null> {
+async function hiddenQuestRefs(ctx: CampaignContext): Promise<{ boards: Set<string>; quests: Set<string>; notes: Set<string> } | null> {
     if (ctx.isDm) return null;
     const [boardRows]: any = await ctx.pool.execute('SELECT id FROM QuestBoards WHERE campaignId = ? AND hidden = 1', [ctx.campaignId]);
     const [questRows]: any = await ctx.pool.execute(
         'SELECT q.id FROM Quests q JOIN QuestBoards qb ON qb.id = q.questBoardId WHERE qb.campaignId = ? AND (q.hidden = 1 OR qb.hidden = 1)', [ctx.campaignId]);
-    return { boards: new Set((boardRows as any[]).map(row => String(row.id))), quests: new Set((questRows as any[]).map(row => String(row.id))) };
+    const [noteRows]: any = await ctx.pool.execute('SELECT id FROM Notes WHERE campaignId = ? AND hidden = 1', [ctx.campaignId]);
+    const ids = (rows: any[]) => new Set(rows.map(row => String(row.id)));
+    return { boards: ids(boardRows), quests: ids(questRows), notes: ids(noteRows) };
 }
 
-/** Markierung verweist auf Verborgenes vom Questbrett → für Spieler unsichtbar. */
+/** Markierung verweist auf Verborgenes (Questbrett, Auftrag, Notiz) → für Spieler unsichtbar. */
 function pointsAtHidden(hidden: Awaited<ReturnType<typeof hiddenQuestRefs>>, row: { refType?: string | null; refId?: unknown }) {
     if (!hidden || !row.refId) return false;
     if (row.refType === 'questboard') return hidden.boards.has(String(row.refId));
     if (row.refType === 'quest') return hidden.quests.has(String(row.refId));
+    if (row.refType === 'note') return hidden.notes.has(String(row.refId));
     return false;
 }
 
@@ -170,9 +173,9 @@ async function listMaps(req: Request, ctx: CampaignContext) {
             quests.get(row.mapId)!.add(String(row.refId));
         }
         // Spieler: Markierungen mit Verweis auf Verborgenes zählen nicht
-        if (hiddenRefs && (hiddenRefs.boards.size > 0 || hiddenRefs.quests.size > 0)) {
+        if (hiddenRefs && (hiddenRefs.boards.size > 0 || hiddenRefs.quests.size > 0 || hiddenRefs.notes.size > 0)) {
             const [refRows]: any = await ctx.pool.execute(
-                `SELECT mapId, refType, refId FROM MapMarkers WHERE campaignId = ? AND visibility = 'all' AND refType IN ('quest', 'questboard')`, [ctx.campaignId]);
+                `SELECT mapId, refType, refId FROM MapMarkers WHERE campaignId = ? AND visibility = 'all' AND refType IN ('quest', 'questboard', 'note')`, [ctx.campaignId]);
             const byId = new Map(visible.map(row => [row.id, row]));
             for (const marker of refRows as any[]) {
                 const row = byId.get(marker.mapId);

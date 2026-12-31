@@ -2734,5 +2734,11 @@
     "The notice is now visible to players": "Der Aushang ist jetzt für Spieler sichtbar",
     "Visible to players": "Für Spieler sichtbar",
     "Only you see this notice.": "Nur du siehst diesen Aushang.",
-    "Post now": "Jetzt aushängen"
+    "Post now": "Jetzt aushängen",
+    "Only you see this note.": "Nur du siehst diese Notiz.",
+    "Only you see the note until you reveal it.": "Nur du siehst die Notiz, bis du sie aufdeckst.",
+    "Reveal now": "Jetzt aufdecken",
+    "The note is now visible to players": "Die Notiz ist jetzt für Spieler sichtbar",
+    "The note is hidden from players": "Die Notiz ist für Spieler verborgen",
+    "Visibility": "Sichtbarkeit"
 }

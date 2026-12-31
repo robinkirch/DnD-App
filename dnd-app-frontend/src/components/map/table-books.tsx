@@ -104,7 +104,7 @@ export function BookWindows({ campaign, books, state, update, z, onFocus }: {
     );
 }
 
-interface Entry { id: string; title: string; subtitle: string; image: string | null; search: string }
+interface Entry { id: string; title: string; subtitle: string; image: string | null; search: string; hidden?: boolean }
 
 function BookWindow(props: Parameters<typeof BookWindowInner>[0]) {
     // Präsenz (nur der DM sieht das): offenes Buch am Kartentisch
@@ -130,7 +130,7 @@ function BookWindowInner({ kind, campaign, state, update, z, onFocus }: {
 
     const entries: Entry[] = useMemo(() => kind === 'notes'
         ? (notes.data ?? []).map((n: Note) => ({
-            id: n.id, title: n.title, subtitle: [n.location, ...n.tags].filter(Boolean).join(' · '), image: n.image,
+            id: n.id, title: n.title, subtitle: [n.hidden ? t('DM only') : '', n.location, ...n.tags].filter(Boolean).join(' · '), image: n.image, hidden: !!n.hidden,
             search: `${n.title} ${n.location} ${n.tags.join(' ')} ${markdownSearchText(n.content)}`.toLowerCase(),
         }))
         : (monsters.data ?? []).map((m: Monster) => ({
@@ -182,6 +182,7 @@ function BookWindowInner({ kind, campaign, state, update, z, onFocus }: {
                                 className="max-h-56 w-full rounded-md border border-[#8d5a34]/40 object-cover" />
                         )}
                         <h3 className="font-headline text-lg font-bold leading-tight">{note?.title ?? monster?.name}</h3>
+                        {note?.hidden && <span className="self-start rounded-full bg-[#3a2716] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#f6ecd2]" data-testid="book-dm-only">{t('DM only')}</span>}
                         {monster && (
                             <div className="flex flex-wrap gap-1 text-xs">
                                 <span className="rounded bg-[#1f4e63] px-1.5 py-0.5 text-white">{monster.isNPC ? t('NPC') : t('Monster')}</span>
@@ -203,8 +204,8 @@ function BookWindowInner({ kind, campaign, state, update, z, onFocus }: {
                     <ul className="flex flex-col gap-1">
                         {shown.map(e => (
                             <li key={e.id}>
-                                <button type="button" onClick={() => update({ selected: e.id })} data-testid="book-entry" data-name={e.title}
-                                    className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-[#8d5a34]/15">
+                                <button type="button" onClick={() => update({ selected: e.id })} data-testid="book-entry" data-name={e.title} data-hidden={e.hidden ? '' : undefined}
+                                    className={cn('flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-[#8d5a34]/15', e.hidden && 'opacity-60')}>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={e.image ? thumbnailUrl(e.image) : kind === 'bestiary' ? monsterplaceholder.src : '/table/book-notes-light.svg'} alt="" onError={handleImageError}
                                         className="h-9 w-9 shrink-0 rounded object-cover" />

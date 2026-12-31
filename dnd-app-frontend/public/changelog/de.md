@@ -5,7 +5,10 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
-## 1.110.0 – 2026-12-31
+## 1.111.0 – 2026-12-31
+
+### Neu
+- **Verborgene Notizen (Spielleiter):** Notizen lassen sich jetzt wie Questbretter vor den Spielern verbergen: beim Anlegen mit „Verborgen anlegen“, später mit dem Auge an der Notiz oder dem Schalter „Für Spieler sichtbar“ im Bearbeiten-Dialog, „Jetzt aufdecken“ macht sie mit einem Klick sichtbar. Verborgene Notizen sind blass und als „Nur DM“ markiert, die Filterleiste hat dafür „Sichtbarkeit“. Spieler sehen sie nirgends, auch nicht im Buch am Kartentisch, in Kartenmarkierungen oder als Verweis. Ins Protokoll kommt nur das Aufdecken.
 
 ### Behoben
 - **Monster bekannt machen:** Macht der Spielleiter ein Monster aus der Monstersammlung den Spielern bekannt, wählt er jetzt, was ins Bestiarium kommt: Bild, Trefferpunkte, Resistenzen/Immunitäten/Verwundbarkeiten und die Beschreibung (der Wertekasten mit Werten, Merkmalen und Aktionen). Anfangs ist nur das Bild ausgewählt. Die Notizen des Spielleiters bleiben immer draußen, und hat das Monster einen Decknamen, steht in den Texten dieser statt des echten Namens.

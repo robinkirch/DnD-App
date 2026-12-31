@@ -548,6 +548,62 @@ describe('Questboards: verbergen (nur DM)', () => {
     });
 });
 
+describe('Notizen: verbergen (nur DM)', () => {
+    const logs = (g: ReturnType<typeof fakeDb>) => g.callsMatching(/INSERT INTO Logs/).map(c => String(c.params[6]));
+    let note: any;
+    const db = () => fakeDb([
+        userRule,
+        [/SELECT campaignId, creatorId, hidden FROM Notes WHERE id = \?/, () => (note ? [note] : [])],
+        [/SELECT id FROM Notes WHERE id = \?/, () => (note ? [{ id: note.id }] : [])],
+        [/FROM Notes WHERE campaignId = \?/, () => (note ? [{ ...note, title: note.title, content: '', location: '', tags: '[]', imageKey: null }] : [])],
+        [/UPDATE Notes SET/, (params: unknown[]) => { note = { ...note, title: params[0], hidden: params[4] }; return { affectedRows: 1 }; }],
+        [/INSERT INTO Notes/, (params: unknown[]) => { note = { id: params[6], campaignId: 'c1', creatorId: params[8], title: params[0], hidden: params[4] }; return { affectedRows: 1 }; }],
+    ]);
+    const as = (who: 'dm' | 'player') => (who === 'dm' ? tokenFor('dm', 'dm') : tokenFor('player'));
+
+    it('Liste: Spieler ohne Verborgenes, DM mit', async () => {
+        note = null;
+        const g = state.grimoire = db();
+        await request(app).get('/api/campaigns/c1/notes').set('Authorization', as('player'));
+        await request(app).get('/api/campaigns/c1/notes').set('Authorization', as('dm'));
+        const [player, dm] = g.callsMatching(/FROM Notes WHERE campaignId = \?/).map(c => c.sql);
+        expect(player).toContain('hidden = 0');
+        expect(dm).not.toContain('hidden = 0');
+    });
+
+    it('verborgen anlegen nur DM und ohne Protokoll; Spieler 404 auf Verborgenes; Aufdecken im Protokoll', async () => {
+        note = null;
+        const g = state.grimoire = db();
+        expect((await request(app).post('/api/campaigns/c1/notes').set('Authorization', as('player')).send({ title: 'X', hidden: true })).status).toBe(403);
+        const created = await request(app).post('/api/campaigns/c1/notes').set('Authorization', as('dm')).send({ id: 'n1', title: 'Geheimnis', hidden: true });
+        expect(created.status).toBe(201);
+        expect(created.body.hidden).toBe(true);
+        expect(logs(g)).toEqual([]);
+
+        const put = (who: 'dm' | 'player', body: object) => request(app).put('/api/campaigns/c1/notes/n1').set('Authorization', as(who)).send({ title: 'Geheimnis', ...body });
+        expect((await put('player', {})).status).toBe(404);
+        expect((await request(app).delete('/api/campaigns/c1/notes/n1').set('Authorization', as('player'))).status).toBe(404);
+        expect((await put('dm', { content: 'mehr' })).status).toBe(200);
+        expect(note.hidden).toBe(1);
+        expect(logs(g)).toEqual([]);
+
+        const shown = await put('dm', { hidden: false });
+        expect(shown.body.hidden).toBe(false);
+        expect(logs(g)).toEqual([expect.stringContaining('revealed')]);
+        expect((await put('dm', { hidden: true })).status).toBe(200);
+        expect(note.hidden).toBe(1);
+        expect(logs(g)).toHaveLength(1);
+    });
+
+    it('Spieler darf eine eigene sichtbare Notiz ändern, aber nicht verbergen', async () => {
+        note = { id: 'n2', campaignId: 'c1', creatorId: 'u-player', title: 'Meine', hidden: 0 };
+        state.grimoire = db();
+        const put = (body: object) => request(app).put('/api/campaigns/c1/notes/n2').set('Authorization', as('player')).send({ title: 'Meine', ...body });
+        expect((await put({ hidden: true })).status).toBe(403);
+        expect((await put({ hidden: false, content: 'x' })).status).toBe(200);
+    });
+});
+
 describe('Crafting mit Menge', () => {
     it('zieht Zutaten × Menge ab und legt die Menge ins Inventar', async () => {
         const updates: unknown[][] = [];

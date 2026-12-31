@@ -24,8 +24,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { RefEditor } from '@/components/refs/ref-editor';
-import { Upload } from 'lucide-react';
+import { Eye, EyeOff, Upload } from 'lucide-react';
 import Image from 'next/image';
 import { logger } from '@/lib/logger';
 
@@ -38,6 +40,7 @@ const formSchema = z.object({
   location: z.string().optional(),
   tags: z.string().optional(),
   image: z.string().nullable(),
+  hidden: z.boolean(),
 });
 
 type FormInput = z.input<typeof formSchema>;
@@ -48,9 +51,11 @@ interface NoteFormDialogProps {
   onOpenChange: (isOpen: boolean) => void;
   onSave: (note: Omit<Note, 'id' | 'creatorUsername'>) => void;
   note?: Note | null;
+  /** Nur der DM verbirgt Notizen (Spieler sehen verborgene gar nicht). */
+  isDm?: boolean;
 }
 
-export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormDialogProps) {
+export function NoteFormDialog({ isOpen, onOpenChange, onSave, note, isDm = false }: NoteFormDialogProps) {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -66,6 +71,7 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
           ...note,
           tags: note.tags.join(', '),
           image: note.image || null,
+          hidden: !!note.hidden,
         });
         setImagePreview(note.image || null);
       } else {
@@ -75,6 +81,7 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
           location: '',
           tags: '',
           image: null,
+          hidden: false,
         });
         setImagePreview(null);
       }
@@ -116,14 +123,21 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
   };
 
   function onSubmit(values: FormData) {
+    const { hidden, ...rest } = values;
     const processedData : any = {
-        ...values,
+        ...rest,
         tags: values.tags ? values.tags.split(',').map(s => s.trim()).filter(Boolean) : [],
+        // Sichtbarkeit schickt nur der DM (der Server lehnt sie bei Spielern ab)
+        ...(isDm ? { hidden } : {}),
     };
     onSave(processedData);
     onOpenChange(false);
   }
   
+  const hidden = form.watch('hidden');
+  const storedHidden = !!note?.hidden;
+  const revealNow = () => { form.setValue('hidden', false); void form.handleSubmit(onSubmit)(); };
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl">
@@ -135,6 +149,22 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                 {isDm && (note ? (
+                    <div className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm ${hidden ? 'bg-[hsl(25_40%_16%)] text-[hsl(45_80%_92%)]' : 'border bg-muted/40'}`}
+                        data-testid="note-visibility" data-visible={hidden ? undefined : ''}>
+                        <span className="flex items-center gap-2">
+                            {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            <span><b>{t('Visible to players')}</b>{hidden && <small className="block opacity-80">{t('Only you see this note.')}</small>}</span>
+                        </span>
+                        <Switch checked={!hidden} onCheckedChange={visible => form.setValue('hidden', !visible, { shouldDirty: true })} aria-label={t('Visible to players')} data-testid="note-visible-switch" />
+                    </div>
+                 ) : (
+                    <label className="flex items-center gap-2 text-sm">
+                        <Checkbox checked={hidden} onCheckedChange={v => form.setValue('hidden', v === true)} data-testid="note-new-hidden" />
+                        {t('Create hidden')}
+                        <span className="text-xs text-muted-foreground">{t('Only you see the note until you reveal it.')}</span>
+                    </label>
+                 ))}
                  <FormField
                     control={form.control}
                     name="image"
@@ -200,7 +230,10 @@ export function NoteFormDialog({ isOpen, onOpenChange, onSave, note }: NoteFormD
                 
                 <DialogFooter className="pt-4">
                     <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
-                    <Button type="submit">{note ? t('Save Changes') : t('Add Note')}</Button>
+                    {isDm && storedHidden && hidden && (
+                        <Button type="button" variant="outline" onClick={revealNow} data-testid="note-reveal-now"><Eye className="mr-2 h-4 w-4" />{t('Reveal now')}</Button>
+                    )}
+                    <Button type="submit" data-testid="note-save">{note ? t('Save Changes') : t('Add Note')}</Button>
                 </DialogFooter>
               </form>
             </Form>

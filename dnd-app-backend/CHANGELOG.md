@@ -9,6 +9,14 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.79.0 – 2026-12-31
+
+🟢 **Verborgene Notizen** (Grimoire-Migration 048: `Notes.hidden`; vorher Grimoire-DB sichern)
+- `POST`/`PUT …/notes[/:noteId]` nehmen `hidden` (nur DM, Spieler 403 beim Ändern). Fehlt es beim Ändern, bleibt der Wert; neue Notizen sind ohne Angabe sichtbar.
+- `GET …/notes` liefert `hidden` (Boolean). Spieler bekommen verborgene Notizen nicht; `PUT`/`DELETE` darauf → 404.
+- Verweise auf verborgene Notizen lösen für Spieler wie gelöschte auf; Kartenmarkierungen mit Verweis darauf fehlen für Spieler (auch in `markerCount`).
+- Protokoll: Anlegen, Ändern, Verbergen und Löschen von Verborgenem nicht, Aufdecken schon („Note … revealed“). Live-Signale zu Verborgenem nur an den DM; Verbergen/Aufdecken schickt zusätzlich `maps`.
+
 ## 3.78.0 – 2026-12-31
 
 🟡 **`POST …/creatures/:creatureId/reveal` mit Auswahl `include`**
