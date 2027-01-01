@@ -26,6 +26,7 @@ A companion web app for pen & paper campaigns. A game master (DM) creates campai
 - **Quest board** – one tab per city, quests with type, reward, status and assignee
 - **Monster collection** (game master only, shared by all campaigns of a grimoire) – paste D&D 5e stat blocks as text, roll attacks and damage with a click, drag monsters onto the map; built-in packages: all 330 monsters from SRD 5.2 (German, metres, with pictures) and everyday NPCs and animals (innkeeper, merchant, soldier, dog, livestock …), filter by type and challenge rating
 - **Bestiary**, **notes and books**, **campaign log** with sessions, automatic action log and session notes; all texts with a formatting editor and references (Markdown)
+- **Chronicle** with shared player documents (everyone writes at the same time with visible cursors, share with or hide from the DM, versions of the last three days) and a private note per player, also at the map table
 - **Live updates** – changes by others appear immediately (Server-Sent Events, one stream per open campaign; the server only signals *what* changed, the browser reloads it with its own permissions; reconnects and catches up on its own, slow polling only as a fallback); shows who is online and on which map, markers glide along while someone drags them, and simultaneous edits of a character sheet are merged (a dialog asks when both changed the same field)
 - **Dice log** for everyone at the right edge, can be hidden (players see public rolls and their own)
 - **Campaign tracker** – in-game calendar, time of day, weather by region; also shown at the map table
@@ -46,9 +47,9 @@ Frontend and backend are built and deployed separately (two hosts). Both referen
 
 | Package | Version | Main technologies |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.111.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 3.79.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.95.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.113.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, Lexical 0.48 + Yjs 13.6, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 3.80.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, Yjs 13.6, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.96.0 | TypeScript 6.0, zod 4.6 |
 
 Runtime: **Node.js ≥ 22**, database: **MariaDB** (one main database plus one database per grimoire).
 
@@ -171,6 +172,7 @@ Eine Begleit-Web-App für Pen-&-Paper-Kampagnen. Eine Spielleitung (DM) legt Kam
 - **Questbrett** – ein Reiter je Stadt, Quests mit Typ, Belohnung, Status und Annehmer
 - **Monstersammlung** (nur Spielleiter, gilt in allen Kampagnen eines Grimoires) – D&D-5e-Wertekästen als Text einfügen, Angriffe und Schaden per Klick würfeln, Monster auf die Karte ziehen; mitgelieferte Pakete: alle 330 Monster aus SRD 5.2 (Deutsch, Meter, mit Bildern) sowie NPCs und Tiere für den Alltag (Wirt, Händler, Soldat, Hund, Nutztiere …), filterbar nach Art und Herausforderungsgrad
 - **Bestiarium**, **Notizen und Bücher**, **Kampagnenprotokoll** mit Sessions, automatischem Aktionsprotokoll und Session-Notizen; alle Texte mit Editor für Formatierung und Verweise (Markdown)
+- **Chronik** mit gemeinsamen Dokumenten der Spieler (alle schreiben gleichzeitig mit sichtbarem Cursor, für den DM freigeben oder verbergen, Versionen der letzten drei Tage) und einer privaten Notiz je Spieler, auch am Kartentisch
 - **Live-Updates** – Änderungen der anderen erscheinen sofort (Server-Sent Events, ein Stream je offener Kampagne; der Server meldet nur, *was* sich geändert hat, der Browser lädt es mit seinen eigenen Rechten nach; verbindet sich selbst neu und holt Verpasstes nach, langsames Polling nur als Rückfall); zeigt, wer online ist und auf welcher Karte, Markierungen gleiten beim Ziehen mit, gleichzeitige Änderungen am Charakterbogen werden zusammengeführt (bei demselben Feld fragt ein Dialog)
 - **Würfelprotokoll** für alle am rechten Rand, ausblendbar (Spieler sehen öffentliche und eigene Würfe)
 - **Kampagnen-Tracker** – Ingame-Kalender, Tageszeit, Wetter je Region; auch am Kartentisch
@@ -191,9 +193,9 @@ Frontend und Backend werden getrennt gebaut und deployt (zwei Hosts). Beide bind
 
 | Paket | Version | Wichtigste Technologien |
 |---|---|---|
-| Frontend (`tavern-frontend`) | 1.111.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, driver.js 1.10, Playwright 1.65 |
-| Backend (`tavern-backend`) | 3.79.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
-| Shared (`@tavern/shared`) | 0.95.0 | TypeScript 6.0, zod 4.6 |
+| Frontend (`tavern-frontend`) | 1.113.0 | Next.js 16.4, React 19.3, TypeScript 6.0, Tailwind CSS 3.4, shadcn/ui (Radix), TanStack Query 5, react-hook-form + zod 4.6, dnd-kit 6, MDXEditor 4, Lexical 0.48 + Yjs 13.6, driver.js 1.10, Playwright 1.65 |
+| Backend (`tavern-backend`) | 3.80.0 | Express 5.3, TypeScript 6.0, mysql2 3.24, Yjs 13.6, zod 4.6 + zod-to-openapi 9, sharp 0.35, winston 3, helmet 8, express-rate-limit 8, nodemailer 10, Vitest 4 + Supertest 7 |
+| Shared (`@tavern/shared`) | 0.96.0 | TypeScript 6.0, zod 4.6 |
 
 Laufzeit: **Node.js ≥ 22**, Datenbank: **MariaDB** (eine Haupt-Datenbank plus eine Datenbank je Grimoire).
 

@@ -73,8 +73,15 @@ const SHEET = { x: -100, y: 368, w: 200, h: 144 };
 /** Beistelltische in den unteren Ecken des Teppichs (Mitte, Tischeinheiten); darauf liegt je ein Buch (`BOOK`). */
 const SIDE = { x: 900, y: 560, size: 240 };
 const BOOK = { w: 123, h: 156 };
-/** Inhalt der Bücher auf den Beistelltischen links/rechts (z. B. Notizen, Bestiarium). */
-export interface TableSides { left?: ReactNode; right?: ReactNode }
+/** Linker Tisch ist größer: dort liegen neben dem Buch die Dokumente (Stapel) und die eigene Notiz (Büchlein). Lagen ab seiner Mitte. */
+const SIDE_LEFT = { x: -920, y: 580, size: 330 };
+const LEFT_ITEMS = {
+    book: { x: -62, y: -28, ...BOOK },
+    docs: { x: 58, y: -34, w: 128, h: 144 },
+    note: { x: 6, y: 86, w: 82, h: 104 },
+};
+/** Inhalt der Beistelltische: Bücher links/rechts (z. B. Notizen, Bestiarium), links zusätzlich Dokumente und Notiz. */
+export interface TableSides { left?: ReactNode; right?: ReactNode; docs?: ReactNode; note?: ReactNode }
 /** Schmaler (Handy) liegt die Karte ohne Tisch im Rahmen. */
 const TABLE_MIN_WIDTH = 640;
 const clamp01 = (v: number) => Math.min(0.995, Math.max(0.005, v));
@@ -748,15 +755,28 @@ export function MapCanvas({ imageUrl, tiles = null, tileFog = null, onTilesSettl
                 )}
                 {hasTable && world.w > 0 && sides && (
                     <div className="absolute left-1/2 top-1/2 h-0 w-0" style={{ transform: `scale(${unit})${portrait ? ' rotate(90deg)' : ''}` }}>
-                        {(['left', 'right'] as const).filter(side => sides[side]).map(side => {
-                            const cx = side === 'left' ? -SIDE.x : SIDE.x;
+                        {(sides.left || sides.docs || sides.note) && (() => {
+                            // Liegt nur das Buch da, liegt es in der Mitte
+                            const alone = !sides.docs && !sides.note;
+                            const items = ([['book', sides.left], ['docs', sides.docs], ['note', sides.note]] as const).filter(([, node]) => node);
                             return (
-                                <div key={side}>
-                                    <div aria-hidden className="tk-side pointer-events-none absolute" style={{ left: cx - SIDE.size / 2, top: SIDE.y - SIDE.size / 2, width: SIDE.size, height: SIDE.size }} />
-                                    <div className="absolute" data-map-control style={{ left: cx - BOOK.w / 2, top: SIDE.y - BOOK.h / 2, width: BOOK.w, height: BOOK.h }}>{sides[side]}</div>
+                                <div>
+                                    <div aria-hidden className="tk-side tk-side-large pointer-events-none absolute"
+                                        style={{ left: SIDE_LEFT.x - SIDE_LEFT.size / 2, top: SIDE_LEFT.y - SIDE_LEFT.size / 2, width: SIDE_LEFT.size, height: SIDE_LEFT.size }} />
+                                    {items.map(([kind, node]) => {
+                                        const at = LEFT_ITEMS[kind];
+                                        const cx = SIDE_LEFT.x + (alone ? 0 : at.x), cy = SIDE_LEFT.y + (alone ? 0 : at.y);
+                                        return <div key={kind} className="absolute" data-map-control style={{ left: cx - at.w / 2, top: cy - at.h / 2, width: at.w, height: at.h }}>{node}</div>;
+                                    })}
                                 </div>
                             );
-                        })}
+                        })()}
+                        {sides.right && (
+                            <div>
+                                <div aria-hidden className="tk-side pointer-events-none absolute" style={{ left: SIDE.x - SIDE.size / 2, top: SIDE.y - SIDE.size / 2, width: SIDE.size, height: SIDE.size }} />
+                                <div className="absolute" data-map-control style={{ left: SIDE.x - BOOK.w / 2, top: SIDE.y - BOOK.h / 2, width: BOOK.w, height: BOOK.h }}>{sides.right}</div>
+                            </div>
+                        )}
                     </div>
                 )}
                 {tiles && world.w > 0 && (

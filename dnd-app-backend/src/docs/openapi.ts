@@ -111,6 +111,11 @@ export const schemas = {
     CreatureImportResult: named('CreatureImportResult', shared.creatureImportResultSchema),
     CreatureRevealed: named('CreatureRevealed', shared.creatureRevealResponseSchema),
     LivePresence: named('LivePresence', shared.livePresenceResponseSchema),
+    CampaignDocument: named('CampaignDocument', shared.documentResponseSchema),
+    DocumentVersion: named('DocumentVersion', shared.documentVersionSchema),
+    DocumentVersionState: named('DocumentVersionState', shared.documentVersionStateSchema),
+    DocumentSyncResponse: named('DocumentSyncResponse', shared.documentSyncResponseSchema),
+    ResolvedRef: named('ResolvedRef', shared.resolvedRefSchema),
 };
 
 /** Erzeugt das OpenAPI-Dokument (3.1). */

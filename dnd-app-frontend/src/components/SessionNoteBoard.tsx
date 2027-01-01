@@ -26,6 +26,8 @@ interface SessionNoteBoardProps {
     hasGrimoire: boolean;
     /** DM der Kampagne (darf Sessions und Notizen bearbeiten). */
     isDm: boolean;
+    /** Im Reiter „Chronik“: ohne eigenen Seitenkopf (den hat die Chronik), „Session anlegen“ als Zeile. */
+    embedded?: boolean;
 }
 
 type TimelineItem =
@@ -40,7 +42,7 @@ type Entry =
 const NO_SESSION = 'none';
 const sessionLabel = (session: SessionWithLogs) => session.number == null ? session.name : `${session.number}: ${session.name}`;
 
-export function SessionNoteBoard ({ hasGrimoire, campaignId, isDm }: SessionNoteBoardProps) {
+export function SessionNoteBoard ({ hasGrimoire, campaignId, isDm, embedded = false }: SessionNoteBoardProps) {
   const { user } = useAuth();
   // DM der Kampagne (nicht die globale Rolle)
   const isDM = isDm;
@@ -220,9 +222,11 @@ return (
 
       {confirmDialog}
 
-      <PageHead icon={ScrollText} title={t("DM's Campaign Log")}>
-        {isDM && <Button className="cr-btn" onClick={() => setFormOpen(true)}><PlusCircle className="h-4 w-4"/>{t("Create Session")}</Button>}
-      </PageHead>
+      {embedded
+        ? isDM && <div className="mb-3 flex justify-end"><Button className="cr-btn" onClick={() => setFormOpen(true)}><PlusCircle className="h-4 w-4"/>{t("Create Session")}</Button></div>
+        : <PageHead icon={ScrollText} title={t("DM's Campaign Log")}>
+            {isDM && <Button className="cr-btn" onClick={() => setFormOpen(true)}><PlusCircle className="h-4 w-4"/>{t("Create Session")}</Button>}
+          </PageHead>}
       <ListToolbar
         list={list}
         placeholder={t('Search sessions, notes and events...')}

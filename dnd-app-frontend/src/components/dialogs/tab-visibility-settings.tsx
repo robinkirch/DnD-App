@@ -1,6 +1,6 @@
 'use client';
 
-import { Backpack, BookHeart, BookMarked, ClipboardCheck, Hammer, Map as MapIcon, ScrollText, Swords, UserRound } from 'lucide-react';
+import { Backpack, BookHeart, BookMarked, BookOpenText, ClipboardCheck, FileText, Hammer, Lock, Map as MapIcon, ScrollText, Swords, UserRound } from 'lucide-react';
 import { CAMPAIGN_TABS, isSectionVisible, SECTIONS_OF_TAB, setSectionForAll, setSectionForPlayer, TAB_SECTIONS, type CampaignTab, type TabSection, type TabSettings } from '@tavern/shared';
 import type { Campaign } from '@/lib/types';
 import { useI18n } from '@/context/i18n-context';
@@ -13,7 +13,7 @@ const TAB_ICONS: Record<CampaignTab, React.ReactNode> = {
     world: <MapIcon className="h-4 w-4 shrink-0" />,
     bestiary: <Swords className="h-4 w-4 shrink-0" />,
     notes: <BookMarked className="h-4 w-4 shrink-0" />,
-    log: <ScrollText className="h-4 w-4 shrink-0" />,
+    log: <BookOpenText className="h-4 w-4 shrink-0" />,
 };
 const TAB_LABELS = {
     recipes: 'Grimoires',
@@ -21,7 +21,7 @@ const TAB_LABELS = {
     world: 'Quests & Maps',
     bestiary: 'Bestiary',
     notes: 'Books & Notes',
-    log: "DM's Campaign Log",
+    log: 'Chronicle',
 } as const satisfies Record<CampaignTab, string>;
 
 /** Unterreiter (gleiche Symbole und Namen wie auf der Kampagnenseite). */
@@ -31,8 +31,11 @@ const SUB_ICONS: Partial<Record<TabSection, React.ReactNode>> = {
     crafting: <Hammer className="h-4 w-4 shrink-0" />,
     quests: <ClipboardCheck className="h-4 w-4 shrink-0" />,
     maps: <MapIcon className="h-4 w-4 shrink-0" />,
+    log: <ScrollText className="h-4 w-4 shrink-0" />,
+    documents: <FileText className="h-4 w-4 shrink-0" />,
+    privateNote: <Lock className="h-4 w-4 shrink-0" />,
 };
-const SUB_LABELS = { sheet: 'Sheet', inventory: 'Inventory', crafting: 'Workbench', quests: 'Questboards', maps: 'Maps' } as const;
+const SUB_LABELS = { sheet: 'Sheet', inventory: 'Inventory', crafting: 'Workbench', quests: 'Questboards', maps: 'Maps', log: 'Sessions', documents: 'Documents', privateNote: 'My note' } as const;
 
 /** Alle sichtbar → an, keiner → aus, sonst teilweise. */
 const combined = (flags: boolean[]): boolean | 'indeterminate' => (flags.every(Boolean) ? true : flags.some(Boolean) ? 'indeterminate' : false);

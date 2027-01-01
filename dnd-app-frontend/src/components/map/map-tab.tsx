@@ -207,7 +207,7 @@ export function MapTab({ campaign, onOpenQuestboard, focus, standalone = false, 
     // Ziehen zählt auch als Auswahl.
     const [remoteSelect, setRemoteSelect] = useState<Record<string, { markerIds: string[]; at: number }>>({});
     useEffect(() => live.subscribeTransient(message => {
-        if (message.mapId !== currentId) return;
+        if (!('mapId' in message) || message.mapId !== currentId) return;
         if (message.kind === 'marker-select') {
             setRemoteSelect(prev => {
                 if (!message.markerId) { const { [message.by]: _gone, ...rest } = prev; return rest; }

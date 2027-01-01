@@ -27,6 +27,8 @@ export function targetsFor(campaignId: string, signal: Pick<LiveSignal, 'topic' 
         rolls: [{ key: queryKeys.rolls(id) }],
         rollAnimation: [],
         notes: [{ key: queryKeys.notes(id) }],
+        // Liste, Titel, Freigabe; Versionen (Zurückholen). Inhalte kommen über `transient` (lib/documents/doc-provider.ts)
+        documents: [{ key: queryKeys.documents(id) }],
         monsters: [{ key: queryKeys.monsters(id) }],
         questboards: [{ key: queryKeys.questboards(id) }],
         sessions: [{ key: queryKeys.sessions(id) }],

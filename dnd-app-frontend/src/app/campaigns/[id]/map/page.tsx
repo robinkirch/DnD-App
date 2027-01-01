@@ -24,6 +24,7 @@ import { TrackerNow } from '@/components/campaign-tracker';
 import { SheetWindows } from '@/components/character/sheet-window';
 import { TableSheetCard, useSheetPreview } from '@/components/character/table-sheet';
 import { BookWindows, TableBook, useTableBooks, visibleBooks } from '@/components/map/table-books';
+import { DocumentsButton, DocumentsWindow, TableDocItem, openTableDocument, tableDocumentShown, useTableDocuments, type TableDocKind } from '@/components/documents/table-documents';
 
 /**
  * Zuerst die Karte: Kartenliste gleich mit der Kampagne holen und das Bild der ersten gezeigten Karte mit hoher Priorität
@@ -75,6 +76,7 @@ export default function MapPage() {
     const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
     // Bücher auf den Beistelltischen (Notizen & Bücher, NPCs & Monster)
     const books = useTableBooks(campaignId, user?.username ?? '');
+    const docWindow = useTableDocuments(campaignId, user?.username ?? '');
     const [topBook, setTopBook] = useState<string>('');
     useEffect(() => {
         const id = new URLSearchParams(window.location.search).get('map');
@@ -82,7 +84,7 @@ export default function MapPage() {
     }, []);
 
     const isDm = !!campaign && !!user && isCampaignDm(campaign, user.username);
-    const sees = (section: 'maps' | 'quests') => isDm || (!!campaign && !!user && isSectionVisible(campaign.tabSettings, section, user.username));
+    const sees = (section: 'maps' | 'quests' | 'documents' | 'privateNote') => isDm || (!!campaign && !!user && isSectionVisible(campaign.tabSettings, section, user.username));
     const campaignPath = `/campaigns/${encodeURIComponent(campaignId)}`;
 
     // Ohne Grimoire oder vom DM ausgeblendet: zurück zur Kampagne
@@ -102,6 +104,17 @@ export default function MapPage() {
     const sheetName = isDm ? t('Character sheets') : me?.characterName || user.username;
     const sheetImage = isDm ? null : me?.characterImage || null;
     const shownBooks = visibleBooks(campaign, user.username);
+    // Dokumente (Chronik): nur mit Grimoire; „Meine Notiz“ nur für Spieler
+    const showSharedDocs = !!campaign.grimoireId && sees('documents');
+    const showPrivateNote = !!campaign.grimoireId && !isDm && sees('privateNote');
+    const openDoc = (kind: TableDocKind) => {
+        if (!docWindow.state) return;
+        docWindow.update(openTableDocument(docWindow.state, kind));
+        setTopBook('documents');
+    };
+    const docItem = (kind: TableDocKind, shown: boolean) => shown && docWindow.state
+        ? <TableDocItem kind={kind} open={tableDocumentShown(docWindow.state, kind)} onOpen={() => openDoc(kind)} />
+        : undefined;
     const book = (kind: 'notes' | 'bestiary') => shownBooks.includes(kind)
         ? <TableBook kind={kind} open={!!books.state?.[kind].open} onOpen={() => { books.open(kind); setTopBook(kind); }} />
         : undefined;
@@ -117,13 +130,16 @@ export default function MapPage() {
                     <MapTab campaign={campaign} onOpenQuestboard={sees('quests') ? openQuestboard : undefined} focus={focus} standalone
                         onOpenCombatPage={username => setCombatPage(prev => ({ username, n: (prev?.n ?? 0) + 1 }))}
                         sheet={<TableSheetCard name={sheetName} image={sheetImage} preview={preview} open={sheetOpen} onOpen={() => setSheetOpen(true)} />}
-                        sides={{ left: book('notes'), right: book('bestiary') }}
+                        sides={{ left: book('notes'), right: book('bestiary'), docs: docItem('documents', showSharedDocs), note: docItem('private', showPrivateNote) }}
                         lead={<>
                             <Link href={campaignPath} title={t('Back to the campaign')} className="inline-flex min-h-9 max-w-52 items-center gap-1 text-sm font-semibold hover:underline">
                                 <ArrowLeft className="h-4 w-4 shrink-0" /><span className="truncate">{campaign.name}</span>
                             </Link>
                             <TrackerNow campaign={campaign} />
                             <PresenceBar />
+                            {(showSharedDocs || showPrivateNote) && docWindow.state && (
+                                <DocumentsButton open={docWindow.state.open} onOpen={() => { docWindow.update({ open: true }); setTopBook('documents'); }} />
+                            )}
                             {/* Ohne Tisch (schmale Fenster) gibt es das Blatt nicht */}
                             <button type="button" onClick={() => setSheetOpen(true)} data-testid="sheet-open"
                                 className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-semibold hover:bg-black/10 sm:hidden">
@@ -132,6 +148,10 @@ export default function MapPage() {
                         </>} />
                     <BookWindows campaign={campaign} books={shownBooks} state={books.state} update={books.update}
                         z={kind => (kind === topBook ? 46 : 45)} onFocus={setTopBook} />
+                    {(showSharedDocs || showPrivateNote) && (
+                        <DocumentsWindow campaign={campaign} isDm={isDm} showShared={showSharedDocs} showPrivate={showPrivateNote}
+                            state={docWindow.state} update={docWindow.update} z={topBook === 'documents' ? 46 : 45} onFocus={() => setTopBook('documents')} />
+                    )}
                 </RefProvider>
             </main>
             </DiceLogLayout>

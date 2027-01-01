@@ -9,6 +9,17 @@ Antwort- und Fehlerformate, neues Verhalten. Reine Interna stehen nur, wenn sie 
 
 ---
 
+## 3.80.0 – 2027-01-01
+
+🟢 **Dokumente der Spieler** (Grimoire-Migration 049: `Documents`, `DocumentVersions`; vorher Grimoire-DB sichern)
+- Gemeinsame Dokumente (`kind: shared`, alle Spieler schreiben gleichzeitig) und je Spieler eine private Notiz (`kind: private`, nur der Besitzer, nie der DM). Regeln in Shared (`canUseDocument`, `canManageDocument`, `canCreateDocument`).
+- `GET …/documents` (DM: nur `dmVisible`), `POST …/documents` (nur Spieler, `dmVisible` Standard `true`, höchstens 200, sonst 409), `GET/PATCH/DELETE …/documents/:docId` (Ändern/Löschen nur Spieler, nur gemeinsame), `GET …/documents/private` (legt die Notiz beim ersten Aufruf an, DM 404).
+- Inhalt als Yjs-Stand: `POST …/documents/:docId/sync` `{ generation, update?, stateVector?, client }` → `{ generation, update, stateVector }` (Base64). Passt `generation` nicht (Version zurückgeholt), wird nichts übernommen und die neue Generation gemeldet. `POST …/awareness` (Cursor, 204).
+- Live: flüchtige Ereignisse `doc-update`, `doc-awareness`, `doc-reload` nur an Berechtigte; Bereich `documents` (gemeinsame Dokumente mit neuem Flag `playersOnly` in `liveBus`, wenn der DM sie nicht sehen darf).
+- Versionen: nach 10 Minuten Schreiben oder 10 Minuten Ruhe nach einer Änderung, behalten werden alle Versionen der letzten 3 Tage mit Versionen (Zeitzone Europe/Berlin). `GET …/versions`, `GET …/versions/:versionId`, `POST …/versions/:versionId/restore` (sichert vorher den jetzigen Stand, erhöht `generation`, schickt `doc-reload`).
+- `POST /campaigns/:id/refs/resolve` löst Verweise aus Dokumenten je Betrachter auf (wie im Protokoll).
+- Beim Herunterfahren werden offene Dokumente gespeichert. Der Speicher im Prozess setzt **einen** Backend-Prozess voraus.
+
 ## 3.79.0 – 2026-12-31
 
 🟢 **Verborgene Notizen** (Grimoire-Migration 048: `Notes.hidden`; vorher Grimoire-DB sichern)

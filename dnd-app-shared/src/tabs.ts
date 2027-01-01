@@ -6,7 +6,7 @@ export type CampaignTab = (typeof CAMPAIGN_TABS)[number];
  * Bereiche, die der DM für Spieler aus- und einblenden kann (Schlüssel in `Campaign.tabSettings`): Reiter ohne
  * Unterreiter und jeder Unterreiter einzeln. Ein Reiter mit Unterreitern ist sichtbar, solange einer davon sichtbar ist.
  */
-export const TAB_SECTIONS = ['recipes', 'sheet', 'inventory', 'crafting', 'quests', 'maps', 'bestiary', 'notes', 'log'] as const;
+export const TAB_SECTIONS = ['recipes', 'sheet', 'inventory', 'crafting', 'quests', 'maps', 'bestiary', 'notes', 'log', 'documents', 'privateNote'] as const;
 export type TabSection = (typeof TAB_SECTIONS)[number];
 
 export const SECTIONS_OF_TAB: Record<CampaignTab, readonly TabSection[]> = {
@@ -15,7 +15,8 @@ export const SECTIONS_OF_TAB: Record<CampaignTab, readonly TabSection[]> = {
     world: ['quests', 'maps'],
     bestiary: ['bestiary'],
     notes: ['notes'],
-    log: ['log'],
+    // Reiter „Chronik“: Sessions (DM-Protokoll), Dokumente der Spieler, private Notiz
+    log: ['log', 'documents', 'privateNote'],
 };
 
 /**

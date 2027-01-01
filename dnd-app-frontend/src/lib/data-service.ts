@@ -4,6 +4,7 @@ import type {
 } from './types';
 import type { CampaignInvite, InvitePreview, CampaignRecoveryEntry, CapacityResponse, FormerPlayer, ItemPackage, ItemPackageImportResult, ItemPackageSummary, InventoryTarget, MoveResult, Onboarding, Recovery, TemporaryPasswordResponse, UpdateProfileResponse } from '@tavern/shared/schemas';
 import type { CombatParticipantInput, CombatParticipantUpdate, CombatSpendInput, CombatStartInput, CombatState, CombatTurnInput, Creature, CreatureImportResult, CreatureInput, CreatureRevealInclude, CreaturePackageContent, CreaturePackageSummary, CreatureSummary, SoundState, SpellImportResult } from '@tavern/shared/schemas';
+import type { CampaignDocument, DocumentSyncInput, DocumentSyncResponse, DocumentVersion, DocumentVersionState } from '@tavern/shared/schemas';
 import type { StorageStats, LivePresenceEntry, MapFog, MapFogInput, MapInfo, MapMarker, MapMarkerInput, MapMarkerUpdate, MapsResponse, MapDoor, MapStroke, MapStrokeInput, MapStrokeUpdate, MapVisionInfo, MapLighting, MapLightInput } from '@tavern/shared/schemas';
 import { SPECIAL_ITEM_IDS, type CampaignDesign, type LivePresenceWhere, type FogStyle, type MapDoorState, type MapScene, type MapVision, type MapStamp, type CharacterData, type CreatureValues, type EquippedItem, type GameTemplate, type ItemTemplateData, type TemplateLabel } from '@tavern/shared';
 import type {
@@ -951,6 +952,58 @@ export async function clearMapStrokes(campaignId: string, mapId: string): Promis
 
 /** Lebenszeichen: welche Karte gerade offen ist (null = keine). */
 /** Eigenen Ort für die Live-Verbindung melden (Präsenz, nur im Arbeitsspeicher des Servers). */
+// ----------------------------------------------------------------------------- Dokumente der Spieler (Reiter „Chronik“)
+
+export async function getDocuments(campaignId: string): Promise<CampaignDocument[]> {
+    return (await api.get(campaignPath(campaignId, '/documents'))).data;
+}
+
+/** Eigene private Notiz (wird beim ersten Abruf angelegt; nur Spieler). */
+export async function getPrivateDocument(campaignId: string): Promise<CampaignDocument> {
+    return (await api.get(campaignPath(campaignId, '/documents/private'))).data;
+}
+
+export async function getDocument(campaignId: string, docId: string): Promise<CampaignDocument> {
+    return (await api.get(campaignPath(campaignId, `/documents/${enc(docId)}`))).data;
+}
+
+export async function createDocument(campaignId: string, input: { title: string; dmVisible: boolean }): Promise<CampaignDocument> {
+    return (await api.post(campaignPath(campaignId, '/documents'), input)).data;
+}
+
+export async function updateDocument(campaignId: string, docId: string, input: { title?: string; dmVisible?: boolean }): Promise<CampaignDocument> {
+    return (await api.patch(campaignPath(campaignId, `/documents/${enc(docId)}`), input)).data;
+}
+
+export async function deleteDocument(campaignId: string, docId: string): Promise<void> {
+    await api.delete(campaignPath(campaignId, `/documents/${enc(docId)}`));
+}
+
+export async function syncDocument(campaignId: string, docId: string, input: DocumentSyncInput): Promise<DocumentSyncResponse> {
+    return (await api.post(campaignPath(campaignId, `/documents/${enc(docId)}/sync`), input)).data;
+}
+
+export async function sendDocumentAwareness(campaignId: string, docId: string, input: { generation: number; client: number; state: Record<string, unknown> | null }): Promise<void> {
+    await api.post(campaignPath(campaignId, `/documents/${enc(docId)}/awareness`), input);
+}
+
+export async function getDocumentVersions(campaignId: string, docId: string): Promise<DocumentVersion[]> {
+    return (await api.get(campaignPath(campaignId, `/documents/${enc(docId)}/versions`))).data;
+}
+
+export async function getDocumentVersion(campaignId: string, docId: string, versionId: string): Promise<DocumentVersionState> {
+    return (await api.get(campaignPath(campaignId, `/documents/${enc(docId)}/versions/${enc(versionId)}`))).data;
+}
+
+export async function restoreDocumentVersion(campaignId: string, docId: string, versionId: string): Promise<CampaignDocument> {
+    return (await api.post(campaignPath(campaignId, `/documents/${enc(docId)}/versions/${enc(versionId)}/restore`))).data;
+}
+
+/** Verweise für den Betrachter auflösen (Spieler per Username). */
+export async function resolveRefs(campaignId: string, refs: { type: string; id: string }[]): Promise<import('@tavern/shared').ResolvedRef[]> {
+    return (await api.post(campaignPath(campaignId, '/refs/resolve'), { refs })).data;
+}
+
 export async function reportLivePresence(campaignId: string, connectionId: string, where: LivePresenceWhere): Promise<void> {
     await api.put(campaignPath(campaignId, '/live/presence'), { connectionId, where });
 }

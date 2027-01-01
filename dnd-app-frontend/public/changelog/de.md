@@ -5,6 +5,16 @@
   Englische Fassung: en.md (gleiche Versionen pflegen). Fehlt sie, wird diese Datei angezeigt.
 -->
 
+## 1.113.0 – 2027-01-01
+
+### Neu
+- **Reiter „Chronik“ mit Dokumenten:** Der Reiter „Protokoll“ heißt jetzt „Chronik“ und hat drei Bereiche: Sessions, Dokumente und Meine Notiz.
+- **Gemeinsame Dokumente:** Spieler legen beliebig viele Dokumente an und schreiben gleichzeitig darin; du siehst, wer gerade mitschreibt und wo sein Cursor steht (in seiner Würfelfarbe). Jeder Spieler darf jedes Dokument umbenennen, löschen und für den Spielleiter freigeben oder verbergen (neue Dokumente sind freigegeben). Der Spielleiter liest und schreibt in freigegebenen Dokumenten mit. Verweise auf Rezepte, Monster, Notizen, Quests und Spieler fügst du wie in den Session-Notizen ein.
+- **Versionen:** Nach 10 Minuten Schreiben oder 10 Minuten Pause wird ein Stand gespeichert; die Stände der letzten drei Tage mit Änderungen bleiben. Jeder, der schreiben darf, kann einen älteren Stand ansehen und zurückholen.
+- **Meine Notiz:** Jeder Spieler hat eine private Notiz, die niemand sonst sieht, auch der Spielleiter nicht.
+- **Am Kartentisch:** Der linke Beistelltisch ist größer geworden. Neben dem Buch liegen dort ein Stapel Pergamentblätter mit Feder für die gemeinsamen Dokumente und ein Büchlein mit Schloss für deine Notiz; ein Klick öffnet das Fenster mit der Auswahl. Auf dem Handy, wo es keinen Tisch gibt, öffnet es ein Knopf oben.
+- Der Spielleiter kann Dokumente und Meine Notiz wie die anderen Bereiche für Spieler ausblenden.
+
 ## 1.111.0 – 2026-12-31
 
 ### Neu

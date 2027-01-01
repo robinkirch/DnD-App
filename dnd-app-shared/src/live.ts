@@ -1,3 +1,5 @@
+import type { LiveDocMessage } from './documents';
+
 /**
  * Live-Updates (Server-Sent Events, Plan: docs/live-updates.md).
  *
@@ -31,6 +33,7 @@ export const LIVE_TOPICS = [
     'sounds',        // Soundboard, laufende Wiedergaben, Geräuschquellen
     'combat',        // Kampf: Teilnehmer, Initiative, Zug und Runde
     'creatures',     // Monstersammlung des DMs (Spieler laden nur Markierungen und Kampf neu, z. B. für ein neues Bild)
+    'documents',     // Dokumente der Spieler: Liste, Titel, Freigabe (`id` = Dokument); Inhalte laufen über `transient`
 ] as const;
 export type LiveTopic = (typeof LIVE_TOPICS)[number];
 
@@ -141,7 +144,7 @@ export interface LiveMapFog {
 }
 /** Der DM nimmt alle Spieler, die gerade eine Karte offen haben, auf eine andere mit (ohne Rückfrage). */
 export interface LiveMapBring { kind: 'map-bring'; mapId: string; by: string }
-export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect | LiveMapFog | LiveMapBring;
+export type LiveTransient = LiveMarkerDrag | LiveMarkerSelect | LiveMapFog | LiveMapBring | LiveDocMessage;
 
 /**
  * Header für die Spielersicht des DMs (`player`): Der Server antwortet auf Anfragen einer Kampagne wie einem Spieler, schreibende

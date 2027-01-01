@@ -21,4 +21,5 @@ export * from './ingredients';
 export * from './diceSymmetry';
 export * from './templates';
 export * from './live';
+export * from './documents';
 export * from './merge';

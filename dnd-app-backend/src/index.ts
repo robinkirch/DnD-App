@@ -6,6 +6,7 @@ import { closeAllPools, mainPool } from './grimoirePoolManager';
 import { MAIN_MIGRATIONS, migrateDatabase } from './MigrationManager';
 import { migrateMainImages } from './services/imageMigration';
 import { flushAllFog } from './services/mapFog';
+import { flushAllDocuments } from './services/documents';
 import { seedBuiltinTemplates } from './services/templates';
 
 process.on('unhandledRejection', reason => {
@@ -21,7 +22,7 @@ let server: Server | undefined;
 
 const shutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down`);
-    const done = () => flushAllFog().then(closeAllPools).finally(() => process.exit(0));
+    const done = () => Promise.all([flushAllFog(), flushAllDocuments()]).then(closeAllPools).finally(() => process.exit(0));
     if (server) server.close(done);
     else void done();
     setTimeout(() => process.exit(1), 10_000).unref();

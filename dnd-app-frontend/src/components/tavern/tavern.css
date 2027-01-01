@@ -347,6 +347,19 @@ html[data-tavern='light'] .tk-book-bestiary { background-image: url('/table/book
 .tk-book:focus-visible { outline: 5px solid #d9a441; outline-offset: 2px; border-radius: 6px; }
 .tk-book-lifted.tk-book-left { transform: rotate(-2deg) translateY(-10px) scale(1.08); }
 .tk-book-lifted.tk-book-right { transform: rotate(3deg) translateY(-10px) scale(1.08); }
+/* Linker Tisch größer, darauf zusätzlich Dokumente (Pergamentstapel) und Meine Notiz (Büchlein), documents/table-documents.tsx */
+.tk-side-large { background-image: url('/table/side-large-dark.svg'); }
+html[data-tavern='light'] .tk-side-large { background-image: url('/table/side-large-light.svg'); }
+.tk-doc-stack { background-image: url('/table/doc-stack-dark.svg'); }
+.tk-doc-note { background-image: url('/table/doc-note-dark.svg'); }
+html[data-tavern='light'] .tk-doc-stack { background-image: url('/table/doc-stack-light.svg'); }
+html[data-tavern='light'] .tk-doc-note { background-image: url('/table/doc-note-light.svg'); }
+.tk-doc-stack { transform: rotate(7deg); }
+.tk-doc-note { transform: rotate(-16deg); }
+.tk-doc-stack:hover, .tk-doc-stack:focus-visible { transform: rotate(7deg) translateY(-6px) scale(1.06); filter: drop-shadow(0 12px 12px rgb(30 12 4 / .5)); }
+.tk-doc-note:hover, .tk-doc-note:focus-visible { transform: rotate(-16deg) translateY(-6px) scale(1.08); filter: drop-shadow(0 12px 12px rgb(30 12 4 / .5)); }
+.tk-book-lifted.tk-doc-stack { transform: rotate(2deg) translateY(-10px) scale(1.08); }
+.tk-book-lifted.tk-doc-note { transform: rotate(-8deg) translateY(-10px) scale(1.1); }
 @media (prefers-reduced-motion: reduce) { .tk-book { transition: none; } }
 /* Text in den Buch-Fenstern auf Pergament (RichText nutzt prose-invert) */
 .tk-book-text .prose {

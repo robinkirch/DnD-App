@@ -40,7 +40,7 @@ export const TOURS: Record<TourId, TourStepDef[]> = {
         { anchor: 'tab-world', title: 'Quests & maps', description: 'Questboards per town and the maps of the campaign. Quests can be marked on a map; the DM can show a map to everyone and you see who is looking at which map.' },
         { anchor: 'tab-bestiary', title: 'Bestiary', description: 'Monsters and NPCs with hit points, resistances and notes.' },
         { anchor: 'tab-notes', title: 'Books & notes', description: 'Shared notes, letters and books with tags, location and image.' },
-        { anchor: 'tab-log', title: 'Campaign log', description: 'Sessions with automatic action logs and session notes.' },
+        { anchor: 'tab-log', title: 'Chronicle', description: 'Sessions with automatic action logs and session notes, shared documents the whole group writes in at the same time, and your private note.' },
     ],
     inventory: [
         { anchor: 'character-subject', title: 'Player or group', description: 'Choose a player or the group inventories. The choice applies to sheet and inventory.', dmOnly: true, side: 'bottom' },

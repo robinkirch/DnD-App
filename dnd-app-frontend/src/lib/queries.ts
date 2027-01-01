@@ -8,6 +8,7 @@ import {
     getGrimoireById, getGrimoiresByUsername, getItemPackage, getItemPackages, getStorageStats, getInventory, getMonsters, getNotes, getOtherLogs, getPlayerInventory,
     getPlayerInventoryCapacity, getFormerPlayers, getPlayerMoney, getOnboarding, getAccountRecovery, getCampaignInvite,
     getTemplates, getTemplate, getCampaignTemplate, getCharacters, getCharacter, getRolls, getSpells, getItemData, getProgression,
+    getDocuments, getPrivateDocument, getDocumentVersions,
     getItemOverrides, getGrimoireItemData, getMaps, getMapMarkers, getLivePresence, getMapStrokes, getMapScene, getMapVision, getMapDoors, getMapLighting, getCombat, getCreature, getCreaturePackage, getCreaturePackages, getCreatures, getPackageCreature, getSounds,
 } from './data-service';
 
@@ -25,6 +26,9 @@ export const queryKeys = {
     damageTypes: (campaignId: string) => ['campaign', campaignId, 'damage-types'] as const,
     monsters: (campaignId: string) => ['campaign', campaignId, 'monsters'] as const,
     notes: (campaignId: string) => ['campaign', campaignId, 'notes'] as const,
+    documents: (campaignId: string) => ['campaign', campaignId, 'documents'] as const,
+    privateDocument: (campaignId: string) => ['campaign', campaignId, 'documents', 'private'] as const,
+    documentVersions: (campaignId: string, docId: string) => ['campaign', campaignId, 'documents', 'versions', docId] as const,
     questboards: (campaignId: string) => ['campaign', campaignId, 'questboards'] as const,
     sessions: (campaignId: string) => ['campaign', campaignId, 'sessions'] as const,
     campaignInvite: (campaignId: string) => ['campaign', campaignId, 'invite'] as const,
@@ -119,6 +123,17 @@ export const useMonsters = (campaignId: string, enabled = true) =>
 
 export const useNotes = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.notes(campaignId), queryFn: () => getNotes(campaignId), enabled });
+
+/** Gemeinsame Dokumente (Spieler alle, DM nur freigegebene). */
+export const useDocuments = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.documents(campaignId), queryFn: () => getDocuments(campaignId), enabled });
+
+/** Eigene private Notiz (nur Spieler). */
+export const usePrivateDocument = (campaignId: string, enabled = true) =>
+    useQuery({ queryKey: queryKeys.privateDocument(campaignId), queryFn: () => getPrivateDocument(campaignId), enabled, staleTime: Infinity });
+
+export const useDocumentVersions = (campaignId: string, docId: string | null, enabled = true) =>
+    useQuery({ queryKey: queryKeys.documentVersions(campaignId, docId ?? ''), queryFn: () => getDocumentVersions(campaignId, docId!), enabled: enabled && !!docId });
 
 export const useQuestboards = (campaignId: string, enabled = true) =>
     useQuery({ queryKey: queryKeys.questboards(campaignId), queryFn: () => getAllQuestBoards(campaignId), enabled });

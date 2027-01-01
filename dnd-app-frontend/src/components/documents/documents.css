@@ -1,0 +1,56 @@
+/* Gemeinsame Dokumente (Editor, Liste, Versionen). Farben nur über Theme-Tokens, damit es auf Pergament und im Fenster passt. */
+
+.doc-editor { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+
+.doc-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem;
+    padding: 0.25rem; border-bottom: 1px solid hsl(var(--border));
+    background: hsl(var(--muted) / 0.5); border-radius: 0.375rem 0.375rem 0 0;
+}
+.doc-tool {
+    display: inline-flex; align-items: center; gap: 0.25rem; height: 1.875rem; min-width: 1.875rem; justify-content: center;
+    padding: 0 0.375rem; border-radius: 0.25rem; color: hsl(var(--foreground)); font-size: 0.8125rem;
+}
+.doc-tool:hover:not(:disabled) { background: hsl(var(--accent)); }
+.doc-tool:disabled { opacity: 0.35; }
+.doc-tool-wide { padding: 0 0.5rem; }
+.doc-tool-sep { width: 1px; align-self: stretch; margin: 0.25rem 0.125rem; background: hsl(var(--border)); }
+
+.doc-surface { position: relative; flex: 1; min-height: 12rem; overflow: auto; }
+.doc-content {
+    min-height: 100%; padding: 0.75rem 1rem; outline: none; color: hsl(var(--foreground));
+    line-height: 1.55; font-size: 0.9375rem; white-space: pre-wrap; word-break: break-word;
+}
+.doc-placeholder {
+    position: absolute; top: 0.75rem; left: 1rem; pointer-events: none; user-select: none;
+    color: hsl(var(--muted-foreground)); font-style: italic;
+}
+
+.doc-p { margin: 0 0 0.5rem; }
+.doc-h1 { font-size: 1.375rem; font-weight: 700; margin: 0.75rem 0 0.5rem; }
+.doc-h2 { font-size: 1.125rem; font-weight: 700; margin: 0.625rem 0 0.375rem; }
+.doc-h3 { font-size: 1rem; font-weight: 700; margin: 0.5rem 0 0.25rem; }
+.doc-quote { margin: 0 0 0.5rem; padding-left: 0.75rem; border-left: 3px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); }
+.doc-ul { list-style: disc; margin: 0 0 0.5rem 1.25rem; }
+.doc-ol { list-style: decimal; margin: 0 0 0.5rem 1.25rem; }
+.doc-li-nested { list-style: none; }
+.doc-link { text-decoration: underline; color: hsl(var(--primary)); }
+.doc-bold { font-weight: 700; }
+.doc-italic { font-style: italic; }
+.doc-underline { text-decoration: underline; }
+.doc-strike { text-decoration: line-through; }
+
+.doc-ref { display: inline; }
+.doc-ref-pending { padding: 0 0.25rem; border-radius: 0.25rem; background: hsl(var(--muted)); }
+
+/* Schreibmarken der anderen: Lexical setzt Farbe und Lage selbst, hier nur die Namensfahne lesbar. */
+.doc-surface > span > span { font-family: inherit; }
+
+/* Liste der Dokumente */
+.doc-list-item[data-dm-visible='false'] { border-style: dashed; }
+.doc-peers { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.doc-peer {
+    display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.5rem; border-radius: 999px;
+    font-size: 0.75rem; color: #fff; background: var(--peer);
+}
+.doc-peer[data-focusing='false'] { opacity: 0.6; }

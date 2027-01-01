@@ -22,9 +22,11 @@ export interface LiveSignalInput {
     scope?: string;
     /** Nur an den DM der Kampagne (verborgene Karten, „nur DM“-Markierungen …). */
     dmOnly?: boolean;
+    /** Nicht an den DM, auch nicht in seiner Spielersicht (Dokumente, die Spieler vor ihm verbergen). */
+    playersOnly?: boolean;
 }
 
-interface StoredSignal extends LiveSignal { dmOnly: boolean }
+interface StoredSignal extends LiveSignal { dmOnly: boolean; playersOnly: boolean }
 
 interface Connection {
     id: string;
@@ -79,9 +81,10 @@ function write(connection: Connection, text: string): void {
 const eventText = (event: string, data: unknown, id?: string) =>
     `${id ? `id: ${id}\n` : ''}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
-const publicSignal = ({ dmOnly: _dmOnly, ...signal }: StoredSignal): LiveSignal => signal;
+const publicSignal = ({ dmOnly: _dmOnly, playersOnly: _playersOnly, ...signal }: StoredSignal): LiveSignal => signal;
 
-const reaches = (connection: Connection, signal: StoredSignal) => !signal.dmOnly || connection.isDm;
+const reaches = (connection: Connection, signal: StoredSignal) =>
+    (!signal.dmOnly || connection.isDm) && (!signal.playersOnly || (!connection.isDm && !connection.observer));
 
 function ensureHeartbeat(): void {
     if (heartbeat) return;
@@ -280,6 +283,7 @@ export function publish(campaignId: string, inputs: LiveSignalInput | LiveSignal
             ...(by ? { by } : {}),
             at: Date.now(),
             dmOnly: !!input.dmOnly,
+            playersOnly: !!input.playersOnly,
         };
         channel.buffer.push(signal);
         if (channel.buffer.length > LIVE_LIMITS.buffer) channel.buffer.shift();

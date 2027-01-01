@@ -16,14 +16,14 @@ import { Header } from '@/components/header';
 import { RecipeGrid } from '@/components/recipe-grid';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Pencil, BookHeart, ScrollText, Swords, BookMarked, UserRound, Map as MapIcon, EyeOff } from 'lucide-react';
+import { Pencil, BookHeart, BookOpenText, Swords, BookMarked, UserRound, Map as MapIcon, EyeOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CampaignRoom, DesignPicker, designOf } from '@/components/campaign-room/campaign-room';
 import { CampaignTracker } from '@/components/campaign-tracker';
 import { Bestiary } from '@/components/bestiary';
 import { NotesSection } from '@/components/notes-section';
 import { useTourPage } from '@/components/tour/tour-provider';
-import SessionNoteBoard from '@/components/SessionNoteBoard';
+import { ChronicleTab } from '@/components/chronicle/chronicle-tab';
 import { EditCampaignModernDialog } from '@/components/dialogs/edit-campaign-modern-dialog';
 import { RefProvider } from '@/components/refs/ref-context';
 import { CharacterHub } from '@/components/character/character-hub';
@@ -66,6 +66,8 @@ export default function CampaignPage() {
 		else if (query.get('tab') === 'character') setTab('character');
 		// Aus den Büchern am Kartentisch: `?tab=notes|bestiary`
 		else if (query.get('tab') === 'notes' || query.get('tab') === 'bestiary') setTab(query.get('tab') as 'notes' | 'bestiary');
+		// Aus dem Dokumentenfenster am Kartentisch: `?tab=log` (Chronik)
+		else if (query.get('tab') === 'log') setTab('log');
 	}, []);
 
 	// Rezepte kommen nach den Rechten des Users gefiltert (DM: alles). Ohne Grimoire keine Abfrage.
@@ -112,7 +114,7 @@ export default function CampaignPage() {
 		world: { icon: <MapIcon className="shrink-0" />, label: t('Quests & Maps') },
 		bestiary: { icon: <Swords className="shrink-0" />, label: t('Bestiary') },
 		notes: { icon: <BookMarked className="shrink-0" />, label: t('Books & Notes') },
-		log: { icon: <ScrollText className="shrink-0" />, label: t("DM's Campaign Log") },
+		log: { icon: <BookOpenText className="shrink-0" />, label: t('Chronicle') },
 	};
 
 	const handleSaveCampaignSettings = async (id: string, data: CampaignUpdateData) => {
@@ -244,7 +246,7 @@ export default function CampaignPage() {
 							</TabsContent>
 
 							<TabsContent value="log" className="cr-glass mt-0">
-								<SessionNoteBoard campaignId={campaign.id} hasGrimoire={!!campaign.grimoireId} isDm={isCreator} />
+								<ChronicleTab campaign={campaign} isDm={isCreator} sections={sections} />
 							</TabsContent>
 						</Tabs>
 						)}

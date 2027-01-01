@@ -5,6 +5,16 @@
   Keep the same versions as de.md.
 -->
 
+## 1.113.0 – 2027-01-01
+
+### New
+- **"Chronicle" tab with documents:** The "Log" tab is now called "Chronicle" and has three sections: Sessions, Documents and My note.
+- **Shared documents:** Players create as many documents as they like and write in them at the same time; you see who is writing and where their cursor is (in their dice colour). Every player may rename, delete and share or hide any document from the DM (new documents are shared). The DM reads and writes along in shared documents. Insert references to recipes, monsters, notes, quests and players like in session notes.
+- **Versions:** After 10 minutes of writing or 10 minutes of pause a version is saved; versions of the last three days with changes are kept. Anyone who may write can view an older version and restore it.
+- **My note:** Every player has a private note nobody else sees, not even the DM.
+- **At the map table:** The left side table is bigger now. Next to the book lie a stack of parchment sheets with a quill for the shared documents and a small notebook with a lock for your note; a click opens the window where you pick them. On a phone, where there is no table, a button at the top opens it.
+- The DM can hide Documents and My note from players like the other sections.
+
 ## 1.111.0 – 2026-12-31
 
 ### New
